@@ -704,9 +704,9 @@ then
 end
 if $PackIndex == 49
 then
-    $PackCoordX = 513.13
-    $PackCoordY = -680.28
-    $PackCoordZ = 19.15
+    $PackCoordX = 513.88
+    $PackCoordY = -680.21
+    $PackCoordZ = 16.50
 end
 if $PackIndex == 50
 then
