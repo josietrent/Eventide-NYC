@@ -810,6 +810,24 @@ if (shouldRun(10, "asuka")) {
   }
 }
 
+// Step 10g: Liberty Campus Rooftop Access Thread
+if (shouldRun(10, "campus")) {
+  const campusInput = join(cwd, "threads", "campus.txt");
+  const campusOutput = join(cwd, "threads", "campus.cs");
+  if (await allExist([campusInput])) {
+    say.heading("Step 10g (campus): Compiling Liberty Campus thread...");
+    await compileIfChanged(campusInput, campusOutput);
+
+    const cleoStagingDir = join(modStagingDir, "CLEO");
+    await ensureDir(cleoStagingDir);
+    await Deno.copyFile(
+      campusOutput,
+      join(cleoStagingDir, basename(campusOutput)),
+    );
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(campusOutput)}`);
+  }
+}
+
 // Package CLEO custom strings into CLEO/cleo_text (CLEO reads .fxt from here, not modloader)
 const stringsSrc = join(cwd, "data", "CLEO", "strings.fxt");
 if (await allExist([stringsSrc])) {

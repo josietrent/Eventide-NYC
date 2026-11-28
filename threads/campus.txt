@@ -1,0 +1,110 @@
+// Liberty Campus Radio Tower rooftop access & return spheres
+{$CLEO .cs}
+{$USE CLEO}
+{$INCLUDE ../utils/globals.txt}
+nop
+
+script_name 'CAMPUS'
+
+int AccessSphere = 0
+int ReturnSphere = 0
+
+while not Player.IsPlaying($player)
+    wait 250
+end
+
+// Wait for initial fade-in / save restore to settle
+while true
+    wait 100
+    if and
+        not Camera.GetFadingStatus()
+        Game.HasSaveGameFinished()
+    then
+        break
+    end
+end
+
+while true
+    wait 0
+
+    if or
+        not Player.IsPlaying($player)
+        not Streaming.IsCollisionInMemory(LevelName.Commercial)
+        Streaming.IsCollisionInMemory(LevelName.Industrial)
+    then
+        if not AccessSphere == 0
+        then
+            Sphere.Remove(AccessSphere)
+            AccessSphere = 0
+        end
+        if not ReturnSphere == 0
+        then
+            Sphere.Remove(ReturnSphere)
+            ReturnSphere = 0
+        end
+        continue
+    end
+
+    // Persistent spheres: breezeway south door (newuni_gz floor Z=15.43) and rooftop (Z=56.02)
+    if AccessSphere == 0
+    then
+        AccessSphere = Sphere.Create(179.62, -308.00, 16.43, 1.5)
+    end
+    if ReturnSphere == 0
+    then
+        ReturnSphere = Sphere.Create(179.62, -315.00, 57.02, 1.5)
+    end
+
+    if or
+        Camera.GetFadingStatus()
+        not Game.HasSaveGameFinished()
+    then
+        continue
+    end
+
+    // Teleport up to the Liberty Campus tower roof facing North toward com_antenna
+    if Player.LocateOnFoot3D($player, 179.62, -308.00, 16.43, 1.5, 1.5, 1.5, False)
+    then
+        Player.SetControl($player, False)
+        Camera.SetFadingColor(40, 0, 70)
+        Camera.DoFade(400, Fade.Out)
+        wait 400
+        if Player.IsPlaying($player)
+        then
+            Player.SetCoordinates($player, 179.62, -311.00, 56.02)
+            Player.SetHeading($player, 0.0)
+            Camera.RestoreJumpcut()
+            Camera.SetBehindPlayer()
+        end
+        Camera.DoFade(400, Fade.In)
+        wait 400
+        if Player.IsPlaying($player)
+        then
+            Player.SetControl($player, True)
+        end
+        continue
+    end
+
+    // Teleport back down into the covered breezeway facing North away from the access door
+    if Player.LocateOnFoot3D($player, 179.62, -315.00, 57.02, 1.5, 1.5, 1.5, False)
+    then
+        Player.SetControl($player, False)
+        Camera.SetFadingColor(40, 0, 70)
+        Camera.DoFade(400, Fade.Out)
+        wait 400
+        if Player.IsPlaying($player)
+        then
+            Player.SetCoordinates($player, 179.62, -304.00, 15.43)
+            Player.SetHeading($player, 0.0)
+            Camera.RestoreJumpcut()
+            Camera.SetBehindPlayer()
+        end
+        Camera.DoFade(400, Fade.In)
+        wait 400
+        if Player.IsPlaying($player)
+        then
+            Player.SetControl($player, True)
+        end
+        continue
+    end
+end
