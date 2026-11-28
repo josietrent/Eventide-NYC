@@ -68,6 +68,7 @@ MIS6NAM Digging for Sap...
 MIS7NAM Ashes to Ashes, Dust to Dust...
 MIS8NAM The Bleeding Edge...
 MIS9NAM Closed Storefront
+MISANAM Council Audit
 MISDEAD	Marie's dead!
 MISFAIL	You fucked up!
 MISFIND Find Marie!
@@ -247,5 +248,23 @@ AS1HEAT	Lose the ~r~cops~w~ before returning to ~y~AMCo. HQ~w~!
 AS1_RET	Both manifests secured! Return to ~y~Asuka~w~ at ~y~AMCo. HQ~w~!
 AS1OUT1	Clean work, Zoey. Marie's branch logs stay buried, and AmCo.'s name stays off the docket.
 AS1OUT2	Keep your phone close. When those freight routes move again, you're first on the wire.
+AS1RAY	A Council clerk ordered those manifest raids. Go see ~y~Hortic~w~ on the ~y~City Hall~w~ steps -- he's auditing the same lockouts hiding Toni.
 AS1FCIT	A courier reached City Hall!
 AS1FLOS	The manifest was lost!
+RAYSUSP	Suspicion:
+RAY1_1	Don't stare, elf-girl -- yes, I took the steps. Somebody has to audit this rotten Council.
+RAY1_2	City Hall's chief clerk just slipped out with sealed Medical Wing and Barrier ledgers.
+RAY1_3	He's heading to a quiet meet with Meran's people. Tail that limo, keep your distance, and don't spook him.
+RAY1_4	Wait for them to show their faces, wipe the meet clean, and bring those ledgers back to me.
+RAY1OBJ	Tail the Council auditor's ~y~Stretch~w~ without spooking him!
+RAY1WRN	~r~Too close! Drop back before he spots you!~w~
+RAY1FAR	~y~He's pulling away! Close the distance!~w~
+RAY1AMB	That's the meet -- eliminate the ~r~auditor's crew~w~ and seize the ledgers!
+RAY1PK	Crew down! Grab the ~b~Council ledgers~w~!
+RAY1HET	Lose the ~r~cops~w~ before returning to ~y~City Hall~w~!
+RAY1RET	Ledgers secured! Return to ~y~Hortic~w~ at ~y~City Hall~w~.
+RAY1OT1	Not bad. Half the Medical Wing budget is off the books, routed straight through Meran's lockouts.
+RAY1OT2	Keep your head down, Zoey. Next time we move, we crack open where they're hiding Toni.
+RAY1SPK	You spooked the auditor! He burned the meet!
+RAY1LOS	You lost the Council auditor!
+RAY1PKL	The Council ledgers were lost!
