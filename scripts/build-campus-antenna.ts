@@ -496,6 +496,306 @@ function buildAntennaLodColEntry(
   return out;
 }
 
+function lerpPolylineX(pts: [number, number][], y: number): number {
+  if (y <= pts[0][0]) return pts[0][1];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [y0, x0] = pts[i];
+    const [y1, x1] = pts[i + 1];
+    if (y <= y1) {
+      const t = (y - y0) / (y1 - y0);
+      return x0 + (x1 - x0) * t;
+    }
+  }
+  return pts[pts.length - 1][1];
+}
+
+function patchNewUniRoofDff(src: Uint8Array): Uint8Array {
+  const dv = new DataView(src.buffer, src.byteOffset, src.byteLength);
+  const clumpLen = dv.getUint32(4, true);
+  const clumpEnd = 12 + clumpLen;
+
+  const clumpChildren: Uint8Array[] = [];
+  let p = 12;
+  let patchedGeomList = false;
+
+  while (p + 12 <= clumpEnd) {
+    const t = dv.getUint32(p, true);
+    const s = dv.getUint32(p + 4, true);
+    const v = dv.getUint32(p + 8, true);
+    if (t !== 0x1a) {
+      clumpChildren.push(src.subarray(p, p + 12 + s));
+      p += 12 + s;
+      continue;
+    }
+
+    // GeometryList (0x1A)
+    const glStart = p + 12;
+    const glHdrChunk = src.subarray(glStart, glStart + 16);
+    const gStart = glStart + 16;
+    const gSize = dv.getUint32(gStart + 4, true);
+    const gVer = dv.getUint32(gStart + 8, true);
+
+    let gp = gStart + 12;
+    const gEnd = gp + gSize;
+
+    let flags = 0;
+    let nTri = 0;
+    let nVert = 0;
+    let nMorph = 1;
+    let morphFloats: [number, number, number] = [1, 1, 1];
+    let sphere: [number, number, number, number] = [0, 0, 0, 0];
+    let hasPos = 1;
+    let hasNorm = 0;
+    const prelit: number[] = [];
+    const uvs: [number, number][] = [];
+    const tris: { v1: number; v2: number; mat: number; v3: number }[] = [];
+    const verts: [number, number, number][] = [];
+
+    let matListRaw: Uint8Array | null = null;
+    const extOther: Uint8Array[] = [];
+    const binSplits: { matIdx: number; indices: number[] }[] = [];
+
+    while (gp + 12 <= gEnd) {
+      const gt = dv.getUint32(gp, true);
+      const gs = dv.getUint32(gp + 4, true);
+      const gb = gp + 12;
+      const ge = gb + gs;
+      if (gt === 0x01) {
+        flags = dv.getUint32(gb, true);
+        nTri = dv.getUint32(gb + 4, true);
+        nVert = dv.getUint32(gb + 8, true);
+        nMorph = dv.getUint32(gb + 12, true);
+        morphFloats = [
+          dv.getFloat32(gb + 16, true),
+          dv.getFloat32(gb + 20, true),
+          dv.getFloat32(gb + 24, true),
+        ];
+        let q = gb + 28;
+        if (flags & 0x08) {
+          for (let i = 0; i < nVert; i++) {
+            prelit.push(dv.getUint32(q, true));
+            q += 4;
+          }
+        }
+        if (flags & (0x04 | 0x80)) {
+          for (let i = 0; i < nVert; i++) {
+            uvs.push([dv.getFloat32(q, true), dv.getFloat32(q + 4, true)]);
+            q += 8;
+          }
+        }
+        for (let i = 0; i < nTri; i++) {
+          tris.push({
+            v2: dv.getUint16(q, true),
+            v1: dv.getUint16(q + 2, true),
+            mat: dv.getUint16(q + 4, true),
+            v3: dv.getUint16(q + 6, true),
+          });
+          q += 8;
+        }
+        sphere = [
+          dv.getFloat32(q, true),
+          dv.getFloat32(q + 4, true),
+          dv.getFloat32(q + 8, true),
+          dv.getFloat32(q + 12, true),
+        ];
+        hasPos = dv.getUint32(q + 16, true);
+        hasNorm = dv.getUint32(q + 20, true);
+        q += 24;
+        for (let i = 0; i < nVert; i++) {
+          verts.push([
+            dv.getFloat32(q, true),
+            dv.getFloat32(q + 4, true),
+            dv.getFloat32(q + 8, true),
+          ]);
+          q += 12;
+        }
+      } else if (gt === 0x08) {
+        matListRaw = src.subarray(gp, ge);
+      } else if (gt === 0x03) {
+        let ep = gb;
+        while (ep + 12 <= ge) {
+          const et = dv.getUint32(ep, true);
+          const es = dv.getUint32(ep + 4, true);
+          if (et === 0x50e) {
+            const numSplits = dv.getUint32(ep + 16, true);
+            let bo = ep + 24;
+            for (let sIdx = 0; sIdx < numSplits; sIdx++) {
+              const cnt = dv.getUint32(bo, true);
+              const matIdx = dv.getUint32(bo + 4, true);
+              bo += 8;
+              const indices: number[] = [];
+              for (let k = 0; k < cnt; k++) {
+                indices.push(dv.getUint32(bo, true));
+                bo += 4;
+              }
+              binSplits.push({ matIdx, indices });
+            }
+          } else {
+            extOther.push(src.subarray(ep, ep + 12 + es));
+          }
+          ep += 12 + es;
+        }
+      }
+      gp = ge;
+    }
+
+    if (!matListRaw) throw new Error("MaterialList not found in newuni_gz.dff");
+    const ROOF_MAT = 5; // stonhotel_1_128 (matches flat roofs & ledges on newuni_gz)
+    const roofSplit = binSplits.find((sp) => sp.matIdx === ROOF_MAT);
+    if (!roofSplit) {
+      throw new Error(
+        `BinMesh split for mat ${ROOF_MAT} missing in newuni_gz.dff`,
+      );
+    }
+
+    // Top perimeter of newuni_gz outer walls sits at exact local Z = 20.4477 (world Z = 56.024).
+    // Match exact West/East perimeter X breakpoints across the Y segments so there are zero edge gaps.
+    const ROOF_Z = 20.4477;
+    const UV_SCALE = 0.2; // 5m per 128x128 tile
+    const PRELIT = 0xff000000; // matches top wall vertices & Z=30.53 skybridge roof
+
+    const westEdge: [number, number][] = [
+      [-47.1484, -14.165],
+      [-37.8214, -14.168],
+      [-6.1574, -14.178],
+      [12.8516, -14.165],
+    ];
+    const eastEdge: [number, number][] = [
+      [-47.1484, 14.363],
+      [-28.1394, 14.375],
+      [3.5236, 14.366],
+      [12.8516, 14.363],
+    ];
+    const yRows = [
+      -47.1484, -37.8214, -28.1394, -17.0, -6.1574, 3.5236, 12.8516,
+    ];
+    const NX = 3;
+
+    const gridIdx: number[][] = [];
+    for (let r = 0; r < yRows.length; r++) {
+      const y = yRows[r];
+      const x0 = lerpPolylineX(westEdge, y);
+      const x1 = lerpPolylineX(eastEdge, y);
+      const row: number[] = [];
+      for (let c = 0; c <= NX; c++) {
+        const x = x0 + ((x1 - x0) * c) / NX;
+        const idx = verts.length;
+        verts.push([x, y, ROOF_Z]);
+        uvs.push([(x + 14.165) * UV_SCALE, (y + 47.1484) * UV_SCALE]);
+        prelit.push(PRELIT);
+        row.push(idx);
+      }
+      gridIdx.push(row);
+    }
+
+    for (let r = 0; r < yRows.length - 1; r++) {
+      for (let c = 0; c < NX; c++) {
+        const v00 = gridIdx[r][c];
+        const v10 = gridIdx[r][c + 1];
+        const v01 = gridIdx[r + 1][c];
+        const v11 = gridIdx[r + 1][c + 1];
+        // Upward-facing (+Z normal): (v2 - v1) x (v3 - v1) -> +Z
+        tris.push({ v1: v11, v2: v01, v3: v00, mat: ROOF_MAT });
+        tris.push({ v1: v00, v2: v10, v3: v11, mat: ROOF_MAT });
+        roofSplit.indices.push(v11, v01, v00, v00, v10, v11);
+      }
+    }
+
+    // Rebuild Geometry Struct (0x01)
+    const outVertCount = verts.length;
+    const outTriCount = tris.length;
+    const geomStructSize =
+      28 +
+      outVertCount * 4 +
+      outVertCount * 8 +
+      outTriCount * 8 +
+      16 +
+      8 +
+      outVertCount * 12;
+    const geomStruct = new Uint8Array(geomStructSize);
+    const gdv = new DataView(geomStruct.buffer);
+    gdv.setUint32(0, flags, true);
+    gdv.setUint32(4, outTriCount, true);
+    gdv.setUint32(8, outVertCount, true);
+    gdv.setUint32(12, nMorph, true);
+    gdv.setFloat32(16, morphFloats[0], true);
+    gdv.setFloat32(20, morphFloats[1], true);
+    gdv.setFloat32(24, morphFloats[2], true);
+
+    let q = 28;
+    for (let i = 0; i < outVertCount; i++) {
+      gdv.setUint32(q, prelit[i], true);
+      q += 4;
+    }
+    for (let i = 0; i < outVertCount; i++) {
+      gdv.setFloat32(q, uvs[i][0], true);
+      gdv.setFloat32(q + 4, uvs[i][1], true);
+      q += 8;
+    }
+    for (const tr of tris) {
+      gdv.setUint16(q, tr.v2, true);
+      gdv.setUint16(q + 2, tr.v1, true);
+      gdv.setUint16(q + 4, tr.mat, true);
+      gdv.setUint16(q + 6, tr.v3, true);
+      q += 8;
+    }
+    gdv.setFloat32(q, sphere[0], true);
+    gdv.setFloat32(q + 4, sphere[1], true);
+    gdv.setFloat32(q + 8, sphere[2], true);
+    gdv.setFloat32(q + 12, sphere[3], true);
+    gdv.setUint32(q + 16, hasPos, true);
+    gdv.setUint32(q + 20, hasNorm, true);
+    q += 24;
+    for (let i = 0; i < outVertCount; i++) {
+      gdv.setFloat32(q, verts[i][0], true);
+      gdv.setFloat32(q + 4, verts[i][1], true);
+      gdv.setFloat32(q + 8, verts[i][2], true);
+      q += 12;
+    }
+
+    // Rebuild BinMeshPLG (0x50e)
+    const totIdx = binSplits.reduce((acc, sp) => acc + sp.indices.length, 0);
+    const binSize =
+      12 + binSplits.reduce((acc, sp) => acc + 8 + sp.indices.length * 4, 0);
+    const binBuf = new Uint8Array(binSize);
+    const bdv = new DataView(binBuf.buffer);
+    bdv.setUint32(0, 0, true); // tri list
+    bdv.setUint32(4, binSplits.length, true);
+    bdv.setUint32(8, totIdx, true);
+    let bo = 12;
+    for (const sp of binSplits) {
+      bdv.setUint32(bo, sp.indices.length, true);
+      bdv.setUint32(bo + 4, sp.matIdx, true);
+      bo += 8;
+      for (const idx of sp.indices) {
+        bdv.setUint32(bo, idx, true);
+        bo += 4;
+      }
+    }
+
+    const geomExtChunk = rwChunk(
+      0x03,
+      concat([rwChunk(0x50e, binBuf), ...extOther]),
+      gVer,
+    );
+    const geomChunk = rwChunk(
+      0x0f,
+      concat([rwChunk(0x01, geomStruct, gVer), matListRaw, geomExtChunk]),
+      gVer,
+    );
+    const geomListChunk = rwChunk(0x1a, concat([glHdrChunk, geomChunk]), v);
+
+    clumpChildren.push(geomListChunk);
+    patchedGeomList = true;
+    p += 12 + s;
+  }
+
+  if (!patchedGeomList) {
+    throw new Error("GeometryList not found in newuni_gz.dff");
+  }
+  return rwChunk(0x10, concat(clumpChildren), dv.getUint32(8, true));
+}
+
 const repoDir = Deno.cwd();
 const envText = await Deno.readTextFile(join(repoDir, ".env"));
 const gta3Match = envText.match(/^GTA3=(.+)$/m);
@@ -504,6 +804,7 @@ const gta3Dir = gta3Match[1].trim().replace(/^["']|["']$/g, "");
 
 const indRadioDff = await readGta3ImgEntry(gta3Dir, "ind_newradio.dff");
 const indRadioTxd = await readGta3ImgEntry(gta3Dir, "indradio.txd");
+const newUniDff = await readGta3ImgEntry(gta3Dir, "newuni_gz.dff");
 
 const modelsImgDir = join(repoDir, "data", "models", "gta3.img");
 await ensureDir(modelsImgDir);
@@ -518,6 +819,10 @@ await Deno.writeFile(
 await Deno.writeFile(
   join(modelsImgDir, "com_antenna.txd"),
   buildAntennaTxd(indRadioTxd),
+);
+await Deno.writeFile(
+  join(modelsImgDir, "newuni_gz.dff"),
+  patchNewUniRoofDff(newUniDff),
 );
 
 const comntopOutDir = join(repoDir, "data", "maps", "comntop");
@@ -568,5 +873,5 @@ if (patchedIpl === vanillaIpl) throw new Error("Failed to patch comNtop.ipl");
 await Deno.writeTextFile(join(comntopOutDir, "comNtop.ipl"), patchedIpl);
 
 console.log(
-  "Generated com_antenna.dff, LOD_antenna.dff, com_antenna.txd, comntop.col, comntop.ide, comNtop.ipl",
+  "Generated com_antenna.dff, LOD_antenna.dff, com_antenna.txd, newuni_gz.dff, comntop.col, comntop.ide, comNtop.ipl",
 );
