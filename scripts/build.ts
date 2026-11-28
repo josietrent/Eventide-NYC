@@ -692,6 +692,21 @@ if (shouldRun(8, "asuka1") || shouldRun(8, "asuka")) {
   }
 }
 
+// Step 8h: Ray / Hortic Mission 1 (Council Audit)
+if (shouldRun(8, "ray1") || shouldRun(8, "ray")) {
+  const ray1Input = join(cwd, "threads", "ray1.txt");
+  const ray1Output = join(cwd, "threads", "ray1.cm");
+  if (await allExist([ray1Input])) {
+    say.heading("Step 8h (ray1): Compiling Ray Mission 1...");
+    await compileIfChanged(ray1Input, ray1Output);
+
+    const cleoStagingDir = join(modStagingDir, "CLEO");
+    await ensureDir(cleoStagingDir);
+    await Deno.copyFile(ray1Output, join(cleoStagingDir, basename(ray1Output)));
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(ray1Output)}`);
+  }
+}
+
 // Step 9: World Thread
 if (shouldRun(9, "world")) {
   say.heading("Step 9 (world): Compiling world thread...");
@@ -825,6 +840,21 @@ if (shouldRun(10, "campus")) {
       join(cleoStagingDir, basename(campusOutput)),
     );
     say.done(`  Packaged modloader/${modName}/CLEO/${basename(campusOutput)}`);
+  }
+}
+
+// Step 10h: Ray / Hortic Contact Thread
+if (shouldRun(10, "ray")) {
+  const rayInput = join(cwd, "threads", "ray.txt");
+  const rayOutput = join(cwd, "threads", "ray.cs");
+  if (await allExist([rayInput])) {
+    say.heading("Step 10h (ray): Compiling Ray thread...");
+    await compileIfChanged(rayInput, rayOutput);
+
+    const cleoStagingDir = join(modStagingDir, "CLEO");
+    await ensureDir(cleoStagingDir);
+    await Deno.copyFile(rayOutput, join(cleoStagingDir, basename(rayOutput)));
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(rayOutput)}`);
   }
 }
 
