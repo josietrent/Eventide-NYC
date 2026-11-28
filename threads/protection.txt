@@ -1,6 +1,6 @@
 {$CLEO .cm}
 
-{$USE CLEO}
+{$USE CLEO, AUDIO}
 
 {$INCLUDE ../utils/globals.txt}
 
@@ -19,6 +19,7 @@ int PursuitReady = 0
 int FarWarningActive = 0
 int DeadbeatCarHealth = 1000
 int BailoutProofActive = 0
+int DeadbeatKilled = 0
 
 $onmission = 1
 $OnProtectionMission = 1
@@ -720,11 +721,21 @@ while not Char.IsDead(Deadbeat)
             Blip.Remove(TargetBlip)
             Player.SetControl($player, False)
             wait 250
+            if not Char.IsStillAlive(Deadbeat)
+            then
+                Text.PrintString("You killed him before getting the money!", 5000)
+                jump @Protection_Fail
+            end
             Char.SetObjWaitOnFoot(Deadbeat)
             Char.TurnToFacePlayer(Deadbeat, $player)
             Text.PrintString("Alright! Alright! Here, take it!", 4000)
             Player.AddScore($player, 50000)
             wait 4000
+            if
+                Char.IsDead(Deadbeat)
+            then
+                DeadbeatKilled = 1
+            end
             Player.SetControl($player, True)
             Text.PrintString("Get the money back to Louie's!", 5000)
             LuigiBlip = Blip.AddForChar(Luigi)
@@ -762,10 +773,18 @@ while true
         Char.RemoveElegantly(Luigi)
         jump @Protection_Fail
     end
+    if and
+        DeadbeatKilled == 0
+        not Deadbeat == 0
+        Char.IsDead(Deadbeat)
+    then
+        DeadbeatKilled = 1
+    end
     if
         Player.LocateOnFootChar3D($player, Luigi, 5.0, 5.0, 0.75, False)
     then
         Blip.Remove(LuigiBlip)
+        RouteState = 0
         Player.SetControl($player, False)
         Camera.SetFadingColor(40, 0, 70)
         Camera.DoFade(1500, Fade.Out)
@@ -820,16 +839,44 @@ while true
                 jump @Protection_Finish_Skip
             end
         end
-        Text.PrintString("Now, make yourself scarce. The cops will be looking for you, so watch yourself. Capiche?", 4000)
-        TIMERA = 0
-        while TIMERA < 4000
-            wait 0
-            if or
-                Pad.IsKeyPressed(KeyCode.LeftShift)
-                Pad.IsKeyPressed(KeyCode.Space)
-                Pad.IsKeyPressed(KeyCode.F)
-            then
-                jump @Protection_Finish_Skip
+        if DeadbeatKilled == 1
+        then
+            Text.PrintString("You didn't have to put him in the ground, kid - I only asked you to lean on him, not tenderize him.", 5500)
+            TIMERA = 0
+            while TIMERA < 5500
+                wait 0
+                if or
+                    Pad.IsKeyPressed(KeyCode.LeftShift)
+                    Pad.IsKeyPressed(KeyCode.Space)
+                    Pad.IsKeyPressed(KeyCode.F)
+                then
+                    jump @Protection_Finish_Skip
+                end
+            end
+            Text.PrintString("Ah well, saves me the headache next week. Take a little extra for the cleanup, and watch out for the cops. Capiche?", 5500)
+            TIMERA = 0
+            while TIMERA < 5500
+                wait 0
+                if or
+                    Pad.IsKeyPressed(KeyCode.LeftShift)
+                    Pad.IsKeyPressed(KeyCode.Space)
+                    Pad.IsKeyPressed(KeyCode.F)
+                then
+                    jump @Protection_Finish_Skip
+                end
+            end
+        else
+            Text.PrintString("Now, make yourself scarce. The cops will be looking for you, so watch yourself. Capiche?", 4000)
+            TIMERA = 0
+            while TIMERA < 4000
+                wait 0
+                if or
+                    Pad.IsKeyPressed(KeyCode.LeftShift)
+                    Pad.IsKeyPressed(KeyCode.Space)
+                    Pad.IsKeyPressed(KeyCode.F)
+                then
+                    jump @Protection_Finish_Skip
+                end
             end
         end
         Camera.DoFade(1500, Fade.Out)
@@ -856,9 +903,16 @@ Hud.SwitchWidescreen(False)
 Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(1500, Fade.In)
 wait 1500
-Text.PrintWithNumberBig('MISPASS', 10000, 5000, TextStyle.Middle)
-Audio.PlayMissionPassedTune(1)
-Player.AddScore($player, 10000)
+if DeadbeatKilled == 1
+then
+    Text.PrintWithNumberBig('MISPASS', 11500, 5000, TextStyle.Middle)
+    Audio.PlayMissionPassedTune(1)
+    Player.AddScore($player, 11500)
+else
+    Text.PrintWithNumberBig('MISPASS', 10000, 5000, TextStyle.Middle)
+    Audio.PlayMissionPassedTune(1)
+    Player.AddScore($player, 10000)
+end
 Stat.RegisterMissionPassed('MIS3NAM')
 Mission.Finish()
 $ProtectionDone = 1
