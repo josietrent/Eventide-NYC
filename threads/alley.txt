@@ -665,7 +665,6 @@ end
 
 :Alley_Pass
 $LuigiBlip = Blip.AddSpriteForContactPoint(1214.89, -327.47, 26.07, RadarSprite.Luigi)
-Text.PrintString("A new Point of Contact is available.", 5000)
 Pager.AddMessage('TOMMY2', 140, 2, 0)
 while true
     wait 250
