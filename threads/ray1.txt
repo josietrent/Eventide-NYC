@@ -211,8 +211,8 @@ then
 end
 Streaming.UnloadSpecialCharacter(1)
 
-Player.SetCoordinates($player, 146.50, -757.50, 26.10)
-Player.SetHeading($player, 90.0)
+Player.SetCoordinates($player, 134.50, -761.00, 25.15)
+Player.SetHeading($player, 140.0)
 Char.GiveWeapon($scplayer, WeaponType.Pistol, 85)
 Camera.RestoreJumpcut()
 Hud.SwitchWidescreen(False)
@@ -537,6 +537,7 @@ then
     Char.SetObjKillCharAnyMeans(Guard1, $scplayer)
     $RayEnemyBlip3 = Blip.AddForChar(Guard1)
     Blip.ChangeColor($RayEnemyBlip3, BlipColor.Red)
+    Char.GetCoordinates(Guard1, PosX, PosY, PosZ)
 end
 if Char.IsStillAlive(Guard2)
 then
@@ -544,6 +545,7 @@ then
     Char.SetObjKillCharAnyMeans(Guard2, $scplayer)
     $RayEnemyBlip4 = Blip.AddForChar(Guard2)
     Blip.ChangeColor($RayEnemyBlip4, BlipColor.Red)
+    Char.GetCoordinates(Guard2, PosX, PosY, PosZ)
 end
 
 Text.Print('RAY1AMB', 5500, 1)
@@ -850,7 +852,7 @@ then
 end
 Streaming.UnloadSpecialCharacter(1)
 
-Player.SetCoordinates($player, 146.50, -757.50, 26.10)
+Player.SetCoordinates($player, 135.50, -757.56, 25.15)
 Player.SetHeading($player, 90.0)
 Camera.RestoreJumpcut()
 Hud.SwitchWidescreen(False)
