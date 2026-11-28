@@ -901,6 +901,10 @@ end
 Asuka1_ReleaseModels()
 Player.SetControl($player, True)
 $OnAsukaMission = 0
+if $RayMissionDone == 0
+then
+    Text.Print('AS1RAY', 6500, 1)
+end
 terminate_this_custom_script
 
 :Asuka1_Fail_CityHall
