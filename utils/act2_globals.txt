@@ -1,6 +1,16 @@
 // Act 2 CLEO-only global variables (kept in unused 4906..4999 band so main.scm varSpace stays frozen at 5166).
-// Included ONLY by Act 2 CLEO threads (threads/asuka*.txt), NEVER by main.txt.
+// Included ONLY by Act 2 CLEO threads (threads/asuka*.txt, threads/ray*.txt), NEVER by main.txt.
 Alloc($ZoeyActive, 4906)
 Alloc($OnAsukaMission, 4907)
 Alloc($AsukaMissionDone, 4908)
 Alloc($AsukaStage, 4909)
+Alloc($OnRayMission, 4910)
+Alloc($RayMissionDone, 4911)
+Alloc($RayStage, 4912)
+Alloc($RaySuspicBar, 4913)
+Alloc($RayEnemyBlip1, 4914)
+Alloc($RayEnemyBlip2, 4915)
+Alloc($RayEnemyBlip3, 4916)
+Alloc($RayEnemyBlip4, 4917)
+Alloc($RayTmpHP, 4918)
+Alloc($RayWarnedFar, 4919)
