@@ -1,0 +1,178 @@
+// Act 2 Asuka contact manager & Zoey protagonist persistence thread
+{$CLEO .cs}
+{$USE CLEO}
+{$INCLUDE ../utils/globals.txt}
+{$INCLUDE ../utils/act2_globals.txt}
+nop
+
+script_name 'ASUKA'
+
+int SkinApplied = 0
+int SprayActive = 0
+Blip SprayBlip = 0
+
+while not Player.IsPlaying($player)
+    wait 250
+end
+
+// Wait for initial fade-in / savegame restore to settle before swapping or spawning markers
+while true
+    wait 100
+    if and
+        not Camera.GetFadingStatus()
+        Game.HasSaveGameFinished()
+    then
+        break
+    end
+end
+
+while true
+    wait 0
+
+    if not Player.IsPlaying($player)
+    then
+        SkinApplied = 0
+        if not SprayBlip == 0
+        then
+            Blip.Remove(SprayBlip)
+            SprayBlip = 0
+        end
+        SprayActive = 0
+        continue
+    end
+
+    // Re-apply Zoey's player model on savegame reload or after Wasted/Busted respawn (safe on-foot swap only)
+    if and
+        $ZoeyActive == 1
+        SkinApplied == 0
+        $OnAsukaMission == 0
+        not Camera.GetFadingStatus()
+        Game.HasSaveGameFinished()
+        not Char.IsInAnyCar($scplayer)
+    then
+        Player.SetControl($player, False)
+        Char.Undress($scplayer, 'MARIA')
+        wait 0
+        Streaming.LoadAllModelsNow()
+        wait 0
+        Char.Dress($scplayer)
+        Player.SetControl($player, True)
+        SkinApplied = 1
+    end
+
+    // Skip mission trigger logic once A1 is complete or while A1 is currently running
+    if or
+        $BarrierIND == 1
+        $StauntonContactsCreated < 2
+        $AsukaMissionDone == 1
+        $OnAsukaMission == 1
+    then
+        if not SprayBlip == 0
+        then
+            Blip.Remove(SprayBlip)
+            SprayBlip = 0
+            SprayActive = 0
+        end
+        continue
+    end
+
+    // Restore Asuka contact point if coming back from a failed mission attempt
+    if $AsukaBlip == 0
+    then
+        $AsukaBlip = Blip.AddSpriteForContactPoint(245.59, -1207.57, 26.67, RadarSprite.Asuka)
+    end
+    if $AsukaSphere == 0
+    then
+        $AsukaSphere = Sphere.Create(245.59, -1207.57, 26.67, 1.5)
+    end
+
+    if Camera.GetFadingStatus()
+    then
+        continue
+    end
+
+    // Wanted heat check at AMCo. HQ entrance (Newport Pay 'n' Spray sprite)
+    if and
+        Player.LocateAnyMeans3D($player, 245.59, -1207.57, 26.67, 4.0, 4.0, 3.0, False)
+        Player.IsWantedLevelGreater($player, 0)
+    then
+        if SprayActive == 0
+        then
+            Text.Print('HEAT', 4000, 1)
+            SprayBlip = Blip.AddSpriteForCoord(381.0, -493.5, 25.5, RadarSprite.Spray)
+            SprayActive = 1
+        end
+    else
+        if and
+            SprayActive == 1
+            not Player.IsWantedLevelGreater($player, 0)
+        then
+            if not SprayBlip == 0
+            then
+                Blip.Remove(SprayBlip)
+                SprayBlip = 0
+            end
+            SprayActive = 0
+        end
+    end
+
+    // Mission A1 Trigger: "Closed Storefront"
+    if and
+        Player.CanStartMission($player)
+        $onmission == 0
+        not Player.IsWantedLevelGreater($player, 0)
+        Player.LocateOnFoot3D($player, 245.59, -1207.57, 26.67, 1.5, 1.5, 2.0, False)
+    then
+        if not $AsukaBlip == 0
+        then
+            Blip.Remove($AsukaBlip)
+            $AsukaBlip = 0
+        end
+        if not $AsukaSphere == 0
+        then
+            Sphere.Remove($AsukaSphere)
+            $AsukaSphere = 0
+        end
+        if not SprayBlip == 0
+        then
+            Blip.Remove(SprayBlip)
+            SprayBlip = 0
+        end
+        SprayActive = 0
+
+        Player.SetControl($player, False)
+        Text.PrintBigString("Closed Storefront", 5000, TextStyle.BottomRight)
+        Camera.SetFadingColor(40, 0, 70)
+        Camera.DoFade(1500, Fade.Out)
+        wait 1500
+        $OnAsukaMission = 1
+        SkinApplied = 1
+        stream_custom_script "asuka1.cm"
+
+        while $OnAsukaMission == 1
+            wait 250
+            if not Player.IsPlaying($player)
+            then
+                SkinApplied = 0
+            end
+        end
+
+        while true
+            wait 100
+            if and
+                Player.IsPlaying($player)
+                not Camera.GetFadingStatus()
+            then
+                break
+            end
+        end
+    else
+        if and
+            $onmission == 1
+            Player.LocateOnFoot3D($player, 245.59, -1207.57, 26.67, 1.5, 1.5, 2.0, False)
+        then
+            Text.Print('FUCKOFF', 4000, 1)
+            wait 4000
+        end
+    end
+end
