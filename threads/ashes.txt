@@ -158,6 +158,10 @@ Player.SetControl($player, True)
 
 // Stage 1: Harwood Fire Station Firetruck + 3 Chinatown Market Square fires (IDE/IPL verified)
 // Harwood Fire Station apron (INDUSTNE.IPL: fire_platform 1090.8,-69.02,6.55 -> rd_Road1A25 1125.77,-71.32,6.28)
+if $FiretruckHarwoodCreated == 1
+then
+    CarGenerator.Switch($FiretruckHarwoodGen, 0)
+end
 World.ClearArea(1107.50, -69.50, 7.00, 10.0, True)
 FireTruck = Car.Create(#FIRETRUK, 1107.50, -69.50, 7.00)
 Car.SetHeading(FireTruck, 270.0)
@@ -301,6 +305,10 @@ if not FireTruck == 0
 then
     Car.MarkAsNoLongerNeeded(FireTruck)
     FireTruck = 0
+end
+if $FiretruckHarwoodCreated == 1
+then
+    CarGenerator.Switch($FiretruckHarwoodGen, 101)
 end
 if not Thug1 == 0
 then
@@ -590,6 +598,10 @@ if not FireTruck == 0
 then
     Car.Delete(FireTruck)
     FireTruck = 0
+end
+if $FiretruckHarwoodCreated == 1
+then
+    CarGenerator.Switch($FiretruckHarwoodGen, 101)
 end
 if not Thug1 == 0
 then
