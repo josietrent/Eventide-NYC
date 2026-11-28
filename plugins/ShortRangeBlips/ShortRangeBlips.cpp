@@ -20,6 +20,7 @@ constexpr uintptr_t ADDR_TRANSFORM_REAL_TO_RADAR = 0x004A50D0;
 constexpr uintptr_t ADDR_LIMIT_RADAR_POINT = 0x004A4F30;
 constexpr uintptr_t ADDR_CALCULATE_BLIP_ALPHA = 0x004A4F90;
 constexpr uintptr_t ADDR_TRANSFORM_RADAR_TO_SCREEN = 0x004A5040;
+constexpr uintptr_t ADDR_RADAR_RANGE = 0x008E281C; // CRadar::m_radarRange
 
 constexpr uintptr_t ADDR_SPRITE_SET_TEXTURE = 0x0051EA40;
 constexpr uintptr_t ADDR_SPRITE_SET_ADDRESSING = 0x0051EAA0;
@@ -116,9 +117,10 @@ constexpr SprayShopDef kSprayShops[] = {
     {{-1142.00f, 34.70f}, VAR_IDX_BARRIER_COM, false}, // Shoreside - Pike Creek
 };
 
-// Short-range threshold in normalized radar space (LimitRadarPoint clamps at
-// > 1.0f)
+// Short-range thresholds: normalized radar distance (1.0 = minimap rim) and
+// world-space distance (units)
 float g_maxRadarDist = 1.0f;
+float g_maxWorldDist = 12.0f;
 bool g_showSprites[MAX_RADAR_SPRITE_ID] = {};
 bool g_shortRangeSprites[MAX_RADAR_SPRITE_ID] = {};
 bool g_drawBusStops = true;
@@ -136,6 +138,20 @@ char g_txdPath[MAX_PATH] = {};
 
 CSprite2d g_busSprite{};
 bool g_busLoadAttempted = false;
+
+bool IsBeyondShortRange(float normalizedRadarDist) {
+  if (normalizedRadarDist > g_maxRadarDist) {
+    return true;
+  }
+  if (g_maxWorldDist > 0.0f) {
+    const float radarRange = *reinterpret_cast<const float *>(ADDR_RADAR_RANGE);
+    if (radarRange > 1.0f &&
+        (normalizedRadarDist * radarRange) > g_maxWorldDist) {
+      return true;
+    }
+  }
+  return false;
+}
 
 void InitDefaultsAndConfig(HMODULE hModule) {
   for (bool &show : g_showSprites) {
@@ -185,7 +201,7 @@ void InitDefaultsAndConfig(HMODULE hModule) {
   g_showSprites[SPRITE_BOMB] =
       GetPrivateProfileIntA("Display", "ShowBombs", 1, g_iniPath) != 0;
 
-  // [ShortRange] section (1 = short-range within MaxRadarDist, 0 = long-range)
+  // [ShortRange] section (1 = short-range within range limit, 0 = long-range)
   g_busShortRange =
       GetPrivateProfileIntA("ShortRange", "BusStops", 1, g_iniPath) != 0;
   g_shortRangeSprites[SPRITE_WEAPON] =
@@ -232,6 +248,16 @@ void InitDefaultsAndConfig(HMODULE hModule) {
   const float parsed = static_cast<float>(std::atof(distBuf));
   if (parsed > 0.05f && parsed <= 10.0f) {
     g_maxRadarDist = parsed;
+  }
+
+  char worldDistBuf[32] = {};
+  GetPrivateProfileStringA("General", "MaxWorldDist", "12.0", worldDistBuf,
+                           sizeof(worldDistBuf), g_iniPath);
+  char *worldEnd = nullptr;
+  const float parsedWorldDist = std::strtof(worldDistBuf, &worldEnd);
+  if (worldEnd != worldDistBuf && parsedWorldDist >= 0.0f &&
+      parsedWorldDist <= 5000.0f) {
+    g_maxWorldDist = parsedWorldDist;
   }
 }
 
@@ -308,7 +334,7 @@ void DrawBusStopBlips() {
     CVector2D radarPos{};
     realToRadar(&radarPos, &worldPos);
     const float dist = limitPoint(&radarPos);
-    if (g_busShortRange && dist > g_maxRadarDist) {
+    if (g_busShortRange && IsBeyondShortRange(dist)) {
       continue;
     }
     const uint8_t alpha = calcAlpha(dist);
@@ -359,7 +385,7 @@ void DrawSprayShopBlips() {
     CVector2D radarPos{};
     realToRadar(&radarPos, &shop.pos);
     const float dist = limitPoint(&radarPos);
-    if (g_sprayShortRange && dist > g_maxRadarDist) {
+    if (g_sprayShortRange && IsBeyondShortRange(dist)) {
       continue;
     }
     const uint8_t alpha = calcAlpha(dist);
@@ -392,7 +418,7 @@ bool __stdcall ShouldSkipBlip(uint32_t sprite, float dist) {
   if (!g_shortRangeSprites[sprite]) {
     return false;
   }
-  return dist > g_maxRadarDist;
+  return IsBeyondShortRange(dist);
 }
 
 __declspec(naked) void Hook_CoordSpriteDraw() {
