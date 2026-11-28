@@ -67,6 +67,7 @@ MIS5NAM The Living Statue...
 MIS6NAM Digging for Sap...
 MIS7NAM Ashes to Ashes, Dust to Dust...
 MIS8NAM The Bleeding Edge...
+MIS9NAM Closed Storefront
 MISDEAD	Marie's dead!
 MISFAIL	You fucked up!
 MISFIND Find Marie!
@@ -233,3 +234,18 @@ TLAW5	~y~Speed Camera (~1~ mph)! ~w~Ticket - ~r~-$~1~
 TLAW6	~r~Ran Red Light! ~w~Cop witnessed - ~r~-$~1~
 TLAW7	~y~Red Light Camera! ~w~Ticket - ~r~-$~1~
 TLAW8	~r~Reckless Driving! ~w~Hit & run - ~r~-$~1~
+AS1_1	Toni's still out cold across town, Zoey, and LCPD is already tearing through AmCo.'s books.
+AS1_2	Two marked courier crews just pulled shipment manifests out of Portland -- including the logs from Marie's closed storefront.
+AS1_3	If those ledgers reach City Hall, they trace every Sap and Enbenite shipment straight back to this tower.
+AS1_4	Take this Uzi and the Sentinel out front. Intercept both vans before they hit City Hall, and bring me those manifests.
+AS1OBJ1	Intercept the first ~r~courier van~w~ before it reaches ~y~City Hall~w~!
+AS1BAIL	The courier is fleeing on foot! Stop him and grab the ~b~manifest~w~!
+AS1_PK1	Courier down! Pick up the first ~b~manifest~w~!
+AS1OBJ2	Cops clocked the pickup! Intercept the second ~r~courier van~w~ heading past ~y~Belleville Park~w~!
+AS1_PK2	Second courier down! Grab the final ~b~manifest~w~!
+AS1HEAT	Lose the ~r~cops~w~ before returning to ~y~AMCo. HQ~w~!
+AS1_RET	Both manifests secured! Return to ~y~Asuka~w~ at ~y~AMCo. HQ~w~!
+AS1OUT1	Clean work, Zoey. Marie's branch logs stay buried, and AmCo.'s name stays off the docket.
+AS1OUT2	Keep your phone close. When those freight routes move again, you're first on the wire.
+AS1FCIT	A courier reached City Hall!
+AS1FLOS	The manifest was lost!
