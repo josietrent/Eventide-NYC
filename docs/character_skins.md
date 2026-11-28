@@ -8,20 +8,23 @@ Canonical appearance descriptions, folklore references, and GTA III `.dff` / `.t
 
 In Act 1 (Portland), the player controls **Toni**. Blowing the Callahan Barrier at the end of Mission 9 ([`threads/bleed.txt`](../threads/bleed.txt)) represents freeing Toni from her coma, transitioning the player perspective to **Zoey** for Act 2 (Staunton Island) onward.
 
-- **In-Engine Swap Mechanism (`0352` / `0353`):** GTA III supports swapping the player's `.dff` + `.txd` model at runtime via `Char.Undress($scplayer, '<MODEL>')` -> `Streaming.LoadAllModelsNow()` -> `Char.Dress($scplayer)` (already used in [`main.txt`](../main.txt#L89-L90)), backed by a pinned global flag so save reloads restore Zoey's model automatically.
+- **In-Engine Swap Mechanism (`0352` / `0353`):** GTA III supports swapping the player's `.dff` + `.txd` model at runtime via `Char.Undress($scplayer, '<MODEL>')` -> `Streaming.LoadAllModelsNow()` -> `Char.Dress($scplayer)` (already used in [`main.txt`](../main.txt#L89-L90)), backed by `$ZoeyActive` (`utils/act2_globals.txt`) so save reloads and Act 2 missions use Zoey's model automatically.
+- **Generator Script:** Custom meshes and textures for **Toni**, **Zoey**, and **Asuka** are built by [`scripts/build-character-skins.ts`](../scripts/build-character-skins.ts), compiled into `.txd`s by Step 20 of [`scripts/build.ts`](../scripts/build.ts), and packaged into `dist/Drag-N-Drop.zip`.
 
 ### Toni _(Active in Portland — Act 1 Player Slot: `player`)_
-- **Description:** Wore a lime green striped white t-shirt and a pair of black cargo capris. On her feet were a pair of 4-inch high forest green heels—complementing the rest of her ensemble. Per her usual, her face was made-up with black eyeliner, smoky eye-shadow, and black lipstick.
-- **GTA III Mapping (`player.dff` / `player.txd`):**
-  - **Mesh:** Swap vanilla Claude `player.dff` for a female GTA III ped rig (e.g., `cat.dff` / `female01.dff` / `b_wom2.dff`) or custom female player `.dff` with heeled silhouette.
-  - **TXD Reskin:** White tee with lime green stripes, black cargo capris, forest green heels, pale skin, smoky eyeshadow, black eyeliner, black lipstick.
 
-### Zoey _(Act 2+ Player Slot: custom special model e.g. `zoey.dff` / `zoey.txd`)_
-- **Book 1 / Wardrobe Description:** Sky blue corduroy pants, black camisole underneath a forest green short-sleeved satin blouse lined with black lace at the hem. At her throat sits a jade-encrusted bird pendant on a small chain attached to a lace choker, paired with matching earrings.
+- **Description (_Book One_):** Raven-black hair, green irises, and human ears (unlike Zoey's elvish ears). Wore a lime green striped white t-shirt and a pair of black cargo capris. On her feet were a pair of 4-inch high forest green heels—complementing the rest of her ensemble. Per her usual, her face was made-up with black eyeliner, smoky eye-shadow, and black lipstick.
+- **GTA III Mapping (`player.dff` / `player.txd` — Implemented):**
+  - **Mesh:** High-poly female cutscene rig (`maria.dff` base renamed to root frame `player` with dedicated material names `toni128` / `toni256`), slim symmetrical tucked human female ears, bare lower-arm UVs, and non-overlapping torso/leg/sole UV mapping.
+  - **TXD Reskin:** Raven hair, green irises, smoky eyeshadow, winged black eyeliner, black lipstick, silver-and-emerald stud earrings, lime-green striped white short-sleeved tee with crew neckline, bare forearms, black cargo capris with thigh pocket & snap detail, and 4-inch forest green heels.
+
+### Zoey _(Act 2+ Player Slot: `MARIA` — `maria.dff` / `maria.txd`)_
+
+- **Book 1 / Wardrobe Description:** Glossy, shiny dark auburn hair, brilliant cerulean blue irises with noticeably large pupils, and **pointy elvish ears** whose tips visibly poke through her hair. Wears sky blue corduroy pants, a black camisole underneath a forest green short-sleeved satin blouse lined with black lace at the hem, and a jade-encrusted bird pendant on a small chain attached to a black lace choker, paired with matching jade drop earrings.
 - **Book 2 Shift:** Switches to utilitarian clothing just before descending into the Medical Wing to pull Toni out of her coma.
-- **GTA III Mapping (`zoey.dff` / `zoey.txd` via `Char.Undress`):**
-  - **Mesh:** Female GTA III ped rig (e.g., `asuka.dff` / `maria.dff` / `ct_wom2.dff`), with optional Book 2 utilitarian variant.
-  - **TXD Reskin:** Forest green satin top with black lace hem trim & dark camisole collar, sky blue corduroy pants, jade bird lace choker & earrings (or Book 2 utilitarian attire).
+- **GTA III Mapping (`maria.dff` / `maria.txd` via `Char.Undress($scplayer, 'MARIA')` — Implemented):**
+  - **Mesh:** Custom-sculpted `maria.dff` with protruding pointed elvish ears anchored cleanly to the head side (zero asymmetry offset), bare forearm UVs, and cleanly separated torso/pant/shoe-sole UVs.
+  - **TXD Reskin:** Dark auburn hair, cerulean blue irises with wide pupils, rose-berry lips, jade drop earrings, contoured black lace choker with silver chain & jade bird pendant, black camisole V-edge, forest green short-sleeved satin blouse with black lace hem trim, finely ribbed sky blue corduroy pants, and dark charcoal shoes.
 
 ---
 
@@ -30,18 +33,21 @@ In Act 1 (Portland), the player controls **Toni**. Blowing the Callahan Barrier 
 Currently on the playing field in Portland: **Toni** (above), **Marie**, **Pentor**, and **Reinhardt**.
 
 ### Marie _(Active in Portland — `#SPECIAL02` / Mission 2 & 6: `misty`)_
+
 - **Description:** Walked out of her wardrobe wearing a light pink floor-length dress. The short sleeves were slightly puffy, with what looked like a crinoline beneath her skirt. The hem had black lace trim and brushed the floor.
 - **GTA III Mapping (`misty.dff` / `misty.txd`, or `maria.dff` base):**
   - **TXD Reskin:** Light pink dress fabric with puffy-sleeve shading and black lace hem trim.
-  - **`.dff` Note:** Vanilla `misty.dff` wears a mini-skirt; swapping base `.dff` to `maria.dff` / `female03.dff` gives a longer skirt immediately, and a custom `.dff` pass is needed for a true floor-length crinoline bell silhouette.
+  - **`.dff` Note:** Vanilla `misty.dff` wears a mini-skirt; swapping base `.dff` to a longer-skirt female `.dff` gives a longer skirt immediately, and a custom `.dff` pass is needed for a true floor-length crinoline bell silhouette.
 
 ### Pentor, an Elf _(Active in Portland — Replaces Louie / `#SPECIAL01`: `luigi`)_
+
 - **Role & Description:** Head cook (beginning as the castle's demure and shy head cook in Book 1, coming into his own in Book 2 while helping free Toni from her coma). A tall elf wearing a crisp white chef's coat, apron, and chef's toque, standing regally with arms crossed behind him.
-- **GTA III Mapping (`luigi.dff` / `luigi.txd`):**
+- **GTA III Mapping (`luigi.dff` / `luigi.txd` — Implemented):**
   - **TXD Reskin:** Crisp white double-breasted chef's coat, white apron ties/straps, pale elven complexion & brows.
-  - **`.dff` Note:** Needs a `.dff` pass for a tall **chef's toque**, **apron skirt/panel**, and **pointy elf ears** on a tall male frame.
+  - **`.dff` Mesh:** Sculpted **pointy elf ears** on `luigi.dff` (optional toque/apron silhouette pass later).
 
 ### Reinhardt, a Redcap _(Active in Portland — `#GANG05`: `gang05`, Mission 8 [`threads/ashes.txt`](../threads/ashes.txt))_
+
 - **Folklore Appearance (Anglo-Scottish Border Tradition):**
   - **Stature & Build:** Short, stocky, and thickset weathered old goblin/elf with a heavily built frame and immense supernatural strength.
   - **Face & Hair:** Large, glowing fiery-red eyes, prominent razor-sharp teeth, and long grisly grey hair streaming over his shoulders; thin, sinewy hands tipped with sharp talon-like nails.
@@ -53,22 +59,31 @@ Currently on the playing field in Portland: **Toni** (above), **Marie**, **Pento
 
 ---
 
-## 3. Act 2+ / Upcoming Cast
+## 3. Act 2+ / Staunton & Upcoming Cast
+
+### Asuka _(Act 2 — Ruthless AmCo. CEO, Slot: `ASUKA` — `asuka.dff` / `asuka.txd`)_
+
+- **Role & Description ([`staunton_plan.md`](staunton_plan.md)):** Ruthless, hyper-polished **CEO of AmCo.** operating out of the Torrington glass tower (`245.59, -1207.57, 26.67`), overseeing corporate logistics, Enbenite-tainted freight, and Sap pipelines. Wears a sharply tailored midnight-charcoal corporate pinstripe blazer & pencil skirt over a deep plum-violet silk V-neck blouse, accessorized with subtle brass buttons, a gold chain necklace, pearl-gold stud earrings, sheer dark charcoal stockings, glossy black executive heels, sharp winged eyeliner, cool steel-grey irises, and deep burgundy lips.
+- **GTA III Mapping (`asuka.dff` / `asuka.txd` — Implemented):**
+  - **Mesh:** Remapped `Storso` blazer/lapel cloth UVs onto a dedicated lower-left quadrant (`[0..127, 128..255]`), separated bare neck/collar UVs onto `[136..179, 184..248]`, and unlinked leg UVs from wrist skin onto a dedicated stocking patch (`[140..176, 140..176]`).
+  - **TXD Reskin:** Sleek raven hair, winged executive eyeliner over plum eyeshadow, cool steel-grey eyes, burgundy lipstick, gold pearl stud earrings, gold chain necklace, plum-violet silk V-neck blouse, midnight-charcoal pinstripe suit jacket & skirt with satin notched lapels and brass center buttons, sheer dark charcoal stockings, and glossy black executive heels.
 
 ### King Meran, an Elf _(Replaces Salvatore: `frankie`)_
+
 - **Description:** Wore an opulent black leather coat with lapels encrusted with various gems, sleeves rolled up to expose his forearms. Beneath the coat, a clean white linen shirt clung to his upper body with the top ties loosened at his collarbone, exposing his hairless chest. Tight tan pants stuffed into sleek black knee-high boots. Left eye has a striking cerulean blue iris; right eye is split vertically by a scar—half pine-green, half amethyst—under a hooded brow bone. Pointy angular elf ears; hair as silver as a full moon, lustrous and falling past his shoulders. Forearms bear short faint scars alongside longer, pronounced combat scars.
 - **GTA III Mapping (`frankie.dff` / `frankie.txd`):**
   - **TXD Reskin:** Opulent black leather coat with jeweled/gem-encrusted lapels, rolled sleeves showing scarred forearms, crisp white open-collar linen chest/shirt, tight tan trousers, sleek black knee-high boots, moon-silver hair, cerulean left eye, scarred split green/amethyst right eye.
   - **`.dff` Note:** Vanilla `frankie.dff` already has Salvatore's open black coat + exposed shirt chest + suit-pants silhouette; `.dff` pass needed later for **rolled sleeves**, **pointy elf ears**, and **long silver hair past the shoulders**.
 
 ### Hortic _(Upcoming `#SPECIAL` / Ped Slot)_
+
 - **Description:** A 4-foot-tall miniature devil, horns and all—resembling a classic 1940s shoulder-devil cartoon scaled up to four feet—carrying a pitchfork.
 - **GTA III Mapping:**
   - **`.dff` Requirement:** Cannot be achieved via TXD reskin alone; requires a dedicated custom `.dff` (scaled 4-ft rig, horns, tail/wings if desired, and a pitchfork weapon/prop replacing `#BAT` or attached prop).
 
 ---
 
-## 4. Next Implementation Steps (Portland Priority)
-1. Extract vanilla `player.txd`, `misty.txd` / `maria.txd`, `luigi.txd`, and `gang05.txd` (plus candidate female `.dff`s for Toni/Marie) from `GTA3/models/gta3.img`.
-2. Build & wire a `models` packaging step in [`scripts/build.ts`](../scripts/build.ts) copying `data/models/gta3.img/*` -> `modloader/Eventide/models/gta3.img/`.
-3. Reskin the 4 active Portland characters (**Toni**, **Marie**, **Pentor** [`luigi`], **Reinhardt** [`gang05`]) first, then add **Zoey**'s Act 2 swap (`Char.Undress` / `Char.Dress`) into [`threads/bleed.txt`](../threads/bleed.txt) and [`main.txt`](../main.txt).
+## 4. Implementation Status
+
+1. **Completed:** `player.dff`/`player.txd` (**Toni**), `maria.dff`/`maria.txd` (**Zoey**), `asuka.dff`/`asuka.txd` (**Asuka**), and `luigi.dff`/`luigi.txd` (**Pentor**) packaged via `data/models/` and [`scripts/build.ts`](../scripts/build.ts) Step 20.
+2. **Remaining Priority Reskins:** **Marie** (`misty`) and **Reinhardt** (`gang05`) in Portland, followed by **King Meran** (`frankie`) and **Hortic**.
