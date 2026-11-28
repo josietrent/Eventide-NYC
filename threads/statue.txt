@@ -351,13 +351,13 @@ Char.WarpFromCarToCoord(Marie, 1456.00, -187.22, 54.44)
 Char.SetObjNoObj(Marie)
 Char.SetHeading(Marie, 180.0)
 Player.WarpFromCarToCoord($player, 1454.55, -189.00, 54.44)
-Player.SetHeading($player, 0.0)
+Player.SetHeading($player, 321.0)
 wait 0
 Char.SetHeading(Marie, 180.0)
 Char.SetObjWaitOnFoot(Marie)
 Char.TurnToFacePlayer(Marie, $player)
 
-Camera.SetFixedPosition(1456.50, -188.00, 56.00, 0.0, 0.0, 0.0)
+Camera.SetFixedPosition(1456.80, -193.20, 56.00, 0.0, 0.0, 0.0)
 Camera.PointAtChar(Marie, CameraMode.FollowPed, SwitchType.JumpCut)
 TIMERA = 0
 while TIMERA < 1000
