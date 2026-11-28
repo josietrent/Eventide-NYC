@@ -674,6 +674,24 @@ if (shouldRun(8, "bleed")) {
   }
 }
 
+// Step 8g: Asuka Mission 1 (Closed Storefront)
+if (shouldRun(8, "asuka1") || shouldRun(8, "asuka")) {
+  const asuka1Input = join(cwd, "threads", "asuka1.txt");
+  const asuka1Output = join(cwd, "threads", "asuka1.cm");
+  if (await allExist([asuka1Input])) {
+    say.heading("Step 8g (asuka1): Compiling Asuka Mission 1...");
+    await compileIfChanged(asuka1Input, asuka1Output);
+
+    const cleoStagingDir = join(modStagingDir, "CLEO");
+    await ensureDir(cleoStagingDir);
+    await Deno.copyFile(
+      asuka1Output,
+      join(cleoStagingDir, basename(asuka1Output)),
+    );
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(asuka1Output)}`);
+  }
+}
+
 // Step 9: World Thread
 if (shouldRun(9, "world")) {
   say.heading("Step 9 (world): Compiling world thread...");
@@ -771,6 +789,24 @@ if (shouldRun(10, "poles")) {
       join(cleoStagingDir, basename(polesOutput)),
     );
     say.done(`  Packaged modloader/${modName}/CLEO/${basename(polesOutput)}`);
+  }
+}
+
+// Step 10f: Asuka Contact & Zoey Protagonist Persistence Thread
+if (shouldRun(10, "asuka")) {
+  const asukaInput = join(cwd, "threads", "asuka.txt");
+  const asukaOutput = join(cwd, "threads", "asuka.cs");
+  if (await allExist([asukaInput])) {
+    say.heading("Step 10f (asuka): Compiling Asuka thread...");
+    await compileIfChanged(asukaInput, asukaOutput);
+
+    const cleoStagingDir = join(modStagingDir, "CLEO");
+    await ensureDir(cleoStagingDir);
+    await Deno.copyFile(
+      asukaOutput,
+      join(cleoStagingDir, basename(asukaOutput)),
+    );
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(asukaOutput)}`);
   }
 }
 
@@ -1086,6 +1122,28 @@ if (shouldRun(25, "bustransit")) {
   await Deno.copyFile(iniInput, join(modStagingDir, basename(iniInput)));
   say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
   say.done(`  Packaged modloader/${modName}/${basename(iniInput)}`);
+}
+
+// Step 26: GarageDoorFix ASI Plugin
+if (shouldRun(26, "garagedoorfix")) {
+  say.heading("Step 26 (garagedoorfix): Compiling GarageDoorFix.asi...");
+  const asiInput = join(cwd, "plugins", "GarageDoorFix", "GarageDoorFix.cpp");
+  const asiOutput = join(cwd, "plugins", "GarageDoorFix", "GarageDoorFix.asi");
+  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+
+  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+}
+
+// Step 27: PlayerSkinFix ASI Plugin
+if (shouldRun(27, "playerskinfix")) {
+  say.heading("Step 27 (playerskinfix): Compiling PlayerSkinFix.asi...");
+  const asiInput = join(cwd, "plugins", "PlayerSkinFix", "PlayerSkinFix.cpp");
+  const asiOutput = join(cwd, "plugins", "PlayerSkinFix", "PlayerSkinFix.asi");
+  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+
+  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
 }
 
 // Step 18: Custom Map Overrides (IPL/IDE)
