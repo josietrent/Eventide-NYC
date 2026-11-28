@@ -20,6 +20,7 @@ import { buildMenuTxd, buildSingleTextureTxd } from "./build-menu-txd.ts";
 import { buildCyrillicFontAtlas } from "./build-cyrillic-font.ts";
 import { buildTxdFromPngDir } from "./build-ped-txds.ts";
 import { buildBusBlipTxd } from "./build-bus-blip-txd.ts";
+import { buildHorticSkin } from "./build-hortic-skin.ts";
 
 // Bisection / filtering arguments
 const args = Deno.args;
@@ -1241,6 +1242,24 @@ if (shouldRun(20, "models")) {
   const modelsImgDir = join(cwd, "data", "models", "gta3.img");
   const modelsCollDir = join(cwd, "data", "models", "coll");
 
+  const horticGenScript = join(cwd, "scripts", "build-hortic-skin.ts");
+  const horticDffOut = join(modelsImgDir, "ray.dff");
+  const horticHeadPng = join(modelsSrcRoot, "ray", "ray128.png");
+  const horticBodyPng = join(modelsSrcRoot, "ray", "ray256.png");
+  const horticHash = await sha256(await Deno.readFile(horticGenScript));
+  let step20HeadingPrinted = false;
+  if (
+    forceArg ||
+    !(await allExist([horticDffOut, horticHeadPng, horticBodyPng])) ||
+    hashCache[horticDffOut] !== horticHash
+  ) {
+    say.heading("Step 20 (models): Building & packaging model overrides...");
+    step20HeadingPrinted = true;
+    const { dffBytes } = await buildHorticSkin(cwd);
+    await saveHash(horticDffOut, horticHash);
+    say.pass(`Built Hortic (ray.dff ${dffBytes}B, ray128.png, ray256.png)`);
+  }
+
   const srcModelDirs: string[] = [];
   try {
     for await (const entry of Deno.readDir(modelsSrcRoot)) {
@@ -1252,7 +1271,10 @@ if (shouldRun(20, "models")) {
   srcModelDirs.sort((a, b) => a.localeCompare(b));
 
   if (srcModelDirs.length > 0) {
-    say.heading("Step 20 (models): Building & packaging model overrides...");
+    if (!step20HeadingPrinted) {
+      say.heading("Step 20 (models): Building & packaging model overrides...");
+      step20HeadingPrinted = true;
+    }
     await ensureDir(modelsImgDir);
     for (const modelName of srcModelDirs) {
       const pngDir = join(modelsSrcRoot, modelName);
@@ -1298,8 +1320,9 @@ if (shouldRun(20, "models")) {
   imgFiles.sort((a, b) => a.localeCompare(b));
 
   if (imgFiles.length > 0) {
-    if (srcModelDirs.length === 0) {
+    if (!step20HeadingPrinted) {
       say.heading("Step 20 (models): Packaging model overrides...");
+      step20HeadingPrinted = true;
     }
     const imgStagingDir = join(modStagingDir, "models", "gta3.img");
     await ensureDir(imgStagingDir);
@@ -1332,8 +1355,9 @@ if (shouldRun(20, "models")) {
   collFiles.sort((a, b) => a.localeCompare(b));
 
   if (collFiles.length > 0) {
-    if (srcModelDirs.length === 0 && imgFiles.length === 0) {
+    if (!step20HeadingPrinted) {
       say.heading("Step 20 (models): Packaging model overrides...");
+      step20HeadingPrinted = true;
     }
     const collStagingDir = join(modStagingDir, "models", "coll");
     await ensureDir(collStagingDir);
