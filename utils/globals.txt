@@ -1,6 +1,6 @@
 // Pinned global variable slots shared between main.scm and standalone CLEO scripts/missions.
 // Keep indices >= 5000 (above GTA III's CustomVariables.ini range and well below $3FFF).
-// NOTE: Do NOT add new slots above 5171 here unless updating main.scm intentionally — expanding main.scm's varSpace breaks older savegames.
+// NOTE: Do NOT add new slots above 5172 here unless updating main.scm intentionally — expanding main.scm's varSpace breaks older savegames.
 // Allocate new CLEO-only globals in the unused 4900..4999 band inside threads/*.txt instead.
 
 Alloc($player, 5000)
@@ -187,3 +187,4 @@ Alloc($FiretruckHarwoodCreated, 5168)
 Alloc($FiretruckStauntonGen, 5169)
 Alloc($PistolSpawnCOM, 5170)
 Alloc($PistolBlipCOM, 5171)
+Alloc($HEAL_COM7, 5172)
