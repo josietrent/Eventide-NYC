@@ -1,11 +1,12 @@
 /**
  * build-character-skins.ts
  *
- * Generates custom DFF meshes (ear geometry sculpting + non-overlapping UV maps)
- * and 256x256 RGBA PNG source textures for:
- *   1. Toni  (`player.dff` / `data/models/src/player/{toni128,toni256}.png`)
- *   2. Zoey  (`maria.dff`  / `data/models/src/maria/{maria128,maria}.png`)
- *   3. Asuka (`asuka.dff`  / `data/models/src/asuka/{asuka128,asuka256}.png`)
+ * Generates custom DFF meshes (ear/horn/tail/pitchfork geometry sculpting +
+ * non-overlapping UV maps) and 256x256 RGBA PNG source textures for:
+ *   1. Toni   (`player.dff` / `data/models/src/player/{toni128,toni256}.png`)
+ *   2. Zoey   (`maria.dff`  / `data/models/src/maria/{maria128,maria}.png`)
+ *   3. Asuka  (`asuka.dff`  / `data/models/src/asuka/{asuka128,asuka256}.png`)
+ *   4. Hortic (`ray.dff`    / `data/models/src/ray/{ray128,ray256}.png`)
  *
  * Reads vanilla base assets from `$GTA3/models/gta3.img` (via `.env`).
  * `deno task build` Step 20 automatically compiles `data/models/src/<name>/*.png`
@@ -15,6 +16,7 @@
 import { join } from "@std/path";
 import { ensureDir } from "@std/fs/ensure-dir";
 import { encodePngRgba } from "./build-menu-txd.ts";
+import { buildHorticSkin } from "./build-hortic-skin.ts";
 
 const dec = new TextDecoder();
 const enc = new TextEncoder();
@@ -605,6 +607,29 @@ function parseGeometryChunk(geomChunk: RwChunk): ParsedGeometry {
 }
 
 function writeGeometryEdits(pg: ParsedGeometry) {
+  let minX = Infinity,
+    minY = Infinity,
+    minZ = Infinity;
+  let maxX = -Infinity,
+    maxY = -Infinity,
+    maxZ = -Infinity;
+  for (const [x, y, z] of pg.verts) {
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+    if (z < minZ) minZ = z;
+    if (z > maxZ) maxZ = z;
+  }
+  const cx = (minX + maxX) * 0.5;
+  const cy = (minY + maxY) * 0.5;
+  const cz = (minZ + maxZ) * 0.5;
+  let maxR = 0;
+  for (const [x, y, z] of pg.verts) {
+    const r = Math.hypot(x - cx, y - cy, z - cz);
+    if (r > maxR) maxR = r;
+  }
+
   const buf = pg.structChunk.data;
   const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   for (let i = 0; i < pg.uvs.length; i++) {
@@ -612,31 +637,11 @@ function writeGeometryEdits(pg: ParsedGeometry) {
     dv.setFloat32(pg.uvOffsetInStruct + i * 8 + 4, pg.uvs[i][1], true);
   }
   if (pg.hasPos) {
-    let minX = Infinity,
-      minY = Infinity,
-      minZ = Infinity;
-    let maxX = -Infinity,
-      maxY = -Infinity,
-      maxZ = -Infinity;
     for (let i = 0; i < pg.verts.length; i++) {
       const [x, y, z] = pg.verts[i];
       dv.setFloat32(pg.vertOffsetInStruct + i * 12, x, true);
       dv.setFloat32(pg.vertOffsetInStruct + i * 12 + 4, y, true);
       dv.setFloat32(pg.vertOffsetInStruct + i * 12 + 8, z, true);
-      if (x < minX) minX = x;
-      if (x > maxX) maxX = x;
-      if (y < minY) minY = y;
-      if (y > maxY) maxY = y;
-      if (z < minZ) minZ = z;
-      if (z > maxZ) maxZ = z;
-    }
-    const cx = (minX + maxX) * 0.5;
-    const cy = (minY + maxY) * 0.5;
-    const cz = (minZ + maxZ) * 0.5;
-    let maxR = 0;
-    for (const [x, y, z] of pg.verts) {
-      const r = Math.hypot(x - cx, y - cy, z - cz);
-      if (r > maxR) maxR = r;
     }
     dv.setFloat32(pg.sphereOffsetInStruct, cx, true);
     dv.setFloat32(pg.sphereOffsetInStruct + 4, cy, true);
@@ -1505,4 +1510,10 @@ const asuka256Src = vanillaAsukaTxd.get("asuka256")!;
   console.log(
     `Built Asuka: asuka.dff (${asukaDff.length}B), asuka128.png, asuka256.png`,
   );
+}
+
+// --- 4. Build Hortic (`ray.dff` + `data/models/src/ray/{ray128,ray256}.png`) ---
+{
+  const { dffBytes } = await buildHorticSkin(repoDir);
+  console.log(`Built Hortic: ray.dff (${dffBytes}B), ray128.png, ray256.png`);
 }

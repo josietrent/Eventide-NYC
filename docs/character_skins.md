@@ -9,7 +9,7 @@ Canonical appearance descriptions, folklore references, and GTA III `.dff` / `.t
 In Act 1 (Portland), the player controls **Toni**. Blowing the Callahan Barrier at the end of Mission 9 ([`threads/bleed.txt`](../threads/bleed.txt)) represents freeing Toni from her coma, transitioning the player perspective to **Zoey** for Act 2 (Staunton Island) onward.
 
 - **In-Engine Swap Mechanism (`0352` / `0353`):** GTA III supports swapping the player's `.dff` + `.txd` model at runtime via `Char.Undress($scplayer, '<MODEL>')` -> `Streaming.LoadAllModelsNow()` -> `Char.Dress($scplayer)` (already used in [`main.txt`](../main.txt#L89-L90)), backed by `$ZoeyActive` (`utils/act2_globals.txt`) so save reloads and Act 2 missions use Zoey's model automatically.
-- **Generator Script:** Custom meshes and textures for **Toni**, **Zoey**, and **Asuka** are built by [`scripts/build-character-skins.ts`](../scripts/build-character-skins.ts), compiled into `.txd`s by Step 20 of [`scripts/build.ts`](../scripts/build.ts), and packaged into `dist/Drag-N-Drop.zip`.
+- **Generator Scripts:** Custom meshes and textures for **Toni**, **Zoey**, and **Asuka** are built by [`scripts/build-character-skins.ts`](../scripts/build-character-skins.ts), and **Hortic** is built by [`scripts/build-hortic-skin.ts`](../scripts/build-hortic-skin.ts) (invoked automatically by Step 20 of [`scripts/build.ts`](../scripts/build.ts)), compiled into `.txd`s, and packaged into `dist/Drag-N-Drop.zip`.
 
 ### Toni _(Active in Portland — Act 1 Player Slot: `player`)_
 
@@ -23,7 +23,7 @@ In Act 1 (Portland), the player controls **Toni**. Blowing the Callahan Barrier 
 - **Book 1 / Wardrobe Description:** Glossy, shiny dark auburn hair, brilliant cerulean blue irises with noticeably large pupils, and **pointy elvish ears** whose tips visibly poke through her hair. Wears sky blue corduroy pants, a black camisole underneath a forest green short-sleeved satin blouse lined with black lace at the hem, and a jade-encrusted bird pendant on a small chain attached to a black lace choker, paired with matching jade drop earrings.
 - **Book 2 Shift:** Switches to utilitarian clothing just before descending into the Medical Wing to pull Toni out of her coma.
 - **GTA III Mapping (`maria.dff` / `maria.txd` via `Char.Undress($scplayer, 'MARIA')` — Implemented):**
-  - **Mesh:** Custom-sculpted `maria.dff` with protruding pointed elvish ears anchored cleanly to the head side (zero asymmetry offset), bare forearm UVs, and cleanly separated torso/pant/shoe-sole UVs.
+  - **Mesh:** Custom-sculpted `maria.dff` with protruding pointed elvish ears anchored cleanly to the head side (zero asymmetry offset), bare forearm UVs, and cleanly separated torso/pant/shoe-sole UV mapping.
   - **TXD Reskin:** Dark auburn hair, cerulean blue irises with wide pupils, rose-berry lips, jade drop earrings, contoured black lace choker with silver chain & jade bird pendant, black camisole V-edge, forest green short-sleeved satin blouse with black lace hem trim, finely ribbed sky blue corduroy pants, and dark charcoal shoes.
 
 ---
@@ -75,15 +75,16 @@ Currently on the playing field in Portland: **Toni** (above), **Marie**, **Pento
   - **TXD Reskin:** Opulent black leather coat with jeweled/gem-encrusted lapels, rolled sleeves showing scarred forearms, crisp white open-collar linen chest/shirt, tight tan trousers, sleek black knee-high boots, moon-silver hair, cerulean left eye, scarred split green/amethyst right eye.
   - **`.dff` Note:** Vanilla `frankie.dff` already has Salvatore's open black coat + exposed shirt chest + suit-pants silhouette; `.dff` pass needed later for **rolled sleeves**, **pointy elf ears**, and **long silver hair past the shoulders**.
 
-### Hortic _(Upcoming `#SPECIAL` / Ped Slot)_
+### Hortic _(Act 2 — `#SPECIAL01` / Mission `R1`: `ray.dff` / `ray.txd`)_
 
 - **Description:** A 4-foot-tall miniature devil, horns and all—resembling a classic 1940s shoulder-devil cartoon scaled up to four feet—carrying a pitchfork.
-- **GTA III Mapping:**
-  - **`.dff` Requirement:** Cannot be achieved via TXD reskin alone; requires a dedicated custom `.dff` (scaled 4-ft rig, horns, tail/wings if desired, and a pitchfork weapon/prop replacing `#BAT` or attached prop).
+- **GTA III Mapping (`ray.dff` / `ray.txd` via [`scripts/build-hortic-skin.ts`](../scripts/build-hortic-skin.ts) — Implemented):**
+  - **Mesh (`ray.dff`):** `BODY_SCALE = 0.64`, `HEAD_SCALE = 0.80`, with `Swaist` + child origins shifted so shoe soles stay grounded at `Z = -1.000m` (`1.28m` / ~4'2" tall at horn tips). Sculpted tucked skull & pointed imp ears plus procedurally swept 3D curved horns on `Shead`, curved whip tail with diamond spade on `Swaist`, 3D brass-tined devil pitchfork mounted inside `SRhand`, and non-overlapping body UVs across `ray256`.
+  - **TXD (`ray.txd`):** 256×256 RGBA 1940s shoulder-devil textures (`ray128.png` + `ray256.png`) with vermilion-crimson skin, arched ink-black eyebrows, golden-amber irises, pencil moustache, toothy smirk, pointed goatee, bone-to-obsidian horn gradient, black scalloped gold-trimmed capelet collar over crimson tunic & brass-buckled belt, crimson breeches, obsidian gold-cuffed imp boots, and wood-and-brass pitchfork.
 
 ---
 
 ## 4. Implementation Status
 
-1. **Completed:** `player.dff`/`player.txd` (**Toni**), `maria.dff`/`maria.txd` (**Zoey**), `asuka.dff`/`asuka.txd` (**Asuka**), and `luigi.dff`/`luigi.txd` (**Pentor**) packaged via `data/models/` and [`scripts/build.ts`](../scripts/build.ts) Step 20.
-2. **Remaining Priority Reskins:** **Marie** (`misty`) and **Reinhardt** (`gang05`) in Portland, followed by **King Meran** (`frankie`) and **Hortic**.
+1. **Completed:** `player.dff`/`player.txd` (**Toni**), `maria.dff`/`maria.txd` (**Zoey**), `asuka.dff`/`asuka.txd` (**Asuka**), `luigi.dff`/`luigi.txd` (**Pentor**), and `ray.dff`/`ray.txd` (**Hortic**) packaged via `data/models/` and [`scripts/build.ts`](../scripts/build.ts) Step 20.
+2. **Remaining Priority Reskins:** **Marie** (`misty`) and **Reinhardt** (`gang05`) in Portland, followed by **King Meran** (`frankie`).

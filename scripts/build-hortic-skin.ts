@@ -1032,12 +1032,16 @@ function buildHorticHead256(vanillaRay128: RgbaImg): RgbaImg {
       if (x >= 68 && x <= 127 && y >= 188) continue;
       const [r, g, b] = getPx(img, x, y);
       let l = luma(r, g, b);
-      // Erase Ray's heavy vanilla brown brow/stubble blotches so sharp cartoon devil brows/goatee sit cleanly
-      if (x >= 175 && y >= 58 && y <= 88) {
-        l = Math.max(0.56, l);
+      // Smoothly lift vanilla dark brow & stubble blotches inside soft ellipses (no hard rectangle edges)
+      const browDist = Math.hypot((x - 216) / 40, (y - 74) / 18);
+      if (browDist < 1.0) {
+        const w = 1 - browDist;
+        l = l * (1 - w) + Math.max(l, 0.56) * w;
       }
-      if (x >= 200 && y >= 158 && y <= 245) {
-        l = Math.max(0.54, l);
+      const chinDist = Math.hypot((x - 242) / 42, (y - 196) / 48);
+      if (chinDist < 1.0) {
+        const w = 1 - chinDist;
+        l = l * (1 - w) + Math.max(l, 0.54) * w;
       }
       const shade = 0.56 + 0.54 * Math.min(1, l * 1.15);
       setPx(img, x, y, 224 * shade, 36 * shade, 32 * shade);
@@ -1076,13 +1080,16 @@ function buildHorticHead256(vanillaRay128: RgbaImg): RgbaImg {
   }
 
   // Mischievous toothy smirk right on Shead mouth opening (y=175..187, x=224..255)
-  for (let x = 224; x <= 255; x++) {
+  // Pass 1: Dark comic-ink mouth outline; Pass 2: Full ivory grin teeth (never overwritten by Pass 1!)
+  const smileYAt = (x: number) => {
     const t = (x - 224) / 31;
-    const smileY = Math.round(176 + 6 * Math.sin(t * Math.PI * 0.5));
-    fillCircle(img, x, smileY, 4.0, 16, 10, 14, 0.6);
-    if (x >= 227) {
-      fillCircle(img, x, smileY, 2.2, 246, 240, 224, 0.5);
-    }
+    return Math.round(176 + 6 * Math.sin(t * Math.PI * 0.5));
+  };
+  for (let x = 223; x <= 255; x++) {
+    fillCircle(img, x, smileYAt(x), 4.0, 16, 10, 14, 0.6);
+  }
+  for (let x = 228; x <= 255; x++) {
+    fillCircle(img, x, smileYAt(x), 2.3, 248, 242, 226, 0.45);
   }
 
   // Neat pointed black goatee on actual chin (y=200..240, x=236..255)
