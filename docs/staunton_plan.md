@@ -49,7 +49,7 @@ Both existing ContactPoints unlock immediately when Staunton opens (`$BarrierIND
 ### Track A — `RadarSprite.Asuka` (AmCo. CEO — AMCo. HQ, `245.59, -1207.57, 26.67`)
 
 - **Premise & Lore Tie-In (_Book One_, _Book Two_, & Act 1):**
-  - In Act 1 ([`threads/pistol.txt`](../threads/pistol.txt) / [`strings.fxt`](../data/CLEO/strings.fxt)), **Marie** works at one of Portland's **AmCo.** storefronts (_"Marie isn't here right now, so the store is still closed"_), with weapons/contraband stashed behind the shop.
+  - In Act 1 ([`threads/pistol.txt`](../threads/pistol.txt) / [`strings.fxt`](../data/CLEO/strings.fxt)), **Marie** works at one of Portland's **AmCo.** storefronts (_\"Marie isn't here right now, so the store is still closed\"_), with weapons/contraband stashed behind the shop.
   - **Asuka** is the ruthless, hyper-polished **CEO of AmCo.** operating out of the Torrington glass tower (`245.59, -1207.57, 26.67`) _(final Eventide / Book character replacement TBD)_.
   - Across _Book One_ and _Book Two_, _Enbenite_ exposure mutates the human genome while smugglers ferry letters, Sap reserves, and illicit goods across the sealed border between Earth and the Other Side (Korvus). Within _Eventide III_'s Liberty City allegory, **AmCo.**'s retail supply chain—from Portland corner stores like Marie's branch up to Staunton corporate logistics—serves as a corporate front moving _Enbenite_-tainted cargo, Sap stock, and quiet payouts for the Council / King Meran's inner circle.
   - Marie's escalating catatonic episodes (`statue.txt`, `sap.txt`) put her branch directly in the bleed-through crossfire; now that the Callahan Barrier is blown and Toni lies in a coma, Asuka recruits Zoey as off-book corporate troubleshooter to scrub leaks, seize hijacked freight, and lock down AmCo.'s pipeline before City Hall or the cultists blow the lid off what the company actually ships.
@@ -59,11 +59,13 @@ Both existing ContactPoints unlock immediately when Staunton opens (`$BarrierIND
   3. **A3 — Executive Privilege (Whistleblower & Boardroom Leak):** A terrified AmCo. logistics officer tied to the cross-border smuggling runs plans to flip to Ray's City Hall contacts. Tail the whistleblower to their secret Torrington/Bedford Point meet, eliminate both the turncoat and their armed detail, and burn the ledger before backup arrives.
   4. **A4 — Hostile Merger (Tower Defense / Convergence):** Rival mercenaries and Redcap-backed remnants try to seize AMCo.'s Staunton distribution hub and blackmail the board. Defend the AMCo. plaza and dismantle their staging crew, earning Asuka's black-budget dossier and security clearance that feed into the **Medical Wing** push to rescue Toni and break into **Shoreside Vale**.
 
-### Track B — `RadarSprite.Ray` (`151.72, -757.56, 29.18`, City Hall Steps)
+### Track B — `RadarSprite.Ray` (**Hortic**, `151.72, -757.56, 29.18`, City Hall Steps)
 
-1. **M1 (Council Audience / Audit):** Political/undercover errand tied to City Hall officials (infiltration / tailing).
-2. **M2 (Medical Wing / Suppression):** High-heat rescue lead pointing toward Toni's coma state and King Meran (`frankie`).
-3. **M3 (Staunton Finale → Unlock Shoreside):** Coordinated strike lifting the Council's Shoreside lockdown (`$BarrierCOM = 0`), restoring the Lift Bridge and western Porter Tunnel branch (`barrier_com.txt`).
+- **Persona:** **Hortic** (_Book One_ / _Book Two_ miniature devil archetype; currently using `#SPECIAL01 'RAY'` in cutscenes, managed by [`threads/ray.txt`](../threads/ray.txt)).
+
+1. **R1 — Council Audit ([`threads/ray1.txt`](../threads/ray1.txt)):** Tail a corrupt City Hall auditor's `#STRETCH` across Staunton Island without blowing the `Suspicion:` meter (`RAYSUSP`) to a secret meet at Fort Staunton Construction Site, wipe out the four-man crew, recover the dropped Council ledgers (`#BRIEFCASE`), shake the 2-star LCPD heat, and report back to Hortic at City Hall steps (`$18,000` reward).
+2. **R2 (Medical Wing / Suppression):** High-heat rescue lead pointing toward Toni's coma state and King Meran (`frankie`).
+3. **R3 (Staunton Finale → Unlock Shoreside):** Coordinated strike lifting the Council's Shoreside lockdown (`$BarrierCOM = 0`), restoring the Lift Bridge and western Porter Tunnel branch (`barrier_com.txt`).
 
 ---
 
@@ -72,7 +74,7 @@ Both existing ContactPoints unlock immediately when Staunton opens (`$BarrierIND
 Per _Book One_ lore, the Staunton unrest serves as a staging ground for the coming **Apocalypse**, driven on the streets by fanatical **human-sympathizing cult cells** exploiting the _Enbenite_ bleed-through while Toni remains trapped in her coma.
 
 - **Contact Location:** Recessed doorway alcove of **Bedford Point Cathedral** (`1606 Clnm_cthdrlfcde`, `church` TXD) at `11.54, -1105.86, 26.36` (`COL` floor `~25.32`).
-- **Contact Giver ("Father Grigori" Archetype):**
+- **Contact Giver (\"Father Grigori\" Archetype):**
   - An unhinged, shotgun-toting parish keeper / former cleric squatting inside the Cathedral precincts who watches the cult's nocturnal rituals overrun Staunton.
   - Speaks in apocalyptic sermons, treats Zoey as an unlikely instrument to cleanse the congregation's hijackers, and can fight alongside her during siege set pieces (like Grigori in Ravenholm).
   - _Open Choice:_ Exact character name, `#SPECIAL` slot / priest-style ped `.dff`+`.txd` reskin, and which unused `RadarSprite` (`Catalina`, `Love`, `Colombian`, etc.) marks the Cathedral steps.

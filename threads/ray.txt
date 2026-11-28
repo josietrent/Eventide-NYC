@@ -1,0 +1,152 @@
+// Act 2 Ray / Hortic contact manager at City Hall steps
+{$CLEO .cs}
+{$USE CLEO}
+{$INCLUDE ../utils/globals.txt}
+{$INCLUDE ../utils/act2_globals.txt}
+nop
+
+script_name 'RAY'
+
+int SprayActive = 0
+Blip SprayBlip = 0
+
+while not Player.IsPlaying($player)
+    wait 250
+end
+
+// Wait for initial fade-in / savegame restore to settle before polling contact triggers
+while true
+    wait 100
+    if and
+        not Camera.GetFadingStatus()
+        Game.HasSaveGameFinished()
+    then
+        break
+    end
+end
+
+while true
+    wait 0
+
+    if not Player.IsPlaying($player)
+    then
+        if not SprayBlip == 0
+        then
+            Blip.Remove(SprayBlip)
+            SprayBlip = 0
+        end
+        SprayActive = 0
+        continue
+    end
+
+    // Skip mission trigger logic once R1 is complete, while R1 is running, or before Staunton opens
+    if or
+        $BarrierIND == 1
+        $StauntonContactsCreated < 2
+        $RayMissionDone == 1
+        $OnRayMission == 1
+    then
+        if not SprayBlip == 0
+        then
+            Blip.Remove(SprayBlip)
+            SprayBlip = 0
+            SprayActive = 0
+        end
+        continue
+    end
+
+    // Restore Ray / Hortic contact point if coming back from a failed mission attempt
+    if $RayBlip == 0
+    then
+        $RayBlip = Blip.AddSpriteForContactPoint(151.72, -757.56, 29.18, RadarSprite.Ray)
+    end
+    if $RaySphere == 0
+    then
+        $RaySphere = Sphere.Create(151.72, -757.56, 29.18, 1.5)
+    end
+
+    if Camera.GetFadingStatus()
+    then
+        continue
+    end
+
+    // Wanted heat check at City Hall steps (Newport Pay 'n' Spray sprite)
+    if and
+        Player.LocateAnyMeans3D($player, 151.72, -757.56, 29.18, 4.0, 4.0, 3.0, False)
+        Player.IsWantedLevelGreater($player, 0)
+    then
+        if SprayActive == 0
+        then
+            Text.Print('HEAT', 4000, 1)
+            SprayBlip = Blip.AddSpriteForCoord(381.0, -493.5, 25.5, RadarSprite.Spray)
+            SprayActive = 1
+        end
+    else
+        if and
+            SprayActive == 1
+            not Player.IsWantedLevelGreater($player, 0)
+        then
+            if not SprayBlip == 0
+            then
+                Blip.Remove(SprayBlip)
+                SprayBlip = 0
+            end
+            SprayActive = 0
+        end
+    end
+
+    // Mission R1 Trigger: "Council Audit"
+    if and
+        Player.CanStartMission($player)
+        $onmission == 0
+        not Player.IsWantedLevelGreater($player, 0)
+        Player.LocateOnFoot3D($player, 151.72, -757.56, 29.18, 1.5, 1.5, 2.0, False)
+    then
+        if not $RayBlip == 0
+        then
+            Blip.Remove($RayBlip)
+            $RayBlip = 0
+        end
+        if not $RaySphere == 0
+        then
+            Sphere.Remove($RaySphere)
+            $RaySphere = 0
+        end
+        if not SprayBlip == 0
+        then
+            Blip.Remove(SprayBlip)
+            SprayBlip = 0
+        end
+        SprayActive = 0
+
+        Player.SetControl($player, False)
+        Text.PrintBigString("Council Audit", 5000, TextStyle.BottomRight)
+        Camera.SetFadingColor(40, 0, 70)
+        Camera.DoFade(1500, Fade.Out)
+        wait 1500
+        $OnRayMission = 1
+        stream_custom_script "ray1.cm"
+
+        while $OnRayMission == 1
+            wait 250
+        end
+
+        while true
+            wait 100
+            if and
+                Player.IsPlaying($player)
+                not Camera.GetFadingStatus()
+            then
+                break
+            end
+        end
+    else
+        if and
+            $onmission == 1
+            Player.LocateOnFoot3D($player, 151.72, -757.56, 29.18, 1.5, 1.5, 2.0, False)
+        then
+            Text.Print('FUCKOFF', 4000, 1)
+            wait 4000
+        end
+    end
+end
