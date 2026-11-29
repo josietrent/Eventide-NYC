@@ -73,7 +73,7 @@ end
 if $HiddenPkgCOMCreated == 0
 then
     Game.CreateCollectable(324.70, -807.15, 28.92)
-    Game.SetCollectableTotal(73)
+    Game.SetCollectableTotal(74)
     $HiddenPkgCOMCreated = 1
 end
 if $LinerunDocksCreated < 2
