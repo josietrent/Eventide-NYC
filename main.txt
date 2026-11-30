@@ -10,7 +10,7 @@ DEFINE MISSIONS 0
 {$USE CLEO, AUDIO, ini}
 nop
 
-const PACKAGE_COUNT = 74
+const PACKAGE_COUNT = 75
 
 {$INCLUDE utils/globals.txt}
 
