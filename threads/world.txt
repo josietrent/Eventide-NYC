@@ -10,6 +10,8 @@ Alloc($YakuzaNewportCreated, 4903)
 Alloc($InfernusNewportGen, 4904)
 Alloc($InfernusNewportCreated, 4905)
 Alloc($HiddenPkgCOMCreated, 4922)
+Alloc($GrenadeSpawnCOM, 4923)
+Alloc($GrenadeBlipCOM, 4924)
 
 nop
 
@@ -70,10 +72,14 @@ if $ShotgunSiloSpawn == 0
 then
     $ShotgunSiloSpawn = Pickup.CreateWithAmmo(#SHOTGUN, PickupType.OnStreet, 48, 1514.21, -856.59, 27.41)
 end
+if $GrenadeSpawnCOM == 0
+then
+    $GrenadeSpawnCOM = Pickup.CreateWithAmmo(#GRENADE, PickupType.OnStreet, 10, -301.48, -140.20, 1.15)
+end
 if $HiddenPkgCOMCreated == 0
 then
     Game.CreateCollectable(324.70, -807.15, 28.92)
-    Game.SetCollectableTotal(74)
+    Game.SetCollectableTotal(75)
     $HiddenPkgCOMCreated = 1
 end
 if $LinerunDocksCreated < 2
@@ -295,6 +301,10 @@ while true
             then
                 $PistolBlipCOM = Blip.AddSpriteForCoord(304.78, -736.61, 27.41, RadarSprite.Weapon)
             end
+            if $GrenadeBlipCOM == 0
+            then
+                $GrenadeBlipCOM = Blip.AddSpriteForCoord(-301.48, -140.20, 1.15, RadarSprite.Weapon)
+            end
         else
             if not $AK47BlipCOM == 0
             then
@@ -305,6 +315,11 @@ while true
             then
                 Blip.Remove($PistolBlipCOM)
                 $PistolBlipCOM = 0
+            end
+            if not $GrenadeBlipCOM == 0
+            then
+                Blip.Remove($GrenadeBlipCOM)
+                $GrenadeBlipCOM = 0
             end
         end
 
