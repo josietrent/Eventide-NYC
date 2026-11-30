@@ -205,6 +205,11 @@ while FireCount < 3
         jump @Ashes_Fail
     end
 
+    if not Car.IsStillAlive(FireTruck)
+    then
+        jump @Ashes_Fail_Firetruck
+    end
+
     if InTruckHelp == 0
     then
         if Player.IsInModel($player, #FIRETRUK)
@@ -222,8 +227,7 @@ while FireCount < 3
     else
         if $TIMER <= 0
         then
-            Text.Print('ASHTIM', 4000, 1)
-            jump @Ashes_Fail
+            jump @Ashes_Fail_Time
         end
     end
 
@@ -400,8 +404,7 @@ while MissionStage == 2
 
     if not Char.IsStillAlive(Reinhardt)
     then
-        Text.Print('ASHF', 4000, 1)
-        jump @Ashes_Fail
+        jump @Ashes_Fail_Killed
     end
 
     Char.GetHealth(Reinhardt, $ReinhardtHealthBar)
@@ -554,10 +557,27 @@ Player.SetControl($player, True)
 $OnAshesMission = 0
 terminate_this_custom_script
 
+:Ashes_Fail_Firetruck
+Text.ClearPrints()
+Text.Print('ASHFTK', 4000, 1)
+jump @Ashes_Fail_Body
+
+:Ashes_Fail_Time
+Text.ClearPrints()
+Text.Print('ASHTIM', 4000, 1)
+jump @Ashes_Fail_Body
+
+:Ashes_Fail_Killed
+Text.ClearPrints()
+Text.Print('ASHF', 4000, 1)
+jump @Ashes_Fail_Body
+
 :Ashes_Fail
+Text.ClearPrints()
+
+:Ashes_Fail_Body
 $onmission = 0
 $AshesMissionDone = 0
-Text.ClearPrints()
 if InTruckHelp == 1
 then
     Hud.ClearTimer($TIMER)
