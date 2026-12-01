@@ -39,13 +39,26 @@ while true
         continue
     end
 
-    // Skip mission trigger logic once R2 is complete, while a Ray mission is running, or before Staunton opens
+    // Skip mission trigger logic once R3 is complete, while a Ray mission is running, or before Staunton opens
     if or
         $BarrierIND == 1
         $StauntonContactsCreated < 2
-        $RayMissionDone >= 2
+        $RayMissionDone >= 3
         $OnRayMission == 1
     then
+        if $RayMissionDone >= 3
+        then
+            if not $RayBlip == 0
+            then
+                Blip.Remove($RayBlip)
+                $RayBlip = 0
+            end
+            if not $RaySphere == 0
+            then
+                Sphere.Remove($RaySphere)
+                $RaySphere = 0
+            end
+        end
         if not SprayBlip == 0
         then
             Blip.Remove(SprayBlip)
@@ -55,7 +68,34 @@ while true
         continue
     end
 
-    // Restore Ray / Hortic contact point if coming back from a completed R1 or failed mission attempt
+    // Gate R3 ("Bridge Breaker") until Asuka (A4) and Father Grigori (C4) chains are also finished
+    if $RayMissionDone == 2
+    then
+        if or
+            $AsukaMissionDone < 4
+            $CultMissionDone < 4
+        then
+            if not $RayBlip == 0
+            then
+                Blip.Remove($RayBlip)
+                $RayBlip = 0
+            end
+            if not $RaySphere == 0
+            then
+                Sphere.Remove($RaySphere)
+                $RaySphere = 0
+            end
+            if not SprayBlip == 0
+            then
+                Blip.Remove(SprayBlip)
+                SprayBlip = 0
+                SprayActive = 0
+            end
+            continue
+        end
+    end
+
+    // Restore Ray / Hortic contact point if unlocked or coming back from a completed / failed attempt
     if $RayBlip == 0
     then
         $RayBlip = Blip.AddSpriteForContactPoint(151.72, -757.56, 29.18, RadarSprite.Ray)
@@ -68,6 +108,16 @@ while true
     if Camera.GetFadingStatus()
     then
         continue
+    end
+
+    // One-time unlock announcement once R2, A4, and C4 are all done
+    if and
+        $RayMissionDone == 2
+        $Ray3UnlockShown == 0
+        $onmission == 0
+    then
+        Text.Print('RAY3RDY', 5500, 1)
+        $Ray3UnlockShown = 1
     end
 
     // Wanted heat check at City Hall steps (Newport Pay 'n' Spray sprite)
@@ -95,7 +145,7 @@ while true
         end
     end
 
-    // Mission R1 ("Council Audit") -> R2 ("Ward Lockdown") Trigger
+    // Mission R1 ("Council Audit") -> R2 ("Ward Lockdown") -> R3 ("Bridge Breaker") Trigger
     if and
         Player.CanStartMission($player)
         $onmission == 0
@@ -124,7 +174,12 @@ while true
         then
             Text.PrintBigString("Council Audit", 5000, TextStyle.BottomRight)
         else
-            Text.PrintBigString("Ward Lockdown", 5000, TextStyle.BottomRight)
+            if $RayMissionDone == 1
+            then
+                Text.PrintBigString("Ward Lockdown", 5000, TextStyle.BottomRight)
+            else
+                Text.PrintBigString("Bridge Breaker", 5000, TextStyle.BottomRight)
+            end
         end
         Camera.SetFadingColor(40, 0, 70)
         Camera.DoFade(1500, Fade.Out)
@@ -134,7 +189,12 @@ while true
         then
             stream_custom_script "ray1.cm"
         else
-            stream_custom_script "ray2.cm"
+            if $RayMissionDone == 1
+            then
+                stream_custom_script "ray2.cm"
+            else
+                stream_custom_script "ray3.cm"
+            end
         end
 
         while $OnRayMission == 1
