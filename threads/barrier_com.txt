@@ -1,6 +1,7 @@
 {$CLEO .cs}
 {$USE CLEO}
 {$INCLUDE ../utils/globals.txt}
+{$INCLUDE ../utils/act2_globals.txt}
 nop
 
 script_name 'BARCOM'
@@ -28,6 +29,7 @@ while true
 end
 
 // Clean up any saved copies of these barriers from a prior session before recreating (or unlocking)
+:BarrierCom_Sync
 if not $BarrierTunnelObj == 0
 then
     if Object.DoesExist($BarrierTunnelObj)
@@ -59,7 +61,17 @@ then
     Path.SwitchRoadsOn(-90.0, -625.0, 24.5, -58.0, -580.0, 26.0)
     Path.SwitchRoadsOn(-85.0, -645.0, 25.5, 40.0, -520.0, 41.0)
     Path.SwitchRoadsOn(-545.0, -645.0, 39.0, -20.0, -618.0, 46.0)
-    terminate_this_custom_script
+    if $RayMissionDone >= 3
+    then
+        terminate_this_custom_script
+    end
+    while $BarrierCOM == 0
+        wait 500
+        if $RayMissionDone >= 3
+        then
+            terminate_this_custom_script
+        end
+    end
 end
 
 Streaming.RequestModel(MODEL_HELIX_BARRIER)
@@ -78,7 +90,11 @@ then
     then
         Streaming.MarkModelAsNoLongerNeeded(MODEL_HELIX_BARRIER)
     end
-    terminate_this_custom_script
+    if $RayMissionDone >= 3
+    then
+        terminate_this_custom_script
+    end
+    goto @BarrierCom_Sync
 end
 
 // Disable traffic paths on the closed Shoreside Porter Tunnel branch (tunl_t2 #2 / tunl_t2n @ 534.06, 101.10, -21.09 westward)
@@ -179,11 +195,28 @@ then
     $BarrierLift2Obj = 0
 end
 
-if $BarrierIND == 0
+if $RayMissionDone >= 3
 then
-    Streaming.MarkModelAsNoLongerNeeded(MODEL_HELIX_BARRIER)
+    if $BarrierIND == 0
+    then
+        Streaming.MarkModelAsNoLongerNeeded(MODEL_HELIX_BARRIER)
+    end
+    terminate_this_custom_script
 end
-terminate_this_custom_script
+
+// If R3 fails after breaching the barrier, stay alive and re-lock when $BarrierCOM flips back to 1
+while $BarrierCOM == 0
+    wait 500
+    if $RayMissionDone >= 3
+    then
+        if $BarrierIND == 0
+        then
+            Streaming.MarkModelAsNoLongerNeeded(MODEL_HELIX_BARRIER)
+        end
+        terminate_this_custom_script
+    end
+end
+goto @BarrierCom_Sync
 
 :BarrierComTeleport
 waitCount = 0
