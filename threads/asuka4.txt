@@ -251,7 +251,7 @@ Text.Print('AS4OBJ1', 5500, 1)
 
 KillMask = 0
 while KillMask < 4
-    wait 50
+    wait 0
     if not Player.IsPlaying($player)
     then
         jump @Asuka4_Fail
@@ -280,7 +280,7 @@ Text.Print('AS4WAV2', 5000, 1)
 
 KillMask = 0
 while KillMask < 4
-    wait 50
+    wait 0
     if not Player.IsPlaying($player)
     then
         jump @Asuka4_Fail
@@ -320,7 +320,7 @@ MissionSphere = Sphere.Create(338.00, -1622.00, 26.08, 2.5)
 Text.Print('AS4OBJ2', 5500, 1)
 
 while true
-    wait 50
+    wait 0
     if not Player.IsPlaying($player)
     then
         jump @Asuka4_Fail
@@ -428,7 +428,7 @@ end
 Text.Print('AS4CLR', 5500, 1)
 
 while $AsukaCount > 0
-    wait 50
+    wait 0
     if not Player.IsPlaying($player)
     then
         jump @Asuka4_Fail
@@ -436,33 +436,35 @@ while $AsukaCount > 0
 
     gosub @Asuka4_PollSquadKills
 
-    if and
-        V1Dead == 0
-        not Car.IsStillAlive(V1)
+    if V1Dead == 0
     then
-        if not $AsukaTargetBlip == 0
+        if not Car.IsStillAlive(V1)
         then
-            Blip.Remove($AsukaTargetBlip)
-            $AsukaTargetBlip = 0
+            if not $AsukaTargetBlip == 0
+            then
+                Blip.Remove($AsukaTargetBlip)
+                $AsukaTargetBlip = 0
+            end
+            V1Dead = 1
+            $AsukaCount -= 1
+            Car.MarkAsNoLongerNeeded(V1)
+            V1 = 0
         end
-        V1Dead = 1
-        $AsukaCount -= 1
-        Car.MarkAsNoLongerNeeded(V1)
-        V1 = 0
     end
-    if and
-        V2Dead == 0
-        not Car.IsStillAlive(V2)
+    if V2Dead == 0
     then
-        if not $AsukaDestBlip == 0
+        if not Car.IsStillAlive(V2)
         then
-            Blip.Remove($AsukaDestBlip)
-            $AsukaDestBlip = 0
+            if not $AsukaDestBlip == 0
+            then
+                Blip.Remove($AsukaDestBlip)
+                $AsukaDestBlip = 0
+            end
+            V2Dead = 1
+            $AsukaCount -= 1
+            Car.MarkAsNoLongerNeeded(V2)
+            V2 = 0
         end
-        V2Dead = 1
-        $AsukaCount -= 1
-        Car.MarkAsNoLongerNeeded(V2)
-        V2 = 0
     end
 end
 
@@ -829,61 +831,65 @@ Blip.ChangeColor($AsukaBlip4, BlipColor.Red)
 return
 
 :Asuka4_PollSquadKills
-if and
-    not E1 == 0
-    not Char.IsStillAlive(E1)
+if not E1 == 0
 then
-    if not $AsukaBlip1 == 0
+    if not Char.IsStillAlive(E1)
     then
-        Blip.Remove($AsukaBlip1)
-        $AsukaBlip1 = 0
+        if not $AsukaBlip1 == 0
+        then
+            Blip.Remove($AsukaBlip1)
+            $AsukaBlip1 = 0
+        end
+        KillMask += 1
+        $AsukaCount -= 1
+        Char.MarkAsNoLongerNeeded(E1)
+        E1 = 0
     end
-    KillMask += 1
-    $AsukaCount -= 1
-    Char.MarkAsNoLongerNeeded(E1)
-    E1 = 0
 end
-if and
-    not E2 == 0
-    not Char.IsStillAlive(E2)
+if not E2 == 0
 then
-    if not $AsukaBlip2 == 0
+    if not Char.IsStillAlive(E2)
     then
-        Blip.Remove($AsukaBlip2)
-        $AsukaBlip2 = 0
+        if not $AsukaBlip2 == 0
+        then
+            Blip.Remove($AsukaBlip2)
+            $AsukaBlip2 = 0
+        end
+        KillMask += 1
+        $AsukaCount -= 1
+        Char.MarkAsNoLongerNeeded(E2)
+        E2 = 0
     end
-    KillMask += 1
-    $AsukaCount -= 1
-    Char.MarkAsNoLongerNeeded(E2)
-    E2 = 0
 end
-if and
-    not E3 == 0
-    not Char.IsStillAlive(E3)
+if not E3 == 0
 then
-    if not $AsukaBlip3 == 0
+    if not Char.IsStillAlive(E3)
     then
-        Blip.Remove($AsukaBlip3)
-        $AsukaBlip3 = 0
+        if not $AsukaBlip3 == 0
+        then
+            Blip.Remove($AsukaBlip3)
+            $AsukaBlip3 = 0
+        end
+        KillMask += 1
+        $AsukaCount -= 1
+        Char.MarkAsNoLongerNeeded(E3)
+        E3 = 0
     end
-    KillMask += 1
-    $AsukaCount -= 1
-    Char.MarkAsNoLongerNeeded(E3)
-    E3 = 0
 end
-if and
-    not E4 == 0
-    not Char.IsStillAlive(E4)
+if not E4 == 0
 then
-    if not $AsukaBlip4 == 0
+    if not Char.IsStillAlive(E4)
     then
-        Blip.Remove($AsukaBlip4)
-        $AsukaBlip4 = 0
+        if not $AsukaBlip4 == 0
+        then
+            Blip.Remove($AsukaBlip4)
+            $AsukaBlip4 = 0
+        end
+        KillMask += 1
+        $AsukaCount -= 1
+        Char.MarkAsNoLongerNeeded(E4)
+        E4 = 0
     end
-    KillMask += 1
-    $AsukaCount -= 1
-    Char.MarkAsNoLongerNeeded(E4)
-    E4 = 0
 end
 return
 
