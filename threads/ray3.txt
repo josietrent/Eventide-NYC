@@ -516,17 +516,19 @@ end
 Player.SetHeading($player, 90.0)
 if Char.IsInAnyCar(Asuka)
 then
-    Char.LeaveGroup(Asuka)
+    Char.WarpFromCarToCoord(Asuka, -102.00, -620.20, 42.10)
+else
+    Char.SetCoordinates(Asuka, -102.00, -620.20, 42.10)
 end
 if Char.IsInAnyCar(Grigori)
 then
-    Char.LeaveGroup(Grigori)
+    Char.WarpFromCarToCoord(Grigori, -102.00, -622.80, 42.10)
+else
+    Char.SetCoordinates(Grigori, -102.00, -622.80, 42.10)
 end
 Char.SetObjNoObj(Asuka)
 Char.SetObjNoObj(Grigori)
-Char.SetCoordinates(Asuka, -102.00, -620.20, 42.10)
 Char.SetHeading(Asuka, 90.0)
-Char.SetCoordinates(Grigori, -102.00, -622.80, 42.10)
 Char.SetHeading(Grigori, 90.0)
 wait 0
 Char.SetHeading(Asuka, 90.0)
@@ -622,6 +624,8 @@ Char.SetHeedThreats(Grigori, True)
 Char.FollowPlayer(Asuka, $player)
 Char.FollowPlayer(Grigori, $player)
 $Ray3AllyMode = 0
+$Ray3LastCar = 0
+$Ray3CarWarned = 0
 $Ray3CurTarget = 0
 
 Camera.DoFade(500, Fade.In)
