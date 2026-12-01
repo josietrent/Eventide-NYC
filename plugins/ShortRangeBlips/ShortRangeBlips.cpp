@@ -120,7 +120,7 @@ constexpr SprayShopDef kSprayShops[] = {
 // Short-range thresholds: normalized radar distance (1.0 = minimap rim) and
 // world-space distance (units)
 float g_maxRadarDist = 1.0f;
-float g_maxWorldDist = 12.0f;
+float g_maxWorldDist = 30.0f;
 bool g_showSprites[MAX_RADAR_SPRITE_ID] = {};
 bool g_shortRangeSprites[MAX_RADAR_SPRITE_ID] = {};
 bool g_drawBusStops = true;
@@ -251,7 +251,7 @@ void InitDefaultsAndConfig(HMODULE hModule) {
   }
 
   char worldDistBuf[32] = {};
-  GetPrivateProfileStringA("General", "MaxWorldDist", "12.0", worldDistBuf,
+  GetPrivateProfileStringA("General", "MaxWorldDist", "30.0", worldDistBuf,
                            sizeof(worldDistBuf), g_iniPath);
   char *worldEnd = nullptr;
   const float parsedWorldDist = std::strtof(worldDistBuf, &worldEnd);
