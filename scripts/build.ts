@@ -850,6 +850,21 @@ if (shouldRun(8, "cult4") || shouldRun(8, "cult")) {
   }
 }
 
+// Step 8q: Ray / Hortic Mission 3 (Bridge Breaker - Act 2 Finale)
+if (shouldRun(8, "ray3") || shouldRun(8, "ray")) {
+  const ray3Input = join(cwd, "threads", "ray3.txt");
+  const ray3Output = join(cwd, "threads", "ray3.cm");
+  if (await allExist([ray3Input])) {
+    say.heading("Step 8q (ray3): Compiling Ray Mission 3 (Act 2 Finale)...");
+    await compileIfChanged(ray3Input, ray3Output);
+
+    const cleoStagingDir = join(modStagingDir, "CLEO");
+    await ensureDir(cleoStagingDir);
+    await Deno.copyFile(ray3Output, join(cleoStagingDir, basename(ray3Output)));
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(ray3Output)}`);
+  }
+}
+
 // Step 9: World Thread
 if (shouldRun(9, "world")) {
   say.heading("Step 9 (world): Compiling world thread...");
