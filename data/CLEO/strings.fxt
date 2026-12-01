@@ -77,6 +77,7 @@ MISFNAM	Cleansing the Steps
 MISGNAM	False Relics
 MISHNAM	Heretic Congregation
 MISINAM	Choir of Ash
+MISJNAM	Bridge Breaker
 MISDEAD	Marie's dead!
 MISFAIL	You fucked up!
 MISFIND Find Marie!
@@ -388,3 +389,26 @@ CL4OT1	The choir is silent, and the smoke lifts off Bedford stone at last.
 CL4OT2	Listen closely, Zoey -- the Herald whispered that your Toni's keepers locked the Lift Bridge out of Shoreside Vale.
 CL4OT3	King Meran's citadel sits on the far shore. Whatever war awaits across that river, this priest remembers his debts.
 CL4FGRI	Father Grigori was killed during the Cathedral siege!
+ASUKAHP	Asuka:
+RAY3RDY	Hortic, Asuka, and Father Grigori are ready at ~y~City Hall~w~ to breach the ~y~Shoreside Lift Bridge~w~!
+RAY3_1	All three threads pull tight tonight, Zoey. Meran's keepers sealed the Lift Bridge and Porter Tunnel to bury Toni in Shoreside Vale.
+RAY3_2	Asuka's vaults are stripped clean, and she's walking out here with an M16 to collect on Meran's head herself.
+RAY3_3	And an old parish shepherd keeps his word -- Father Grigori marches at your shoulder until those bridge locks shatter.
+RAY3_4	Take the Patriot out front. Clear Meran's advance unit in Belleville Park, climb the Helix Ramp to break the barrier, and punch across to Pike Creek.
+RAY3CAR	Grab a ~b~4-door vehicle~w~ so ~g~Asuka~w~ and ~g~Father Grigori~w~ can ride with you!
+RAY3OB1	Lead ~g~Asuka~w~ and ~g~Father Grigori~w~ to Meran's staging unit in ~y~Belleville Park~w~!
+RAY3ST1	Meran's advance unit in the park! Fight alongside ~g~Asuka~w~ and ~g~Father Grigori~w~ and wipe them out!
+RAY3OB2	Park cleared! Climb the ~y~Helix Ramp~w~ to assault the ~y~Shoreside Lift Bridge~w~ barricade!
+RAY3ST2	Eliminate the ~r~Lift Bridge garrison~w~ on the westbound deck!
+RAY3BRH	Garrison wiped out! Enter the ~y~marker~w~ to blow the Lift Bridge barrier!
+RAY3DET	Charges armed -- stand clear!
+RAY3OPN	The Lift Bridge is open! Pile into the ~b~Patriot~w~ and push across to Shoreside Vale!
+RAY3OB3	Cross the ~y~Lift Bridge~w~ with ~g~Asuka~w~ and ~g~Father Grigori~w~ to the ~y~Pike Creek Bridgehead~w~!
+RAY3ST3	Meran's reception crew at Pike Creek! Clear every ~r~hostile~w~ off the bridgehead!
+RAY3HET	Lose the ~r~cops~w~ before regrouping at the ~y~Pike Creek Bridgehead~w~!
+RAY3REG	Heat shaken! Regroup at the ~y~Pike Creek Bridgehead~w~ landing!
+RAY3OT1	Shoreside pavement under our boots at last. No quarantine wall, no blackout order -- just open road to Meran's doorstep.
+RAY3OT2	Take the vault cut, patch up, and keep that rifle oiled. Whatever cages Toni is holding inside this borough comes down next.
+RAY3OT3	Until Act Three strikes, my parish watch stays across this river, Zoey. Call when you march on Meran's citadel.
+RAY3FAS	Asuka was killed during the bridge assault!
+RAY3FGR	Father Grigori was killed during the bridge assault!
