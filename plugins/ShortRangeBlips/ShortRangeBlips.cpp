@@ -16,6 +16,16 @@ constexpr uintptr_t ADDR_HOOK_DRAW_NORTH_CALL =
     0x004A4460; // call CRadar::DrawRadarSprite for NORTH (0x0E)
 constexpr uintptr_t ADDR_DRAW_RADAR_SPRITE = 0x004A5EF0;
 
+// CRadar::Draw3dMarkers (0x004A4C70) missing null-entity checks
+// (BLIP_CAR/CHAR/OBJECT)
+constexpr uintptr_t ADDR_DRAW3D_CAR_MOV_CX = 0x004A4D26;
+constexpr uintptr_t ADDR_DRAW3D_CAR_RESUME = 0x004A4D2D;
+constexpr uintptr_t ADDR_DRAW3D_CHAR_MOV_CX = 0x004A4DF2;
+constexpr uintptr_t ADDR_DRAW3D_CHAR_RESUME = 0x004A4DF9;
+constexpr uintptr_t ADDR_DRAW3D_OBJ_MOV_CX = 0x004A4E77;
+constexpr uintptr_t ADDR_DRAW3D_OBJ_RESUME = 0x004A4E7E;
+constexpr uintptr_t ADDR_DRAW3D_NEXT_BLIP = 0x004A4F07;
+
 constexpr uintptr_t ADDR_TRANSFORM_REAL_TO_RADAR = 0x004A50D0;
 constexpr uintptr_t ADDR_LIMIT_RADAR_POINT = 0x004A4F30;
 constexpr uintptr_t ADDR_CALCULATE_BLIP_ALPHA = 0x004A4F90;
@@ -44,6 +54,8 @@ constexpr size_t VAR_IDX_BARRIER_COM = 5038;      // $BarrierCOM
 
 constexpr uint8_t EXPECTED_PATCH_BYTES[5] = {0xE9, 0xC2, 0x01, 0x00, 0x00};
 constexpr uint8_t EXPECTED_NORTH_CALL_BYTES[5] = {0xE8, 0x8B, 0x1A, 0x00, 0x00};
+constexpr uint8_t EXPECTED_MOV_CX_DISPLAY[7] = {0x66, 0x8B, 0x8D, 0x0A,
+                                                0xD6, 0x6E, 0x00};
 
 // RadarSprite enum IDs (GTA III / Sanny Builder)
 constexpr uint16_t MAX_RADAR_SPRITE_ID = 32;
@@ -132,6 +144,12 @@ bool g_patched = false;
 uint8_t g_origBytes[5] = {};
 bool g_northPatched = false;
 uint8_t g_origNorthBytes[5] = {};
+bool g_draw3dCarPatched = false;
+uint8_t g_origDraw3dCarBytes[7] = {};
+bool g_draw3dCharPatched = false;
+uint8_t g_origDraw3dCharBytes[7] = {};
+bool g_draw3dObjPatched = false;
+uint8_t g_origDraw3dObjBytes[7] = {};
 
 char g_iniPath[MAX_PATH] = {};
 char g_txdPath[MAX_PATH] = {};
@@ -448,6 +466,45 @@ __declspec(naked) void Hook_CoordSpriteDraw() {
   }
 }
 
+__declspec(naked) void Hook_Draw3dCarNullCheck() {
+  __asm {
+    test eax, eax
+    jz skip_car_marker
+    mov cx, word ptr [ebp + 0x006ED60A]
+    push ADDR_DRAW3D_CAR_RESUME
+    ret
+  skip_car_marker:
+    push ADDR_DRAW3D_NEXT_BLIP
+    ret
+  }
+}
+
+__declspec(naked) void Hook_Draw3dCharNullCheck() {
+  __asm {
+    test eax, eax
+    jz skip_char_marker
+    mov cx, word ptr [ebp + 0x006ED60A]
+    push ADDR_DRAW3D_CHAR_RESUME
+    ret
+  skip_char_marker:
+    push ADDR_DRAW3D_NEXT_BLIP
+    ret
+  }
+}
+
+__declspec(naked) void Hook_Draw3dObjNullCheck() {
+  __asm {
+    test eax, eax
+    jz skip_obj_marker
+    mov cx, word ptr [ebp + 0x006ED60A]
+    push ADDR_DRAW3D_OBJ_RESUME
+    ret
+  skip_obj_marker:
+    push ADDR_DRAW3D_NEXT_BLIP
+    ret
+  }
+}
+
 bool PatchCallOrJump5(uintptr_t addr, const uint8_t expected[5], uint8_t opcode,
                       uintptr_t destAddr, uint8_t origOut[5]) {
   auto *target = reinterpret_cast<uint8_t *>(addr);
@@ -475,6 +532,35 @@ bool PatchCallOrJump5(uintptr_t addr, const uint8_t expected[5], uint8_t opcode,
   return true;
 }
 
+bool PatchJmp7(uintptr_t addr, const uint8_t expected[7], uintptr_t destAddr,
+               uint8_t origOut[7]) {
+  auto *target = reinterpret_cast<uint8_t *>(addr);
+  for (size_t i = 0; i < 7; ++i) {
+    if (target[i] != expected[i]) {
+      return false;
+    }
+  }
+
+  DWORD oldProtect = 0;
+  if (!VirtualProtect(target, 7, PAGE_EXECUTE_READWRITE, &oldProtect)) {
+    return false;
+  }
+
+  for (size_t i = 0; i < 7; ++i) {
+    origOut[i] = target[i];
+  }
+
+  const int32_t rel = static_cast<int32_t>(destAddr - (addr + 5));
+  target[0] = 0xE9;
+  *reinterpret_cast<int32_t *>(target + 1) = rel;
+  target[5] = 0x90;
+  target[6] = 0x90;
+
+  VirtualProtect(target, 7, oldProtect, &oldProtect);
+  FlushInstructionCache(GetCurrentProcess(), target, 7);
+  return true;
+}
+
 void RestoreBytes5(uintptr_t addr, const uint8_t origBytes[5]) {
   auto *target = reinterpret_cast<uint8_t *>(addr);
   DWORD oldProtect = 0;
@@ -487,6 +573,18 @@ void RestoreBytes5(uintptr_t addr, const uint8_t origBytes[5]) {
   }
 }
 
+void RestoreBytes7(uintptr_t addr, const uint8_t origBytes[7]) {
+  auto *target = reinterpret_cast<uint8_t *>(addr);
+  DWORD oldProtect = 0;
+  if (VirtualProtect(target, 7, PAGE_EXECUTE_READWRITE, &oldProtect)) {
+    for (size_t i = 0; i < 7; ++i) {
+      target[i] = origBytes[i];
+    }
+    VirtualProtect(target, 7, oldProtect, &oldProtect);
+    FlushInstructionCache(GetCurrentProcess(), target, 7);
+  }
+}
+
 void InstallHooks() {
   g_patched = PatchCallOrJump5(
       ADDR_HOOK_COORD_SPRITE_JMP, EXPECTED_PATCH_BYTES, 0xE9,
@@ -495,6 +593,18 @@ void InstallHooks() {
       ADDR_HOOK_DRAW_NORTH_CALL, EXPECTED_NORTH_CALL_BYTES, 0xE8,
       reinterpret_cast<uintptr_t>(&Hook_DrawNorthAndBusStops),
       g_origNorthBytes);
+  g_draw3dCarPatched =
+      PatchJmp7(ADDR_DRAW3D_CAR_MOV_CX, EXPECTED_MOV_CX_DISPLAY,
+                reinterpret_cast<uintptr_t>(&Hook_Draw3dCarNullCheck),
+                g_origDraw3dCarBytes);
+  g_draw3dCharPatched =
+      PatchJmp7(ADDR_DRAW3D_CHAR_MOV_CX, EXPECTED_MOV_CX_DISPLAY,
+                reinterpret_cast<uintptr_t>(&Hook_Draw3dCharNullCheck),
+                g_origDraw3dCharBytes);
+  g_draw3dObjPatched =
+      PatchJmp7(ADDR_DRAW3D_OBJ_MOV_CX, EXPECTED_MOV_CX_DISPLAY,
+                reinterpret_cast<uintptr_t>(&Hook_Draw3dObjNullCheck),
+                g_origDraw3dObjBytes);
 }
 
 void RemoveHooks() {
@@ -505,6 +615,18 @@ void RemoveHooks() {
   if (g_northPatched) {
     RestoreBytes5(ADDR_HOOK_DRAW_NORTH_CALL, g_origNorthBytes);
     g_northPatched = false;
+  }
+  if (g_draw3dCarPatched) {
+    RestoreBytes7(ADDR_DRAW3D_CAR_MOV_CX, g_origDraw3dCarBytes);
+    g_draw3dCarPatched = false;
+  }
+  if (g_draw3dCharPatched) {
+    RestoreBytes7(ADDR_DRAW3D_CHAR_MOV_CX, g_origDraw3dCharBytes);
+    g_draw3dCharPatched = false;
+  }
+  if (g_draw3dObjPatched) {
+    RestoreBytes7(ADDR_DRAW3D_OBJ_MOV_CX, g_origDraw3dObjBytes);
+    g_draw3dObjPatched = false;
   }
 }
 
