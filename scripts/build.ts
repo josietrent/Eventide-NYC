@@ -21,6 +21,7 @@ import { buildCyrillicFontAtlas } from "./build-cyrillic-font.ts";
 import { buildTxdFromPngDir } from "./build-ped-txds.ts";
 import { buildBusBlipTxd } from "./build-bus-blip-txd.ts";
 import { buildHorticSkin } from "./build-hortic-skin.ts";
+import { buildGrigoriSkin } from "./build-grigori-skin.ts";
 
 // Bisection / filtering arguments
 const args = Deno.args;
@@ -708,6 +709,147 @@ if (shouldRun(8, "ray1") || shouldRun(8, "ray")) {
   }
 }
 
+// Step 8i: Ray / Hortic Mission 2 (Ward Lockdown)
+if (shouldRun(8, "ray2") || shouldRun(8, "ray")) {
+  const ray2Input = join(cwd, "threads", "ray2.txt");
+  const ray2Output = join(cwd, "threads", "ray2.cm");
+  if (await allExist([ray2Input])) {
+    say.heading("Step 8i (ray2): Compiling Ray Mission 2...");
+    await compileIfChanged(ray2Input, ray2Output);
+
+    const cleoStagingDir = join(modStagingDir, "CLEO");
+    await ensureDir(cleoStagingDir);
+    await Deno.copyFile(ray2Output, join(cleoStagingDir, basename(ray2Output)));
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(ray2Output)}`);
+  }
+}
+
+// Step 8j: Asuka Mission 2 (Mineral Freight)
+if (shouldRun(8, "asuka2") || shouldRun(8, "asuka")) {
+  const asuka2Input = join(cwd, "threads", "asuka2.txt");
+  const asuka2Output = join(cwd, "threads", "asuka2.cm");
+  if (await allExist([asuka2Input])) {
+    say.heading("Step 8j (asuka2): Compiling Asuka Mission 2...");
+    await compileIfChanged(asuka2Input, asuka2Output);
+
+    const cleoStagingDir = join(modStagingDir, "CLEO");
+    await ensureDir(cleoStagingDir);
+    await Deno.copyFile(
+      asuka2Output,
+      join(cleoStagingDir, basename(asuka2Output)),
+    );
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(asuka2Output)}`);
+  }
+}
+
+// Step 8k: Asuka Mission 3 (Executive Privilege)
+if (shouldRun(8, "asuka3") || shouldRun(8, "asuka")) {
+  const asuka3Input = join(cwd, "threads", "asuka3.txt");
+  const asuka3Output = join(cwd, "threads", "asuka3.cm");
+  if (await allExist([asuka3Input])) {
+    say.heading("Step 8k (asuka3): Compiling Asuka Mission 3...");
+    await compileIfChanged(asuka3Input, asuka3Output);
+
+    const cleoStagingDir = join(modStagingDir, "CLEO");
+    await ensureDir(cleoStagingDir);
+    await Deno.copyFile(
+      asuka3Output,
+      join(cleoStagingDir, basename(asuka3Output)),
+    );
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(asuka3Output)}`);
+  }
+}
+
+// Step 8l: Asuka Mission 4 (Hostile Merger)
+if (shouldRun(8, "asuka4") || shouldRun(8, "asuka")) {
+  const asuka4Input = join(cwd, "threads", "asuka4.txt");
+  const asuka4Output = join(cwd, "threads", "asuka4.cm");
+  if (await allExist([asuka4Input])) {
+    say.heading("Step 8l (asuka4): Compiling Asuka Mission 4...");
+    await compileIfChanged(asuka4Input, asuka4Output);
+
+    const cleoStagingDir = join(modStagingDir, "CLEO");
+    await ensureDir(cleoStagingDir);
+    await Deno.copyFile(
+      asuka4Output,
+      join(cleoStagingDir, basename(asuka4Output)),
+    );
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(asuka4Output)}`);
+  }
+}
+
+// Step 8m: Cathedral Cult Mission 1 (Cleansing the Steps)
+if (shouldRun(8, "cult1") || shouldRun(8, "cult")) {
+  const cult1Input = join(cwd, "threads", "cult1.txt");
+  const cult1Output = join(cwd, "threads", "cult1.cm");
+  if (await allExist([cult1Input])) {
+    say.heading("Step 8m (cult1): Compiling Cult Mission 1...");
+    await compileIfChanged(cult1Input, cult1Output);
+
+    const cleoStagingDir = join(modStagingDir, "CLEO");
+    await ensureDir(cleoStagingDir);
+    await Deno.copyFile(
+      cult1Output,
+      join(cleoStagingDir, basename(cult1Output)),
+    );
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(cult1Output)}`);
+  }
+}
+
+// Step 8n: Cathedral Cult Mission 2 (False Relics)
+if (shouldRun(8, "cult2") || shouldRun(8, "cult")) {
+  const cult2Input = join(cwd, "threads", "cult2.txt");
+  const cult2Output = join(cwd, "threads", "cult2.cm");
+  if (await allExist([cult2Input])) {
+    say.heading("Step 8n (cult2): Compiling Cult Mission 2...");
+    await compileIfChanged(cult2Input, cult2Output);
+
+    const cleoStagingDir = join(modStagingDir, "CLEO");
+    await ensureDir(cleoStagingDir);
+    await Deno.copyFile(
+      cult2Output,
+      join(cleoStagingDir, basename(cult2Output)),
+    );
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(cult2Output)}`);
+  }
+}
+
+// Step 8o: Cathedral Cult Mission 3 (Heretic Congregation)
+if (shouldRun(8, "cult3") || shouldRun(8, "cult")) {
+  const cult3Input = join(cwd, "threads", "cult3.txt");
+  const cult3Output = join(cwd, "threads", "cult3.cm");
+  if (await allExist([cult3Input])) {
+    say.heading("Step 8o (cult3): Compiling Cult Mission 3...");
+    await compileIfChanged(cult3Input, cult3Output);
+
+    const cleoStagingDir = join(modStagingDir, "CLEO");
+    await ensureDir(cleoStagingDir);
+    await Deno.copyFile(
+      cult3Output,
+      join(cleoStagingDir, basename(cult3Output)),
+    );
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(cult3Output)}`);
+  }
+}
+
+// Step 8p: Cathedral Cult Mission 4 (Choir of Ash)
+if (shouldRun(8, "cult4") || shouldRun(8, "cult")) {
+  const cult4Input = join(cwd, "threads", "cult4.txt");
+  const cult4Output = join(cwd, "threads", "cult4.cm");
+  if (await allExist([cult4Input])) {
+    say.heading("Step 8p (cult4): Compiling Cult Mission 4...");
+    await compileIfChanged(cult4Input, cult4Output);
+
+    const cleoStagingDir = join(modStagingDir, "CLEO");
+    await ensureDir(cleoStagingDir);
+    await Deno.copyFile(
+      cult4Output,
+      join(cleoStagingDir, basename(cult4Output)),
+    );
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(cult4Output)}`);
+  }
+}
+
 // Step 9: World Thread
 if (shouldRun(9, "world")) {
   say.heading("Step 9 (world): Compiling world thread...");
@@ -856,6 +998,21 @@ if (shouldRun(10, "ray")) {
     await ensureDir(cleoStagingDir);
     await Deno.copyFile(rayOutput, join(cleoStagingDir, basename(rayOutput)));
     say.done(`  Packaged modloader/${modName}/CLEO/${basename(rayOutput)}`);
+  }
+}
+
+// Step 10i: Father Grigori / Cathedral Cult Contact Thread
+if (shouldRun(10, "cult")) {
+  const cultInput = join(cwd, "threads", "cult.txt");
+  const cultOutput = join(cwd, "threads", "cult.cs");
+  if (await allExist([cultInput])) {
+    say.heading("Step 10i (cult): Compiling Cult thread...");
+    await compileIfChanged(cultInput, cultOutput);
+
+    const cleoStagingDir = join(modStagingDir, "CLEO");
+    await ensureDir(cleoStagingDir);
+    await Deno.copyFile(cultOutput, join(cleoStagingDir, basename(cultOutput)));
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(cultOutput)}`);
   }
 }
 
@@ -1258,6 +1415,24 @@ if (shouldRun(20, "models")) {
     const { dffBytes } = await buildHorticSkin(cwd);
     await saveHash(horticDffOut, horticHash);
     say.pass(`Built Hortic (ray.dff ${dffBytes}B, ray128.png, ray256.png)`);
+  }
+
+  const grigoriGenScript = join(cwd, "scripts", "build-grigori-skin.ts");
+  const grigoriHeadPng = join(modelsSrcRoot, "miguel", "miguel128.png");
+  const grigoriBodyPng = join(modelsSrcRoot, "miguel", "miguel256.png");
+  const grigoriHash = await sha256(await Deno.readFile(grigoriGenScript));
+  if (
+    forceArg ||
+    !(await allExist([grigoriHeadPng, grigoriBodyPng])) ||
+    hashCache[grigoriHeadPng] !== grigoriHash
+  ) {
+    if (!step20HeadingPrinted) {
+      say.heading("Step 20 (models): Building & packaging model overrides...");
+      step20HeadingPrinted = true;
+    }
+    await buildGrigoriSkin(cwd);
+    await saveHash(grigoriHeadPng, grigoriHash);
+    say.pass("Built Father Grigori textures (miguel128.png, miguel256.png)");
   }
 
   const srcModelDirs: string[] = [];
