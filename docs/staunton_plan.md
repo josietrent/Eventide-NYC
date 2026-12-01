@@ -65,7 +65,7 @@ Both existing ContactPoints unlock immediately when Staunton opens (`$BarrierIND
 
 1. **R1 — Council Audit ([`threads/ray1.txt`](../threads/ray1.txt)):** Tail a corrupt City Hall auditor's `#STRETCH` across Staunton Island without blowing the `Suspicion:` meter (`RAYSUSP`) to a secret meet at Fort Staunton Construction Site, wipe out the four-man crew, recover the dropped Council ledgers (`#BRIEFCASE`), shake the 2-star LCPD heat, and report back to Hortic at City Hall steps (`$18,000` reward).
 2. **R2 (Medical Wing / Suppression):** High-heat rescue lead pointing toward Toni's coma state and King Meran (`frankie`).
-3. **R3 (Staunton Finale → Unlock Shoreside):** Coordinated strike lifting the Council's Shoreside lockdown (`$BarrierCOM = 0`), restoring the Lift Bridge and western Porter Tunnel branch (`barrier_com.txt`).
+3. **R3 — Bridge Breaker ([`threads/ray3.txt`](../threads/ray3.txt)):** Act 2 Staunton finale unlocked once `$RayMissionDone == 2`, `$AsukaMissionDone >= 4`, and `$CultMissionDone >= 4`. Join Asuka and Father Grigori from City Hall steps, clear Meran's advance unit in Belleville Park SW meadow, storm the Helix Ramp & North Lift Bridge garrison, blow the Shoreside Lift Bridge barricade (`$BarrierCOM = 0`), cross into Pike Creek Bridgehead to wipe the reception crew, shake 3-star LCPD heat, and regroup for the Act 2 finale (`$75,000` reward, max wanted level `6`, `$RayMissionDone = 3`).
 
 ---
 
