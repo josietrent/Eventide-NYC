@@ -1,0 +1,946 @@
+{$CLEO .cm}
+
+{$USE CLEO, AUDIO}
+
+{$INCLUDE ../utils/globals.txt}
+{$INCLUDE ../utils/act2_globals.txt}
+
+//-------------Act 2 Mission A3 (triggered by asuka.cs): "Executive Privilege"---------------
+:Asuka3
+script_name 'Asuka3'
+
+// Strict <= 15 locals (0@..14@) so TIMERA (16@) / TIMERB (17@) never collide
+Char Asuka = 0
+Car Banshee = 0
+Car Limo = 0
+Char Vance = 0
+Char Escort = 0
+Char Broker1 = 0
+Char Broker2 = 0
+Pickup Ledger = 0
+Sphere MissionSphere = 0
+int RouteNode = 0
+int Flags = 0
+int KillMask = 0
+int Spooked = 0
+int SeenOnce = 0
+int TmpHP = 1000
+
+$onmission = 1
+$OnAsukaMission = 1
+$AsukaMissionDone = 2
+$AsukaStage = 0
+$RaySuspicBar = 0
+$AsukaTargetBlip = 0
+$AsukaDestBlip = 0
+$AsukaBlip1 = 0
+$AsukaBlip2 = 0
+$AsukaBlip3 = 0
+$AsukaBlip4 = 0
+$RayDropX = 452.00
+$RayDropY = -1412.00
+$RayDropZ = 25.08
+$ZoeyActive = 1
+wait 100
+
+if Char.IsInAnyCar($scplayer)
+then
+    Char.WarpFromCarToCoord($scplayer, 245.59, -1204.20, 25.63)
+end
+Char.Undress($scplayer, 'MARIA')
+Streaming.RequestModel(#BANSHEE)
+Streaming.RequestModel(#STRETCH)
+Streaming.RequestModel(#B_MAN1)
+Streaming.RequestModel(#CRIMINAL01)
+Streaming.RequestModel(#CRIMINAL02)
+Streaming.RequestModel(#SNIPER)
+Streaming.RequestModel(#UZI)
+Streaming.RequestModel(#SHOTGUN)
+Streaming.LoadSpecialCharacter(1, 'ASUKA')
+wait 300
+Streaming.LoadAllModelsNow()
+wait 300
+
+while true
+    wait 0
+    if and
+        Streaming.HasModelLoaded(#BANSHEE)
+        Streaming.HasModelLoaded(#STRETCH)
+        Streaming.HasModelLoaded(#B_MAN1)
+        Streaming.HasModelLoaded(#CRIMINAL01)
+        Streaming.HasModelLoaded(#CRIMINAL02)
+        Streaming.HasModelLoaded(#SNIPER)
+        Streaming.HasModelLoaded(#UZI)
+        Streaming.HasModelLoaded(#SHOTGUN)
+        Streaming.HasSpecialCharacterLoaded(1)
+    then
+        break
+    end
+end
+
+Char.Dress($scplayer)
+wait 0
+
+// Stage Banshee cleanly along AMCo. north curb (rd_SrRoad2A10, Z=25.05)
+World.ClearArea(268.00, -1176.50, 25.10, 6.0, True)
+Banshee = Car.Create(#BANSHEE, 268.00, -1176.50, 25.10)
+Car.SetHeading(Banshee, 270.0)
+
+// Briefing Setup at AMCo. HQ courtyard
+Hud.SwitchWidescreen(True)
+Player.SetControl($player, False)
+World.ClearArea(245.59, -1205.50, 25.63, 12.0, True)
+Asuka = Char.Create(PedType.Special, #SPECIAL01, 245.59, -1207.57, 25.63)
+Char.SetObjNoObj(Asuka)
+Char.SetHeading(Asuka, 0.0)
+Player.SetCoordinates($player, 245.59, -1204.20, 25.63)
+Player.SetHeading($player, 180.0)
+wait 0
+Char.SetHeading(Asuka, 0.0)
+Char.SetObjWaitOnFoot(Asuka)
+Char.TurnToFacePlayer(Asuka, $player)
+
+Camera.SetFixedPosition(249.20, -1202.20, 27.10, 0.0, 0.0, 0.0)
+Camera.PointAtChar(Asuka, CameraMode.Fixed, SwitchType.JumpCut)
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(1200, Fade.In)
+
+Flags = 0
+TIMERA = 0
+while TIMERA < 1200
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Asuka3_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('AS3_1', 4500, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Asuka3_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('AS3_2', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Asuka3_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('AS3_3', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Asuka3_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('AS3_4', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Asuka3_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+:Asuka3_Briefing_Skip
+Text.ClearPrints()
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(600, Fade.Out)
+wait 600
+
+if not Asuka == 0
+then
+    Char.RemoveElegantly(Asuka)
+    Asuka = 0
+end
+Streaming.UnloadSpecialCharacter(1)
+
+Player.SetCoordinates($player, 245.59, -1202.50, 25.63)
+Player.SetHeading($player, 320.0)
+Char.GiveWeapon($scplayer, WeaponType.Sniper, 25)
+Char.GiveWeapon($scplayer, WeaponType.Uzi, 280)
+Player.SetCurrentWeapon($player, WeaponType.Uzi)
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Camera.DoFade(600, Fade.In)
+wait 600
+Player.SetControl($player, True)
+
+//----------------Stage 1: Tail Vance's Stretch to Casino Plaza Meet----------------
+$AsukaStage = 1
+Flags = 0
+RouteNode = 1
+Spooked = 0
+SeenOnce = 0
+KillMask = 0
+
+World.ClearArea(306.60, -1085.00, 25.05, 10.0, True)
+Limo = Car.Create(#STRETCH, 306.60, -1085.00, 25.05)
+Car.SetHeading(Limo, 180.0)
+Car.ChangeColor(Limo, 0, 0)
+Car.LockDoors(Limo, CarLock.Locked)
+
+Vance = Char.CreateInsideCar(Limo, PedType.Criminal, #B_MAN1)
+Char.GiveWeapon(Vance, WeaponType.Uzi, 200)
+Char.SetCurrentWeapon(Vance, WeaponType.Uzi)
+Char.SetAccuracy(Vance, 55)
+
+Escort = Char.CreateAsPassenger(Limo, PedType.Criminal, #CRIMINAL01, SeatId.FrontRight)
+Char.GiveWeapon(Escort, WeaponType.Shotgun, 50)
+Char.SetCurrentWeapon(Escort, WeaponType.Shotgun)
+Char.SetAccuracy(Escort, 55)
+
+Car.SetChangeLane(Limo, True)
+Car.SetDrivingStyle(Limo, DrivingMode.AvoidCars)
+Car.SetCruiseSpeed(Limo, 18.0)
+Car.GotoCoordinates(Limo, 306.60, -1376.43, 25.00)
+
+$AsukaTargetBlip = Blip.AddForCar(Limo)
+Blip.ChangeColor($AsukaTargetBlip, BlipColor.Yellow)
+Hud.DisplayCounterWithString($RaySuspicBar, CounterDisplay.Bar, 'AS3SUSP')
+Text.Print('AS3OBJ1', 5500, 1)
+
+TIMERA = 0
+TIMERB = 0
+
+while true
+    wait 50
+    if not Player.IsPlaying($player)
+    then
+        jump @Asuka3_Fail
+    end
+
+    if Char.IsStillAlive(Vance)
+    then
+        Char.GetCoordinates(Vance, $RayDropX, $RayDropY, $RayDropZ)
+    end
+
+    if Spooked == 0
+    then
+        if or
+            not Car.IsStillAlive(Limo)
+            not Char.IsStillAlive(Vance)
+            not Char.IsStillAlive(Escort)
+        then
+            Spooked = 1
+            jump @Asuka3_AmbushLive
+        end
+
+        Car.GetHealth(Limo, TmpHP)
+        if TmpHP < 980
+        then
+            Spooked = 1
+            Text.Print('AS3BOLT', 4500, 1)
+            Car.SetCruiseSpeed(Limo, 30.0)
+            Car.GotoCoordinates(Limo, 445.00, -1475.00, 17.65)
+            Hud.ClearCounter($RaySuspicBar)
+            continue
+        end
+
+        // Check distance once player gets within visual tail range (95m)
+        if Player.LocateAnyMeansCar2D($player, Limo, 95.0, 95.0, False)
+        then
+            SeenOnce = 1
+        end
+
+        if SeenOnce == 1
+        then
+            if not Player.LocateAnyMeansCar2D($player, Limo, 180.0, 180.0, False)
+            then
+                if Flags == 0
+                then
+                    Text.Print('AS3FAR', 3500, 1)
+                    Flags = 1
+                end
+                if not Player.LocateAnyMeansCar2D($player, Limo, 290.0, 290.0, False)
+                then
+                    jump @Asuka3_Fail_Lost
+                end
+            else
+                if Flags == 1
+                then
+                    Flags = 0
+                end
+            end
+
+            if Player.LocateAnyMeansCar2D($player, Limo, 22.0, 22.0, False)
+            then
+                if TIMERB >= 300
+                then
+                    $RaySuspicBar += 7
+                    TIMERB = 0
+                    if Flags == 0
+                    then
+                        Text.Print('AS3WRN', 3000, 1)
+                        Flags = 2
+                    end
+                end
+            else
+                if $RaySuspicBar > 0
+                then
+                    if TIMERB >= 450
+                    then
+                        $RaySuspicBar -= 3
+                        if $RaySuspicBar < 0
+                        then
+                            $RaySuspicBar = 0
+                        end
+                        TIMERB = 0
+                    end
+                end
+                if Flags == 2
+                then
+                    Flags = 0
+                end
+            end
+
+            if $RaySuspicBar >= 100
+            then
+                $RaySuspicBar = 100
+                Spooked = 1
+                Hud.ClearCounter($RaySuspicBar)
+                Text.Print('AS3BOLT', 4500, 1)
+                Car.SetCruiseSpeed(Limo, 30.0)
+                Car.GotoCoordinates(Limo, 445.00, -1475.00, 17.65)
+                continue
+            end
+        end
+
+        // Advance limo cleanly down Torrington East -> Casino Marina Plaza
+        if and
+            RouteNode == 1
+            Car.Locate3D(Limo, 306.60, -1376.43, 25.00, 12.0, 12.0, 6.0, False)
+        then
+            Car.GotoCoordinates(Limo, 406.81, -1376.43, 25.00)
+            RouteNode = 2
+        end
+        if and
+            RouteNode == 2
+            Car.Locate3D(Limo, 406.81, -1376.43, 25.00, 12.0, 12.0, 6.0, False)
+        then
+            Car.GotoCoordinates(Limo, 425.00, -1376.43, 25.00)
+            RouteNode = 3
+        end
+        if and
+            RouteNode == 3
+            Car.Locate3D(Limo, 425.00, -1376.43, 25.00, 10.0, 10.0, 6.0, False)
+        then
+            Car.GotoCoordinates(Limo, 452.00, -1412.00, 25.08)
+            RouteNode = 4
+        end
+        if and
+            RouteNode == 4
+            Car.Locate3D(Limo, 452.00, -1412.00, 25.08, 10.0, 10.0, 6.0, False)
+        then
+            Car.SetCruiseSpeed(Limo, 0.0)
+            break
+        end
+    else
+        // Spooked Limo: force stop or catch before Marina Pier escape (445, -1475)
+        if not Car.IsStillAlive(Limo)
+        then
+            break
+        end
+        if not Char.IsStillAlive(Vance)
+        then
+            break
+        end
+        if not Char.IsInCar(Vance, Limo)
+        then
+            break
+        end
+        Car.GetHealth(Limo, TmpHP)
+        if TmpHP < 300
+        then
+            break
+        end
+        if Car.Locate3D(Limo, 445.00, -1475.00, 17.65, 10.0, 10.0, 6.0, False)
+        then
+            jump @Asuka3_Fail_Escaped
+        end
+    end
+end
+
+//----------------Stage 2: Eliminate Turncoat, Escort & Brokers at Meet----------------
+:Asuka3_AmbushLive
+$AsukaStage = 2
+Hud.ClearCounter($RaySuspicBar)
+if not $AsukaTargetBlip == 0
+then
+    Blip.Remove($AsukaTargetBlip)
+    $AsukaTargetBlip = 0
+end
+
+// Always spawn the 2 Council brokers at Casino Plaza if the limo made it anywhere near Torrington South
+World.ClearArea(456.00, -1409.00, 25.08, 8.0, True)
+Broker1 = Char.Create(PedType.Criminal, #CRIMINAL01, 455.00, -1405.00, 25.08)
+Char.SetHeading(Broker1, 135.0)
+Char.GiveWeapon(Broker1, WeaponType.Uzi, 250)
+Char.SetCurrentWeapon(Broker1, WeaponType.Uzi)
+Char.SetAccuracy(Broker1, 55)
+
+Broker2 = Char.Create(PedType.Criminal, #CRIMINAL02, 459.00, -1414.00, 25.08)
+Char.SetHeading(Broker2, 90.0)
+Char.GiveWeapon(Broker2, WeaponType.Shotgun, 40)
+Char.SetCurrentWeapon(Broker2, WeaponType.Shotgun)
+Char.SetAccuracy(Broker2, 60)
+
+if Spooked == 0
+then
+    Char.SetObjKillCharAnyMeans(Broker1, $scplayer)
+    Char.SetObjKillCharAnyMeans(Broker2, $scplayer)
+    $AsukaBlip3 = Blip.AddForChar(Broker1)
+    Blip.ChangeColor($AsukaBlip3, BlipColor.Red)
+    $AsukaBlip4 = Blip.AddForChar(Broker2)
+    Blip.ChangeColor($AsukaBlip4, BlipColor.Red)
+    Text.Print('AS3AMB', 5500, 1)
+else
+    // If road-interrupted early, only mark & attack if player closes near Plaza, else clean up brokers
+    if Player.LocateAnyMeans2D($player, 455.00, -1409.00, 95.0, 95.0, False)
+    then
+        Char.SetObjKillCharAnyMeans(Broker1, $scplayer)
+        Char.SetObjKillCharAnyMeans(Broker2, $scplayer)
+        $AsukaBlip3 = Blip.AddForChar(Broker1)
+        Blip.ChangeColor($AsukaBlip3, BlipColor.Red)
+        $AsukaBlip4 = Blip.AddForChar(Broker2)
+        Blip.ChangeColor($AsukaBlip4, BlipColor.Red)
+    else
+        Char.MarkAsNoLongerNeeded(Broker1)
+        Broker1 = 0
+        Char.MarkAsNoLongerNeeded(Broker2)
+        Broker2 = 0
+        KillMask += 2
+    end
+    Text.Print('AS3KIL', 5500, 1)
+end
+
+if Car.IsStillAlive(Limo)
+then
+    Car.LockDoors(Limo, CarLock.Unlocked)
+    Car.SetCruiseSpeed(Limo, 0.0)
+    if Char.IsStillAlive(Vance)
+    then
+        if Char.IsInCar(Vance, Limo)
+        then
+            Char.SetObjLeaveCar(Vance, Limo)
+        end
+    end
+    if Char.IsStillAlive(Escort)
+    then
+        if Char.IsInCar(Escort, Limo)
+        then
+            Char.SetObjLeaveCar(Escort, Limo)
+        end
+    end
+end
+
+wait 200
+if Char.IsStillAlive(Vance)
+then
+    Char.SetObjKillCharAnyMeans(Vance, $scplayer)
+    $AsukaBlip1 = Blip.AddForChar(Vance)
+    Blip.ChangeColor($AsukaBlip1, BlipColor.Red)
+else
+    KillMask += 1
+end
+if Char.IsStillAlive(Escort)
+then
+    Char.SetObjKillCharAnyMeans(Escort, $scplayer)
+    $AsukaBlip2 = Blip.AddForChar(Escort)
+    Blip.ChangeColor($AsukaBlip2, BlipColor.Red)
+else
+    KillMask += 1
+end
+
+while KillMask < 4
+    wait 50
+    if not Player.IsPlaying($player)
+    then
+        jump @Asuka3_Fail
+    end
+
+    if Char.IsStillAlive(Vance)
+    then
+        Char.GetCoordinates(Vance, $RayDropX, $RayDropY, $RayDropZ)
+        if not Char.IsInAnyCar(Vance)
+        then
+            Char.SetObjKillCharAnyMeans(Vance, $scplayer)
+        end
+    end
+    if Char.IsStillAlive(Escort)
+    then
+        if not Char.IsInAnyCar(Escort)
+        then
+            Char.SetObjKillCharAnyMeans(Escort, $scplayer)
+        end
+    end
+
+    if and
+        not Vance == 0
+        not Char.IsStillAlive(Vance)
+    then
+        if not $AsukaBlip1 == 0
+        then
+            Blip.Remove($AsukaBlip1)
+            $AsukaBlip1 = 0
+        end
+        KillMask += 1
+        Char.MarkAsNoLongerNeeded(Vance)
+        Vance = 0
+    end
+    if and
+        not Escort == 0
+        not Char.IsStillAlive(Escort)
+    then
+        if not $AsukaBlip2 == 0
+        then
+            Blip.Remove($AsukaBlip2)
+            $AsukaBlip2 = 0
+        end
+        KillMask += 1
+        Char.MarkAsNoLongerNeeded(Escort)
+        Escort = 0
+    end
+    if and
+        not Broker1 == 0
+        not Char.IsStillAlive(Broker1)
+    then
+        if not $AsukaBlip3 == 0
+        then
+            Blip.Remove($AsukaBlip3)
+            $AsukaBlip3 = 0
+        end
+        KillMask += 1
+        Char.MarkAsNoLongerNeeded(Broker1)
+        Broker1 = 0
+    end
+    if and
+        not Broker2 == 0
+        not Char.IsStillAlive(Broker2)
+    then
+        if not $AsukaBlip4 == 0
+        then
+            Blip.Remove($AsukaBlip4)
+            $AsukaBlip4 = 0
+        end
+        KillMask += 1
+        Char.MarkAsNoLongerNeeded(Broker2)
+        Broker2 = 0
+    end
+end
+
+//----------------Stage 3: Collect Ledger, Shake Heat & Return----------------
+$AsukaStage = 3
+$RayDropZ += 2.0
+World.GetGroundZFor3DCoord($RayDropX, $RayDropY, $RayDropZ, $RayDropZ)
+if $RayDropZ < 1.0
+then
+    $RayDropX = 452.00
+    $RayDropY = -1412.00
+    $RayDropZ = 25.08
+end
+$RayDropZ += 0.6
+
+Ledger = Pickup.Create(#BRIEFCASE, PickupType.Once, $RayDropX, $RayDropY, $RayDropZ)
+$AsukaTargetBlip = Blip.AddForPickup(Ledger)
+Blip.ChangeColor($AsukaTargetBlip, BlipColor.LightBlue)
+Text.Print('AS3PK', 5000, 1)
+
+while true
+    wait 100
+    if not Player.IsPlaying($player)
+    then
+        jump @Asuka3_Fail
+    end
+    if Pickup.HasBeenCollected(Ledger)
+    then
+        Blip.Remove($AsukaTargetBlip)
+        $AsukaTargetBlip = 0
+        Ledger = 0
+        break
+    end
+end
+
+if not Limo == 0
+then
+    Car.MarkAsNoLongerNeeded(Limo)
+    Limo = 0
+end
+
+Player.AlterWantedLevelNoDrop($player, 2)
+Flags = 0
+
+if Player.IsWantedLevelGreater($player, 0)
+then
+    Text.Print('AS3HEAT', 5000, 1)
+    $AsukaDestBlip = Blip.AddSpriteForCoord(381.0, -493.5, 25.5, RadarSprite.Spray)
+    Flags = 1
+    while Player.IsWantedLevelGreater($player, 0)
+        wait 150
+        if not Player.IsPlaying($player)
+        then
+            jump @Asuka3_Fail
+        end
+    end
+    Blip.Remove($AsukaDestBlip)
+    $AsukaDestBlip = 0
+    Flags = 0
+end
+
+$AsukaTargetBlip = Blip.AddForCoord(245.59, -1207.57, 26.67)
+Blip.ChangeColor($AsukaTargetBlip, BlipColor.Yellow)
+MissionSphere = Sphere.Create(245.59, -1207.57, 26.67, 1.5)
+Text.Print('AS3RET', 5000, 1)
+
+while true
+    wait 100
+    if not Player.IsPlaying($player)
+    then
+        jump @Asuka3_Fail
+    end
+
+    if Player.IsWantedLevelGreater($player, 0)
+    then
+        if Flags == 0
+        then
+            Text.Print('AS3HEAT', 4500, 1)
+            $AsukaDestBlip = Blip.AddSpriteForCoord(381.0, -493.5, 25.5, RadarSprite.Spray)
+            Flags = 1
+        end
+    else
+        if Flags == 1
+        then
+            Blip.Remove($AsukaDestBlip)
+            $AsukaDestBlip = 0
+            Flags = 0
+            Text.Print('AS3RET', 4500, 1)
+        end
+        if Player.LocateOnFoot3D($player, 245.59, -1207.57, 26.67, 1.5, 1.5, 2.0, False)
+        then
+            if not $AsukaTargetBlip == 0
+            then
+                Blip.Remove($AsukaTargetBlip)
+                $AsukaTargetBlip = 0
+            end
+            if not MissionSphere == 0
+            then
+                Sphere.Remove(MissionSphere)
+                MissionSphere = 0
+            end
+            if not $AsukaDestBlip == 0
+            then
+                Blip.Remove($AsukaDestBlip)
+                $AsukaDestBlip = 0
+            end
+            break
+        end
+    end
+end
+
+//----------------Stage 4: Outro Cutscene & Completion----------------
+$AsukaStage = 4
+Player.SetControl($player, False)
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(1000, Fade.Out)
+wait 1000
+
+Hud.SwitchWidescreen(True)
+if Char.IsInAnyCar($scplayer)
+then
+    Char.WarpFromCarToCoord($scplayer, 245.59, -1204.20, 25.63)
+end
+
+Streaming.LoadSpecialCharacter(1, 'ASUKA')
+while not Streaming.HasSpecialCharacterLoaded(1)
+    wait 0
+end
+
+World.ClearArea(245.59, -1205.50, 25.63, 12.0, True)
+Asuka = Char.Create(PedType.Special, #SPECIAL01, 245.59, -1207.57, 25.63)
+Char.SetObjNoObj(Asuka)
+Char.SetHeading(Asuka, 0.0)
+Player.SetCoordinates($player, 245.59, -1204.20, 25.63)
+Player.SetHeading($player, 180.0)
+wait 0
+Char.SetHeading(Asuka, 0.0)
+Char.SetObjWaitOnFoot(Asuka)
+Char.TurnToFacePlayer(Asuka, $player)
+
+Camera.SetFixedPosition(249.20, -1202.20, 27.10, 0.0, 0.0, 0.0)
+Camera.PointAtChar(Asuka, CameraMode.Fixed, SwitchType.JumpCut)
+Camera.DoFade(1000, Fade.In)
+
+Flags = 0
+TIMERA = 0
+while TIMERA < 1000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Asuka3_Outro_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('AS3OT1', 4500, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Asuka3_Outro_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('AS3OT2', 4500, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Asuka3_Outro_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+:Asuka3_Outro_Skip
+Text.ClearPrints()
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(800, Fade.Out)
+wait 800
+
+if not Asuka == 0
+then
+    Char.RemoveElegantly(Asuka)
+    Asuka = 0
+end
+Streaming.UnloadSpecialCharacter(1)
+
+Player.SetCoordinates($player, 245.59, -1202.50, 25.63)
+Player.SetHeading($player, 0.0)
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Camera.DoFade(800, Fade.In)
+wait 800
+
+Text.PrintWithNumberBig('MISPASS', 22000, 5000, TextStyle.Middle)
+Audio.PlayMissionPassedTune(1)
+Player.AddScore($player, 22000)
+Stat.RegisterMissionPassed('MISDNAM')
+Mission.Finish()
+$AsukaMissionDone = 3
+$onmission = 0
+
+if not Banshee == 0
+then
+    Car.MarkAsNoLongerNeeded(Banshee)
+    Banshee = 0
+end
+gosub @Asuka3_ReleaseModels
+Player.SetControl($player, True)
+$OnAsukaMission = 0
+terminate_this_custom_script
+
+//----------------Fail Handlers & Cleanup----------------
+:Asuka3_Fail_Escaped
+Text.ClearPrints()
+Text.Print('AS3FESC', 4500, 1)
+jump @Asuka3_Fail_Body
+
+:Asuka3_Fail_Lost
+Text.ClearPrints()
+Text.Print('AS3FLOS', 4500, 1)
+jump @Asuka3_Fail_Body
+
+:Asuka3_Fail
+Text.ClearPrints()
+
+:Asuka3_Fail_Body
+$onmission = 0
+$AsukaMissionDone = 2
+Hud.ClearCounter($RaySuspicBar)
+if not Ledger == 0
+then
+    Pickup.Remove(Ledger)
+    Ledger = 0
+end
+if not $AsukaBlip1 == 0
+then
+    Blip.Remove($AsukaBlip1)
+    $AsukaBlip1 = 0
+end
+if not $AsukaBlip2 == 0
+then
+    Blip.Remove($AsukaBlip2)
+    $AsukaBlip2 = 0
+end
+if not $AsukaBlip3 == 0
+then
+    Blip.Remove($AsukaBlip3)
+    $AsukaBlip3 = 0
+end
+if not $AsukaBlip4 == 0
+then
+    Blip.Remove($AsukaBlip4)
+    $AsukaBlip4 = 0
+end
+if not $AsukaTargetBlip == 0
+then
+    Blip.Remove($AsukaTargetBlip)
+    $AsukaTargetBlip = 0
+end
+if not $AsukaDestBlip == 0
+then
+    Blip.Remove($AsukaDestBlip)
+    $AsukaDestBlip = 0
+end
+if not MissionSphere == 0
+then
+    Sphere.Remove(MissionSphere)
+    MissionSphere = 0
+end
+
+Text.PrintBigString("Mission Failed!", 3000, TextStyle.Middle)
+wait 3000
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(1500, Fade.Out)
+wait 1500
+
+if not Asuka == 0
+then
+    Char.Delete(Asuka)
+    Asuka = 0
+end
+if not Vance == 0
+then
+    Char.Delete(Vance)
+    Vance = 0
+end
+if not Escort == 0
+then
+    Char.Delete(Escort)
+    Escort = 0
+end
+if not Broker1 == 0
+then
+    Char.Delete(Broker1)
+    Broker1 = 0
+end
+if not Broker2 == 0
+then
+    Char.Delete(Broker2)
+    Broker2 = 0
+end
+if not Limo == 0
+then
+    Car.Delete(Limo)
+    Limo = 0
+end
+if not Banshee == 0
+then
+    Car.Delete(Banshee)
+    Banshee = 0
+end
+Streaming.UnloadSpecialCharacter(1)
+gosub @Asuka3_ReleaseModels
+
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Camera.DoFade(1500, Fade.In)
+wait 1500
+Player.SetControl($player, True)
+$OnAsukaMission = 0
+terminate_this_custom_script
+
+:Asuka3_ReleaseModels
+Streaming.MarkModelAsNoLongerNeeded(#BANSHEE)
+Streaming.MarkModelAsNoLongerNeeded(#STRETCH)
+Streaming.MarkModelAsNoLongerNeeded(#B_MAN1)
+Streaming.MarkModelAsNoLongerNeeded(#CRIMINAL01)
+Streaming.MarkModelAsNoLongerNeeded(#CRIMINAL02)
+Streaming.MarkModelAsNoLongerNeeded(#SNIPER)
+Streaming.MarkModelAsNoLongerNeeded(#UZI)
+Streaming.MarkModelAsNoLongerNeeded(#SHOTGUN)
+return

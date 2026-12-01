@@ -348,9 +348,11 @@ then
                 then
                     jump @Asuka1_Van1_DropManifest
                 end
-                if or
-                    not Car.IsStillAlive(Van)
-                    not Char.IsInCar(Driver, Van)
+                if not Car.IsStillAlive(Van)
+                then
+                    break
+                end
+                if not Char.IsInCar(Driver, Van)
                 then
                     break
                 end
@@ -569,11 +571,12 @@ then
         then
             Car.SetCruiseSpeed(Van, 0.0)
             Char.SetObjLeaveCar(Driver, Van)
-            if and
-                Char.IsStillAlive(Escort)
-                Char.IsInCar(Escort, Van)
+            if Char.IsStillAlive(Escort)
             then
-                Char.SetObjLeaveCar(Escort, Van)
+                if Char.IsInCar(Escort, Van)
+                then
+                    Char.SetObjLeaveCar(Escort, Van)
+                end
             end
             while true
                 wait 0
@@ -585,9 +588,11 @@ then
                 then
                     jump @Asuka1_Van2_DropManifest
                 end
-                if or
-                    not Car.IsStillAlive(Van)
-                    not Char.IsInCar(Driver, Van)
+                if not Car.IsStillAlive(Van)
+                then
+                    break
+                end
+                if not Char.IsInCar(Driver, Van)
                 then
                     break
                 end

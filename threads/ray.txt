@@ -39,11 +39,11 @@ while true
         continue
     end
 
-    // Skip mission trigger logic once R1 is complete, while R1 is running, or before Staunton opens
+    // Skip mission trigger logic once R2 is complete, while a Ray mission is running, or before Staunton opens
     if or
         $BarrierIND == 1
         $StauntonContactsCreated < 2
-        $RayMissionDone == 1
+        $RayMissionDone >= 2
         $OnRayMission == 1
     then
         if not SprayBlip == 0
@@ -55,7 +55,7 @@ while true
         continue
     end
 
-    // Restore Ray / Hortic contact point if coming back from a failed mission attempt
+    // Restore Ray / Hortic contact point if coming back from a completed R1 or failed mission attempt
     if $RayBlip == 0
     then
         $RayBlip = Blip.AddSpriteForContactPoint(151.72, -757.56, 29.18, RadarSprite.Ray)
@@ -95,7 +95,7 @@ while true
         end
     end
 
-    // Mission R1 Trigger: "Council Audit"
+    // Mission R1 ("Council Audit") -> R2 ("Ward Lockdown") Trigger
     if and
         Player.CanStartMission($player)
         $onmission == 0
@@ -120,12 +120,22 @@ while true
         SprayActive = 0
 
         Player.SetControl($player, False)
-        Text.PrintBigString("Council Audit", 5000, TextStyle.BottomRight)
+        if $RayMissionDone == 0
+        then
+            Text.PrintBigString("Council Audit", 5000, TextStyle.BottomRight)
+        else
+            Text.PrintBigString("Ward Lockdown", 5000, TextStyle.BottomRight)
+        end
         Camera.SetFadingColor(40, 0, 70)
         Camera.DoFade(1500, Fade.Out)
         wait 1500
         $OnRayMission = 1
-        stream_custom_script "ray1.cm"
+        if $RayMissionDone == 0
+        then
+            stream_custom_script "ray1.cm"
+        else
+            stream_custom_script "ray2.cm"
+        end
 
         while $OnRayMission == 1
             wait 250

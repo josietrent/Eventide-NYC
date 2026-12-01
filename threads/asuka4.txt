@@ -1,0 +1,977 @@
+{$CLEO .cm}
+
+{$USE CLEO, AUDIO}
+
+{$INCLUDE ../utils/globals.txt}
+{$INCLUDE ../utils/act2_globals.txt}
+
+//-------------Act 2 Mission A4 (triggered by asuka.cs): "Hostile Merger"---------------
+:Asuka4
+script_name 'Asuka4'
+
+// Strict <= 15 locals (0@..14@) so TIMERA (16@) / TIMERB (17@) never collide
+Char Asuka = 0
+Car Cheetah = 0
+Car V1 = 0
+Car V2 = 0
+Char E1 = 0
+Char E2 = 0
+Char E3 = 0
+Char E4 = 0
+Pickup HealPick = 0
+Pickup ArmorPick = 0
+Sphere MissionSphere = 0
+int Flags = 0
+int KillMask = 0
+int V1Dead = 0
+int V2Dead = 0
+
+$onmission = 1
+$OnAsukaMission = 1
+$AsukaMissionDone = 3
+$AsukaStage = 0
+$AsukaCount = 8
+$AsukaTargetBlip = 0
+$AsukaDestBlip = 0
+$AsukaBlip1 = 0
+$AsukaBlip2 = 0
+$AsukaBlip3 = 0
+$AsukaBlip4 = 0
+$ZoeyActive = 1
+wait 100
+
+if Char.IsInAnyCar($scplayer)
+then
+    Char.WarpFromCarToCoord($scplayer, 245.59, -1204.20, 25.63)
+end
+Char.Undress($scplayer, 'MARIA')
+Streaming.RequestModel(#CHEETAH)
+Streaming.RequestModel(#ENFORCER)
+Streaming.RequestModel(#PATRIOT)
+Streaming.RequestModel(#SECURICA)
+Streaming.RequestModel(#CRIMINAL01)
+Streaming.RequestModel(#CRIMINAL02)
+Streaming.RequestModel(#GANG07)
+Streaming.RequestModel(#M16)
+Streaming.RequestModel(#SHOTGUN)
+Streaming.RequestModel(#UZI)
+Streaming.RequestModel(#GRENADE)
+Streaming.LoadSpecialCharacter(1, 'ASUKA')
+wait 300
+Streaming.LoadAllModelsNow()
+wait 300
+
+while true
+    wait 0
+    if and
+        Streaming.HasModelLoaded(#CHEETAH)
+        Streaming.HasModelLoaded(#ENFORCER)
+        Streaming.HasModelLoaded(#PATRIOT)
+        Streaming.HasModelLoaded(#SECURICA)
+        Streaming.HasModelLoaded(#CRIMINAL01)
+        Streaming.HasModelLoaded(#CRIMINAL02)
+        Streaming.HasModelLoaded(#GANG07)
+        Streaming.HasModelLoaded(#M16)
+        Streaming.HasModelLoaded(#SHOTGUN)
+        Streaming.HasModelLoaded(#UZI)
+        Streaming.HasModelLoaded(#GRENADE)
+        Streaming.HasSpecialCharacterLoaded(1)
+    then
+        break
+    end
+end
+
+Char.Dress($scplayer)
+wait 0
+
+// Stage Cheetah cleanly along AMCo. north curb
+World.ClearArea(268.00, -1176.50, 25.10, 6.0, True)
+Cheetah = Car.Create(#CHEETAH, 268.00, -1176.50, 25.10)
+Car.SetHeading(Cheetah, 270.0)
+
+// Briefing Setup at AMCo. HQ courtyard
+Hud.SwitchWidescreen(True)
+Player.SetControl($player, False)
+World.ClearArea(245.59, -1205.50, 25.63, 12.0, True)
+Asuka = Char.Create(PedType.Special, #SPECIAL01, 245.59, -1207.57, 25.63)
+Char.SetObjNoObj(Asuka)
+Char.SetHeading(Asuka, 0.0)
+Player.SetCoordinates($player, 245.59, -1204.20, 25.63)
+Player.SetHeading($player, 180.0)
+wait 0
+Char.SetHeading(Asuka, 0.0)
+Char.SetObjWaitOnFoot(Asuka)
+Char.TurnToFacePlayer(Asuka, $player)
+
+Camera.SetFixedPosition(249.20, -1202.20, 27.10, 0.0, 0.0, 0.0)
+Camera.PointAtChar(Asuka, CameraMode.Fixed, SwitchType.JumpCut)
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(1200, Fade.In)
+
+Flags = 0
+TIMERA = 0
+while TIMERA < 1200
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Asuka4_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('AS4_1', 4500, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Asuka4_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('AS4_2', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Asuka4_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('AS4_3', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Asuka4_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('AS4_4', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Asuka4_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+:Asuka4_Briefing_Skip
+Text.ClearPrints()
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(600, Fade.Out)
+wait 600
+
+if not Asuka == 0
+then
+    Char.RemoveElegantly(Asuka)
+    Asuka = 0
+end
+Streaming.UnloadSpecialCharacter(1)
+
+Player.SetCoordinates($player, 245.59, -1202.50, 25.63)
+Player.SetHeading($player, 0.0)
+Player.AddArmour($player, 100)
+Char.GiveWeapon($scplayer, WeaponType.M16, 240)
+Char.GiveWeapon($scplayer, WeaponType.Shotgun, 45)
+Char.GiveWeapon($scplayer, WeaponType.Grenade, 8)
+Player.SetCurrentWeapon($player, WeaponType.M16)
+
+HealPick = Pickup.Create(#HEALTH, PickupType.Once, 240.00, -1205.50, 25.80)
+ArmorPick = Pickup.Create(#BODYARMOUR, PickupType.Once, 251.00, -1205.50, 25.80)
+
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Camera.DoFade(600, Fade.In)
+wait 600
+Player.SetControl($player, True)
+
+//----------------Stage 1: Defend AMCo. HQ Plaza (Wave 1)----------------
+$AsukaStage = 1
+$AsukaCount = 8
+Hud.DisplayCounterWithString($AsukaCount, CounterDisplay.Number, 'AS4CNT')
+
+World.ClearArea(245.00, -1180.00, 25.15, 25.0, True)
+V1 = Car.Create(#ENFORCER, 224.00, -1176.50, 25.05)
+Car.SetHeading(V1, 270.0)
+
+E1 = Char.Create(PedType.Criminal, #CRIMINAL01, 232.00, -1178.00, 25.10)
+E2 = Char.Create(PedType.Criminal, #CRIMINAL02, 239.00, -1182.00, 25.15)
+E3 = Char.Create(PedType.Criminal, #GANG07, 255.00, -1180.00, 25.15)
+E4 = Char.Create(PedType.Criminal, #CRIMINAL01, 262.00, -1182.00, 25.15)
+gosub @Asuka4_ArmAndCharge
+Text.Print('AS4OBJ1', 5500, 1)
+
+KillMask = 0
+while KillMask < 4
+    wait 50
+    if not Player.IsPlaying($player)
+    then
+        jump @Asuka4_Fail
+    end
+    gosub @Asuka4_PollSquadKills
+end
+
+//----------------Stage 1B: Defend AMCo. HQ Plaza (Wave 2 Reinforcements)----------------
+gosub @Asuka4_ReleaseSquad
+if not V1 == 0
+then
+    Car.MarkAsNoLongerNeeded(V1)
+    V1 = 0
+end
+
+World.ClearArea(282.00, -1176.50, 25.10, 14.0, True)
+V2 = Car.Create(#PATRIOT, 286.00, -1176.50, 25.10)
+Car.SetHeading(V2, 90.0)
+
+E1 = Char.Create(PedType.Criminal, #CRIMINAL02, 279.00, -1180.00, 25.15)
+E2 = Char.Create(PedType.Criminal, #GANG07, 288.00, -1182.00, 25.15)
+E3 = Char.Create(PedType.Criminal, #CRIMINAL01, 294.00, -1176.50, 25.15)
+E4 = Char.Create(PedType.Criminal, #GANG07, 234.00, -1184.00, 25.25)
+gosub @Asuka4_ArmAndCharge
+Text.Print('AS4WAV2', 5000, 1)
+
+KillMask = 0
+while KillMask < 4
+    wait 50
+    if not Player.IsPlaying($player)
+    then
+        jump @Asuka4_Fail
+    end
+    gosub @Asuka4_PollSquadKills
+end
+
+gosub @Asuka4_ReleaseSquad
+if not V2 == 0
+then
+    Car.MarkAsNoLongerNeeded(V2)
+    V2 = 0
+end
+
+// Clean up plaza pickups if left unused before moving to Stage 2
+if not HealPick == 0
+then
+    Pickup.Remove(HealPick)
+    HealPick = 0
+end
+if not ArmorPick == 0
+then
+    Pickup.Remove(ArmorPick)
+    ArmorPick = 0
+end
+
+//----------------Stage 2: Counter-Strike Torrington Staging Yard----------------
+$AsukaStage = 2
+$AsukaCount = 6
+Flags = 0
+V1Dead = 0
+V2Dead = 0
+
+$AsukaDestBlip = Blip.AddForCoord(338.00, -1622.00, 26.08)
+Blip.ChangeColor($AsukaDestBlip, BlipColor.Yellow)
+MissionSphere = Sphere.Create(338.00, -1622.00, 26.08, 2.5)
+Text.Print('AS4OBJ2', 5500, 1)
+
+while true
+    wait 50
+    if not Player.IsPlaying($player)
+    then
+        jump @Asuka4_Fail
+    end
+
+    if Flags == 0
+    then
+        if Player.LocateAnyMeans2D($player, 338.00, -1622.00, 140.0, 140.0, False)
+        then
+            gosub @Asuka4_SpawnStagingYard
+            Flags = 1
+        end
+    end
+
+    if Flags == 1
+    then
+        if Player.LocateAnyMeans3D($player, 338.00, -1622.00, 26.08, 55.0, 55.0, 12.0, False)
+        then
+            break
+        end
+        if or
+            not Car.IsStillAlive(V1)
+            not Car.IsStillAlive(V2)
+            not Char.IsStillAlive(E1)
+            not Char.IsStillAlive(E2)
+            not Char.IsStillAlive(E3)
+            not Char.IsStillAlive(E4)
+        then
+            break
+        end
+    end
+end
+
+if not $AsukaDestBlip == 0
+then
+    Blip.Remove($AsukaDestBlip)
+    $AsukaDestBlip = 0
+end
+if not MissionSphere == 0
+then
+    Sphere.Remove(MissionSphere)
+    MissionSphere = 0
+end
+
+// Activate red blips & aggression on remaining staging crew and both command vehicles
+KillMask = 0
+if Char.IsStillAlive(E1)
+then
+    Char.SetObjNoObj(E1)
+    Char.SetObjKillCharAnyMeans(E1, $scplayer)
+    $AsukaBlip1 = Blip.AddForChar(E1)
+    Blip.ChangeColor($AsukaBlip1, BlipColor.Red)
+else
+    KillMask += 1
+    $AsukaCount -= 1
+end
+if Char.IsStillAlive(E2)
+then
+    Char.SetObjNoObj(E2)
+    Char.SetObjKillCharAnyMeans(E2, $scplayer)
+    $AsukaBlip2 = Blip.AddForChar(E2)
+    Blip.ChangeColor($AsukaBlip2, BlipColor.Red)
+else
+    KillMask += 1
+    $AsukaCount -= 1
+end
+if Char.IsStillAlive(E3)
+then
+    Char.SetObjNoObj(E3)
+    Char.SetObjKillCharAnyMeans(E3, $scplayer)
+    $AsukaBlip3 = Blip.AddForChar(E3)
+    Blip.ChangeColor($AsukaBlip3, BlipColor.Red)
+else
+    KillMask += 1
+    $AsukaCount -= 1
+end
+if Char.IsStillAlive(E4)
+then
+    Char.SetObjNoObj(E4)
+    Char.SetObjKillCharAnyMeans(E4, $scplayer)
+    $AsukaBlip4 = Blip.AddForChar(E4)
+    Blip.ChangeColor($AsukaBlip4, BlipColor.Red)
+else
+    KillMask += 1
+    $AsukaCount -= 1
+end
+
+if Car.IsStillAlive(V1)
+then
+    $AsukaTargetBlip = Blip.AddForCar(V1)
+    Blip.ChangeColor($AsukaTargetBlip, BlipColor.Red)
+else
+    V1Dead = 1
+    $AsukaCount -= 1
+end
+if Car.IsStillAlive(V2)
+then
+    $AsukaDestBlip = Blip.AddForCar(V2)
+    Blip.ChangeColor($AsukaDestBlip, BlipColor.Red)
+else
+    V2Dead = 1
+    $AsukaCount -= 1
+end
+
+Text.Print('AS4CLR', 5500, 1)
+
+while $AsukaCount > 0
+    wait 50
+    if not Player.IsPlaying($player)
+    then
+        jump @Asuka4_Fail
+    end
+
+    gosub @Asuka4_PollSquadKills
+
+    if and
+        V1Dead == 0
+        not Car.IsStillAlive(V1)
+    then
+        if not $AsukaTargetBlip == 0
+        then
+            Blip.Remove($AsukaTargetBlip)
+            $AsukaTargetBlip = 0
+        end
+        V1Dead = 1
+        $AsukaCount -= 1
+        Car.MarkAsNoLongerNeeded(V1)
+        V1 = 0
+    end
+    if and
+        V2Dead == 0
+        not Car.IsStillAlive(V2)
+    then
+        if not $AsukaDestBlip == 0
+        then
+            Blip.Remove($AsukaDestBlip)
+            $AsukaDestBlip = 0
+        end
+        V2Dead = 1
+        $AsukaCount -= 1
+        Car.MarkAsNoLongerNeeded(V2)
+        V2 = 0
+    end
+end
+
+Hud.ClearCounter($AsukaCount)
+gosub @Asuka4_ReleaseSquad
+
+//----------------Stage 3: Lose Heat & Return to AMCo. HQ----------------
+$AsukaStage = 3
+Flags = 0
+
+if Player.IsWantedLevelGreater($player, 0)
+then
+    Text.Print('AS4HEAT', 5000, 1)
+    $AsukaDestBlip = Blip.AddSpriteForCoord(381.0, -493.5, 25.5, RadarSprite.Spray)
+    Flags = 1
+    while Player.IsWantedLevelGreater($player, 0)
+        wait 150
+        if not Player.IsPlaying($player)
+        then
+            jump @Asuka4_Fail
+        end
+    end
+    Blip.Remove($AsukaDestBlip)
+    $AsukaDestBlip = 0
+    Flags = 0
+end
+
+$AsukaTargetBlip = Blip.AddForCoord(245.59, -1207.57, 26.67)
+Blip.ChangeColor($AsukaTargetBlip, BlipColor.Yellow)
+MissionSphere = Sphere.Create(245.59, -1207.57, 26.67, 1.5)
+Text.Print('AS4RET', 5000, 1)
+
+while true
+    wait 100
+    if not Player.IsPlaying($player)
+    then
+        jump @Asuka4_Fail
+    end
+
+    if Player.IsWantedLevelGreater($player, 0)
+    then
+        if Flags == 0
+        then
+            Text.Print('AS4HEAT', 4500, 1)
+            $AsukaDestBlip = Blip.AddSpriteForCoord(381.0, -493.5, 25.5, RadarSprite.Spray)
+            Flags = 1
+        end
+    else
+        if Flags == 1
+        then
+            Blip.Remove($AsukaDestBlip)
+            $AsukaDestBlip = 0
+            Flags = 0
+            Text.Print('AS4RET', 4500, 1)
+        end
+        if Player.LocateOnFoot3D($player, 245.59, -1207.57, 26.67, 1.5, 1.5, 2.0, False)
+        then
+            if not $AsukaTargetBlip == 0
+            then
+                Blip.Remove($AsukaTargetBlip)
+                $AsukaTargetBlip = 0
+            end
+            if not MissionSphere == 0
+            then
+                Sphere.Remove(MissionSphere)
+                MissionSphere = 0
+            end
+            if not $AsukaDestBlip == 0
+            then
+                Blip.Remove($AsukaDestBlip)
+                $AsukaDestBlip = 0
+            end
+            break
+        end
+    end
+end
+
+//----------------Stage 4: Outro Cutscene & Completion----------------
+$AsukaStage = 4
+Player.SetControl($player, False)
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(1000, Fade.Out)
+wait 1000
+
+Hud.SwitchWidescreen(True)
+if Char.IsInAnyCar($scplayer)
+then
+    Char.WarpFromCarToCoord($scplayer, 245.59, -1204.20, 25.63)
+end
+
+Streaming.LoadSpecialCharacter(1, 'ASUKA')
+while not Streaming.HasSpecialCharacterLoaded(1)
+    wait 0
+end
+
+World.ClearArea(245.59, -1205.50, 25.63, 12.0, True)
+Asuka = Char.Create(PedType.Special, #SPECIAL01, 245.59, -1207.57, 25.63)
+Char.SetObjNoObj(Asuka)
+Char.SetHeading(Asuka, 0.0)
+Player.SetCoordinates($player, 245.59, -1204.20, 25.63)
+Player.SetHeading($player, 180.0)
+wait 0
+Char.SetHeading(Asuka, 0.0)
+Char.SetObjWaitOnFoot(Asuka)
+Char.TurnToFacePlayer(Asuka, $player)
+
+Camera.SetFixedPosition(249.20, -1202.20, 27.10, 0.0, 0.0, 0.0)
+Camera.PointAtChar(Asuka, CameraMode.Fixed, SwitchType.JumpCut)
+Camera.DoFade(1000, Fade.In)
+
+Flags = 0
+TIMERA = 0
+while TIMERA < 1000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Asuka4_Outro_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('AS4OT1', 4500, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Asuka4_Outro_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('AS4OT2', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Asuka4_Outro_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('AS4OT3', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Asuka4_Outro_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+:Asuka4_Outro_Skip
+Text.ClearPrints()
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(800, Fade.Out)
+wait 800
+
+if not Asuka == 0
+then
+    Char.RemoveElegantly(Asuka)
+    Asuka = 0
+end
+Streaming.UnloadSpecialCharacter(1)
+
+Player.SetCoordinates($player, 245.59, -1202.50, 25.63)
+Player.SetHeading($player, 0.0)
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Camera.DoFade(800, Fade.In)
+wait 800
+
+Text.PrintWithNumberBig('MISPASS', 30000, 5000, TextStyle.Middle)
+Audio.PlayMissionPassedTune(1)
+Player.AddScore($player, 30000)
+Stat.RegisterMissionPassed('MISENAM')
+Mission.Finish()
+$AsukaMissionDone = 4
+$onmission = 0
+
+if not Cheetah == 0
+then
+    Car.MarkAsNoLongerNeeded(Cheetah)
+    Cheetah = 0
+end
+gosub @Asuka4_ReleaseModels
+Player.SetControl($player, True)
+$OnAsukaMission = 0
+terminate_this_custom_script
+
+//----------------Fail Handlers & Cleanup----------------
+:Asuka4_Fail
+Text.ClearPrints()
+$onmission = 0
+$AsukaMissionDone = 3
+Hud.ClearCounter($AsukaCount)
+
+if not HealPick == 0
+then
+    Pickup.Remove(HealPick)
+    HealPick = 0
+end
+if not ArmorPick == 0
+then
+    Pickup.Remove(ArmorPick)
+    ArmorPick = 0
+end
+if not $AsukaBlip1 == 0
+then
+    Blip.Remove($AsukaBlip1)
+    $AsukaBlip1 = 0
+end
+if not $AsukaBlip2 == 0
+then
+    Blip.Remove($AsukaBlip2)
+    $AsukaBlip2 = 0
+end
+if not $AsukaBlip3 == 0
+then
+    Blip.Remove($AsukaBlip3)
+    $AsukaBlip3 = 0
+end
+if not $AsukaBlip4 == 0
+then
+    Blip.Remove($AsukaBlip4)
+    $AsukaBlip4 = 0
+end
+if not $AsukaTargetBlip == 0
+then
+    Blip.Remove($AsukaTargetBlip)
+    $AsukaTargetBlip = 0
+end
+if not $AsukaDestBlip == 0
+then
+    Blip.Remove($AsukaDestBlip)
+    $AsukaDestBlip = 0
+end
+if not MissionSphere == 0
+then
+    Sphere.Remove(MissionSphere)
+    MissionSphere = 0
+end
+
+Text.PrintBigString("Mission Failed!", 3000, TextStyle.Middle)
+wait 3000
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(1500, Fade.Out)
+wait 1500
+
+if not Asuka == 0
+then
+    Char.Delete(Asuka)
+    Asuka = 0
+end
+if not E1 == 0
+then
+    Char.Delete(E1)
+    E1 = 0
+end
+if not E2 == 0
+then
+    Char.Delete(E2)
+    E2 = 0
+end
+if not E3 == 0
+then
+    Char.Delete(E3)
+    E3 = 0
+end
+if not E4 == 0
+then
+    Char.Delete(E4)
+    E4 = 0
+end
+if not V1 == 0
+then
+    Car.Delete(V1)
+    V1 = 0
+end
+if not V2 == 0
+then
+    Car.Delete(V2)
+    V2 = 0
+end
+if not Cheetah == 0
+then
+    Car.Delete(Cheetah)
+    Cheetah = 0
+end
+Streaming.UnloadSpecialCharacter(1)
+gosub @Asuka4_ReleaseModels
+
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Camera.DoFade(1500, Fade.In)
+wait 1500
+Player.SetControl($player, True)
+$OnAsukaMission = 0
+terminate_this_custom_script
+
+//----------------Subroutines----------------
+:Asuka4_ArmAndCharge
+Char.GiveWeapon(E1, WeaponType.Uzi, 250)
+Char.SetCurrentWeapon(E1, WeaponType.Uzi)
+Char.SetAccuracy(E1, 55)
+Char.SetObjKillCharAnyMeans(E1, $scplayer)
+$AsukaBlip1 = Blip.AddForChar(E1)
+Blip.ChangeColor($AsukaBlip1, BlipColor.Red)
+
+Char.GiveWeapon(E2, WeaponType.Shotgun, 40)
+Char.SetCurrentWeapon(E2, WeaponType.Shotgun)
+Char.SetAccuracy(E2, 60)
+Char.SetObjKillCharAnyMeans(E2, $scplayer)
+$AsukaBlip2 = Blip.AddForChar(E2)
+Blip.ChangeColor($AsukaBlip2, BlipColor.Red)
+
+Char.GiveWeapon(E3, WeaponType.M16, 180)
+Char.SetCurrentWeapon(E3, WeaponType.M16)
+Char.SetAccuracy(E3, 60)
+Char.SetObjKillCharAnyMeans(E3, $scplayer)
+$AsukaBlip3 = Blip.AddForChar(E3)
+Blip.ChangeColor($AsukaBlip3, BlipColor.Red)
+
+Char.GiveWeapon(E4, WeaponType.Uzi, 250)
+Char.SetCurrentWeapon(E4, WeaponType.Uzi)
+Char.SetAccuracy(E4, 55)
+Char.SetObjKillCharAnyMeans(E4, $scplayer)
+$AsukaBlip4 = Blip.AddForChar(E4)
+Blip.ChangeColor($AsukaBlip4, BlipColor.Red)
+return
+
+:Asuka4_PollSquadKills
+if and
+    not E1 == 0
+    not Char.IsStillAlive(E1)
+then
+    if not $AsukaBlip1 == 0
+    then
+        Blip.Remove($AsukaBlip1)
+        $AsukaBlip1 = 0
+    end
+    KillMask += 1
+    $AsukaCount -= 1
+    Char.MarkAsNoLongerNeeded(E1)
+    E1 = 0
+end
+if and
+    not E2 == 0
+    not Char.IsStillAlive(E2)
+then
+    if not $AsukaBlip2 == 0
+    then
+        Blip.Remove($AsukaBlip2)
+        $AsukaBlip2 = 0
+    end
+    KillMask += 1
+    $AsukaCount -= 1
+    Char.MarkAsNoLongerNeeded(E2)
+    E2 = 0
+end
+if and
+    not E3 == 0
+    not Char.IsStillAlive(E3)
+then
+    if not $AsukaBlip3 == 0
+    then
+        Blip.Remove($AsukaBlip3)
+        $AsukaBlip3 = 0
+    end
+    KillMask += 1
+    $AsukaCount -= 1
+    Char.MarkAsNoLongerNeeded(E3)
+    E3 = 0
+end
+if and
+    not E4 == 0
+    not Char.IsStillAlive(E4)
+then
+    if not $AsukaBlip4 == 0
+    then
+        Blip.Remove($AsukaBlip4)
+        $AsukaBlip4 = 0
+    end
+    KillMask += 1
+    $AsukaCount -= 1
+    Char.MarkAsNoLongerNeeded(E4)
+    E4 = 0
+end
+return
+
+:Asuka4_SpawnStagingYard
+World.ClearArea(338.00, -1622.00, 26.08, 24.0, True)
+V1 = Car.Create(#SECURICA, 331.00, -1622.00, 26.16)
+Car.SetHeading(V1, 0.0)
+V2 = Car.Create(#PATRIOT, 345.00, -1622.00, 26.08)
+Car.SetHeading(V2, 0.0)
+
+E1 = Char.Create(PedType.Criminal, #CRIMINAL01, 326.00, -1615.00, 26.44)
+Char.GiveWeapon(E1, WeaponType.Uzi, 250)
+Char.SetCurrentWeapon(E1, WeaponType.Uzi)
+Char.SetAccuracy(E1, 55)
+Char.SetObjWaitOnFoot(E1)
+
+E2 = Char.Create(PedType.Criminal, #GANG07, 337.00, -1613.00, 26.34)
+Char.GiveWeapon(E2, WeaponType.M16, 180)
+Char.SetCurrentWeapon(E2, WeaponType.M16)
+Char.SetAccuracy(E2, 60)
+Char.SetObjWaitOnFoot(E2)
+
+E3 = Char.Create(PedType.Criminal, #CRIMINAL02, 350.00, -1615.00, 26.28)
+Char.GiveWeapon(E3, WeaponType.Shotgun, 40)
+Char.SetCurrentWeapon(E3, WeaponType.Shotgun)
+Char.SetAccuracy(E3, 60)
+Char.SetObjWaitOnFoot(E3)
+
+E4 = Char.Create(PedType.Criminal, #GANG07, 338.00, -1630.00, 25.85)
+Char.GiveWeapon(E4, WeaponType.M16, 180)
+Char.SetCurrentWeapon(E4, WeaponType.M16)
+Char.SetAccuracy(E4, 60)
+Char.SetObjWaitOnFoot(E4)
+return
+
+:Asuka4_ReleaseSquad
+if not $AsukaBlip1 == 0
+then
+    Blip.Remove($AsukaBlip1)
+    $AsukaBlip1 = 0
+end
+if not $AsukaBlip2 == 0
+then
+    Blip.Remove($AsukaBlip2)
+    $AsukaBlip2 = 0
+end
+if not $AsukaBlip3 == 0
+then
+    Blip.Remove($AsukaBlip3)
+    $AsukaBlip3 = 0
+end
+if not $AsukaBlip4 == 0
+then
+    Blip.Remove($AsukaBlip4)
+    $AsukaBlip4 = 0
+end
+if not E1 == 0
+then
+    Char.MarkAsNoLongerNeeded(E1)
+    E1 = 0
+end
+if not E2 == 0
+then
+    Char.MarkAsNoLongerNeeded(E2)
+    E2 = 0
+end
+if not E3 == 0
+then
+    Char.MarkAsNoLongerNeeded(E3)
+    E3 = 0
+end
+if not E4 == 0
+then
+    Char.MarkAsNoLongerNeeded(E4)
+    E4 = 0
+end
+return
+
+:Asuka4_ReleaseModels
+Streaming.MarkModelAsNoLongerNeeded(#CHEETAH)
+Streaming.MarkModelAsNoLongerNeeded(#ENFORCER)
+Streaming.MarkModelAsNoLongerNeeded(#PATRIOT)
+Streaming.MarkModelAsNoLongerNeeded(#SECURICA)
+Streaming.MarkModelAsNoLongerNeeded(#CRIMINAL01)
+Streaming.MarkModelAsNoLongerNeeded(#CRIMINAL02)
+Streaming.MarkModelAsNoLongerNeeded(#GANG07)
+Streaming.MarkModelAsNoLongerNeeded(#M16)
+Streaming.MarkModelAsNoLongerNeeded(#SHOTGUN)
+Streaming.MarkModelAsNoLongerNeeded(#UZI)
+Streaming.MarkModelAsNoLongerNeeded(#GRENADE)
+return

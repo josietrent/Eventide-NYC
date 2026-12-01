@@ -1,0 +1,1257 @@
+{$CLEO .cm}
+
+{$USE CLEO, AUDIO}
+
+{$INCLUDE ../utils/globals.txt}
+{$INCLUDE ../utils/act2_globals.txt}
+
+//-------------Act 2 Mission R2 (triggered by ray.cs): "Ward Lockdown"---------------
+:Ray2
+script_name 'Ray2'
+
+// Strict <= 15 locals (0@..14@) so TIMERA (16@) / TIMERB (17@) never collide
+Char Hortic = 0
+Car SupportCar = 0
+Car Enforcer = 0
+Car Ambu = 0
+Char Warden = 0
+Char Escort = 0
+Char Guard1 = 0
+Char Guard2 = 0
+Char Guard3 = 0
+Char Guard4 = 0
+Pickup Docs = 0
+Sphere MissionSphere = 0
+int RouteNode = 0
+int Flags = 0
+int KillMask = 0
+
+$onmission = 1
+$OnRayMission = 1
+$RayMissionDone = 1
+$RayStage = 0
+$RaySuspicBar = 0
+$RayEnemyBlip1 = 0
+$RayEnemyBlip2 = 0
+$RayEnemyBlip3 = 0
+$RayEnemyBlip4 = 0
+$RayTargetBlip = 0
+$RayDestBlip = 0
+$RayTmpHP = 1000
+$RayWarnedFar = 0
+$RayDropX = 224.00
+$RayDropY = -27.50
+$RayDropZ = 15.18
+$ZoeyActive = 1
+wait 100
+
+// Ensure Zoey skin is active while faded out from ray.cs trigger
+if Char.IsInAnyCar($scplayer)
+then
+    Char.WarpFromCarToCoord($scplayer, 149.20, -757.56, 28.14)
+end
+Char.Undress($scplayer, 'MARIA')
+Streaming.RequestModel(#SENTINEL)
+Streaming.RequestModel(#ENFORCER)
+Streaming.RequestModel(#AMBULAN)
+Streaming.RequestModel(#MEDIC)
+Streaming.RequestModel(#B_MAN1)
+Streaming.RequestModel(#CRIMINAL01)
+Streaming.RequestModel(#CRIMINAL02)
+Streaming.RequestModel(#COLT45)
+Streaming.RequestModel(#UZI)
+Streaming.RequestModel(#SHOTGUN)
+Streaming.RequestModel(#M16)
+Streaming.LoadSpecialCharacter(1, 'RAY')
+wait 300
+Streaming.LoadAllModelsNow()
+wait 300
+
+while true
+    wait 0
+    if and
+        Streaming.HasModelLoaded(#SENTINEL)
+        Streaming.HasModelLoaded(#ENFORCER)
+        Streaming.HasModelLoaded(#AMBULAN)
+        Streaming.HasModelLoaded(#MEDIC)
+        Streaming.HasModelLoaded(#B_MAN1)
+        Streaming.HasModelLoaded(#CRIMINAL01)
+        Streaming.HasModelLoaded(#CRIMINAL02)
+        Streaming.HasModelLoaded(#COLT45)
+        Streaming.HasModelLoaded(#UZI)
+        Streaming.HasModelLoaded(#SHOTGUN)
+        Streaming.HasModelLoaded(#M16)
+        Streaming.HasSpecialCharacterLoaded(1)
+    then
+        break
+    end
+end
+
+Char.Dress($scplayer)
+wait 0
+
+// Stage parked Sentinel along City Hall west curb (Z=25.10, clear east of streetlight)
+World.ClearArea(128.00, -769.00, 25.10, 6.0, True)
+SupportCar = Car.Create(#SENTINEL, 128.00, -769.00, 25.10)
+Car.SetHeading(SupportCar, 0.0)
+
+// Briefing Setup on City Hall west portico (townhallbig Z=28.14)
+Hud.SwitchWidescreen(True)
+Player.SetControl($player, False)
+World.ClearArea(150.70, -757.56, 28.14, 10.0, True)
+Hortic = Char.Create(PedType.Special, #SPECIAL01, 152.20, -757.56, 28.14)
+Char.SetObjNoObj(Hortic)
+Char.SetHeading(Hortic, 90.0)
+Player.SetCoordinates($player, 149.20, -757.56, 28.14)
+Player.SetHeading($player, 270.0)
+wait 0
+Char.SetHeading(Hortic, 90.0)
+Char.SetObjWaitOnFoot(Hortic)
+Char.TurnToFacePlayer(Hortic, $player)
+
+Camera.SetFixedPosition(147.60, -753.60, 29.60, 0.0, 0.0, 0.0)
+Camera.PointAtChar(Hortic, CameraMode.Fixed, SwitchType.JumpCut)
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(1200, Fade.In)
+
+Flags = 0
+TIMERA = 0
+while TIMERA < 1200
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Ray2_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('RAY2_1', 4500, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Ray2_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('RAY2_2', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Ray2_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('RAY2_3', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Ray2_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('RAY2_4', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Ray2_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+:Ray2_Briefing_Skip
+Text.ClearPrints()
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(600, Fade.Out)
+wait 600
+
+if not Hortic == 0
+then
+    Char.RemoveElegantly(Hortic)
+    Hortic = 0
+end
+Streaming.UnloadSpecialCharacter(1)
+
+Player.SetCoordinates($player, 134.50, -761.00, 25.15)
+Player.SetHeading($player, 140.0)
+Char.GiveWeapon($scplayer, WeaponType.M16, 150)
+Player.SetCurrentWeapon($player, WeaponType.M16)
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Camera.DoFade(600, Fade.In)
+wait 600
+Player.SetControl($player, True)
+
+//----------------Stage 1: Approach Carson General Hospital Courtyard----------------
+$RayStage = 1
+Flags = 0
+KillMask = 0
+
+$RayDestBlip = Blip.AddForCoord(224.00, -27.50, 15.18)
+Blip.ChangeColor($RayDestBlip, BlipColor.Yellow)
+MissionSphere = Sphere.Create(224.00, -27.50, 15.18, 2.0)
+Text.Print('RAY2OB1', 5500, 1)
+
+while true
+    wait 50
+    if not Player.IsPlaying($player)
+    then
+        jump @Ray2_Fail
+    end
+
+    if Flags == 0
+    then
+        if Player.LocateAnyMeans2D($player, 224.00, -27.50, 145.0, 145.0, False)
+        then
+            gosub @Ray2_SpawnCourtyard
+            Flags = 1
+        end
+    end
+
+    if Flags == 1
+    then
+        if Player.LocateAnyMeans3D($player, 224.00, -27.50, 15.18, 28.0, 28.0, 6.0, False)
+        then
+            break
+        end
+
+        Car.GetHealth(Ambu, $RayTmpHP)
+        if or
+            not Car.IsStillAlive(Ambu)
+            $RayTmpHP < 980
+            not Char.IsStillAlive(Warden)
+            not Char.IsStillAlive(Escort)
+            not Char.IsStillAlive(Guard1)
+            not Char.IsStillAlive(Guard2)
+            not Char.IsStillAlive(Guard3)
+            not Char.IsStillAlive(Guard4)
+        then
+            break
+        end
+    end
+end
+
+//----------------Stage 2: Courtyard Lockdown & Ambulance Intercept----------------
+if not $RayDestBlip == 0
+then
+    Blip.Remove($RayDestBlip)
+    $RayDestBlip = 0
+end
+if not MissionSphere == 0
+then
+    Sphere.Remove(MissionSphere)
+    MissionSphere = 0
+end
+
+$RayStage = 2
+Flags = 0
+RouteNode = 0
+KillMask = 0
+
+// Engage surviving courtyard detail & trigger 2-star hospital lockdown alarm
+if Char.IsStillAlive(Guard1)
+then
+    Char.SetObjNoObj(Guard1)
+    Char.SetObjKillCharAnyMeans(Guard1, $scplayer)
+    $RayEnemyBlip1 = Blip.AddForChar(Guard1)
+    Blip.ChangeColor($RayEnemyBlip1, BlipColor.Red)
+end
+if Char.IsStillAlive(Guard2)
+then
+    Char.SetObjNoObj(Guard2)
+    Char.SetObjKillCharAnyMeans(Guard2, $scplayer)
+    $RayEnemyBlip2 = Blip.AddForChar(Guard2)
+    Blip.ChangeColor($RayEnemyBlip2, BlipColor.Red)
+end
+if Char.IsStillAlive(Guard3)
+then
+    Char.SetObjNoObj(Guard3)
+    Char.SetObjKillCharAnyMeans(Guard3, $scplayer)
+    $RayEnemyBlip3 = Blip.AddForChar(Guard3)
+    Blip.ChangeColor($RayEnemyBlip3, BlipColor.Red)
+end
+if Char.IsStillAlive(Guard4)
+then
+    Char.SetObjNoObj(Guard4)
+    Char.SetObjKillCharAnyMeans(Guard4, $scplayer)
+    $RayEnemyBlip4 = Blip.AddForChar(Guard4)
+    Blip.ChangeColor($RayEnemyBlip4, BlipColor.Red)
+end
+
+if Car.IsStillAlive(Ambu)
+then
+    $RayTargetBlip = Blip.AddForCar(Ambu)
+    Blip.ChangeColor($RayTargetBlip, BlipColor.Red)
+else
+    if Char.IsStillAlive(Warden)
+    then
+        $RayTargetBlip = Blip.AddForChar(Warden)
+        Blip.ChangeColor($RayTargetBlip, BlipColor.Red)
+    end
+end
+
+Player.AlterWantedLevelNoDrop($player, 2)
+Text.Print('RAY2OB2', 5500, 1)
+
+TIMERA = 0
+TIMERB = 0
+
+while true
+    wait 0
+    if not Player.IsPlaying($player)
+    then
+        jump @Ray2_Fail
+    end
+
+    // Track last alive coordinates of Ambulance crew for reliable briefcase drop
+    if Char.IsStillAlive(Warden)
+    then
+        Char.GetCoordinates(Warden, $RayDropX, $RayDropY, $RayDropZ)
+    else
+        if Char.IsStillAlive(Escort)
+        then
+            Char.GetCoordinates(Escort, $RayDropX, $RayDropY, $RayDropZ)
+        end
+    end
+
+    // Update courtyard guard blips & kill mask
+    if and
+        not Guard1 == 0
+        not Char.IsStillAlive(Guard1)
+    then
+        if not $RayEnemyBlip1 == 0
+        then
+            Blip.Remove($RayEnemyBlip1)
+            $RayEnemyBlip1 = 0
+        end
+        KillMask += 1
+        Char.MarkAsNoLongerNeeded(Guard1)
+        Guard1 = 0
+    end
+    if and
+        not Guard2 == 0
+        not Char.IsStillAlive(Guard2)
+    then
+        if not $RayEnemyBlip2 == 0
+        then
+            Blip.Remove($RayEnemyBlip2)
+            $RayEnemyBlip2 = 0
+        end
+        KillMask += 1
+        Char.MarkAsNoLongerNeeded(Guard2)
+        Guard2 = 0
+    end
+    if and
+        not Guard3 == 0
+        not Char.IsStillAlive(Guard3)
+    then
+        if not $RayEnemyBlip3 == 0
+        then
+            Blip.Remove($RayEnemyBlip3)
+            $RayEnemyBlip3 = 0
+        end
+        KillMask += 1
+        Char.MarkAsNoLongerNeeded(Guard3)
+        Guard3 = 0
+    end
+    if and
+        not Guard4 == 0
+        not Char.IsStillAlive(Guard4)
+    then
+        if not $RayEnemyBlip4 == 0
+        then
+            Blip.Remove($RayEnemyBlip4)
+            $RayEnemyBlip4 = 0
+        end
+        KillMask += 1
+        Char.MarkAsNoLongerNeeded(Guard4)
+        Guard4 = 0
+    end
+
+    // Check if both Warden and Escort are dead (mission item drops immediately)
+    if and
+        not Char.IsStillAlive(Warden)
+        not Char.IsStillAlive(Escort)
+    then
+        break
+    end
+
+    // Courtyard cleanup once chase leaves Carson General or crew bails out
+    if Flags >= 1
+    then
+        if or
+            Flags == 2
+            not Player.LocateAnyMeans2D($player, 224.00, -27.50, 110.0, 110.0, False)
+        then
+            gosub @Ray2_ReleaseCourtyardGuards
+        end
+    end
+
+    // Substate 0: Ambulance stages under canopy until firefight pressure or 10s elapses
+    if Flags == 0
+    then
+        if not Car.IsStillAlive(Ambu)
+        then
+            jump @Ray2_BailoutCrew
+        end
+        if not Char.IsStillAlive(Warden)
+        then
+            jump @Ray2_BailoutCrew
+        end
+        if not Char.IsInCar(Warden, Ambu)
+        then
+            jump @Ray2_BailoutCrew
+        end
+
+        Car.GetHealth(Ambu, $RayTmpHP)
+        if or
+            KillMask >= 2
+            TIMERA >= 10000
+            $RayTmpHP < 980
+            Player.LocateAnyMeansCar2D($player, Ambu, 14.0, 14.0, False)
+        then
+            Flags = 1
+            RouteNode = 1
+            Player.AlterWantedLevelNoDrop($player, 2)
+            Car.SetChangeLane(Ambu, True)
+            Car.SetDrivingStyle(Ambu, DrivingMode.AvoidCars)
+            Car.SetCruiseSpeed(Ambu, 22.0)
+            Car.GotoCoordinates(Ambu, 273.40, -27.40, 15.18)
+
+            $RayDestBlip = Blip.AddForCoord(306.80, -1126.40, 25.00)
+            Blip.ChangeColor($RayDestBlip, BlipColor.Yellow)
+            Text.Print('RAY2RUN', 5500, 1)
+            TIMERA = 0
+            TIMERB = 0
+        end
+        continue
+    end
+
+    // Substate 1: Ambulance fleeing across Staunton to Torrington Police HQ
+    if Flags == 1
+    then
+        if not Car.IsStillAlive(Ambu)
+        then
+            jump @Ray2_BailoutCrew
+        end
+
+        if Car.Locate3D(Ambu, 306.80, -1126.40, 25.00, 12.0, 12.0, 6.0, False)
+        then
+            jump @Ray2_Fail_HQ
+        end
+
+        if not Char.IsStillAlive(Warden)
+        then
+            jump @Ray2_BailoutCrew
+        end
+        if not Char.IsInCar(Warden, Ambu)
+        then
+            jump @Ray2_BailoutCrew
+        end
+
+        Car.GetHealth(Ambu, $RayTmpHP)
+        if or
+            Car.IsUpsidedown(Ambu)
+            $RayTmpHP < 250
+        then
+            jump @Ray2_BailoutCrew
+        end
+
+        // Bail out if immobilized/pinned for > 4s after initial launch grace
+        if TIMERA >= 2500
+        then
+            if Car.IsStopped(Ambu)
+            then
+                if TIMERB >= 4000
+                then
+                    jump @Ray2_BailoutCrew
+                end
+            else
+                TIMERB = 0
+            end
+        else
+            TIMERB = 0
+        end
+
+        // 12 verified IDE/IPL waypoints: Carson General -> Avenue -> Torrington Police HQ
+        if and
+            RouteNode == 1
+            Car.Locate3D(Ambu, 273.40, -27.40, 15.18, 10.0, 10.0, 5.0, False)
+        then
+            Car.GotoCoordinates(Ambu, 324.40, -26.20, 15.18)
+            RouteNode = 2
+        end
+        if and
+            RouteNode == 2
+            Car.Locate3D(Ambu, 324.40, -26.20, 15.18, 10.0, 10.0, 5.0, False)
+        then
+            Car.GotoCoordinates(Ambu, 331.60, 18.40, 15.18)
+            RouteNode = 3
+        end
+        if and
+            RouteNode == 3
+            Car.Locate3D(Ambu, 331.60, 18.40, 15.18, 10.0, 10.0, 5.0, False)
+        then
+            Car.GotoCoordinates(Ambu, 363.00, 34.10, 10.30)
+            RouteNode = 4
+        end
+        if and
+            RouteNode == 4
+            Car.Locate3D(Ambu, 363.00, 34.10, 10.30, 10.0, 10.0, 5.0, False)
+        then
+            Car.GotoCoordinates(Ambu, 358.90, -43.40, 13.30)
+            RouteNode = 5
+        end
+        if and
+            RouteNode == 5
+            Car.Locate3D(Ambu, 358.90, -43.40, 13.30, 10.0, 10.0, 5.0, False)
+        then
+            Car.GotoCoordinates(Ambu, 266.80, -56.40, 19.70)
+            RouteNode = 6
+        end
+        if and
+            RouteNode == 6
+            Car.Locate3D(Ambu, 266.80, -56.40, 19.70, 10.0, 10.0, 5.0, False)
+        then
+            Car.SetCruiseSpeed(Ambu, 25.0)
+            Car.GotoCoordinates(Ambu, 247.50, -401.40, 25.00)
+            RouteNode = 7
+        end
+        if and
+            RouteNode == 7
+            Car.Locate3D(Ambu, 247.50, -401.40, 25.00, 12.0, 12.0, 6.0, False)
+        then
+            Car.GotoCoordinates(Ambu, 247.50, -696.40, 25.00)
+            RouteNode = 8
+        end
+        if and
+            RouteNode == 8
+            Car.Locate3D(Ambu, 247.50, -696.40, 25.00, 12.0, 12.0, 6.0, False)
+        then
+            Car.GotoCoordinates(Ambu, 406.80, -696.40, 25.00)
+            RouteNode = 9
+        end
+        if and
+            RouteNode == 9
+            Car.Locate3D(Ambu, 406.80, -696.40, 25.00, 12.0, 12.0, 6.0, False)
+        then
+            Car.GotoCoordinates(Ambu, 406.80, -1041.40, 25.00)
+            RouteNode = 10
+        end
+        if and
+            RouteNode == 10
+            Car.Locate3D(Ambu, 406.80, -1041.40, 25.00, 12.0, 12.0, 6.0, False)
+        then
+            Car.GotoCoordinates(Ambu, 306.80, -1041.40, 25.00)
+            RouteNode = 11
+        end
+        if and
+            RouteNode == 11
+            Car.Locate3D(Ambu, 306.80, -1041.40, 25.00, 12.0, 12.0, 6.0, False)
+        then
+            Car.GotoCoordinates(Ambu, 306.80, -1126.40, 25.00)
+            RouteNode = 12
+        end
+        continue
+    end
+
+    // Substate 2: Crew bailed out on foot; track live red blips until both are eliminated
+    if Flags == 2
+    then
+        if not Char.IsStillAlive(Warden)
+        then
+            if not $RayTargetBlip == 0
+            then
+                Blip.Remove($RayTargetBlip)
+                $RayTargetBlip = 0
+            end
+        end
+        if not Char.IsStillAlive(Escort)
+        then
+            if not $RayDestBlip == 0
+            then
+                Blip.Remove($RayDestBlip)
+                $RayDestBlip = 0
+            end
+        end
+    end
+    continue
+
+    :Ray2_BailoutCrew
+    Flags = 2
+    gosub @Ray2_ReleaseCourtyardGuards
+    if not $RayTargetBlip == 0
+    then
+        Blip.Remove($RayTargetBlip)
+        $RayTargetBlip = 0
+    end
+    if not $RayDestBlip == 0
+    then
+        Blip.Remove($RayDestBlip)
+        $RayDestBlip = 0
+    end
+
+    if Car.IsStillAlive(Ambu)
+    then
+        Car.LockDoors(Ambu, CarLock.Unlocked)
+        Car.SetCruiseSpeed(Ambu, 0.0)
+        Car.GetHealth(Ambu, $RayTmpHP)
+        if or
+            $RayTmpHP < 250
+            Car.IsUpsidedown(Ambu)
+        then
+            if Char.IsStillAlive(Warden)
+            then
+                Char.SetProofs(Warden, False, True, True, False, False)
+            end
+            if Char.IsStillAlive(Escort)
+            then
+                Char.SetProofs(Escort, False, True, True, False, False)
+            end
+        end
+        if Char.IsStillAlive(Warden)
+        then
+            if Char.IsInCar(Warden, Ambu)
+            then
+                Char.SetObjLeaveCar(Warden, Ambu)
+            end
+        end
+        if Char.IsStillAlive(Escort)
+        then
+            if Char.IsInCar(Escort, Ambu)
+            then
+                Char.SetObjLeaveCar(Escort, Ambu)
+            end
+        end
+        TIMERA = 0
+        while TIMERA < 2000
+            wait 0
+            if not Player.IsPlaying($player)
+            then
+                jump @Ray2_Fail
+            end
+            if and
+                not Char.IsStillAlive(Warden)
+                not Char.IsStillAlive(Escort)
+            then
+                break
+            end
+            if not Car.IsStillAlive(Ambu)
+            then
+                break
+            end
+            if Char.IsStillAlive(Warden)
+            then
+                if Char.IsInCar(Warden, Ambu)
+                then
+                    continue
+                end
+            end
+            if Char.IsStillAlive(Escort)
+            then
+                if Char.IsInCar(Escort, Ambu)
+                then
+                    continue
+                end
+            end
+            break
+        end
+    end
+
+    if Char.IsStillAlive(Warden)
+    then
+        Char.SetProofs(Warden, False, False, False, False, False)
+        Char.SetObjNoObj(Warden)
+        Char.SetObjKillCharAnyMeans(Warden, $scplayer)
+        $RayTargetBlip = Blip.AddForChar(Warden)
+        Blip.ChangeColor($RayTargetBlip, BlipColor.Red)
+    end
+    if Char.IsStillAlive(Escort)
+    then
+        Char.SetProofs(Escort, False, False, False, False, False)
+        Char.SetObjNoObj(Escort)
+        Char.SetObjKillCharAnyMeans(Escort, $scplayer)
+        $RayDestBlip = Blip.AddForChar(Escort)
+        Blip.ChangeColor($RayDestBlip, BlipColor.Red)
+    end
+
+    if or
+        Char.IsStillAlive(Warden)
+        Char.IsStillAlive(Escort)
+    then
+        Text.Print('RAY2BAL', 4500, 1)
+    end
+end
+
+// Both Warden & Escort eliminated: release stragglers, clear blips, drop Toni's Medical Wing files
+gosub @Ray2_ReleaseCourtyardGuards
+if not $RayTargetBlip == 0
+then
+    Blip.Remove($RayTargetBlip)
+    $RayTargetBlip = 0
+end
+if not $RayDestBlip == 0
+then
+    Blip.Remove($RayDestBlip)
+    $RayDestBlip = 0
+end
+
+$RayDropZ += 2.0
+World.GetGroundZFor3DCoord($RayDropX, $RayDropY, $RayDropZ, $RayDropZ)
+if $RayDropZ < 1.0
+then
+    $RayDropX = 224.00
+    $RayDropY = -27.50
+    $RayDropZ = 15.18
+end
+$RayDropZ += 0.6
+
+Docs = Pickup.Create(#BRIEFCASE, PickupType.Once, $RayDropX, $RayDropY, $RayDropZ)
+$RayTargetBlip = Blip.AddForPickup(Docs)
+Blip.ChangeColor($RayTargetBlip, BlipColor.LightBlue)
+Text.Print('RAY2PK', 5000, 1)
+
+while true
+    wait 100
+    if not Player.IsPlaying($player)
+    then
+        jump @Ray2_Fail
+    end
+    if Pickup.HasBeenCollected(Docs)
+    then
+        if not $RayTargetBlip == 0
+        then
+            Blip.Remove($RayTargetBlip)
+            $RayTargetBlip = 0
+        end
+        Docs = 0
+        break
+    end
+end
+
+// Release combat actors & vehicles now that medical files are secured
+if not Warden == 0
+then
+    Char.MarkAsNoLongerNeeded(Warden)
+    Warden = 0
+end
+if not Escort == 0
+then
+    Char.MarkAsNoLongerNeeded(Escort)
+    Escort = 0
+end
+if not Ambu == 0
+then
+    Car.MarkAsNoLongerNeeded(Ambu)
+    Ambu = 0
+end
+if not Enforcer == 0
+then
+    Car.MarkAsNoLongerNeeded(Enforcer)
+    Enforcer = 0
+end
+if not SupportCar == 0
+then
+    Car.MarkAsNoLongerNeeded(SupportCar)
+    SupportCar = 0
+end
+
+//----------------Stage 3: Lose 3-Star Wanted Heat & Return to City Hall Steps----------------
+$RayStage = 3
+Flags = 0
+wait 250
+Player.AlterWantedLevelNoDrop($player, 3)
+
+if Player.IsWantedLevelGreater($player, 0)
+then
+    Text.Print('RAY2HET', 5000, 1)
+    $RayDestBlip = Blip.AddSpriteForCoord(381.0, -493.5, 25.5, RadarSprite.Spray)
+    Flags = 1
+    while Player.IsWantedLevelGreater($player, 0)
+        wait 150
+        if not Player.IsPlaying($player)
+        then
+            jump @Ray2_Fail
+        end
+    end
+    if not $RayDestBlip == 0
+    then
+        Blip.Remove($RayDestBlip)
+        $RayDestBlip = 0
+    end
+    Flags = 0
+end
+
+$RayTargetBlip = Blip.AddForCoord(151.72, -757.56, 29.18)
+Blip.ChangeColor($RayTargetBlip, BlipColor.Yellow)
+MissionSphere = Sphere.Create(151.72, -757.56, 29.18, 1.5)
+Text.Print('RAY2RET', 5000, 1)
+
+while true
+    wait 100
+    if not Player.IsPlaying($player)
+    then
+        jump @Ray2_Fail
+    end
+
+    if Player.IsWantedLevelGreater($player, 0)
+    then
+        if Flags == 0
+        then
+            Text.Print('RAY2HET', 4500, 1)
+            $RayDestBlip = Blip.AddSpriteForCoord(381.0, -493.5, 25.5, RadarSprite.Spray)
+            Flags = 1
+        end
+    else
+        if Flags == 1
+        then
+            if not $RayDestBlip == 0
+            then
+                Blip.Remove($RayDestBlip)
+                $RayDestBlip = 0
+            end
+            Flags = 0
+            Text.Print('RAY2RET', 4500, 1)
+        end
+        if Player.LocateOnFoot3D($player, 151.72, -757.56, 29.18, 1.5, 1.5, 2.0, False)
+        then
+            if not $RayTargetBlip == 0
+            then
+                Blip.Remove($RayTargetBlip)
+                $RayTargetBlip = 0
+            end
+            if not MissionSphere == 0
+            then
+                Sphere.Remove(MissionSphere)
+                MissionSphere = 0
+            end
+            if not $RayDestBlip == 0
+            then
+                Blip.Remove($RayDestBlip)
+                $RayDestBlip = 0
+            end
+            break
+        end
+    end
+end
+
+//----------------Stage 4: Outro Cutscene & Completion----------------
+$RayStage = 4
+Player.SetControl($player, False)
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(1000, Fade.Out)
+wait 1000
+
+Hud.SwitchWidescreen(True)
+if Char.IsInAnyCar($scplayer)
+then
+    Char.WarpFromCarToCoord($scplayer, 149.20, -757.56, 28.14)
+end
+
+Streaming.LoadSpecialCharacter(1, 'RAY')
+while not Streaming.HasSpecialCharacterLoaded(1)
+    wait 0
+end
+
+World.ClearArea(150.70, -757.56, 28.14, 10.0, True)
+Hortic = Char.Create(PedType.Special, #SPECIAL01, 152.20, -757.56, 28.14)
+Char.SetObjNoObj(Hortic)
+Char.SetHeading(Hortic, 90.0)
+Player.SetCoordinates($player, 149.20, -757.56, 28.14)
+Player.SetHeading($player, 270.0)
+wait 0
+Char.SetHeading(Hortic, 90.0)
+Char.SetObjWaitOnFoot(Hortic)
+Char.TurnToFacePlayer(Hortic, $player)
+
+Camera.SetFixedPosition(147.60, -753.60, 29.60, 0.0, 0.0, 0.0)
+Camera.PointAtChar(Hortic, CameraMode.Fixed, SwitchType.JumpCut)
+Camera.DoFade(1000, Fade.In)
+
+Flags = 0
+TIMERA = 0
+while TIMERA < 1000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Ray2_Outro_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('RAY2OT1', 4500, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Ray2_Outro_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('RAY2OT2', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Ray2_Outro_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('RAY2OT3', 4500, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Ray2_Outro_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+:Ray2_Outro_Skip
+Text.ClearPrints()
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(800, Fade.Out)
+wait 800
+
+if not Hortic == 0
+then
+    Char.RemoveElegantly(Hortic)
+    Hortic = 0
+end
+Streaming.UnloadSpecialCharacter(1)
+
+Player.SetCoordinates($player, 135.50, -757.56, 25.15)
+Player.SetHeading($player, 90.0)
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Camera.DoFade(800, Fade.In)
+wait 800
+
+Text.PrintWithNumberBig('MISPASS', 25000, 5000, TextStyle.Middle)
+Audio.PlayMissionPassedTune(1)
+Player.AddScore($player, 25000)
+Stat.RegisterMissionPassed('MISBNAM')
+Mission.Finish()
+$RayMissionDone = 2
+$onmission = 0
+
+gosub @Ray2_ReleaseModels
+Player.SetControl($player, True)
+$OnRayMission = 0
+terminate_this_custom_script
+
+//----------------Fail Handlers & Cleanup----------------
+:Ray2_Fail_HQ
+Text.ClearPrints()
+Text.Print('RAY2FHQ', 4500, 1)
+jump @Ray2_Fail_Body
+
+:Ray2_Fail
+Text.ClearPrints()
+
+:Ray2_Fail_Body
+$onmission = 0
+$RayMissionDone = 1
+if not Docs == 0
+then
+    Pickup.Remove(Docs)
+    Docs = 0
+end
+if not $RayEnemyBlip1 == 0
+then
+    Blip.Remove($RayEnemyBlip1)
+    $RayEnemyBlip1 = 0
+end
+if not $RayEnemyBlip2 == 0
+then
+    Blip.Remove($RayEnemyBlip2)
+    $RayEnemyBlip2 = 0
+end
+if not $RayEnemyBlip3 == 0
+then
+    Blip.Remove($RayEnemyBlip3)
+    $RayEnemyBlip3 = 0
+end
+if not $RayEnemyBlip4 == 0
+then
+    Blip.Remove($RayEnemyBlip4)
+    $RayEnemyBlip4 = 0
+end
+if not $RayTargetBlip == 0
+then
+    Blip.Remove($RayTargetBlip)
+    $RayTargetBlip = 0
+end
+if not $RayDestBlip == 0
+then
+    Blip.Remove($RayDestBlip)
+    $RayDestBlip = 0
+end
+if not MissionSphere == 0
+then
+    Sphere.Remove(MissionSphere)
+    MissionSphere = 0
+end
+
+Text.PrintBigString("Mission Failed!", 3000, TextStyle.Middle)
+wait 3000
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(1500, Fade.Out)
+wait 1500
+
+if not Hortic == 0
+then
+    Char.Delete(Hortic)
+    Hortic = 0
+end
+if not Warden == 0
+then
+    Char.Delete(Warden)
+    Warden = 0
+end
+if not Escort == 0
+then
+    Char.Delete(Escort)
+    Escort = 0
+end
+if not Guard1 == 0
+then
+    Char.Delete(Guard1)
+    Guard1 = 0
+end
+if not Guard2 == 0
+then
+    Char.Delete(Guard2)
+    Guard2 = 0
+end
+if not Guard3 == 0
+then
+    Char.Delete(Guard3)
+    Guard3 = 0
+end
+if not Guard4 == 0
+then
+    Char.Delete(Guard4)
+    Guard4 = 0
+end
+if not Ambu == 0
+then
+    Car.Delete(Ambu)
+    Ambu = 0
+end
+if not Enforcer == 0
+then
+    Car.Delete(Enforcer)
+    Enforcer = 0
+end
+if not SupportCar == 0
+then
+    Car.Delete(SupportCar)
+    SupportCar = 0
+end
+Streaming.UnloadSpecialCharacter(1)
+gosub @Ray2_ReleaseModels
+
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Camera.DoFade(1500, Fade.In)
+wait 1500
+Player.SetControl($player, True)
+$OnRayMission = 0
+terminate_this_custom_script
+
+//----------------Subroutines----------------
+:Ray2_SpawnCourtyard
+World.ClearArea(226.00, -22.00, 15.18, 22.0, True)
+
+// Suppression Ambulance staged on apron facing East onto hospital exit (Y=-27.4)
+Ambu = Car.Create(#AMBULAN, 222.00, -26.50, 15.18)
+Car.SetHeading(Ambu, 270.0)
+Car.LockDoors(Ambu, CarLock.Locked)
+
+Warden = Char.CreateInsideCar(Ambu, PedType.Criminal, #MEDIC)
+Char.GiveWeapon(Warden, WeaponType.Uzi, 250)
+Char.SetCurrentWeapon(Warden, WeaponType.Uzi)
+Char.SetAccuracy(Warden, 55)
+
+Escort = Char.CreateAsPassenger(Ambu, PedType.Criminal, #B_MAN1, SeatId.FrontRight)
+Char.GiveWeapon(Escort, WeaponType.Shotgun, 60)
+Char.SetCurrentWeapon(Escort, WeaponType.Shotgun)
+Char.SetAccuracy(Escort, 55)
+
+// Lockdown Enforcer cover & 4 courtyard guards (all verified clear of canopy columns)
+Enforcer = Car.Create(#ENFORCER, 236.00, -17.50, 15.18)
+Car.SetHeading(Enforcer, 170.0)
+
+Guard1 = Char.Create(PedType.Criminal, #CRIMINAL01, 213.50, -21.00, 15.18)
+Char.SetHeading(Guard1, 180.0)
+Char.GiveWeapon(Guard1, WeaponType.Pistol, 150)
+Char.SetCurrentWeapon(Guard1, WeaponType.Pistol)
+Char.SetAccuracy(Guard1, 50)
+Char.SetObjWaitOnFoot(Guard1)
+
+Guard2 = Char.Create(PedType.Criminal, #CRIMINAL01, 227.50, -11.50, 15.18)
+Char.SetHeading(Guard2, 180.0)
+Char.GiveWeapon(Guard2, WeaponType.Uzi, 250)
+Char.SetCurrentWeapon(Guard2, WeaponType.Uzi)
+Char.SetAccuracy(Guard2, 55)
+Char.SetObjWaitOnFoot(Guard2)
+
+Guard3 = Char.Create(PedType.Criminal, #CRIMINAL02, 241.50, -22.00, 15.18)
+Char.SetHeading(Guard3, 135.0)
+Char.GiveWeapon(Guard3, WeaponType.Shotgun, 50)
+Char.SetCurrentWeapon(Guard3, WeaponType.Shotgun)
+Char.SetAccuracy(Guard3, 55)
+Char.SetObjWaitOnFoot(Guard3)
+
+Guard4 = Char.Create(PedType.Criminal, #CRIMINAL02, 218.50, -32.50, 15.18)
+Char.SetHeading(Guard4, 150.0)
+Char.GiveWeapon(Guard4, WeaponType.Uzi, 250)
+Char.SetCurrentWeapon(Guard4, WeaponType.Uzi)
+Char.SetAccuracy(Guard4, 55)
+Char.SetObjWaitOnFoot(Guard4)
+return
+
+:Ray2_ReleaseCourtyardGuards
+if not $RayEnemyBlip1 == 0
+then
+    Blip.Remove($RayEnemyBlip1)
+    $RayEnemyBlip1 = 0
+end
+if not $RayEnemyBlip2 == 0
+then
+    Blip.Remove($RayEnemyBlip2)
+    $RayEnemyBlip2 = 0
+end
+if not $RayEnemyBlip3 == 0
+then
+    Blip.Remove($RayEnemyBlip3)
+    $RayEnemyBlip3 = 0
+end
+if not $RayEnemyBlip4 == 0
+then
+    Blip.Remove($RayEnemyBlip4)
+    $RayEnemyBlip4 = 0
+end
+if not Guard1 == 0
+then
+    Char.MarkAsNoLongerNeeded(Guard1)
+    Guard1 = 0
+end
+if not Guard2 == 0
+then
+    Char.MarkAsNoLongerNeeded(Guard2)
+    Guard2 = 0
+end
+if not Guard3 == 0
+then
+    Char.MarkAsNoLongerNeeded(Guard3)
+    Guard3 = 0
+end
+if not Guard4 == 0
+then
+    Char.MarkAsNoLongerNeeded(Guard4)
+    Guard4 = 0
+end
+return
+
+:Ray2_ReleaseModels
+Streaming.MarkModelAsNoLongerNeeded(#SENTINEL)
+Streaming.MarkModelAsNoLongerNeeded(#ENFORCER)
+Streaming.MarkModelAsNoLongerNeeded(#AMBULAN)
+Streaming.MarkModelAsNoLongerNeeded(#MEDIC)
+Streaming.MarkModelAsNoLongerNeeded(#B_MAN1)
+Streaming.MarkModelAsNoLongerNeeded(#CRIMINAL01)
+Streaming.MarkModelAsNoLongerNeeded(#CRIMINAL02)
+Streaming.MarkModelAsNoLongerNeeded(#COLT45)
+Streaming.MarkModelAsNoLongerNeeded(#UZI)
+Streaming.MarkModelAsNoLongerNeeded(#SHOTGUN)
+Streaming.MarkModelAsNoLongerNeeded(#M16)
+return

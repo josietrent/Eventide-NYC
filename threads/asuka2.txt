@@ -1,0 +1,946 @@
+{$CLEO .cm}
+
+{$USE CLEO, AUDIO}
+
+{$INCLUDE ../utils/globals.txt}
+{$INCLUDE ../utils/act2_globals.txt}
+
+var
+    $AsukaTruckBar: int
+    $AsukaTmpHP: int
+end
+
+//-------------Act 2 Mission A2 (triggered by asuka.cs): "Mineral Freight"---------------
+:Asuka2
+script_name 'Asuka2'
+
+// Strict <= 15 locals (0@..14@) so TIMERA (16@) / TIMERB (17@) never collide
+Char Asuka = 0
+Car Truck = 0
+Car SupportCar = 0
+Car ChaseCar1 = 0
+Car ChaseCar2 = 0
+Char E1 = 0
+Char E2 = 0
+Char E3 = 0
+Char E4 = 0
+Char Chaser1 = 0
+Char Chaser2 = 0
+Sphere MissionSphere = 0
+int KillMask = 0
+int Flags = 0
+int AmbushState = 0
+
+$onmission = 1
+$OnAsukaMission = 1
+$AsukaMissionDone = 1
+$AsukaStage = 0
+$AsukaTargetBlip = 0
+$AsukaDestBlip = 0
+$AsukaBlip1 = 0
+$AsukaBlip2 = 0
+$AsukaBlip3 = 0
+$AsukaBlip4 = 0
+$AsukaTruckBar = 100
+$AsukaTmpHP = 1000
+$ZoeyActive = 1
+wait 100
+
+// Ensure Zoey skin is active while faded out from asuka.cs trigger
+if Char.IsInAnyCar($scplayer)
+then
+    Char.WarpFromCarToCoord($scplayer, 245.59, -1204.20, 25.63)
+end
+Char.Undress($scplayer, 'MARIA')
+Streaming.RequestModel(#SENTINEL)
+Streaming.RequestModel(#SECURICA)
+Streaming.RequestModel(#PONY)
+Streaming.RequestModel(#BOBCAT)
+Streaming.RequestModel(#GANG07)
+Streaming.RequestModel(#CRIMINAL02)
+Streaming.RequestModel(#M16)
+Streaming.RequestModel(#SHOTGUN)
+Streaming.RequestModel(#UZI)
+Streaming.LoadSpecialCharacter(1, 'ASUKA')
+wait 300
+Streaming.LoadAllModelsNow()
+wait 300
+
+while true
+    wait 0
+    if and
+        Streaming.HasModelLoaded(#SENTINEL)
+        Streaming.HasModelLoaded(#SECURICA)
+        Streaming.HasModelLoaded(#PONY)
+        Streaming.HasModelLoaded(#BOBCAT)
+        Streaming.HasModelLoaded(#GANG07)
+        Streaming.HasModelLoaded(#CRIMINAL02)
+        Streaming.HasModelLoaded(#M16)
+        Streaming.HasModelLoaded(#SHOTGUN)
+        Streaming.HasModelLoaded(#UZI)
+        Streaming.HasSpecialCharacterLoaded(1)
+    then
+        break
+    end
+end
+
+Char.Dress($scplayer)
+wait 0
+
+// Stage Sentinel cleanly along AMCo. north curb (rd_SrRoad2A10, Z=25.05)
+World.ClearArea(268.00, -1176.50, 25.10, 6.0, True)
+SupportCar = Car.Create(#SENTINEL, 268.00, -1176.50, 25.10)
+Car.SetHeading(SupportCar, 270.0)
+
+// Briefing Setup at AMCo. HQ courtyard (amco_floor Z=25.63)
+Hud.SwitchWidescreen(True)
+Player.SetControl($player, False)
+World.ClearArea(245.59, -1205.50, 25.63, 12.0, True)
+Asuka = Char.Create(PedType.Special, #SPECIAL01, 245.59, -1207.57, 25.63)
+Char.SetObjNoObj(Asuka)
+Char.SetHeading(Asuka, 0.0)
+Player.SetCoordinates($player, 245.59, -1204.20, 25.63)
+Player.SetHeading($player, 180.0)
+wait 0
+Char.SetHeading(Asuka, 0.0)
+Char.SetObjWaitOnFoot(Asuka)
+Char.TurnToFacePlayer(Asuka, $player)
+
+Camera.SetFixedPosition(249.20, -1202.20, 27.10, 0.0, 0.0, 0.0)
+Camera.PointAtChar(Asuka, CameraMode.Fixed, SwitchType.JumpCut)
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(1200, Fade.In)
+
+Flags = 0
+TIMERA = 0
+while TIMERA < 1200
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Asuka2_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('AS2_1', 4500, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Asuka2_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('AS2_2', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Asuka2_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('AS2_3', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Asuka2_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('AS2_4', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Asuka2_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+:Asuka2_Briefing_Skip
+Text.ClearPrints()
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(600, Fade.Out)
+wait 600
+
+if not Asuka == 0
+then
+    Char.RemoveElegantly(Asuka)
+    Asuka = 0
+end
+Streaming.UnloadSpecialCharacter(1)
+
+Player.SetCoordinates($player, 245.59, -1202.50, 25.63)
+Player.SetHeading($player, 320.0)
+Char.GiveWeapon($scplayer, WeaponType.M16, 180)
+Char.GiveWeapon($scplayer, WeaponType.Shotgun, 36)
+Player.SetCurrentWeapon($player, WeaponType.M16)
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Camera.DoFade(600, Fade.In)
+wait 600
+Player.SetControl($player, True)
+
+//----------------Stage 1: Approach Newport East Docks Ambush----------------
+$AsukaStage = 1
+Flags = 0
+KillMask = 0
+
+$AsukaDestBlip = Blip.AddForCoord(456.00, -708.00, 15.10)
+Blip.ChangeColor($AsukaDestBlip, BlipColor.Yellow)
+MissionSphere = Sphere.Create(456.00, -708.00, 15.10, 2.5)
+Text.Print('AS2OBJ1', 5500, 1)
+
+while true
+    wait 50
+    if not Player.IsPlaying($player)
+    then
+        jump @Asuka2_Fail
+    end
+
+    if Flags == 0
+    then
+        if Player.LocateAnyMeans2D($player, 456.00, -708.00, 145.0, 145.0, False)
+        then
+            gosub @Asuka2_SpawnDocks
+            Flags = 1
+        end
+    end
+
+    if Flags == 1
+    then
+        if not Car.IsStillAlive(Truck)
+        then
+            jump @Asuka2_Fail_Truck
+        end
+
+        if Player.LocateAnyMeans3D($player, 456.00, -708.00, 15.10, 52.0, 52.0, 12.0, False)
+        then
+            break
+        end
+
+        Car.GetHealth(Truck, $AsukaTmpHP)
+        if or
+            $AsukaTmpHP < 980
+            not Char.IsStillAlive(E1)
+            not Char.IsStillAlive(E2)
+            not Char.IsStillAlive(E3)
+            not Char.IsStillAlive(E4)
+        then
+            break
+        end
+    end
+end
+
+//----------------Stage 2: Clear Docks Hijackers----------------
+if not $AsukaDestBlip == 0
+then
+    Blip.Remove($AsukaDestBlip)
+    $AsukaDestBlip = 0
+end
+if not MissionSphere == 0
+then
+    Sphere.Remove(MissionSphere)
+    MissionSphere = 0
+end
+
+$AsukaStage = 2
+KillMask = 0
+
+if Char.IsStillAlive(E1)
+then
+    Char.SetObjNoObj(E1)
+    Char.SetObjKillCharAnyMeans(E1, $scplayer)
+    $AsukaBlip1 = Blip.AddForChar(E1)
+    Blip.ChangeColor($AsukaBlip1, BlipColor.Red)
+else
+    KillMask += 1
+end
+if Char.IsStillAlive(E2)
+then
+    Char.SetObjNoObj(E2)
+    Char.SetObjKillCharAnyMeans(E2, $scplayer)
+    $AsukaBlip2 = Blip.AddForChar(E2)
+    Blip.ChangeColor($AsukaBlip2, BlipColor.Red)
+else
+    KillMask += 1
+end
+if Char.IsStillAlive(E3)
+then
+    Char.SetObjNoObj(E3)
+    Char.SetObjKillCharAnyMeans(E3, $scplayer)
+    $AsukaBlip3 = Blip.AddForChar(E3)
+    Blip.ChangeColor($AsukaBlip3, BlipColor.Red)
+else
+    KillMask += 1
+end
+if Char.IsStillAlive(E4)
+then
+    Char.SetObjNoObj(E4)
+    Char.SetObjKillCharAnyMeans(E4, $scplayer)
+    $AsukaBlip4 = Blip.AddForChar(E4)
+    Blip.ChangeColor($AsukaBlip4, BlipColor.Red)
+else
+    KillMask += 1
+end
+
+$AsukaTargetBlip = Blip.AddForCar(Truck)
+Blip.ChangeColor($AsukaTargetBlip, BlipColor.LightBlue)
+Car.GetHealth(Truck, $AsukaTmpHP)
+$AsukaTruckBar = $AsukaTmpHP
+$AsukaTruckBar /= 10
+Hud.DisplayCounterWithString($AsukaTruckBar, CounterDisplay.Bar, 'AS2TRUK')
+Text.Print('AS2CLR', 5000, 1)
+
+while KillMask < 4
+    wait 50
+    if not Player.IsPlaying($player)
+    then
+        jump @Asuka2_Fail
+    end
+    if not Car.IsStillAlive(Truck)
+    then
+        jump @Asuka2_Fail_Truck
+    end
+
+    Car.GetHealth(Truck, $AsukaTmpHP)
+    $AsukaTruckBar = $AsukaTmpHP
+    $AsukaTruckBar /= 10
+    if $AsukaTruckBar < 1
+    then
+        $AsukaTruckBar = 1
+    end
+
+    if and
+        not E1 == 0
+        not Char.IsStillAlive(E1)
+    then
+        if not $AsukaBlip1 == 0
+        then
+            Blip.Remove($AsukaBlip1)
+            $AsukaBlip1 = 0
+        end
+        KillMask += 1
+        Char.MarkAsNoLongerNeeded(E1)
+        E1 = 0
+    end
+    if and
+        not E2 == 0
+        not Char.IsStillAlive(E2)
+    then
+        if not $AsukaBlip2 == 0
+        then
+            Blip.Remove($AsukaBlip2)
+            $AsukaBlip2 = 0
+        end
+        KillMask += 1
+        Char.MarkAsNoLongerNeeded(E2)
+        E2 = 0
+    end
+    if and
+        not E3 == 0
+        not Char.IsStillAlive(E3)
+    then
+        if not $AsukaBlip3 == 0
+        then
+            Blip.Remove($AsukaBlip3)
+            $AsukaBlip3 = 0
+        end
+        KillMask += 1
+        Char.MarkAsNoLongerNeeded(E3)
+        E3 = 0
+    end
+    if and
+        not E4 == 0
+        not Char.IsStillAlive(E4)
+    then
+        if not $AsukaBlip4 == 0
+        then
+            Blip.Remove($AsukaBlip4)
+            $AsukaBlip4 = 0
+        end
+        KillMask += 1
+        Char.MarkAsNoLongerNeeded(E4)
+        E4 = 0
+    end
+end
+
+//----------------Stage 3: Drive Armored Freight Back to AMCo. HQ----------------
+$AsukaStage = 3
+Flags = 0
+AmbushState = 0
+Car.LockDoors(Truck, CarLock.Unlocked)
+
+// Park SupportCar cleanup so dock exit stays clear
+if not SupportCar == 0
+then
+    Car.MarkAsNoLongerNeeded(SupportCar)
+    SupportCar = 0
+end
+
+$AsukaDestBlip = Blip.AddForCoord(268.00, -1176.50, 25.05)
+Blip.ChangeColor($AsukaDestBlip, BlipColor.Yellow)
+MissionSphere = Sphere.Create(268.00, -1176.50, 25.05, 3.0)
+Text.Print('AS2OBJ2', 5500, 1)
+
+TIMERA = 0
+TIMERB = 0
+
+while true
+    wait 50
+    if not Player.IsPlaying($player)
+    then
+        jump @Asuka2_Fail
+    end
+    if not Car.IsStillAlive(Truck)
+    then
+        jump @Asuka2_Fail_Truck
+    end
+
+    Car.GetHealth(Truck, $AsukaTmpHP)
+    $AsukaTruckBar = $AsukaTmpHP
+    $AsukaTruckBar /= 10
+    if $AsukaTruckBar < 1
+    then
+        $AsukaTruckBar = 1
+    end
+
+    // Spawn Ambush 1 (Newport Avenue) as soon as Zoey leaves the docks gate with the Securicar
+    if and
+        AmbushState == 0
+        Char.IsInCar($scplayer, Truck)
+        not Player.LocateAnyMeans2D($player, 456.00, -708.00, 48.0, 48.0, False)
+    then
+        World.ClearArea(426.81, -836.00, 25.00, 8.0, True)
+        ChaseCar1 = Car.Create(#BOBCAT, 426.81, -836.00, 25.00)
+        Car.SetHeading(ChaseCar1, 0.0)
+        Chaser1 = Char.CreateInsideCar(ChaseCar1, PedType.Criminal, #CRIMINAL02)
+        Char.GiveWeapon(Chaser1, WeaponType.Uzi, 250)
+        Char.SetCurrentWeapon(Chaser1, WeaponType.Uzi)
+        Char.SetAccuracy(Chaser1, 55)
+        Car.SetDrivingStyle(ChaseCar1, DrivingMode.AvoidCars)
+        Car.SetCruiseSpeed(ChaseCar1, 25.0)
+        AmbushState = 1
+        TIMERA = 900
+        Text.Print('AS2AMB', 4500, 1)
+    end
+
+    // Spawn Ambush 2 (Torrington Intersection) when closing on southern avenue
+    if and
+        AmbushState == 1
+        Player.LocateAnyMeans2D($player, 306.60, -1041.43, 125.0, 125.0, False)
+    then
+        World.ClearArea(306.60, -1041.43, 25.05, 8.0, True)
+        ChaseCar2 = Car.Create(#BOBCAT, 306.60, -1041.43, 25.05)
+        Car.SetHeading(ChaseCar2, 180.0)
+        Chaser2 = Char.CreateInsideCar(ChaseCar2, PedType.Criminal, #GANG07)
+        Char.GiveWeapon(Chaser2, WeaponType.Shotgun, 40)
+        Char.SetCurrentWeapon(Chaser2, WeaponType.Shotgun)
+        Char.SetAccuracy(Chaser2, 60)
+        Car.SetDrivingStyle(ChaseCar2, DrivingMode.AvoidCars)
+        Car.SetCruiseSpeed(ChaseCar2, 26.0)
+        AmbushState = 2
+    end
+
+    // Guide living pursuit vehicles toward player every ~900ms, or bailout near player
+    if TIMERA >= 900
+    then
+        TIMERA = 0
+        if not ChaseCar1 == 0
+        then
+            if not Chaser1 == 0
+            then
+                if and
+                    Car.IsStillAlive(ChaseCar1)
+                    Char.IsStillAlive(Chaser1)
+                then
+                    if Char.IsInCar(Chaser1, ChaseCar1)
+                    then
+                        if Player.LocateAnyMeansCar2D($player, ChaseCar1, 18.0, 18.0, False)
+                        then
+                            Car.SetCruiseSpeed(ChaseCar1, 0.0)
+                            Char.SetObjLeaveCar(Chaser1, ChaseCar1)
+                        else
+                            Player.GetCoordinates($player, $RayDropX, $RayDropY, $RayDropZ)
+                            Car.GotoCoordinates(ChaseCar1, $RayDropX, $RayDropY, $RayDropZ)
+                        end
+                    end
+                end
+            end
+        end
+        if not ChaseCar2 == 0
+        then
+            if not Chaser2 == 0
+            then
+                if and
+                    Car.IsStillAlive(ChaseCar2)
+                    Char.IsStillAlive(Chaser2)
+                then
+                    if Char.IsInCar(Chaser2, ChaseCar2)
+                    then
+                        if Player.LocateAnyMeansCar2D($player, ChaseCar2, 18.0, 18.0, False)
+                        then
+                            Car.SetCruiseSpeed(ChaseCar2, 0.0)
+                            Char.SetObjLeaveCar(Chaser2, ChaseCar2)
+                        else
+                            Player.GetCoordinates($player, $RayDropX, $RayDropY, $RayDropZ)
+                            Car.GotoCoordinates(ChaseCar2, $RayDropX, $RayDropY, $RayDropZ)
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    if not Chaser1 == 0
+    then
+        if Char.IsStillAlive(Chaser1)
+        then
+            if not Char.IsInAnyCar(Chaser1)
+            then
+                Char.SetObjKillCharAnyMeans(Chaser1, $scplayer)
+            end
+        end
+    end
+    if not Chaser2 == 0
+    then
+        if Char.IsStillAlive(Chaser2)
+        then
+            if not Char.IsInAnyCar(Chaser2)
+            then
+                Char.SetObjKillCharAnyMeans(Chaser2, $scplayer)
+            end
+        end
+    end
+
+    // Wanted level check near AMCo. loading curb
+    if and
+        Char.IsInCar($scplayer, Truck)
+        Player.LocateAnyMeans3D($player, 268.00, -1176.50, 25.05, 8.0, 8.0, 4.0, False)
+    then
+        if Player.IsWantedLevelGreater($player, 0)
+        then
+            if Flags == 0
+            then
+                Text.Print('AS2HEAT', 4500, 1)
+                Flags = 1
+            end
+        else
+            if not $AsukaTargetBlip == 0
+            then
+                Blip.Remove($AsukaTargetBlip)
+                $AsukaTargetBlip = 0
+            end
+            if not $AsukaDestBlip == 0
+            then
+                Blip.Remove($AsukaDestBlip)
+                $AsukaDestBlip = 0
+            end
+            if not MissionSphere == 0
+            then
+                Sphere.Remove(MissionSphere)
+                MissionSphere = 0
+            end
+            break
+        end
+    end
+end
+
+//----------------Stage 4: Outro Cutscene & Completion----------------
+$AsukaStage = 4
+Hud.ClearCounter($AsukaTruckBar)
+Player.SetControl($player, False)
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(1000, Fade.Out)
+wait 1000
+
+// Release chasers before outro
+gosub @Asuka2_ReleaseEnemies
+
+Hud.SwitchWidescreen(True)
+if Char.IsInAnyCar($scplayer)
+then
+    Char.WarpFromCarToCoord($scplayer, 245.59, -1204.20, 25.63)
+end
+
+if not Truck == 0
+then
+    Car.MarkAsNoLongerNeeded(Truck)
+    Truck = 0
+end
+
+Streaming.LoadSpecialCharacter(1, 'ASUKA')
+while not Streaming.HasSpecialCharacterLoaded(1)
+    wait 0
+end
+
+World.ClearArea(245.59, -1205.50, 25.63, 12.0, True)
+Asuka = Char.Create(PedType.Special, #SPECIAL01, 245.59, -1207.57, 25.63)
+Char.SetObjNoObj(Asuka)
+Char.SetHeading(Asuka, 0.0)
+Player.SetCoordinates($player, 245.59, -1204.20, 25.63)
+Player.SetHeading($player, 180.0)
+wait 0
+Char.SetHeading(Asuka, 0.0)
+Char.SetObjWaitOnFoot(Asuka)
+Char.TurnToFacePlayer(Asuka, $player)
+
+Camera.SetFixedPosition(249.20, -1202.20, 27.10, 0.0, 0.0, 0.0)
+Camera.PointAtChar(Asuka, CameraMode.Fixed, SwitchType.JumpCut)
+Camera.DoFade(1000, Fade.In)
+
+Flags = 0
+TIMERA = 0
+while TIMERA < 1000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Asuka2_Outro_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('AS2OT1', 4500, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Asuka2_Outro_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('AS2OT2', 4500, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Asuka2_Outro_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+:Asuka2_Outro_Skip
+Text.ClearPrints()
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(800, Fade.Out)
+wait 800
+
+if not Asuka == 0
+then
+    Char.RemoveElegantly(Asuka)
+    Asuka = 0
+end
+Streaming.UnloadSpecialCharacter(1)
+
+Player.SetCoordinates($player, 245.59, -1202.50, 25.63)
+Player.SetHeading($player, 0.0)
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Camera.DoFade(800, Fade.In)
+wait 800
+
+Text.PrintWithNumberBig('MISPASS', 20000, 5000, TextStyle.Middle)
+Audio.PlayMissionPassedTune(1)
+Player.AddScore($player, 20000)
+Stat.RegisterMissionPassed('MISCNAM')
+Mission.Finish()
+$AsukaMissionDone = 2
+$onmission = 0
+
+gosub @Asuka2_ReleaseModels
+Player.SetControl($player, True)
+$OnAsukaMission = 0
+terminate_this_custom_script
+
+//----------------Fail Handlers & Cleanup----------------
+:Asuka2_Fail_Truck
+Text.ClearPrints()
+Text.Print('AS2FTRK', 4500, 1)
+jump @Asuka2_Fail_Body
+
+:Asuka2_Fail
+Text.ClearPrints()
+
+:Asuka2_Fail_Body
+$onmission = 0
+$AsukaMissionDone = 1
+Hud.ClearCounter($AsukaTruckBar)
+if not $AsukaBlip1 == 0
+then
+    Blip.Remove($AsukaBlip1)
+    $AsukaBlip1 = 0
+end
+if not $AsukaBlip2 == 0
+then
+    Blip.Remove($AsukaBlip2)
+    $AsukaBlip2 = 0
+end
+if not $AsukaBlip3 == 0
+then
+    Blip.Remove($AsukaBlip3)
+    $AsukaBlip3 = 0
+end
+if not $AsukaBlip4 == 0
+then
+    Blip.Remove($AsukaBlip4)
+    $AsukaBlip4 = 0
+end
+if not $AsukaTargetBlip == 0
+then
+    Blip.Remove($AsukaTargetBlip)
+    $AsukaTargetBlip = 0
+end
+if not $AsukaDestBlip == 0
+then
+    Blip.Remove($AsukaDestBlip)
+    $AsukaDestBlip = 0
+end
+if not MissionSphere == 0
+then
+    Sphere.Remove(MissionSphere)
+    MissionSphere = 0
+end
+
+Text.PrintBigString("Mission Failed!", 3000, TextStyle.Middle)
+wait 3000
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(1500, Fade.Out)
+wait 1500
+
+if not Asuka == 0
+then
+    Char.Delete(Asuka)
+    Asuka = 0
+end
+if not E1 == 0
+then
+    Char.Delete(E1)
+    E1 = 0
+end
+if not E2 == 0
+then
+    Char.Delete(E2)
+    E2 = 0
+end
+if not E3 == 0
+then
+    Char.Delete(E3)
+    E3 = 0
+end
+if not E4 == 0
+then
+    Char.Delete(E4)
+    E4 = 0
+end
+if not Chaser1 == 0
+then
+    Char.Delete(Chaser1)
+    Chaser1 = 0
+end
+if not Chaser2 == 0
+then
+    Char.Delete(Chaser2)
+    Chaser2 = 0
+end
+if not ChaseCar1 == 0
+then
+    Car.Delete(ChaseCar1)
+    ChaseCar1 = 0
+end
+if not ChaseCar2 == 0
+then
+    Car.Delete(ChaseCar2)
+    ChaseCar2 = 0
+end
+if not Truck == 0
+then
+    Car.Delete(Truck)
+    Truck = 0
+end
+if not SupportCar == 0
+then
+    Car.Delete(SupportCar)
+    SupportCar = 0
+end
+Streaming.UnloadSpecialCharacter(1)
+gosub @Asuka2_ReleaseModels
+
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Camera.DoFade(1500, Fade.In)
+wait 1500
+Player.SetControl($player, True)
+$OnAsukaMission = 0
+terminate_this_custom_script
+
+//----------------Subroutines----------------
+:Asuka2_SpawnDocks
+World.ClearArea(456.00, -708.00, 15.10, 22.0, True)
+
+Truck = Car.Create(#SECURICA, 456.00, -708.00, 15.10)
+Car.SetHeading(Truck, 90.0)
+Car.SetHealth(Truck, 1000)
+Car.LockDoors(Truck, CarLock.Locked)
+
+ChaseCar1 = Car.Create(#PONY, 448.00, -692.00, 15.10)
+Car.SetHeading(ChaseCar1, 190.0)
+
+E1 = Char.Create(PedType.Criminal, #GANG07, 453.00, -700.00, 15.10)
+Char.SetHeading(E1, 180.0)
+Char.GiveWeapon(E1, WeaponType.Uzi, 250)
+Char.SetCurrentWeapon(E1, WeaponType.Uzi)
+Char.SetAccuracy(E1, 55)
+Char.SetObjWaitOnFoot(E1)
+
+E2 = Char.Create(PedType.Criminal, #CRIMINAL02, 465.00, -704.00, 15.10)
+Char.SetHeading(E2, 90.0)
+Char.GiveWeapon(E2, WeaponType.Shotgun, 40)
+Char.SetCurrentWeapon(E2, WeaponType.Shotgun)
+Char.SetAccuracy(E2, 60)
+Char.SetObjWaitOnFoot(E2)
+
+E3 = Char.Create(PedType.Criminal, #GANG07, 463.00, -718.00, 15.10)
+Char.SetHeading(E3, 45.0)
+Char.GiveWeapon(E3, WeaponType.Uzi, 250)
+Char.SetCurrentWeapon(E3, WeaponType.Uzi)
+Char.SetAccuracy(E3, 60)
+Char.SetObjWaitOnFoot(E3)
+
+E4 = Char.Create(PedType.Criminal, #CRIMINAL02, 451.00, -722.00, 15.10)
+Char.SetHeading(E4, 315.0)
+Char.GiveWeapon(E4, WeaponType.Shotgun, 40)
+Char.SetCurrentWeapon(E4, WeaponType.Shotgun)
+Char.SetAccuracy(E4, 55)
+Char.SetObjWaitOnFoot(E4)
+return
+
+:Asuka2_ReleaseEnemies
+if not E1 == 0
+then
+    Char.MarkAsNoLongerNeeded(E1)
+    E1 = 0
+end
+if not E2 == 0
+then
+    Char.MarkAsNoLongerNeeded(E2)
+    E2 = 0
+end
+if not E3 == 0
+then
+    Char.MarkAsNoLongerNeeded(E3)
+    E3 = 0
+end
+if not E4 == 0
+then
+    Char.MarkAsNoLongerNeeded(E4)
+    E4 = 0
+end
+if not Chaser1 == 0
+then
+    Char.MarkAsNoLongerNeeded(Chaser1)
+    Chaser1 = 0
+end
+if not Chaser2 == 0
+then
+    Char.MarkAsNoLongerNeeded(Chaser2)
+    Chaser2 = 0
+end
+if not ChaseCar1 == 0
+then
+    Car.MarkAsNoLongerNeeded(ChaseCar1)
+    ChaseCar1 = 0
+end
+if not ChaseCar2 == 0
+then
+    Car.MarkAsNoLongerNeeded(ChaseCar2)
+    ChaseCar2 = 0
+end
+return
+
+:Asuka2_ReleaseModels
+Streaming.MarkModelAsNoLongerNeeded(#SENTINEL)
+Streaming.MarkModelAsNoLongerNeeded(#SECURICA)
+Streaming.MarkModelAsNoLongerNeeded(#PONY)
+Streaming.MarkModelAsNoLongerNeeded(#BOBCAT)
+Streaming.MarkModelAsNoLongerNeeded(#GANG07)
+Streaming.MarkModelAsNoLongerNeeded(#CRIMINAL02)
+Streaming.MarkModelAsNoLongerNeeded(#M16)
+Streaming.MarkModelAsNoLongerNeeded(#SHOTGUN)
+Streaming.MarkModelAsNoLongerNeeded(#UZI)
+return

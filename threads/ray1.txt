@@ -79,10 +79,10 @@ end
 Char.Dress($scplayer)
 wait 0
 
-// Stage parked Sentinel along City Hall west curb (Z=25.10, clear east of streetlight)
+// Stage parked Sentinel along City Hall west curb facing South (Z=25.10, clear east of streetlight)
 World.ClearArea(128.00, -769.00, 25.10, 6.0, True)
 SupportCar = Car.Create(#SENTINEL, 128.00, -769.00, 25.10)
-Car.SetHeading(SupportCar, 0.0)
+Car.SetHeading(SupportCar, 180.0)
 
 // Briefing Setup on City Hall west portico (townhallbig Z=28.14)
 Hud.SwitchWidescreen(True)
@@ -228,10 +228,10 @@ Suspic = 0
 $RaySuspicBar = 0
 $RayWarnedFar = 0
 
-// Spawn Limo in NB right-hand lane north of City Hall (33m ahead of parked Sentinel)
-World.ClearArea(125.50, -736.00, 25.10, 10.0, True)
-Limo = Car.Create(#STRETCH, 125.50, -736.00, 25.10)
-Car.SetHeading(Limo, 0.0)
+// Spawn Limo in SB right-hand lane outside City Hall heading South (180.0)
+World.ClearArea(118.00, -752.00, 25.10, 10.0, True)
+Limo = Car.Create(#STRETCH, 118.00, -752.00, 25.10)
+Car.SetHeading(Limo, 180.0)
 Car.LockDoors(Limo, CarLock.Locked)
 
 Auditor = Char.CreateInsideCar(Limo, PedType.CivMale, #B_MAN2)
@@ -242,7 +242,7 @@ Char.SetAccuracy(Auditor, 50)
 Car.SetChangeLane(Limo, True)
 Car.SetDrivingStyle(Limo, DrivingMode.AvoidCars)
 Car.SetCruiseSpeed(Limo, 15.0)
-Car.GotoCoordinates(Limo, 125.50, -625.00, 25.10)
+Car.GotoCoordinates(Limo, 118.00, -944.00, 25.05)
 
 $RayEnemyBlip1 = Blip.AddForCar(Limo)
 Blip.ChangeColor($RayEnemyBlip1, BlipColor.Yellow)
@@ -275,7 +275,7 @@ while true
     end
 
     // If Meet Crew was pre-spawned and attacked before the Auditor arrived, burn the meet
-    if RouteNode >= 6
+    if RouteNode >= 8
     then
         if or
             not Char.IsStillAlive(Liaison)
@@ -321,29 +321,37 @@ while true
                 TIMERB = 0
                 if RouteNode == 1
                 then
-                    Car.GotoCoordinates(Limo, 125.50, -625.00, 25.10)
+                    Car.GotoCoordinates(Limo, 118.00, -944.00, 25.05)
                 end
                 if RouteNode == 2
                 then
-                    Car.GotoCoordinates(Limo, 255.50, -625.00, 25.10)
+                    Car.GotoCoordinates(Limo, 148.00, -944.00, 25.05)
                 end
                 if RouteNode == 3
                 then
-                    Car.GotoCoordinates(Limo, 255.50, -401.40, 25.10)
+                    Car.GotoCoordinates(Limo, 168.00, -886.40, 25.05)
                 end
                 if RouteNode == 4
                 then
-                    Car.GotoCoordinates(Limo, 255.50, -295.20, 22.80)
+                    Car.GotoCoordinates(Limo, 255.50, -696.40, 25.05)
                 end
                 if RouteNode == 5
                 then
-                    Car.GotoCoordinates(Limo, 255.50, -203.90, 20.30)
+                    Car.GotoCoordinates(Limo, 255.50, -401.40, 25.10)
                 end
                 if RouteNode == 6
                 then
-                    Car.GotoCoordinates(Limo, 289.30, -195.00, 20.20)
+                    Car.GotoCoordinates(Limo, 255.50, -295.20, 22.80)
                 end
                 if RouteNode == 7
+                then
+                    Car.GotoCoordinates(Limo, 255.50, -203.90, 20.30)
+                end
+                if RouteNode == 8
+                then
+                    Car.GotoCoordinates(Limo, 289.30, -195.00, 20.20)
+                end
+                if RouteNode == 9
                 then
                     Car.GotoCoordinates(Limo, 356.00, -165.00, 20.10)
                 end
@@ -390,37 +398,51 @@ while true
         $RaySuspicBar = Suspic / 10
     end
 
-    // Right-hand lane route waypoints across Staunton to Fort Staunton Construction Site
+    // Right-hand lane route waypoints: South down City Hall West -> Bedford diagonal -> Torrington -> Fort Staunton Construction Site
     if and
         RouteNode == 1
-        Car.Locate3D(Limo, 125.50, -625.00, 25.10, 10.0, 10.0, 6.0, False)
+        Car.Locate3D(Limo, 118.00, -944.00, 25.05, 10.0, 10.0, 6.0, False)
     then
-        Car.GotoCoordinates(Limo, 255.50, -625.00, 25.10)
+        Car.GotoCoordinates(Limo, 148.00, -944.00, 25.05)
         RouteNode = 2
     end
     if and
         RouteNode == 2
-        Car.Locate3D(Limo, 255.50, -625.00, 25.10, 10.0, 10.0, 6.0, False)
+        Car.Locate3D(Limo, 148.00, -944.00, 25.05, 10.0, 10.0, 6.0, False)
     then
-        Car.GotoCoordinates(Limo, 255.50, -401.40, 25.10)
+        Car.GotoCoordinates(Limo, 168.00, -886.40, 25.05)
         RouteNode = 3
     end
     if and
         RouteNode == 3
-        Car.Locate3D(Limo, 255.50, -401.40, 25.10, 10.0, 10.0, 6.0, False)
+        Car.Locate3D(Limo, 168.00, -886.40, 25.05, 12.0, 12.0, 6.0, False)
     then
-        Car.GotoCoordinates(Limo, 255.50, -295.20, 22.80)
+        Car.GotoCoordinates(Limo, 255.50, -696.40, 25.05)
         RouteNode = 4
     end
     if and
         RouteNode == 4
-        Car.Locate3D(Limo, 255.50, -295.20, 22.80, 10.0, 10.0, 6.0, False)
+        Car.Locate3D(Limo, 255.50, -696.40, 25.05, 12.0, 12.0, 6.0, False)
     then
-        Car.GotoCoordinates(Limo, 255.50, -203.90, 20.30)
+        Car.GotoCoordinates(Limo, 255.50, -401.40, 25.10)
         RouteNode = 5
     end
     if and
         RouteNode == 5
+        Car.Locate3D(Limo, 255.50, -401.40, 25.10, 10.0, 10.0, 6.0, False)
+    then
+        Car.GotoCoordinates(Limo, 255.50, -295.20, 22.80)
+        RouteNode = 6
+    end
+    if and
+        RouteNode == 6
+        Car.Locate3D(Limo, 255.50, -295.20, 22.80, 10.0, 10.0, 6.0, False)
+    then
+        Car.GotoCoordinates(Limo, 255.50, -203.90, 20.30)
+        RouteNode = 7
+    end
+    if and
+        RouteNode == 7
         Car.Locate3D(Limo, 255.50, -203.90, 20.30, 10.0, 10.0, 6.0, False)
     then
         // Release player's staged City Hall Sentinel (never deletes if in use) and pre-spawn Meet Crew
@@ -457,17 +479,17 @@ while true
 
         Car.SetCruiseSpeed(Limo, 12.0)
         Car.GotoCoordinates(Limo, 289.30, -195.00, 20.20)
-        RouteNode = 6
+        RouteNode = 8
     end
     if and
-        RouteNode == 6
+        RouteNode == 8
         Car.Locate3D(Limo, 289.30, -195.00, 20.20, 10.0, 10.0, 6.0, False)
     then
         Car.GotoCoordinates(Limo, 356.00, -165.00, 20.10)
-        RouteNode = 7
+        RouteNode = 9
     end
     if and
-        RouteNode == 7
+        RouteNode == 9
         Car.Locate3D(Limo, 356.00, -165.00, 20.10, 10.0, 10.0, 6.0, False)
     then
         break

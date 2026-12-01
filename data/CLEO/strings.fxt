@@ -69,6 +69,14 @@ MIS7NAM Ashes to Ashes, Dust to Dust...
 MIS8NAM The Bleeding Edge...
 MIS9NAM Closed Storefront
 MISANAM Council Audit
+MISBNAM Ward Lockdown
+MISCNAM	Mineral Freight
+MISDNAM	Executive Privilege
+MISENAM	Hostile Merger
+MISFNAM	Cleansing the Steps
+MISGNAM	False Relics
+MISHNAM	Heretic Congregation
+MISINAM	Choir of Ash
 MISDEAD	Marie's dead!
 MISFAIL	You fucked up!
 MISFIND Find Marie!
@@ -252,6 +260,51 @@ AS1OUT2	Keep your phone close. When those freight routes move again, you're firs
 AS1RAY	A Council clerk ordered those manifest raids. Go see ~y~Hortic~w~ on the ~y~City Hall~w~ steps -- he's auditing the same lockouts hiding Toni.
 AS1FCIT	A courier reached City Hall!
 AS1FLOS	The manifest was lost!
+AS2_1	Someone tipped off Meran's dockers on our raw Enbenite shipment coming in through Newport.
+AS2_2	A heavily armored Securicar's pinned at the east loading bay while their hijacker crew cuts into the vault.
+AS2_3	Hit Newport Docks, wipe out the hijackers without wrecking the truck, and bring the rig straight back here.
+AS2_4	Expect ambush vehicles once you leave the gate -- that freight keeps this whole tower powered.
+AS2OBJ1	Head to ~y~Newport East Docks~w~ and reach the pinned ~b~Securicar~w~!
+AS2TRUK	Armor:
+AS2CLR	Hijackers spotted! Wipe out the ~r~dock crew~w~ without wrecking the ~b~Securicar~w~!
+AS2OBJ2	Crew cleared! Drive the ~b~Securicar~w~ back to ~y~AMCo. HQ~w~!
+AS2AMB	~r~Ambush trucks~w~ closing in -- keep the ~b~Securicar~w~ moving!
+AS2HEAT	Lose the ~r~cops~w~ in the Securicar before parking at ~y~AMCo. HQ~w~!
+AS2OT1	Solid haul, Zoey. Not a single canister lost to those dock rats.
+AS2OT2	Meran's brokers aren't stopping at freight raids -- next time, we go straight after his money men.
+AS2FTRK	The Enbenite Securicar was destroyed!
+AS3_1	A Council turncoat named Vance is moving offshore slush funds through Kenji's Casino plaza.
+AS3_2	Meran's paying him to grease the Shoreside quarantine permits while Toni sits behind lock and key.
+AS3_3	Pick up his black Stretch in Torrington, tail him without getting spotted, and let him lead you to his brokers.
+AS3_4	Once they meet in the open, finish all four and bring me the ledger off Vance's body.
+AS3SUSP	Suspicion:
+AS3OBJ1	Tail Vance's black ~y~Stretch~w~ through Torrington without getting spotted!
+AS3BOLT	He's onto you! Stop Vance's ~r~Stretch~w~ before he bolts to the marina!
+AS3FAR	~y~You're losing him!~w~ Close the gap!
+AS3WRN	~r~Too close!~w~ Back off before Vance spots your tail!
+AS3AMB	That's the meet! Wipe out ~r~Vance and his brokers~w~!
+AS3KIL	Eliminate ~r~Vance~w~ and his crew!
+AS3PK	Targets eliminated! Pick up Vance's ~b~slush ledger~w~!
+AS3HEAT	Lose the ~r~cops~w~ before returning to ~y~AMCo. HQ~w~!
+AS3RET	Ledger secured! Return to ~y~Asuka~w~ at ~y~AMCo. HQ~w~.
+AS3OT1	Offshore accounts, quarantine bribes, Judge signatures... every dirty nick is in here.
+AS3OT2	With their books wide open, Meran's strike teams will be gunning straight for this courtyard next.
+AS3FESC	Vance slipped away through the marina!
+AS3FLOS	You lost Vance's tail!
+AS4_1	You kicked the hornets' nest, Zoey. Meran's street enforcers just pulled up outside the plaza gates.
+AS4_2	If they breach AMCo. Tower, everything we kept hidden for Toni and Marie burns tonight.
+AS4_3	Grab that hardware by the steps, hold the courtyard against their assault teams, then hit their staging yard in Torrington.
+AS4_4	Break both command rigs down south and settle this merger in blood.
+AS4CNT	Hostiles:
+AS4OBJ1	Hold ~y~AMCo. Plaza~w~ against Meran's ~r~first assault team~w~!
+AS4WAV2	Here comes a ~r~second wave~w~ -- wipe out the reinforcements!
+AS4OBJ2	Courtyard clear! Hit Meran's ~y~staging yard~w~ in southern Torrington!
+AS4CLR	Destroy both ~r~command vehicles~w~ and eliminate the ~r~staging crew~w~!
+AS4HEAT	Lose the ~r~cops~w~ before returning to ~y~AMCo. HQ~w~!
+AS4RET	Staging yard wiped out! Return to ~y~Asuka~w~ at ~y~AMCo. HQ~w~.
+AS4OT1	Quiet on the plaza at last. Meran's Staunton muscle won't walk through these gates again.
+AS4OT2	Whatever's left standing between us and Toni is across the Lift Bridge in Shoreside Vale.
+AS4OT3	Take the cut from the vault, patch up, and get ready -- Hortic and Father Grigori are tightening the net too.
 RAYSUSP	Suspicion:
 RAY1_1	Don't stare, elf-girl -- yes, I took the steps. Somebody has to audit this rotten Council.
 RAY1_2	City Hall's chief clerk just slipped out with sealed Medical Wing and Barrier ledgers.
@@ -269,3 +322,69 @@ RAY1OT2	Keep your head down, Zoey. Next time we move, we crack open where they'r
 RAY1SPK	You spooked the auditor! He burned the meet!
 RAY1LOS	You lost the Council auditor!
 RAY1PKL	The Council ledgers were lost!
+RAY2_1	Those ledgers point straight to Carson General Hospital in Rockford.
+RAY2_2	Meran's suppression detail just locked down the ambulance bay to purge Toni's containment records.
+RAY2_3	Take that rifle and hit the hospital courtyard. Stop their ambulance before it reaches Torrington Police HQ.
+RAY2_4	Pull Toni's medical wing files off their crew and shake the heat before coming back here.
+RAY2OB1	Head to ~y~Carson General Hospital~w~ in Rockford and hit the lockdown detail!
+RAY2OB2	Break the ~r~lockdown detail~w~ and stop the ~r~Ambulance~w~ before it reaches ~y~Torrington Police HQ~w~!
+RAY2RUN	The ~r~Ambulance~w~ is bolting for ~y~Torrington Police HQ~w~! Intercept it!
+RAY2BAL	They're bailing out! Take down the ~r~medical detail~w~ and grab Toni's files!
+RAY2PK	Suppression crew down! Grab Toni's ~b~medical files~w~!
+RAY2HET	Lose the ~r~cops~w~ before returning to ~y~City Hall~w~!
+RAY2RET	Medical files secured! Return to ~y~Hortic~w~ at ~y~City Hall~w~.
+RAY2OT1	You pulled the containment files right out of their teeth. Let's see what Meran tried to bury...
+RAY2OT2	Dammit -- Toni isn't at Carson General anymore. They moved him across the Shoreside Lift Bridge under blackout orders.
+RAY2OT3	Stay sharp, Zoey. Next time we move, we break that bridge wide open and pull Toni back.
+RAY2FHQ	The Ambulance made it inside Torrington Police HQ!
+CL1_1	Stand still in the doorway, child -- the air off the river reeks of sulfur and stolen wax.
+CL1_2	Heretics wearing blackened cassocks have claimed the Bedford steps since midnight, poisoning the parish against me.
+CL1_3	A getaway van is already idling along Broadway to whisk their cell leaders north if the noise turns sour.
+CL1_4	Sweep the courtyard clean of their zealots, catch their Rumpo runners before they cross Liberty Campus, and return here.
+CL1OBJ1	Clear the ~r~cult zealots~w~ off the Cathedral courtyard!
+CL1OBJ2	Intercept the fleeing ~r~cult Rumpo~w~ heading north up Broadway!
+CL1RUN	The zealots are bolting on foot -- cut down both ~r~runners~w~!
+CL1HEAT	Lose the ~r~cops~w~ before returning to ~y~Bedford Point Cathedral~w~!
+CL1RET	Steps purged! Return to ~y~Father Grigori~w~ at the ~y~Cathedral~w~.
+CL1OT1	Peace returns to the stone, though their ash still stains my threshold.
+CL1OT2	Those rats were ferrying cursed reliquaries out of Shoreside. Ready yourself -- we cut off their supply lines next.
+CL1FESC	The cult runners escaped north up Broadway!
+CL2_1	They did not burn everything on my steps -- half the parish vestments were swapped for false reliquaries.
+CL2_2	Two Pony vans are circling midtown as we speak, smuggling miasma-soaked crates out to street preachers before curfew.
+CL2_3	An armored Bobcat follows right behind them once their patrols thin out. Take this Uzi and shatter all three before dawn.
+CL2_4	Leave nothing standing on wheels that carries their rot!
+CL2CNT	Transports:
+CL2OBJ1	Destroy both patrolling ~r~cult Pony vans~w~ before the timer expires!
+CL2OBJ2	Both vans down! Intercept their heavy ~r~lead Bobcat~w~ near Fort Staunton!
+CL2HEAT	Lose the ~r~cops~w~ before returning to ~y~Bedford Point Cathedral~w~!
+CL2RET	All transports destroyed! Return to ~y~Father Grigori~w~ at the ~y~Cathedral~w~.
+CL2OT1	The streets smell cleaner without those rolling censers fouling Staunton's avenues.
+CL2OT2	Yet three secret altars remain lit across the island -- soon we burn their congregation at the root.
+CL2TIM	Time ran out before you stopped the relic transports!
+CL3_1	Hear the fog rolling down Broadway, Zoey? They stacked three cursed relic shrines across Staunton to wake the old miasma.
+CL3_2	One sits in Belleville Park, one inside Liberty Campus, and the third overlooks the Aspatria waterfront.
+CL3_3	Take this Flamethrower, wipe out each congregation, and burn every cursed altar to ash before the fog chokes the island.
+CL3_4	When the third shrine turns to ash, come straight back to me -- the night itself will fight against you.
+CL3CNT	Shrines:
+CL3OBJ1	Wipe out each congregation and burn all three ~r~cult shrines~w~ before time runs out!
+CL3ENG	Congregation spotted! Kill all ~r~cult defenders~w~ first, then burn the ~b~shrine~w~!
+CL3BRN	Defenders down! Blast the ~b~shrine~w~ with your ~y~Flamethrower~w~ to burn it!
+CL3SHN	Shrine burned to ash! Keep moving to the remaining ~r~shrines~w~!
+CL3HEAT	Lose the ~r~cops~w~ before returning to ~y~Bedford Point Cathedral~w~!
+CL3RET	All three shrines burned to ash! Return to ~y~Father Grigori~w~ at the ~y~Cathedral~w~.
+CL3OT1	The miasma breaks like wet parchment... their false prophets will have no choice now.
+CL3OT2	They will throw everything left at this parish tonight. Catch your breath, child, for the final choir marches soon.
+CL3TIM	The fog choked Staunton before you burned all three shrines!
+GRIGOHP	Father Grigori:
+CL4_1	Hold the gate beside me, child. Their Pale Herald marches up Broadway with everything remaining in his fold.
+CL4_2	Let no fanatic cross these steps alive -- if I fall in the smoke, Staunton's parish dies with me.
+CL4_3	Grab the vest and shells behind us, watch the north and south flanks, and burn the Herald out of his armored truck.
+CL4_4	Stand fast beside an old priest -- let us sing them home in lead and fire!
+CL4CNT	Cultists:
+CL4WAV1	First wave approaching! Fight beside ~g~Father Grigori~w~ and hold the steps!
+CL4WAV2	Incendiaries on the flanks! Wipe out the ~r~second cult choir~w~!
+CL4WAV3	An armored Patriot on Broadway! Kill ~r~The Pale Herald~w~ and his bodyguards!
+CL4OT1	The choir is silent, and the smoke lifts off Bedford stone at last.
+CL4OT2	Listen closely, Zoey -- the Herald whispered that your Toni's keepers locked the Lift Bridge out of Shoreside Vale.
+CL4OT3	King Meran's citadel sits on the far shore. Whatever war awaits across that river, this priest remembers his debts.
+CL4FGRI	Father Grigori was killed during the Cathedral siege!

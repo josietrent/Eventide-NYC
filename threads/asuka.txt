@@ -60,11 +60,11 @@ while true
         SkinApplied = 1
     end
 
-    // Skip mission trigger logic once A1 is complete or while A1 is currently running
+    // Skip mission trigger logic once A4 is complete, while an Asuka mission is running, or before Staunton opens
     if or
         $BarrierIND == 1
         $StauntonContactsCreated < 2
-        $AsukaMissionDone == 1
+        $AsukaMissionDone >= 4
         $OnAsukaMission == 1
     then
         if not SprayBlip == 0
@@ -76,7 +76,7 @@ while true
         continue
     end
 
-    // Restore Asuka contact point if coming back from a failed mission attempt
+    // Restore Asuka contact point if coming back from a completed mission or failed mission attempt
     if $AsukaBlip == 0
     then
         $AsukaBlip = Blip.AddSpriteForContactPoint(245.59, -1207.57, 26.67, RadarSprite.Asuka)
@@ -116,7 +116,7 @@ while true
         end
     end
 
-    // Mission A1 Trigger: "Closed Storefront"
+    // Mission A1..A4 Trigger at AMCo. HQ Entrance
     if and
         Player.CanStartMission($player)
         $onmission == 0
@@ -141,13 +141,43 @@ while true
         SprayActive = 0
 
         Player.SetControl($player, False)
-        Text.PrintBigString("Closed Storefront", 5000, TextStyle.BottomRight)
+        if $AsukaMissionDone == 0
+        then
+            Text.PrintBigString("Closed Storefront", 5000, TextStyle.BottomRight)
+        else
+            if $AsukaMissionDone == 1
+            then
+                Text.PrintBigString("Mineral Freight", 5000, TextStyle.BottomRight)
+            else
+                if $AsukaMissionDone == 2
+                then
+                    Text.PrintBigString("Executive Privilege", 5000, TextStyle.BottomRight)
+                else
+                    Text.PrintBigString("Hostile Merger", 5000, TextStyle.BottomRight)
+                end
+            end
+        end
         Camera.SetFadingColor(40, 0, 70)
         Camera.DoFade(1500, Fade.Out)
         wait 1500
         $OnAsukaMission = 1
         SkinApplied = 1
-        stream_custom_script "asuka1.cm"
+        if $AsukaMissionDone == 0
+        then
+            stream_custom_script "asuka1.cm"
+        else
+            if $AsukaMissionDone == 1
+            then
+                stream_custom_script "asuka2.cm"
+            else
+                if $AsukaMissionDone == 2
+                then
+                    stream_custom_script "asuka3.cm"
+                else
+                    stream_custom_script "asuka4.cm"
+                end
+            end
+        end
 
         while $OnAsukaMission == 1
             wait 250
