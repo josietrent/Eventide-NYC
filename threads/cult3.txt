@@ -1,0 +1,1086 @@
+{$CLEO .cm}
+
+{$USE CLEO, AUDIO}
+
+{$INCLUDE ../utils/globals.txt}
+{$INCLUDE ../utils/act2_globals.txt}
+
+const MODEL_WOODENBOX = 1343
+
+//-------------Act 2 Mission C3 (triggered by cult.cs): "Heretic Congregation"---------------
+:Cult3
+script_name 'Cult3'
+
+// Strict <= 15 locals (0@..14@) so TIMERA (16@) / TIMERB (17@) never collide
+Char Grigori = 0
+Car SupportCar = 0
+Object Obj1 = 0
+Object Obj2 = 0
+Object Obj3 = 0
+Sphere S1 = 0
+Sphere S2 = 0
+Sphere S3 = 0
+Char E1 = 0
+Char E2 = 0
+Char E3 = 0
+Blip ZBlip1 = 0
+Blip ZBlip2 = 0
+Blip ZBlip3 = 0
+int Flags = 0
+
+$onmission = 1
+$OnCultMission = 1
+$CultMissionDone = 2
+$CultStage = 0 // 0=idle, 1..3=fighting defenders, 11..13=burn shrine, 21..23=igniting
+$CultCounter = 3
+$CultTmpHP = 0
+$CultWeatherActive = 0
+$CultFire = 0
+$CultBlip = 0
+$CultBlip1 = 0
+$CultBlip2 = 0
+$CultBlip3 = 0
+$CultBlip4 = 0
+$ZoeyActive = 1
+wait 100
+
+if Char.IsInAnyCar($scplayer)
+then
+    Char.WarpFromCarToCoord($scplayer, 27.50, -1125.00, 25.13)
+end
+Char.Undress($scplayer, 'MARIA')
+Streaming.RequestModel(#SENTINEL)
+Streaming.RequestModel(#GANG04)
+Streaming.RequestModel(#CRIMINAL01)
+Streaming.RequestModel(#CRIMINAL02)
+Streaming.RequestModel(#FLAME)
+Streaming.RequestModel(#SHOTGUN)
+Streaming.RequestModel(#UZI)
+Streaming.RequestModel(MODEL_WOODENBOX)
+Streaming.LoadSpecialCharacter(1, 'MIGUEL')
+wait 300
+Streaming.LoadAllModelsNow()
+wait 300
+
+while true
+    wait 0
+    if and
+        Streaming.HasModelLoaded(#SENTINEL)
+        Streaming.HasModelLoaded(#GANG04)
+        Streaming.HasModelLoaded(#CRIMINAL01)
+        Streaming.HasModelLoaded(#CRIMINAL02)
+        Streaming.HasModelLoaded(#FLAME)
+        Streaming.HasModelLoaded(#SHOTGUN)
+        Streaming.HasModelLoaded(#UZI)
+        Streaming.HasModelLoaded(MODEL_WOODENBOX)
+        Streaming.HasSpecialCharacterLoaded(1)
+    then
+        break
+    end
+end
+
+Char.Dress($scplayer)
+wait 0
+
+// Stage Sentinel cleanly along Broadway curb outside Cathedral
+World.ClearArea(41.81, -1120.00, 25.00, 6.0, True)
+SupportCar = Car.Create(#SENTINEL, 41.81, -1120.00, 25.00)
+Car.SetHeading(SupportCar, 0.0)
+
+// Briefing Setup on open Cathedral east front plaza
+Hud.SwitchWidescreen(True)
+Player.SetControl($player, False)
+World.ClearArea(25.00, -1125.00, 25.15, 14.0, True)
+Grigori = Char.Create(PedType.Special, #SPECIAL01, 22.50, -1125.00, 25.12)
+Char.SetObjNoObj(Grigori)
+Char.SetHeading(Grigori, 270.0)
+Player.SetCoordinates($player, 26.00, -1125.00, 25.12)
+Player.SetHeading($player, 90.0)
+wait 0
+Char.SetHeading(Grigori, 270.0)
+Char.SetObjWaitOnFoot(Grigori)
+Char.TurnToFacePlayer(Grigori, $player)
+
+Camera.SetFixedPosition(29.50, -1121.00, 26.80, 0.0, 0.0, 0.0)
+Camera.PointAtChar(Grigori, CameraMode.Fixed, SwitchType.JumpCut)
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(1200, Fade.In)
+
+Flags = 0
+TIMERA = 0
+while TIMERA < 1200
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Cult3_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('CL3_1', 4500, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Cult3_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('CL3_2', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Cult3_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('CL3_3', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Cult3_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('CL3_4', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Cult3_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+:Cult3_Briefing_Skip
+Text.ClearPrints()
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(600, Fade.Out)
+wait 600
+
+if not Grigori == 0
+then
+    Char.RemoveElegantly(Grigori)
+    Grigori = 0
+end
+Streaming.UnloadSpecialCharacter(1)
+
+// Shift atmosphere to foggy midnight miasma for the 3-shrine purge
+Clock.SetTimeOfDay(23, 30)
+Weather.ForceNow(WeatherType.Foggy)
+$CultWeatherActive = 1
+play_audio_stream_1channel "audio/EC/miasma.wav", False, 1.0
+
+Player.SetCoordinates($player, 27.50, -1125.00, 25.13)
+Player.SetHeading($player, 270.0)
+Char.GiveWeapon($scplayer, WeaponType.Flamethrower, 450)
+Char.GiveWeapon($scplayer, WeaponType.Shotgun, 45)
+Player.SetCurrentWeapon($player, WeaponType.Flamethrower)
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Camera.DoFade(600, Fade.In)
+wait 600
+Player.SetControl($player, True)
+
+//----------------Stage 1: Clear Congregations & Burn 3 Cult Shrines----------------
+// Verified COL/IPL open-air coordinates (woodenbox minZ = -0.61 -> +0.61 Z offset):
+//   Shrine 1 (Belleville Park South Lawn):    (53.00, -678.00, 24.93)
+//   Shrine 2 (Liberty Campus Quad):           (173.00, -135.00, 15.13)
+//   Shrine 3 (Aspatria Waterfront Terrace):   (-20.00, 105.00, 14.90)
+$CultStage = 0
+$CultTmpHP = 0
+$CultCounter = 3
+$CultFire = 0
+$TIMER = 270000 // 4:30 mission countdown
+Flags = 0
+
+World.ClearArea(53.00, -678.00, 24.93, 12.0, True)
+Obj1 = Object.CreateNoOffset(MODEL_WOODENBOX, 53.00, -678.00, 25.54)
+S1 = Sphere.Create(53.00, -678.00, 24.93, 2.2)
+$CultBlip1 = Blip.AddForCoord(53.00, -678.00, 24.93)
+Blip.ChangeColor($CultBlip1, BlipColor.Red)
+
+World.ClearArea(173.00, -135.00, 15.13, 12.0, True)
+Obj2 = Object.CreateNoOffset(MODEL_WOODENBOX, 173.00, -135.00, 15.74)
+S2 = Sphere.Create(173.00, -135.00, 15.13, 2.2)
+$CultBlip2 = Blip.AddForCoord(173.00, -135.00, 15.13)
+Blip.ChangeColor($CultBlip2, BlipColor.Red)
+
+World.ClearArea(-20.00, 105.00, 14.90, 12.0, True)
+Obj3 = Object.CreateNoOffset(MODEL_WOODENBOX, -20.00, 105.00, 15.51)
+S3 = Sphere.Create(-20.00, 105.00, 14.90, 2.2)
+$CultBlip3 = Blip.AddForCoord(-20.00, 105.00, 14.90)
+Blip.ChangeColor($CultBlip3, BlipColor.Red)
+
+Hud.DisplayTimer($TIMER)
+Hud.DisplayCounterWithString($CultCounter, CounterDisplay.Number, 'CL3CNT')
+Text.Print('CL3OBJ1', 5500, 1)
+
+while $CultCounter > 0
+    wait 50
+    if not Player.IsPlaying($player)
+    then
+        jump @Cult3_Fail
+    end
+    if $TIMER <= 0
+    then
+        jump @Cult3_Fail_Time
+    end
+
+    // Spawn congregation when approaching an untouched shrine
+    if $CultStage == 0
+    then
+        if and
+            not S1 == 0
+            Player.LocateAnyMeans3D($player, 53.00, -678.00, 24.93, 55.0, 55.0, 12.0, False)
+        then
+            E1 = Char.Create(PedType.Criminal, #GANG04, 50.00, -674.00, 24.93)
+            E2 = Char.Create(PedType.Criminal, #CRIMINAL01, 56.00, -674.00, 24.89)
+            E3 = Char.Create(PedType.Criminal, #CRIMINAL02, 53.00, -683.00, 24.93)
+            gosub @Cult3_ArmCongregation
+            $CultStage = 1
+            $CultTmpHP = 0
+            Text.Print('CL3ENG', 5000, 1)
+        end
+    end
+
+    if $CultStage == 0
+    then
+        if and
+            not S2 == 0
+            Player.LocateAnyMeans3D($player, 173.00, -135.00, 15.13, 55.0, 55.0, 12.0, False)
+        then
+            E1 = Char.Create(PedType.Criminal, #GANG04, 170.00, -131.00, 15.13)
+            E2 = Char.Create(PedType.Criminal, #CRIMINAL01, 176.00, -131.00, 15.13)
+            E3 = Char.Create(PedType.Criminal, #CRIMINAL02, 173.00, -140.00, 15.43)
+            gosub @Cult3_ArmCongregation
+            $CultStage = 2
+            $CultTmpHP = 0
+            Text.Print('CL3ENG', 5000, 1)
+        end
+    end
+
+    if $CultStage == 0
+    then
+        if and
+            not S3 == 0
+            Player.LocateAnyMeans3D($player, -20.00, 105.00, 14.90, 55.0, 55.0, 12.0, False)
+        then
+            E1 = Char.Create(PedType.Criminal, #GANG04, -24.00, 109.00, 14.75)
+            E2 = Char.Create(PedType.Criminal, #CRIMINAL01, -16.00, 109.00, 14.73)
+            E3 = Char.Create(PedType.Criminal, #CRIMINAL02, -20.00, 100.00, 15.11)
+            gosub @Cult3_ArmCongregation
+            $CultStage = 3
+            $CultTmpHP = 0
+            Text.Print('CL3ENG', 5000, 1)
+        end
+    end
+
+    // Track defenders at active shrine ($CultStage = 1..3)
+    if and
+        $CultStage >= 1
+        $CultStage <= 3
+    then
+        if and
+            not E1 == 0
+            not Char.IsStillAlive(E1)
+        then
+            if not ZBlip1 == 0
+            then
+                Blip.Remove(ZBlip1)
+                ZBlip1 = 0
+            end
+            $CultTmpHP += 1
+            Char.MarkAsNoLongerNeeded(E1)
+            E1 = 0
+        end
+        if and
+            not E2 == 0
+            not Char.IsStillAlive(E2)
+        then
+            if not ZBlip2 == 0
+            then
+                Blip.Remove(ZBlip2)
+                ZBlip2 = 0
+            end
+            $CultTmpHP += 1
+            Char.MarkAsNoLongerNeeded(E2)
+            E2 = 0
+        end
+        if and
+            not E3 == 0
+            not Char.IsStillAlive(E3)
+        then
+            if not ZBlip3 == 0
+            then
+                Blip.Remove(ZBlip3)
+                ZBlip3 = 0
+            end
+            $CultTmpHP += 1
+            Char.MarkAsNoLongerNeeded(E3)
+            E3 = 0
+        end
+
+        if $CultTmpHP >= 3
+        then
+            if $CultStage == 1
+            then
+                if not $CultBlip1 == 0
+                then
+                    Blip.ChangeColor($CultBlip1, BlipColor.LightBlue)
+                end
+            end
+            if $CultStage == 2
+            then
+                if not $CultBlip2 == 0
+                then
+                    Blip.ChangeColor($CultBlip2, BlipColor.LightBlue)
+                end
+            end
+            if $CultStage == 3
+            then
+                if not $CultBlip3 == 0
+                then
+                    Blip.ChangeColor($CultBlip3, BlipColor.LightBlue)
+                end
+            end
+            $CultStage += 10 // 11..13: ready to torch altar with Flamethrower
+            $CultTmpHP = 0
+            Text.Print('CL3BRN', 5500, 1)
+        else
+            // Release squad cleanly if player flees far from an unfinished shrine
+            if $CultStage == 1
+            then
+                if not Player.LocateAnyMeans2D($player, 53.00, -678.00, 130.0, 130.0, False)
+                then
+                    gosub @Cult3_ResetEngagedSquad
+                end
+            end
+            if $CultStage == 2
+            then
+                if not Player.LocateAnyMeans2D($player, 173.00, -135.00, 130.0, 130.0, False)
+                then
+                    gosub @Cult3_ResetEngagedSquad
+                end
+            end
+            if $CultStage == 3
+            then
+                if not Player.LocateAnyMeans2D($player, -20.00, 105.00, 130.0, 130.0, False)
+                then
+                    gosub @Cult3_ResetEngagedSquad
+                end
+            end
+        end
+    end
+
+    // Burn active cleared shrine ($CultStage = 11..13) with Flamethrower (or close-range fallback)
+    if $CultStage == 11
+    then
+        Flags = 0
+        if Player.LocateAnyMeans3D($player, 53.00, -678.00, 24.93, 8.5, 8.5, 3.5, False)
+        then
+            if 02D7: player $player current_weapon == WeaponType.Flamethrower
+            then
+                if or
+                    02E0: actor $scplayer firing_weapon
+                    00E1: pad 0 key_pressed 17
+                then
+                    Flags = 1
+                end
+            end
+        end
+        if Flags == 0
+        then
+            if Player.LocateOnFoot3D($player, 53.00, -678.00, 24.93, 2.5, 2.5, 2.5, False)
+            then
+                $CultTmpHP = Player.GetAmmoInWeapon($player, WeaponType.Flamethrower)
+                if or
+                    $CultTmpHP <= 0
+                    02E0: actor $scplayer firing_weapon
+                    00E1: pad 0 key_pressed 17
+                then
+                    Flags = 1
+                end
+            end
+        end
+        if and
+            Flags == 0
+            not Obj1 == 0
+        then
+            if not Object.DoesExist(Obj1)
+            then
+                Flags = 1
+            end
+        end
+        if Flags == 1
+        then
+            $CultFire = ScriptFire.Create(53.00, -678.00, 24.93)
+            ScriptFire.SetAudio($CultFire, True)
+            play_audio_stream_1channel "audio/EC/miasma.wav", False, 1.0
+            TIMERA = 0
+            $CultStage = 21
+            Flags = 0
+        end
+    end
+
+    if $CultStage == 12
+    then
+        Flags = 0
+        if Player.LocateAnyMeans3D($player, 173.00, -135.00, 15.13, 8.5, 8.5, 3.5, False)
+        then
+            if 02D7: player $player current_weapon == WeaponType.Flamethrower
+            then
+                if or
+                    02E0: actor $scplayer firing_weapon
+                    00E1: pad 0 key_pressed 17
+                then
+                    Flags = 1
+                end
+            end
+        end
+        if Flags == 0
+        then
+            if Player.LocateOnFoot3D($player, 173.00, -135.00, 15.13, 2.5, 2.5, 2.5, False)
+            then
+                $CultTmpHP = Player.GetAmmoInWeapon($player, WeaponType.Flamethrower)
+                if or
+                    $CultTmpHP <= 0
+                    02E0: actor $scplayer firing_weapon
+                    00E1: pad 0 key_pressed 17
+                then
+                    Flags = 1
+                end
+            end
+        end
+        if and
+            Flags == 0
+            not Obj2 == 0
+        then
+            if not Object.DoesExist(Obj2)
+            then
+                Flags = 1
+            end
+        end
+        if Flags == 1
+        then
+            $CultFire = ScriptFire.Create(173.00, -135.00, 15.13)
+            ScriptFire.SetAudio($CultFire, True)
+            play_audio_stream_1channel "audio/EC/miasma.wav", False, 1.0
+            TIMERA = 0
+            $CultStage = 22
+            Flags = 0
+        end
+    end
+
+    if $CultStage == 13
+    then
+        Flags = 0
+        if Player.LocateAnyMeans3D($player, -20.00, 105.00, 14.90, 8.5, 8.5, 3.5, False)
+        then
+            if 02D7: player $player current_weapon == WeaponType.Flamethrower
+            then
+                if or
+                    02E0: actor $scplayer firing_weapon
+                    00E1: pad 0 key_pressed 17
+                then
+                    Flags = 1
+                end
+            end
+        end
+        if Flags == 0
+        then
+            if Player.LocateOnFoot3D($player, -20.00, 105.00, 14.90, 2.5, 2.5, 2.5, False)
+            then
+                $CultTmpHP = Player.GetAmmoInWeapon($player, WeaponType.Flamethrower)
+                if or
+                    $CultTmpHP <= 0
+                    02E0: actor $scplayer firing_weapon
+                    00E1: pad 0 key_pressed 17
+                then
+                    Flags = 1
+                end
+            end
+        end
+        if and
+            Flags == 0
+            not Obj3 == 0
+        then
+            if not Object.DoesExist(Obj3)
+            then
+                Flags = 1
+            end
+        end
+        if Flags == 1
+        then
+            $CultFire = ScriptFire.Create(-20.00, 105.00, 14.90)
+            ScriptFire.SetAudio($CultFire, True)
+            play_audio_stream_1channel "audio/EC/miasma.wav", False, 1.0
+            TIMERA = 0
+            $CultStage = 23
+            Flags = 0
+        end
+    end
+
+    // Finish burning shrine to ash after 650ms flame roar ($CultStage = 21..23)
+    if and
+        $CultStage >= 21
+        TIMERA >= 650
+    then
+        if $CultStage == 21
+        then
+            Fx.AddExplosion(53.00, -678.00, 24.93, ExplosionType.Molotov)
+            if not Obj1 == 0
+            then
+                if Object.DoesExist(Obj1)
+                then
+                    Object.Delete(Obj1)
+                end
+                Obj1 = 0
+            end
+            if not S1 == 0
+            then
+                Sphere.Remove(S1)
+                S1 = 0
+            end
+            if not $CultBlip1 == 0
+            then
+                Blip.Remove($CultBlip1)
+                $CultBlip1 = 0
+            end
+        end
+        if $CultStage == 22
+        then
+            Fx.AddExplosion(173.00, -135.00, 15.13, ExplosionType.Molotov)
+            if not Obj2 == 0
+            then
+                if Object.DoesExist(Obj2)
+                then
+                    Object.Delete(Obj2)
+                end
+                Obj2 = 0
+            end
+            if not S2 == 0
+            then
+                Sphere.Remove(S2)
+                S2 = 0
+            end
+            if not $CultBlip2 == 0
+            then
+                Blip.Remove($CultBlip2)
+                $CultBlip2 = 0
+            end
+        end
+        if $CultStage == 23
+        then
+            Fx.AddExplosion(-20.00, 105.00, 14.90, ExplosionType.Molotov)
+            if not Obj3 == 0
+            then
+                if Object.DoesExist(Obj3)
+                then
+                    Object.Delete(Obj3)
+                end
+                Obj3 = 0
+            end
+            if not S3 == 0
+            then
+                Sphere.Remove(S3)
+                S3 = 0
+            end
+            if not $CultBlip3 == 0
+            then
+                Blip.Remove($CultBlip3)
+                $CultBlip3 = 0
+            end
+        end
+
+        if not $CultFire == 0
+        then
+            ScriptFire.Remove($CultFire)
+            $CultFire = 0
+        end
+
+        $CultCounter -= 1
+        $CultStage = 0
+        $CultTmpHP = 0
+        if $CultCounter > 0
+        then
+            Text.Print('CL3SHN', 4500, 1)
+        end
+    end
+end
+
+Hud.ClearTimer($TIMER)
+Hud.ClearCounter($CultCounter)
+
+//----------------Stage 2: Lose Heat & Return to Bedford Point Cathedral----------------
+$CultStage = 4
+Flags = 0
+
+if Player.IsWantedLevelGreater($player, 0)
+then
+    Text.Print('CL3HEAT', 5000, 1)
+    $CultBlip1 = Blip.AddSpriteForCoord(381.0, -493.5, 25.5, RadarSprite.Spray)
+    Flags = 1
+    while Player.IsWantedLevelGreater($player, 0)
+        wait 150
+        if not Player.IsPlaying($player)
+        then
+            jump @Cult3_Fail
+        end
+    end
+    Blip.Remove($CultBlip1)
+    $CultBlip1 = 0
+    Flags = 0
+end
+
+$CultBlip = Blip.AddForCoord(11.54, -1105.86, 26.36)
+Blip.ChangeColor($CultBlip, BlipColor.Yellow)
+S1 = Sphere.Create(11.54, -1105.86, 26.36, 1.5)
+Text.Print('CL3RET', 5000, 1)
+
+while true
+    wait 100
+    if not Player.IsPlaying($player)
+    then
+        jump @Cult3_Fail
+    end
+
+    if Player.IsWantedLevelGreater($player, 0)
+    then
+        if Flags == 0
+        then
+            Text.Print('CL3HEAT', 4500, 1)
+            $CultBlip1 = Blip.AddSpriteForCoord(381.0, -493.5, 25.5, RadarSprite.Spray)
+            Flags = 1
+        end
+    else
+        if Flags == 1
+        then
+            if not $CultBlip1 == 0
+            then
+                Blip.Remove($CultBlip1)
+                $CultBlip1 = 0
+            end
+            Flags = 0
+            Text.Print('CL3RET', 4500, 1)
+        end
+        if Player.LocateOnFoot3D($player, 11.54, -1105.86, 26.36, 1.5, 1.5, 2.0, False)
+        then
+            if not $CultBlip == 0
+            then
+                Blip.Remove($CultBlip)
+                $CultBlip = 0
+            end
+            if not S1 == 0
+            then
+                Sphere.Remove(S1)
+                S1 = 0
+            end
+            if not $CultBlip1 == 0
+            then
+                Blip.Remove($CultBlip1)
+                $CultBlip1 = 0
+            end
+            break
+        end
+    end
+end
+
+//----------------Stage 3: Outro Cutscene & Completion----------------
+Player.SetControl($player, False)
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(1000, Fade.Out)
+wait 1000
+
+if $CultWeatherActive == 1
+then
+    Weather.Release()
+    $CultWeatherActive = 0
+end
+
+Hud.SwitchWidescreen(True)
+if Char.IsInAnyCar($scplayer)
+then
+    Char.WarpFromCarToCoord($scplayer, 27.50, -1125.00, 25.13)
+end
+
+Streaming.LoadSpecialCharacter(1, 'MIGUEL')
+while not Streaming.HasSpecialCharacterLoaded(1)
+    wait 0
+end
+
+World.ClearArea(25.00, -1125.00, 25.15, 14.0, True)
+Grigori = Char.Create(PedType.Special, #SPECIAL01, 22.50, -1125.00, 25.12)
+Char.SetObjNoObj(Grigori)
+Char.SetHeading(Grigori, 270.0)
+Player.SetCoordinates($player, 26.00, -1125.00, 25.12)
+Player.SetHeading($player, 90.0)
+wait 0
+Char.SetHeading(Grigori, 270.0)
+Char.SetObjWaitOnFoot(Grigori)
+Char.TurnToFacePlayer(Grigori, $player)
+
+Camera.SetFixedPosition(29.50, -1121.00, 26.80, 0.0, 0.0, 0.0)
+Camera.PointAtChar(Grigori, CameraMode.Fixed, SwitchType.JumpCut)
+Camera.DoFade(1000, Fade.In)
+
+Flags = 0
+TIMERA = 0
+while TIMERA < 1000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Cult3_Outro_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('CL3OT1', 4500, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Cult3_Outro_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('CL3OT2', 4500, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Cult3_Outro_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+:Cult3_Outro_Skip
+Text.ClearPrints()
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(800, Fade.Out)
+wait 800
+
+if not Grigori == 0
+then
+    Char.RemoveElegantly(Grigori)
+    Grigori = 0
+end
+Streaming.UnloadSpecialCharacter(1)
+
+Player.SetCoordinates($player, 27.50, -1125.00, 25.13)
+Player.SetHeading($player, 270.0)
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Camera.DoFade(800, Fade.In)
+wait 800
+
+Text.PrintWithNumberBig('MISPASS', 22000, 5000, TextStyle.Middle)
+Audio.PlayMissionPassedTune(1)
+Player.AddScore($player, 22000)
+Stat.RegisterMissionPassed('MISHNAM')
+Mission.Finish()
+$CultMissionDone = 3
+$onmission = 0
+
+if not SupportCar == 0
+then
+    Car.MarkAsNoLongerNeeded(SupportCar)
+    SupportCar = 0
+end
+gosub @Cult3_ReleaseModels
+Player.SetControl($player, True)
+$OnCultMission = 0
+terminate_this_custom_script
+
+//----------------Fail Handlers & Cleanup----------------
+:Cult3_Fail_Time
+Text.ClearPrints()
+Text.Print('CL3TIM', 4500, 1)
+jump @Cult3_Fail_Body
+
+:Cult3_Fail
+Text.ClearPrints()
+
+:Cult3_Fail_Body
+$onmission = 0
+$CultMissionDone = 2
+Hud.ClearTimer($TIMER)
+Hud.ClearCounter($CultCounter)
+if not $CultFire == 0
+then
+    ScriptFire.Remove($CultFire)
+    $CultFire = 0
+end
+World.RemoveAllScriptFires()
+if $CultWeatherActive == 1
+then
+    Weather.Release()
+    $CultWeatherActive = 0
+end
+if not Obj1 == 0
+then
+    if Object.DoesExist(Obj1)
+    then
+        Object.Delete(Obj1)
+    end
+    Obj1 = 0
+end
+if not Obj2 == 0
+then
+    if Object.DoesExist(Obj2)
+    then
+        Object.Delete(Obj2)
+    end
+    Obj2 = 0
+end
+if not Obj3 == 0
+then
+    if Object.DoesExist(Obj3)
+    then
+        Object.Delete(Obj3)
+    end
+    Obj3 = 0
+end
+if not S1 == 0
+then
+    Sphere.Remove(S1)
+    S1 = 0
+end
+if not S2 == 0
+then
+    Sphere.Remove(S2)
+    S2 = 0
+end
+if not S3 == 0
+then
+    Sphere.Remove(S3)
+    S3 = 0
+end
+if not ZBlip1 == 0
+then
+    Blip.Remove(ZBlip1)
+    ZBlip1 = 0
+end
+if not ZBlip2 == 0
+then
+    Blip.Remove(ZBlip2)
+    ZBlip2 = 0
+end
+if not ZBlip3 == 0
+then
+    Blip.Remove(ZBlip3)
+    ZBlip3 = 0
+end
+if not $CultBlip1 == 0
+then
+    Blip.Remove($CultBlip1)
+    $CultBlip1 = 0
+end
+if not $CultBlip2 == 0
+then
+    Blip.Remove($CultBlip2)
+    $CultBlip2 = 0
+end
+if not $CultBlip3 == 0
+then
+    Blip.Remove($CultBlip3)
+    $CultBlip3 = 0
+end
+if not $CultBlip4 == 0
+then
+    Blip.Remove($CultBlip4)
+    $CultBlip4 = 0
+end
+if not $CultBlip == 0
+then
+    Blip.Remove($CultBlip)
+    $CultBlip = 0
+end
+
+Text.PrintBigString("Mission Failed!", 3000, TextStyle.Middle)
+wait 3000
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(1500, Fade.Out)
+wait 1500
+
+if not Grigori == 0
+then
+    Char.Delete(Grigori)
+    Grigori = 0
+end
+if not E1 == 0
+then
+    Char.Delete(E1)
+    E1 = 0
+end
+if not E2 == 0
+then
+    Char.Delete(E2)
+    E2 = 0
+end
+if not E3 == 0
+then
+    Char.Delete(E3)
+    E3 = 0
+end
+if not SupportCar == 0
+then
+    Car.Delete(SupportCar)
+    SupportCar = 0
+end
+Streaming.UnloadSpecialCharacter(1)
+gosub @Cult3_ReleaseModels
+
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Camera.DoFade(1500, Fade.In)
+wait 1500
+Player.SetControl($player, True)
+$OnCultMission = 0
+terminate_this_custom_script
+
+//----------------Subroutines----------------
+:Cult3_ArmCongregation
+Char.GiveWeapon(E1, WeaponType.Uzi, 250)
+Char.SetCurrentWeapon(E1, WeaponType.Uzi)
+Char.SetAccuracy(E1, 55)
+Char.SetObjKillCharAnyMeans(E1, $scplayer)
+ZBlip1 = Blip.AddForChar(E1)
+Blip.ChangeColor(ZBlip1, BlipColor.Red)
+
+Char.GiveWeapon(E2, WeaponType.Shotgun, 40)
+Char.SetCurrentWeapon(E2, WeaponType.Shotgun)
+Char.SetAccuracy(E2, 60)
+Char.SetObjKillCharAnyMeans(E2, $scplayer)
+ZBlip2 = Blip.AddForChar(E2)
+Blip.ChangeColor(ZBlip2, BlipColor.Red)
+
+Char.GiveWeapon(E3, WeaponType.Uzi, 250)
+Char.SetCurrentWeapon(E3, WeaponType.Uzi)
+Char.SetAccuracy(E3, 55)
+Char.SetObjKillCharAnyMeans(E3, $scplayer)
+ZBlip3 = Blip.AddForChar(E3)
+Blip.ChangeColor(ZBlip3, BlipColor.Red)
+return
+
+:Cult3_ResetEngagedSquad
+if not ZBlip1 == 0
+then
+    Blip.Remove(ZBlip1)
+    ZBlip1 = 0
+end
+if not ZBlip2 == 0
+then
+    Blip.Remove(ZBlip2)
+    ZBlip2 = 0
+end
+if not ZBlip3 == 0
+then
+    Blip.Remove(ZBlip3)
+    ZBlip3 = 0
+end
+if not E1 == 0
+then
+    Char.MarkAsNoLongerNeeded(E1)
+    E1 = 0
+end
+if not E2 == 0
+then
+    Char.MarkAsNoLongerNeeded(E2)
+    E2 = 0
+end
+if not E3 == 0
+then
+    Char.MarkAsNoLongerNeeded(E3)
+    E3 = 0
+end
+$CultStage = 0
+$CultTmpHP = 0
+return
+
+:Cult3_ReleaseModels
+Streaming.MarkModelAsNoLongerNeeded(#SENTINEL)
+Streaming.MarkModelAsNoLongerNeeded(#GANG04)
+Streaming.MarkModelAsNoLongerNeeded(#CRIMINAL01)
+Streaming.MarkModelAsNoLongerNeeded(#CRIMINAL02)
+Streaming.MarkModelAsNoLongerNeeded(#FLAME)
+Streaming.MarkModelAsNoLongerNeeded(#SHOTGUN)
+Streaming.MarkModelAsNoLongerNeeded(#UZI)
+Streaming.MarkModelAsNoLongerNeeded(MODEL_WOODENBOX)
+return

@@ -1,0 +1,205 @@
+// Act 2 Father Grigori / Cathedral Cult contact manager at Bedford Point Cathedral
+{$CLEO .cs}
+{$USE CLEO}
+{$INCLUDE ../utils/globals.txt}
+{$INCLUDE ../utils/act2_globals.txt}
+nop
+
+script_name 'CULT'
+
+int SprayActive = 0
+Blip SprayBlip = 0
+
+while not Player.IsPlaying($player)
+    wait 250
+end
+
+// Wait for initial fade-in / savegame restore to settle before polling contact triggers
+while true
+    wait 100
+    if and
+        not Camera.GetFadingStatus()
+        Game.HasSaveGameFinished()
+    then
+        break
+    end
+end
+
+while true
+    wait 0
+
+    if not Player.IsPlaying($player)
+    then
+        if not SprayBlip == 0
+        then
+            Blip.Remove(SprayBlip)
+            SprayBlip = 0
+        end
+        SprayActive = 0
+        continue
+    end
+
+    // Gate Cathedral Cult chain behind Staunton unlock & at least one Asuka or Ray mission completed
+    if or
+        $BarrierIND == 1
+        $StauntonContactsCreated < 2
+        $CultMissionDone >= 4
+        $OnCultMission == 1
+    then
+        if not SprayBlip == 0
+        then
+            Blip.Remove(SprayBlip)
+            SprayBlip = 0
+            SprayActive = 0
+        end
+        continue
+    end
+
+    if and
+        $AsukaMissionDone == 0
+        $RayMissionDone == 0
+    then
+        if not $CultBlip == 0
+        then
+            Blip.Remove($CultBlip)
+            $CultBlip = 0
+        end
+        if not $CultSphere == 0
+        then
+            Sphere.Remove($CultSphere)
+            $CultSphere = 0
+        end
+        if not SprayBlip == 0
+        then
+            Blip.Remove(SprayBlip)
+            SprayBlip = 0
+            SprayActive = 0
+        end
+        continue
+    end
+
+    // Spawn or restore Father Grigori contact point at Bedford Point Cathedral alcove
+    if $CultBlip == 0
+    then
+        $CultBlip = Blip.AddSpriteForContactPoint(11.54, -1105.86, 26.36, RadarSprite.Love)
+    end
+    if $CultSphere == 0
+    then
+        $CultSphere = Sphere.Create(11.54, -1105.86, 26.36, 1.5)
+    end
+
+    if Camera.GetFadingStatus()
+    then
+        continue
+    end
+
+    // Wanted heat check at Cathedral alcove (Newport Pay 'n' Spray sprite)
+    if and
+        Player.LocateAnyMeans3D($player, 11.54, -1105.86, 26.36, 4.0, 4.0, 3.0, False)
+        Player.IsWantedLevelGreater($player, 0)
+    then
+        if SprayActive == 0
+        then
+            Text.Print('HEAT', 4000, 1)
+            SprayBlip = Blip.AddSpriteForCoord(381.0, -493.5, 25.5, RadarSprite.Spray)
+            SprayActive = 1
+        end
+    else
+        if and
+            SprayActive == 1
+            not Player.IsWantedLevelGreater($player, 0)
+        then
+            if not SprayBlip == 0
+            then
+                Blip.Remove(SprayBlip)
+                SprayBlip = 0
+            end
+            SprayActive = 0
+        end
+    end
+
+    // Mission C1..C4 Trigger at Bedford Point Cathedral Alcove
+    if and
+        Player.CanStartMission($player)
+        $onmission == 0
+        not Player.IsWantedLevelGreater($player, 0)
+        Player.LocateOnFoot3D($player, 11.54, -1105.86, 26.36, 1.5, 1.5, 2.0, False)
+    then
+        if not $CultBlip == 0
+        then
+            Blip.Remove($CultBlip)
+            $CultBlip = 0
+        end
+        if not $CultSphere == 0
+        then
+            Sphere.Remove($CultSphere)
+            $CultSphere = 0
+        end
+        if not SprayBlip == 0
+        then
+            Blip.Remove(SprayBlip)
+            SprayBlip = 0
+        end
+        SprayActive = 0
+
+        Player.SetControl($player, False)
+        if $CultMissionDone == 0
+        then
+            Text.PrintBigString("Cleansing the Steps", 5000, TextStyle.BottomRight)
+        else
+            if $CultMissionDone == 1
+            then
+                Text.PrintBigString("False Relics", 5000, TextStyle.BottomRight)
+            else
+                if $CultMissionDone == 2
+                then
+                    Text.PrintBigString("Heretic Congregation", 5000, TextStyle.BottomRight)
+                else
+                    Text.PrintBigString("Choir of Ash", 5000, TextStyle.BottomRight)
+                end
+            end
+        end
+        Camera.SetFadingColor(40, 0, 70)
+        Camera.DoFade(1500, Fade.Out)
+        wait 1500
+        $OnCultMission = 1
+        if $CultMissionDone == 0
+        then
+            stream_custom_script "cult1.cm"
+        else
+            if $CultMissionDone == 1
+            then
+                stream_custom_script "cult2.cm"
+            else
+                if $CultMissionDone == 2
+                then
+                    stream_custom_script "cult3.cm"
+                else
+                    stream_custom_script "cult4.cm"
+                end
+            end
+        end
+
+        while $OnCultMission == 1
+            wait 250
+        end
+
+        while true
+            wait 100
+            if and
+                Player.IsPlaying($player)
+                not Camera.GetFadingStatus()
+            then
+                break
+            end
+        end
+    else
+        if and
+            $onmission == 1
+            Player.LocateOnFoot3D($player, 11.54, -1105.86, 26.36, 1.5, 1.5, 2.0, False)
+        then
+            Text.Print('FUCKOFF', 4000, 1)
+            wait 4000
+        end
+    end
+end

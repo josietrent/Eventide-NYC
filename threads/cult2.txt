@@ -1,0 +1,870 @@
+{$CLEO .cm}
+
+{$USE CLEO, AUDIO}
+
+{$INCLUDE ../utils/globals.txt}
+{$INCLUDE ../utils/act2_globals.txt}
+
+//-------------Act 2 Mission C2 (triggered by cult.cs): "False Relics"---------------
+:Cult2
+script_name 'Cult2'
+
+// Strict <= 15 locals (0@..14@) so TIMERA (16@) / TIMERB (17@) never collide
+Char Grigori = 0
+Car SupportCar = 0
+Car Van1 = 0
+Car Van2 = 0
+Car LeadCar = 0
+Char D1 = 0
+Char E1 = 0
+Char D2 = 0
+Char E2 = 0
+Char Boss = 0
+Sphere MissionSphere = 0
+int Flags = 0
+int V1Dead = 0
+int V2Dead = 0
+int Node1 = 0
+
+$onmission = 1
+$OnCultMission = 1
+$CultMissionDone = 1
+$CultStage = 0
+$CultCounter = 3
+$CultBlip = 0
+$CultBlip1 = 0
+$CultBlip2 = 0
+$CultBlip3 = 0
+$CultBlip4 = 0
+$CultTmpHP = 1
+$ZoeyActive = 1
+wait 100
+
+if Char.IsInAnyCar($scplayer)
+then
+    Char.WarpFromCarToCoord($scplayer, 27.50, -1125.00, 25.13)
+end
+Char.Undress($scplayer, 'MARIA')
+Streaming.RequestModel(#SENTINEL)
+Streaming.RequestModel(#PONY)
+Streaming.RequestModel(#BOBCAT)
+Streaming.RequestModel(#GANG04)
+Streaming.RequestModel(#CRIMINAL01)
+Streaming.RequestModel(#CRIMINAL02)
+Streaming.RequestModel(#UZI)
+Streaming.RequestModel(#SHOTGUN)
+Streaming.LoadSpecialCharacter(1, 'MIGUEL')
+wait 300
+Streaming.LoadAllModelsNow()
+wait 300
+
+while true
+    wait 0
+    if and
+        Streaming.HasModelLoaded(#SENTINEL)
+        Streaming.HasModelLoaded(#PONY)
+        Streaming.HasModelLoaded(#BOBCAT)
+        Streaming.HasModelLoaded(#GANG04)
+        Streaming.HasModelLoaded(#CRIMINAL01)
+        Streaming.HasModelLoaded(#CRIMINAL02)
+        Streaming.HasModelLoaded(#UZI)
+        Streaming.HasModelLoaded(#SHOTGUN)
+        Streaming.HasSpecialCharacterLoaded(1)
+    then
+        break
+    end
+end
+
+Char.Dress($scplayer)
+wait 0
+
+// Stage Sentinel cleanly along Broadway curb outside Cathedral
+World.ClearArea(41.81, -1120.00, 25.00, 6.0, True)
+SupportCar = Car.Create(#SENTINEL, 41.81, -1120.00, 25.00)
+Car.SetHeading(SupportCar, 0.0)
+
+// Briefing Setup on open Cathedral east front plaza
+Hud.SwitchWidescreen(True)
+Player.SetControl($player, False)
+World.ClearArea(25.00, -1125.00, 25.15, 14.0, True)
+Grigori = Char.Create(PedType.Special, #SPECIAL01, 22.50, -1125.00, 25.12)
+Char.SetObjNoObj(Grigori)
+Char.SetHeading(Grigori, 270.0)
+Player.SetCoordinates($player, 26.00, -1125.00, 25.12)
+Player.SetHeading($player, 90.0)
+wait 0
+Char.SetHeading(Grigori, 270.0)
+Char.SetObjWaitOnFoot(Grigori)
+Char.TurnToFacePlayer(Grigori, $player)
+
+Camera.SetFixedPosition(29.50, -1121.00, 26.80, 0.0, 0.0, 0.0)
+Camera.PointAtChar(Grigori, CameraMode.Fixed, SwitchType.JumpCut)
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(1200, Fade.In)
+
+Flags = 0
+TIMERA = 0
+while TIMERA < 1200
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Cult2_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('CL2_1', 4500, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Cult2_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('CL2_2', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Cult2_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('CL2_3', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Cult2_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('CL2_4', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Cult2_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+:Cult2_Briefing_Skip
+Text.ClearPrints()
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(600, Fade.Out)
+wait 600
+
+if not Grigori == 0
+then
+    Char.RemoveElegantly(Grigori)
+    Grigori = 0
+end
+Streaming.UnloadSpecialCharacter(1)
+
+Player.SetCoordinates($player, 27.50, -1125.00, 25.13)
+Player.SetHeading($player, 270.0)
+Char.GiveWeapon($scplayer, WeaponType.Uzi, 350)
+Char.GiveWeapon($scplayer, WeaponType.Shotgun, 40)
+Player.SetCurrentWeapon($player, WeaponType.Uzi)
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Camera.DoFade(600, Fade.In)
+wait 600
+Player.SetControl($player, True)
+
+//----------------Stage 1: Destroy 2 Patrolling Relic Pony Vans----------------
+$CultStage = 1
+Flags = 0
+V1Dead = 0
+V2Dead = 0
+Node1 = 1
+$CultTmpHP = 1 // Node2 index for Van2 loop
+$CultCounter = 3
+$TIMER = 240000 // 4:00 mission countdown
+
+World.ClearArea(41.81, -1206.43, 25.00, 8.0, True)
+Van1 = Car.Create(#PONY, 41.81, -1206.43, 25.00)
+Car.SetHeading(Van1, 0.0)
+Car.SetHealth(Van1, 900)
+D1 = Char.CreateInsideCar(Van1, PedType.Criminal, #GANG04)
+Char.GiveWeapon(D1, WeaponType.Uzi, 250)
+Char.SetCurrentWeapon(D1, WeaponType.Uzi)
+E1 = Char.CreateAsPassenger(Van1, PedType.Criminal, #CRIMINAL01, SeatId.FrontRight)
+Char.GiveWeapon(E1, WeaponType.Shotgun, 40)
+Char.SetCurrentWeapon(E1, WeaponType.Shotgun)
+Car.SetChangeLane(Van1, True)
+Car.SetDrivingStyle(Van1, DrivingMode.AvoidCars)
+Car.SetCruiseSpeed(Van1, 18.0)
+Car.GotoCoordinates(Van1, 41.81, -941.43, 25.00)
+$CultBlip1 = Blip.AddForCar(Van1)
+Blip.ChangeColor($CultBlip1, BlipColor.Red)
+
+World.ClearArea(306.60, -1271.43, 25.00, 8.0, True)
+Van2 = Car.Create(#PONY, 306.60, -1271.43, 25.00)
+Car.SetHeading(Van2, 0.0)
+Car.SetHealth(Van2, 900)
+D2 = Char.CreateInsideCar(Van2, PedType.Criminal, #CRIMINAL02)
+Char.GiveWeapon(D2, WeaponType.Uzi, 250)
+Char.SetCurrentWeapon(D2, WeaponType.Uzi)
+E2 = Char.CreateAsPassenger(Van2, PedType.Criminal, #GANG04, SeatId.FrontRight)
+Char.GiveWeapon(E2, WeaponType.Shotgun, 40)
+Char.SetCurrentWeapon(E2, WeaponType.Shotgun)
+Car.SetChangeLane(Van2, True)
+Car.SetDrivingStyle(Van2, DrivingMode.AvoidCars)
+Car.SetCruiseSpeed(Van2, 18.0)
+Car.GotoCoordinates(Van2, 306.60, -1041.43, 25.00)
+$CultBlip2 = Blip.AddForCar(Van2)
+Blip.ChangeColor($CultBlip2, BlipColor.Red)
+
+Hud.DisplayTimer($TIMER)
+Hud.DisplayCounterWithString($CultCounter, CounterDisplay.Number, 'CL2CNT')
+Text.Print('CL2OBJ1', 5500, 1)
+
+while true
+    wait 50
+    if not Player.IsPlaying($player)
+    then
+        jump @Cult2_Fail
+    end
+    if $TIMER <= 0
+    then
+        jump @Cult2_Fail_Time
+    end
+
+    if V1Dead == 0
+    then
+        if not Car.IsStillAlive(Van1)
+        then
+            Car.GetCoordinates(Van1, $CultX, $CultY, $CultZ)
+            Fx.AddExplosion($CultX, $CultY, $CultZ, ExplosionType.Molotov)
+            if not $CultBlip1 == 0
+            then
+                Blip.Remove($CultBlip1)
+                $CultBlip1 = 0
+            end
+            V1Dead = 1
+            $CultCounter -= 1
+            if not D1 == 0
+            then
+                Char.MarkAsNoLongerNeeded(D1)
+                D1 = 0
+            end
+            if not E1 == 0
+            then
+                Char.MarkAsNoLongerNeeded(E1)
+                E1 = 0
+            end
+            Car.MarkAsNoLongerNeeded(Van1)
+            Van1 = 0
+        else
+            if and
+                Node1 == 1
+                Car.Locate3D(Van1, 41.81, -941.43, 25.00, 14.0, 14.0, 6.0, False)
+            then
+                Car.GotoCoordinates(Van1, 186.81, -941.43, 25.00)
+                Node1 = 2
+            end
+            if and
+                Node1 == 2
+                Car.Locate3D(Van1, 186.81, -941.43, 25.00, 14.0, 14.0, 6.0, False)
+            then
+                Car.GotoCoordinates(Van1, 191.81, -1121.43, 25.00)
+                Node1 = 3
+            end
+            if and
+                Node1 == 3
+                Car.Locate3D(Van1, 191.81, -1121.43, 25.00, 14.0, 14.0, 6.0, False)
+            then
+                Car.GotoCoordinates(Van1, 151.81, -1106.43, 25.00)
+                Node1 = 4
+            end
+            if and
+                Node1 == 4
+                Car.Locate3D(Van1, 151.81, -1106.43, 25.00, 14.0, 14.0, 6.0, False)
+            then
+                Car.GotoCoordinates(Van1, 41.81, -1051.43, 25.00)
+                Node1 = 5
+            end
+            if and
+                Node1 == 5
+                Car.Locate3D(Van1, 41.81, -1051.43, 25.00, 14.0, 14.0, 6.0, False)
+            then
+                Car.GotoCoordinates(Van1, 41.81, -941.43, 25.00)
+                Node1 = 1
+            end
+            if not D1 == 0
+            then
+                if Char.IsStillAlive(D1)
+                then
+                    if not Char.IsInCar(D1, Van1)
+                    then
+                        Char.SetObjKillCharAnyMeans(D1, $scplayer)
+                    end
+                end
+            end
+            if not E1 == 0
+            then
+                if Char.IsStillAlive(E1)
+                then
+                    if not Char.IsInCar(E1, Van1)
+                    then
+                        Char.SetObjKillCharAnyMeans(E1, $scplayer)
+                    end
+                end
+            end
+        end
+    end
+
+    if V2Dead == 0
+    then
+        if not Car.IsStillAlive(Van2)
+        then
+            Car.GetCoordinates(Van2, $CultX, $CultY, $CultZ)
+            Fx.AddExplosion($CultX, $CultY, $CultZ, ExplosionType.Molotov)
+            if not $CultBlip2 == 0
+            then
+                Blip.Remove($CultBlip2)
+                $CultBlip2 = 0
+            end
+            V2Dead = 1
+            $CultCounter -= 1
+            if not D2 == 0
+            then
+                Char.MarkAsNoLongerNeeded(D2)
+                D2 = 0
+            end
+            if not E2 == 0
+            then
+                Char.MarkAsNoLongerNeeded(E2)
+                E2 = 0
+            end
+            Car.MarkAsNoLongerNeeded(Van2)
+            Van2 = 0
+        else
+            if and
+                $CultTmpHP == 1
+                Car.Locate3D(Van2, 306.60, -1041.43, 25.00, 14.0, 14.0, 6.0, False)
+            then
+                Car.GotoCoordinates(Van2, 181.81, -1041.43, 25.00)
+                $CultTmpHP = 2
+            end
+            if and
+                $CultTmpHP == 2
+                Car.Locate3D(Van2, 181.81, -1041.43, 25.00, 14.0, 14.0, 6.0, False)
+            then
+                Car.GotoCoordinates(Van2, 181.81, -1271.43, 25.00)
+                $CultTmpHP = 3
+            end
+            if and
+                $CultTmpHP == 3
+                Car.Locate3D(Van2, 181.81, -1271.43, 25.00, 14.0, 14.0, 6.0, False)
+            then
+                Car.GotoCoordinates(Van2, 306.60, -1271.43, 25.00)
+                $CultTmpHP = 4
+            end
+            if and
+                $CultTmpHP == 4
+                Car.Locate3D(Van2, 306.60, -1271.43, 25.00, 14.0, 14.0, 6.0, False)
+            then
+                Car.GotoCoordinates(Van2, 306.60, -1041.43, 25.00)
+                $CultTmpHP = 1
+            end
+            if not D2 == 0
+            then
+                if Char.IsStillAlive(D2)
+                then
+                    if not Char.IsInCar(D2, Van2)
+                    then
+                        Char.SetObjKillCharAnyMeans(D2, $scplayer)
+                    end
+                end
+            end
+            if not E2 == 0
+            then
+                if Char.IsStillAlive(E2)
+                then
+                    if not Char.IsInCar(E2, Van2)
+                    then
+                        Char.SetObjKillCharAnyMeans(E2, $scplayer)
+                    end
+                end
+            end
+        end
+    end
+
+    if and
+        V1Dead == 1
+        V2Dead == 1
+    then
+        break
+    end
+end
+
+//----------------Stage 2: Destroy Heavy Lead Bobcat----------------
+$CultStage = 2
+Node1 = 1
+
+World.ClearArea(251.81, -436.43, 25.00, 10.0, True)
+LeadCar = Car.Create(#BOBCAT, 251.81, -436.43, 25.00)
+Car.SetHeading(LeadCar, 180.0)
+Car.SetHealth(LeadCar, 1300)
+Boss = Char.CreateInsideCar(LeadCar, PedType.Criminal, #CRIMINAL01)
+Char.GiveWeapon(Boss, WeaponType.Shotgun, 60)
+Char.SetCurrentWeapon(Boss, WeaponType.Shotgun)
+Char.SetAccuracy(Boss, 65)
+Car.SetChangeLane(LeadCar, True)
+Car.SetDrivingStyle(LeadCar, DrivingMode.AvoidCars)
+Car.SetCruiseSpeed(LeadCar, 24.0)
+Car.GotoCoordinates(LeadCar, 251.81, -696.43, 25.00)
+
+$CultBlip3 = Blip.AddForCar(LeadCar)
+Blip.ChangeColor($CultBlip3, BlipColor.Red)
+Text.Print('CL2OBJ2', 5500, 1)
+
+while true
+    wait 50
+    if not Player.IsPlaying($player)
+    then
+        jump @Cult2_Fail
+    end
+    if $TIMER <= 0
+    then
+        jump @Cult2_Fail_Time
+    end
+
+    if not Car.IsStillAlive(LeadCar)
+    then
+        Car.GetCoordinates(LeadCar, $CultX, $CultY, $CultZ)
+        Fx.AddExplosion($CultX, $CultY, $CultZ, ExplosionType.Molotov)
+        if not $CultBlip3 == 0
+        then
+            Blip.Remove($CultBlip3)
+            $CultBlip3 = 0
+        end
+        $CultCounter = 0
+        if not Boss == 0
+        then
+            Char.MarkAsNoLongerNeeded(Boss)
+            Boss = 0
+        end
+        Car.MarkAsNoLongerNeeded(LeadCar)
+        LeadCar = 0
+        break
+    else
+        if and
+            Node1 == 1
+            Car.Locate3D(LeadCar, 251.81, -696.43, 25.00, 14.0, 14.0, 6.0, False)
+        then
+            Car.GotoCoordinates(LeadCar, 406.81, -696.43, 25.00)
+            Node1 = 2
+        end
+        if and
+            Node1 == 2
+            Car.Locate3D(LeadCar, 406.81, -696.43, 25.00, 14.0, 14.0, 6.0, False)
+        then
+            Car.GotoCoordinates(LeadCar, 406.81, -401.40, 19.90)
+            Node1 = 3
+        end
+        if and
+            Node1 == 3
+            Car.Locate3D(LeadCar, 406.81, -401.40, 19.90, 14.0, 14.0, 6.0, False)
+        then
+            Car.GotoCoordinates(LeadCar, 251.81, -401.43, 25.00)
+            Node1 = 4
+        end
+        if and
+            Node1 == 4
+            Car.Locate3D(LeadCar, 251.81, -401.43, 25.00, 14.0, 14.0, 6.0, False)
+        then
+            Car.GotoCoordinates(LeadCar, 251.81, -696.43, 25.00)
+            Node1 = 1
+        end
+        if not Boss == 0
+        then
+            if Char.IsStillAlive(Boss)
+            then
+                if not Char.IsInCar(Boss, LeadCar)
+                then
+                    Char.SetObjKillCharAnyMeans(Boss, $scplayer)
+                end
+            end
+        end
+    end
+end
+
+Hud.ClearTimer($TIMER)
+Hud.ClearCounter($CultCounter)
+
+//----------------Stage 3: Lose Heat & Return to Bedford Point Cathedral----------------
+$CultStage = 3
+Flags = 0
+
+if Player.IsWantedLevelGreater($player, 0)
+then
+    Text.Print('CL2HEAT', 5000, 1)
+    $CultBlip1 = Blip.AddSpriteForCoord(381.0, -493.5, 25.5, RadarSprite.Spray)
+    Flags = 1
+    while Player.IsWantedLevelGreater($player, 0)
+        wait 150
+        if not Player.IsPlaying($player)
+        then
+            jump @Cult2_Fail
+        end
+    end
+    Blip.Remove($CultBlip1)
+    $CultBlip1 = 0
+    Flags = 0
+end
+
+$CultBlip = Blip.AddForCoord(11.54, -1105.86, 26.36)
+Blip.ChangeColor($CultBlip, BlipColor.Yellow)
+MissionSphere = Sphere.Create(11.54, -1105.86, 26.36, 1.5)
+Text.Print('CL2RET', 5000, 1)
+
+while true
+    wait 100
+    if not Player.IsPlaying($player)
+    then
+        jump @Cult2_Fail
+    end
+
+    if Player.IsWantedLevelGreater($player, 0)
+    then
+        if Flags == 0
+        then
+            Text.Print('CL2HEAT', 4500, 1)
+            $CultBlip1 = Blip.AddSpriteForCoord(381.0, -493.5, 25.5, RadarSprite.Spray)
+            Flags = 1
+        end
+    else
+        if Flags == 1
+        then
+            if not $CultBlip1 == 0
+            then
+                Blip.Remove($CultBlip1)
+                $CultBlip1 = 0
+            end
+            Flags = 0
+            Text.Print('CL2RET', 4500, 1)
+        end
+        if Player.LocateOnFoot3D($player, 11.54, -1105.86, 26.36, 1.5, 1.5, 2.0, False)
+        then
+            if not $CultBlip == 0
+            then
+                Blip.Remove($CultBlip)
+                $CultBlip = 0
+            end
+            if not MissionSphere == 0
+            then
+                Sphere.Remove(MissionSphere)
+                MissionSphere = 0
+            end
+            if not $CultBlip1 == 0
+            then
+                Blip.Remove($CultBlip1)
+                $CultBlip1 = 0
+            end
+            break
+        end
+    end
+end
+
+//----------------Stage 4: Outro Cutscene & Completion----------------
+$CultStage = 4
+Player.SetControl($player, False)
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(1000, Fade.Out)
+wait 1000
+
+Hud.SwitchWidescreen(True)
+if Char.IsInAnyCar($scplayer)
+then
+    Char.WarpFromCarToCoord($scplayer, 27.50, -1125.00, 25.13)
+end
+
+Streaming.LoadSpecialCharacter(1, 'MIGUEL')
+while not Streaming.HasSpecialCharacterLoaded(1)
+    wait 0
+end
+
+World.ClearArea(25.00, -1125.00, 25.15, 14.0, True)
+Grigori = Char.Create(PedType.Special, #SPECIAL01, 22.50, -1125.00, 25.12)
+Char.SetObjNoObj(Grigori)
+Char.SetHeading(Grigori, 270.0)
+Player.SetCoordinates($player, 26.00, -1125.00, 25.12)
+Player.SetHeading($player, 90.0)
+wait 0
+Char.SetHeading(Grigori, 270.0)
+Char.SetObjWaitOnFoot(Grigori)
+Char.TurnToFacePlayer(Grigori, $player)
+
+Camera.SetFixedPosition(29.50, -1121.00, 26.80, 0.0, 0.0, 0.0)
+Camera.PointAtChar(Grigori, CameraMode.Fixed, SwitchType.JumpCut)
+Camera.DoFade(1000, Fade.In)
+
+Flags = 0
+TIMERA = 0
+while TIMERA < 1000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Cult2_Outro_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('CL2OT1', 4500, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Cult2_Outro_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('CL2OT2', 4500, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Cult2_Outro_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+:Cult2_Outro_Skip
+Text.ClearPrints()
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(800, Fade.Out)
+wait 800
+
+if not Grigori == 0
+then
+    Char.RemoveElegantly(Grigori)
+    Grigori = 0
+end
+Streaming.UnloadSpecialCharacter(1)
+
+Player.SetCoordinates($player, 27.50, -1125.00, 25.13)
+Player.SetHeading($player, 270.0)
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Camera.DoFade(800, Fade.In)
+wait 800
+
+Text.PrintWithNumberBig('MISPASS', 16000, 5000, TextStyle.Middle)
+Audio.PlayMissionPassedTune(1)
+Player.AddScore($player, 16000)
+Stat.RegisterMissionPassed('MISGNAM')
+Mission.Finish()
+$CultMissionDone = 2
+$onmission = 0
+
+if not SupportCar == 0
+then
+    Car.MarkAsNoLongerNeeded(SupportCar)
+    SupportCar = 0
+end
+gosub @Cult2_ReleaseModels
+Player.SetControl($player, True)
+$OnCultMission = 0
+terminate_this_custom_script
+
+//----------------Fail Handlers & Cleanup----------------
+:Cult2_Fail_Time
+Text.ClearPrints()
+Text.Print('CL2TIM', 4500, 1)
+jump @Cult2_Fail_Body
+
+:Cult2_Fail
+Text.ClearPrints()
+
+:Cult2_Fail_Body
+$onmission = 0
+$CultMissionDone = 1
+Hud.ClearTimer($TIMER)
+Hud.ClearCounter($CultCounter)
+if not $CultBlip1 == 0
+then
+    Blip.Remove($CultBlip1)
+    $CultBlip1 = 0
+end
+if not $CultBlip2 == 0
+then
+    Blip.Remove($CultBlip2)
+    $CultBlip2 = 0
+end
+if not $CultBlip3 == 0
+then
+    Blip.Remove($CultBlip3)
+    $CultBlip3 = 0
+end
+if not $CultBlip4 == 0
+then
+    Blip.Remove($CultBlip4)
+    $CultBlip4 = 0
+end
+if not $CultBlip == 0
+then
+    Blip.Remove($CultBlip)
+    $CultBlip = 0
+end
+if not MissionSphere == 0
+then
+    Sphere.Remove(MissionSphere)
+    MissionSphere = 0
+end
+
+Text.PrintBigString("Mission Failed!", 3000, TextStyle.Middle)
+wait 3000
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(1500, Fade.Out)
+wait 1500
+
+if not Grigori == 0
+then
+    Char.Delete(Grigori)
+    Grigori = 0
+end
+if not D1 == 0
+then
+    Char.Delete(D1)
+    D1 = 0
+end
+if not E1 == 0
+then
+    Char.Delete(E1)
+    E1 = 0
+end
+if not D2 == 0
+then
+    Char.Delete(D2)
+    D2 = 0
+end
+if not E2 == 0
+then
+    Char.Delete(E2)
+    E2 = 0
+end
+if not Boss == 0
+then
+    Char.Delete(Boss)
+    Boss = 0
+end
+if not Van1 == 0
+then
+    Car.Delete(Van1)
+    Van1 = 0
+end
+if not Van2 == 0
+then
+    Car.Delete(Van2)
+    Van2 = 0
+end
+if not LeadCar == 0
+then
+    Car.Delete(LeadCar)
+    LeadCar = 0
+end
+if not SupportCar == 0
+then
+    Car.Delete(SupportCar)
+    SupportCar = 0
+end
+Streaming.UnloadSpecialCharacter(1)
+gosub @Cult2_ReleaseModels
+
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Camera.DoFade(1500, Fade.In)
+wait 1500
+Player.SetControl($player, True)
+$OnCultMission = 0
+terminate_this_custom_script
+
+:Cult2_ReleaseModels
+Streaming.MarkModelAsNoLongerNeeded(#SENTINEL)
+Streaming.MarkModelAsNoLongerNeeded(#PONY)
+Streaming.MarkModelAsNoLongerNeeded(#BOBCAT)
+Streaming.MarkModelAsNoLongerNeeded(#GANG04)
+Streaming.MarkModelAsNoLongerNeeded(#CRIMINAL01)
+Streaming.MarkModelAsNoLongerNeeded(#CRIMINAL02)
+Streaming.MarkModelAsNoLongerNeeded(#UZI)
+Streaming.MarkModelAsNoLongerNeeded(#SHOTGUN)
+return

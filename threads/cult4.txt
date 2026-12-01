@@ -1,0 +1,819 @@
+{$CLEO .cm}
+
+{$USE CLEO, AUDIO}
+
+{$INCLUDE ../utils/globals.txt}
+{$INCLUDE ../utils/act2_globals.txt}
+
+var
+    $GrigoriHPBar: int
+end
+
+//-------------Act 2 Mission C4 (triggered by cult.cs): "Choir of Ash"---------------
+:Cult4
+script_name 'Cult4'
+
+// Strict <= 15 locals (0@..14@) so TIMERA (16@) / TIMERB (17@) never collide
+Char Grigori = 0
+Char E1 = 0
+Char E2 = 0
+Char E3 = 0
+Char Boss = 0
+Car SiegeCar = 0
+Pickup HealPick = 0
+Pickup ArmorPick = 0
+Blip BossBlip = 0
+int Wave = 0
+int KillMask = 0
+int Flags = 0
+int TmpHP = 0
+
+$onmission = 1
+$OnCultMission = 1
+$CultMissionDone = 3
+$CultStage = 0
+$CultCounter = 12
+$GrigoriHPBar = 100
+$CultWeatherActive = 0
+$CultBlip = 0
+$CultBlip1 = 0
+$CultBlip2 = 0
+$CultBlip3 = 0
+$CultBlip4 = 0
+$ZoeyActive = 1
+wait 100
+
+if Char.IsInAnyCar($scplayer)
+then
+    Char.WarpFromCarToCoord($scplayer, 27.50, -1125.00, 25.13)
+end
+Char.Undress($scplayer, 'MARIA')
+Streaming.RequestModel(#PATRIOT)
+Streaming.RequestModel(#GANG04)
+Streaming.RequestModel(#CRIMINAL01)
+Streaming.RequestModel(#CRIMINAL02)
+Streaming.RequestModel(#B_MAN1)
+Streaming.RequestModel(#M16)
+Streaming.RequestModel(#SHOTGUN)
+Streaming.RequestModel(#UZI)
+Streaming.RequestModel(#MOLOTOV)
+Streaming.LoadSpecialCharacter(1, 'MIGUEL')
+wait 300
+Streaming.LoadAllModelsNow()
+wait 300
+
+while true
+    wait 0
+    if and
+        Streaming.HasModelLoaded(#PATRIOT)
+        Streaming.HasModelLoaded(#GANG04)
+        Streaming.HasModelLoaded(#CRIMINAL01)
+        Streaming.HasModelLoaded(#CRIMINAL02)
+        Streaming.HasModelLoaded(#B_MAN1)
+        Streaming.HasModelLoaded(#M16)
+        Streaming.HasModelLoaded(#SHOTGUN)
+        Streaming.HasModelLoaded(#UZI)
+        Streaming.HasModelLoaded(#MOLOTOV)
+        Streaming.HasSpecialCharacterLoaded(1)
+    then
+        break
+    end
+end
+
+Char.Dress($scplayer)
+wait 0
+
+// Briefing Setup on open Cathedral east front plaza
+Hud.SwitchWidescreen(True)
+Player.SetControl($player, False)
+World.ClearArea(25.00, -1125.00, 25.15, 14.0, True)
+Grigori = Char.Create(PedType.Special, #SPECIAL01, 22.50, -1125.00, 25.12)
+Char.SetObjNoObj(Grigori)
+Char.SetHeading(Grigori, 270.0)
+Player.SetCoordinates($player, 26.00, -1125.00, 25.12)
+Player.SetHeading($player, 90.0)
+wait 0
+Char.SetHeading(Grigori, 270.0)
+Char.SetObjWaitOnFoot(Grigori)
+Char.TurnToFacePlayer(Grigori, $player)
+
+Camera.SetFixedPosition(29.50, -1121.00, 26.80, 0.0, 0.0, 0.0)
+Camera.PointAtChar(Grigori, CameraMode.Fixed, SwitchType.JumpCut)
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(1200, Fade.In)
+
+Flags = 0
+TIMERA = 0
+while TIMERA < 1200
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Cult4_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('CL4_1', 4500, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Cult4_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('CL4_2', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Cult4_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('CL4_3', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Cult4_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('CL4_4', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Cult4_Briefing_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+:Cult4_Briefing_Skip
+Text.ClearPrints()
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(600, Fade.Out)
+wait 600
+
+// Force midnight fog & play miasma sting for the Cathedral final siege
+Clock.SetTimeOfDay(23, 30)
+Weather.ForceNow(WeatherType.Foggy)
+$CultWeatherActive = 1
+play_audio_stream_1channel "audio/EC/miasma.wav", False, 1.0
+
+// Position Zoey & arm Grigori shoulder-to-shoulder on open Cathedral east front plaza
+Player.SetCoordinates($player, 27.50, -1125.00, 25.13)
+Player.SetHeading($player, 270.0)
+Player.AddArmour($player, 100)
+Char.GiveWeapon($scplayer, WeaponType.M16, 300)
+Char.GiveWeapon($scplayer, WeaponType.Shotgun, 60)
+Char.GiveWeapon($scplayer, WeaponType.Molotov, 8)
+Player.SetCurrentWeapon($player, WeaponType.M16)
+
+HealPick = Pickup.Create(#HEALTH, PickupType.Once, 22.00, -1128.00, 25.50)
+ArmorPick = Pickup.Create(#BODYARMOUR, PickupType.Once, 27.50, -1130.00, 25.50)
+
+Char.SetCoordinates(Grigori, 24.00, -1125.00, 25.12)
+Char.SetHeading(Grigori, 270.0)
+Char.SetHealth(Grigori, 500)
+Char.SetAccuracy(Grigori, 70)
+Char.SetProofs(Grigori, False, True, True, False, False)
+Char.GiveWeapon(Grigori, WeaponType.Shotgun, 999)
+Char.SetCurrentWeapon(Grigori, WeaponType.Shotgun)
+Char.SetObjNoObj(Grigori)
+Char.FollowChar(Grigori, $scplayer)
+
+// Wave 1 spawns at East Cathedral Plaza
+World.ClearArea(34.00, -1105.00, 25.05, 16.0, True)
+E1 = Char.Create(PedType.Criminal, #CRIMINAL01, 32.00, -1094.00, 25.05)
+E2 = Char.Create(PedType.Criminal, #GANG04, 36.00, -1104.00, 25.05)
+E3 = Char.Create(PedType.Criminal, #CRIMINAL02, 34.00, -1116.00, 25.05)
+Boss = Char.Create(PedType.Criminal, #GANG04, 39.00, -1108.00, 25.05)
+gosub @Cult4_ArmWave1
+
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Camera.DoFade(600, Fade.In)
+wait 600
+Player.SetControl($player, True)
+
+$GrigoriHPBar = 100
+$CultCounter = 12
+Hud.DisplayCounterWithString($GrigoriHPBar, CounterDisplay.Bar, 'GRIGOHP')
+Hud.DisplayCounterWithString($CultCounter, CounterDisplay.Number, 'CL4CNT')
+
+//----------------Wave 1: First Assault at Cathedral Plaza----------------
+$CultStage = 1
+Wave = 1
+KillMask = 0
+Text.Print('CL4WAV1', 5500, 1)
+
+while KillMask < 4
+    wait 50
+    if not Player.IsPlaying($player)
+    then
+        jump @Cult4_Fail
+    end
+    if not Char.IsStillAlive(Grigori)
+    then
+        jump @Cult4_Fail_Grigori
+    end
+    gosub @Cult4_UpdateGrigoriBar
+    gosub @Cult4_PollWaveKills
+end
+gosub @Cult4_ReleaseWave
+
+//----------------Wave 2: Flanking Cult Choir + Incendiary Impact----------------
+$CultStage = 2
+Wave = 2
+KillMask = 0
+play_audio_stream_1channel "audio/EC/miasma.wav", False, 1.0
+Fx.AddExplosion(35.00, -1086.00, 25.10, ExplosionType.Molotov)
+Fx.AddExplosion(35.00, -1124.00, 25.10, ExplosionType.Molotov)
+
+World.ClearArea(35.00, -1105.00, 25.05, 18.0, True)
+E1 = Char.Create(PedType.Criminal, #GANG04, 41.81, -1082.00, 25.00)
+E2 = Char.Create(PedType.Criminal, #CRIMINAL01, 41.81, -1128.00, 25.00)
+E3 = Char.Create(PedType.Criminal, #CRIMINAL02, 30.00, -1090.00, 25.10)
+Boss = Char.Create(PedType.Criminal, #GANG04, 30.00, -1122.00, 25.10)
+gosub @Cult4_ArmWave2
+Text.Print('CL4WAV2', 5500, 1)
+
+while KillMask < 4
+    wait 50
+    if not Player.IsPlaying($player)
+    then
+        jump @Cult4_Fail
+    end
+    if not Char.IsStillAlive(Grigori)
+    then
+        jump @Cult4_Fail_Grigori
+    end
+    gosub @Cult4_UpdateGrigoriBar
+    gosub @Cult4_PollWaveKills
+end
+gosub @Cult4_ReleaseWave
+
+//----------------Wave 3: The Pale Herald & Armored Siege Patriot----------------
+$CultStage = 3
+Wave = 3
+KillMask = 0
+play_audio_stream_1channel "audio/EC/miasma.wav", False, 1.0
+
+World.ClearArea(41.81, -1106.00, 25.00, 18.0, True)
+SiegeCar = Car.Create(#PATRIOT, 41.81, -1106.00, 25.00)
+Car.SetHeading(SiegeCar, 90.0)
+
+Boss = Char.Create(PedType.Criminal, #B_MAN1, 38.00, -1106.00, 25.05)
+E1 = Char.Create(PedType.Criminal, #CRIMINAL01, 37.00, -1096.00, 25.05)
+E2 = Char.Create(PedType.Criminal, #GANG04, 37.00, -1116.00, 25.05)
+E3 = Char.Create(PedType.Criminal, #CRIMINAL02, 41.00, -1092.00, 25.00)
+gosub @Cult4_ArmWave3
+Text.Print('CL4WAV3', 5500, 1)
+
+while KillMask < 4
+    wait 50
+    if not Player.IsPlaying($player)
+    then
+        jump @Cult4_Fail
+    end
+    if not Char.IsStillAlive(Grigori)
+    then
+        jump @Cult4_Fail_Grigori
+    end
+    gosub @Cult4_UpdateGrigoriBar
+    gosub @Cult4_PollWaveKills
+end
+gosub @Cult4_ReleaseWave
+
+Hud.ClearCounter($GrigoriHPBar)
+Hud.ClearCounter($CultCounter)
+
+if not HealPick == 0
+then
+    Pickup.Remove(HealPick)
+    HealPick = 0
+end
+if not ArmorPick == 0
+then
+    Pickup.Remove(ArmorPick)
+    ArmorPick = 0
+end
+if not SiegeCar == 0
+then
+    Car.MarkAsNoLongerNeeded(SiegeCar)
+    SiegeCar = 0
+end
+
+//----------------Stage 4: Outro Cutscene & Completion----------------
+$CultStage = 4
+Player.SetControl($player, False)
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(1000, Fade.Out)
+wait 1000
+
+if $CultWeatherActive == 1
+then
+    Weather.Release()
+    $CultWeatherActive = 0
+end
+
+Hud.SwitchWidescreen(True)
+if Char.IsInAnyCar($scplayer)
+then
+    Char.WarpFromCarToCoord($scplayer, 27.50, -1125.00, 25.13)
+end
+
+World.ClearArea(25.00, -1125.00, 25.15, 14.0, True)
+Char.SetObjNoObj(Grigori)
+Char.SetCoordinates(Grigori, 22.50, -1125.00, 25.12)
+Char.SetHeading(Grigori, 270.0)
+Player.SetCoordinates($player, 26.00, -1125.00, 25.12)
+Player.SetHeading($player, 90.0)
+wait 0
+Char.SetHeading(Grigori, 270.0)
+Char.SetObjWaitOnFoot(Grigori)
+Char.TurnToFacePlayer(Grigori, $player)
+
+Camera.SetFixedPosition(29.50, -1121.00, 26.80, 0.0, 0.0, 0.0)
+Camera.PointAtChar(Grigori, CameraMode.Fixed, SwitchType.JumpCut)
+Camera.DoFade(1000, Fade.In)
+
+Flags = 0
+TIMERA = 0
+while TIMERA < 1000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Cult4_Outro_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('CL4OT1', 4500, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Cult4_Outro_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('CL4OT2', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Cult4_Outro_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+Text.Print('CL4OT3', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Cult4_Outro_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
+:Cult4_Outro_Skip
+Text.ClearPrints()
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(800, Fade.Out)
+wait 800
+
+if not Grigori == 0
+then
+    Char.RemoveElegantly(Grigori)
+    Grigori = 0
+end
+Streaming.UnloadSpecialCharacter(1)
+
+Player.SetCoordinates($player, 27.50, -1125.00, 25.13)
+Player.SetHeading($player, 270.0)
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Camera.DoFade(800, Fade.In)
+wait 800
+
+Text.PrintWithNumberBig('MISPASS', 35000, 5000, TextStyle.Middle)
+Audio.PlayMissionPassedTune(1)
+Player.AddScore($player, 35000)
+Stat.RegisterMissionPassed('MISINAM')
+Mission.Finish()
+$CultMissionDone = 4
+$onmission = 0
+
+gosub @Cult4_ReleaseModels
+Player.SetControl($player, True)
+$OnCultMission = 0
+terminate_this_custom_script
+
+//----------------Fail Handlers & Cleanup----------------
+:Cult4_Fail_Grigori
+Text.ClearPrints()
+Text.Print('CL4FGRI', 4500, 1)
+jump @Cult4_Fail_Body
+
+:Cult4_Fail
+Text.ClearPrints()
+
+:Cult4_Fail_Body
+$onmission = 0
+$CultMissionDone = 3
+Hud.ClearCounter($GrigoriHPBar)
+Hud.ClearCounter($CultCounter)
+if $CultWeatherActive == 1
+then
+    Weather.Release()
+    $CultWeatherActive = 0
+end
+if not HealPick == 0
+then
+    Pickup.Remove(HealPick)
+    HealPick = 0
+end
+if not ArmorPick == 0
+then
+    Pickup.Remove(ArmorPick)
+    ArmorPick = 0
+end
+if not BossBlip == 0
+then
+    Blip.Remove(BossBlip)
+    BossBlip = 0
+end
+if not $CultBlip1 == 0
+then
+    Blip.Remove($CultBlip1)
+    $CultBlip1 = 0
+end
+if not $CultBlip2 == 0
+then
+    Blip.Remove($CultBlip2)
+    $CultBlip2 = 0
+end
+if not $CultBlip3 == 0
+then
+    Blip.Remove($CultBlip3)
+    $CultBlip3 = 0
+end
+if not $CultBlip4 == 0
+then
+    Blip.Remove($CultBlip4)
+    $CultBlip4 = 0
+end
+
+Text.PrintBigString("Mission Failed!", 3000, TextStyle.Middle)
+wait 3000
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(1500, Fade.Out)
+wait 1500
+
+if not Grigori == 0
+then
+    Char.Delete(Grigori)
+    Grigori = 0
+end
+if not E1 == 0
+then
+    Char.Delete(E1)
+    E1 = 0
+end
+if not E2 == 0
+then
+    Char.Delete(E2)
+    E2 = 0
+end
+if not E3 == 0
+then
+    Char.Delete(E3)
+    E3 = 0
+end
+if not Boss == 0
+then
+    Char.Delete(Boss)
+    Boss = 0
+end
+if not SiegeCar == 0
+then
+    Car.Delete(SiegeCar)
+    SiegeCar = 0
+end
+Streaming.UnloadSpecialCharacter(1)
+gosub @Cult4_ReleaseModels
+
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Camera.DoFade(1500, Fade.In)
+wait 1500
+Player.SetControl($player, True)
+$OnCultMission = 0
+terminate_this_custom_script
+
+//----------------Subroutines----------------
+:Cult4_UpdateGrigoriBar
+Char.GetHealth(Grigori, TmpHP)
+TmpHP /= 5
+if TmpHP < 1
+then
+    TmpHP = 1
+end
+if TmpHP > 100
+then
+    TmpHP = 100
+end
+$GrigoriHPBar = TmpHP
+return
+
+:Cult4_ArmWave1
+Char.GiveWeapon(E1, WeaponType.Uzi, 250)
+Char.SetCurrentWeapon(E1, WeaponType.Uzi)
+Char.SetAccuracy(E1, 55)
+Char.SetObjKillCharAnyMeans(E1, $scplayer)
+$CultBlip1 = Blip.AddForChar(E1)
+Blip.ChangeColor($CultBlip1, BlipColor.Red)
+
+Char.GiveWeapon(E2, WeaponType.Shotgun, 40)
+Char.SetCurrentWeapon(E2, WeaponType.Shotgun)
+Char.SetAccuracy(E2, 60)
+Char.SetObjKillCharAnyMeans(E2, $scplayer)
+$CultBlip2 = Blip.AddForChar(E2)
+Blip.ChangeColor($CultBlip2, BlipColor.Red)
+
+Char.GiveWeapon(E3, WeaponType.Uzi, 250)
+Char.SetCurrentWeapon(E3, WeaponType.Uzi)
+Char.SetAccuracy(E3, 55)
+Char.SetObjKillCharAnyMeans(E3, $scplayer)
+$CultBlip3 = Blip.AddForChar(E3)
+Blip.ChangeColor($CultBlip3, BlipColor.Red)
+
+Char.GiveWeapon(Boss, WeaponType.Shotgun, 40)
+Char.SetCurrentWeapon(Boss, WeaponType.Shotgun)
+Char.SetAccuracy(Boss, 60)
+Char.SetObjKillCharAnyMeans(Boss, $scplayer)
+BossBlip = Blip.AddForChar(Boss)
+Blip.ChangeColor(BossBlip, BlipColor.Red)
+return
+
+:Cult4_ArmWave2
+Char.GiveWeapon(E1, WeaponType.Uzi, 250)
+Char.SetCurrentWeapon(E1, WeaponType.Uzi)
+Char.SetAccuracy(E1, 60)
+Char.SetObjKillCharAnyMeans(E1, $scplayer)
+$CultBlip1 = Blip.AddForChar(E1)
+Blip.ChangeColor($CultBlip1, BlipColor.Red)
+
+Char.GiveWeapon(E2, WeaponType.Shotgun, 40)
+Char.SetCurrentWeapon(E2, WeaponType.Shotgun)
+Char.SetAccuracy(E2, 60)
+Char.SetObjKillCharAnyMeans(E2, $scplayer)
+$CultBlip2 = Blip.AddForChar(E2)
+Blip.ChangeColor($CultBlip2, BlipColor.Red)
+
+Char.GiveWeapon(E3, WeaponType.M16, 180)
+Char.SetCurrentWeapon(E3, WeaponType.M16)
+Char.SetAccuracy(E3, 60)
+Char.SetObjKillCharAnyMeans(E3, $scplayer)
+$CultBlip3 = Blip.AddForChar(E3)
+Blip.ChangeColor($CultBlip3, BlipColor.Red)
+
+Char.GiveWeapon(Boss, WeaponType.Uzi, 250)
+Char.SetCurrentWeapon(Boss, WeaponType.Uzi)
+Char.SetAccuracy(Boss, 60)
+Char.SetObjKillCharAnyMeans(Boss, $scplayer)
+BossBlip = Blip.AddForChar(Boss)
+Blip.ChangeColor(BossBlip, BlipColor.Red)
+return
+
+:Cult4_ArmWave3
+Char.SetHealth(Boss, 450)
+Char.GiveWeapon(Boss, WeaponType.M16, 300)
+Char.SetCurrentWeapon(Boss, WeaponType.M16)
+Char.SetAccuracy(Boss, 68)
+Char.SetObjKillCharAnyMeans(Boss, $scplayer)
+BossBlip = Blip.AddForChar(Boss)
+Blip.ChangeColor(BossBlip, BlipColor.Red)
+
+Char.GiveWeapon(E1, WeaponType.Shotgun, 45)
+Char.SetCurrentWeapon(E1, WeaponType.Shotgun)
+Char.SetAccuracy(E1, 60)
+Char.SetObjKillCharAnyMeans(E1, $scplayer)
+$CultBlip1 = Blip.AddForChar(E1)
+Blip.ChangeColor($CultBlip1, BlipColor.Red)
+
+Char.GiveWeapon(E2, WeaponType.Uzi, 250)
+Char.SetCurrentWeapon(E2, WeaponType.Uzi)
+Char.SetAccuracy(E2, 60)
+Char.SetObjKillCharAnyMeans(E2, $scplayer)
+$CultBlip2 = Blip.AddForChar(E2)
+Blip.ChangeColor($CultBlip2, BlipColor.Red)
+
+Char.GiveWeapon(E3, WeaponType.M16, 180)
+Char.SetCurrentWeapon(E3, WeaponType.M16)
+Char.SetAccuracy(E3, 60)
+Char.SetObjKillCharAnyMeans(E3, $scplayer)
+$CultBlip3 = Blip.AddForChar(E3)
+Blip.ChangeColor($CultBlip3, BlipColor.Red)
+return
+
+:Cult4_PollWaveKills
+if and
+    not E1 == 0
+    not Char.IsStillAlive(E1)
+then
+    if not $CultBlip1 == 0
+    then
+        Blip.Remove($CultBlip1)
+        $CultBlip1 = 0
+    end
+    KillMask += 1
+    $CultCounter -= 1
+    Char.MarkAsNoLongerNeeded(E1)
+    E1 = 0
+end
+if and
+    not E2 == 0
+    not Char.IsStillAlive(E2)
+then
+    if not $CultBlip2 == 0
+    then
+        Blip.Remove($CultBlip2)
+        $CultBlip2 = 0
+    end
+    KillMask += 1
+    $CultCounter -= 1
+    Char.MarkAsNoLongerNeeded(E2)
+    E2 = 0
+end
+if and
+    not E3 == 0
+    not Char.IsStillAlive(E3)
+then
+    if not $CultBlip3 == 0
+    then
+        Blip.Remove($CultBlip3)
+        $CultBlip3 = 0
+    end
+    KillMask += 1
+    $CultCounter -= 1
+    Char.MarkAsNoLongerNeeded(E3)
+    E3 = 0
+end
+if and
+    not Boss == 0
+    not Char.IsStillAlive(Boss)
+then
+    if not BossBlip == 0
+    then
+        Blip.Remove(BossBlip)
+        BossBlip = 0
+    end
+    KillMask += 1
+    $CultCounter -= 1
+    Char.MarkAsNoLongerNeeded(Boss)
+    Boss = 0
+end
+return
+
+:Cult4_ReleaseWave
+if not $CultBlip1 == 0
+then
+    Blip.Remove($CultBlip1)
+    $CultBlip1 = 0
+end
+if not $CultBlip2 == 0
+then
+    Blip.Remove($CultBlip2)
+    $CultBlip2 = 0
+end
+if not $CultBlip3 == 0
+then
+    Blip.Remove($CultBlip3)
+    $CultBlip3 = 0
+end
+if not BossBlip == 0
+then
+    Blip.Remove(BossBlip)
+    BossBlip = 0
+end
+if not E1 == 0
+then
+    Char.MarkAsNoLongerNeeded(E1)
+    E1 = 0
+end
+if not E2 == 0
+then
+    Char.MarkAsNoLongerNeeded(E2)
+    E2 = 0
+end
+if not E3 == 0
+then
+    Char.MarkAsNoLongerNeeded(E3)
+    E3 = 0
+end
+if not Boss == 0
+then
+    Char.MarkAsNoLongerNeeded(Boss)
+    Boss = 0
+end
+return
+
+:Cult4_ReleaseModels
+Streaming.MarkModelAsNoLongerNeeded(#PATRIOT)
+Streaming.MarkModelAsNoLongerNeeded(#GANG04)
+Streaming.MarkModelAsNoLongerNeeded(#CRIMINAL01)
+Streaming.MarkModelAsNoLongerNeeded(#CRIMINAL02)
+Streaming.MarkModelAsNoLongerNeeded(#B_MAN1)
+Streaming.MarkModelAsNoLongerNeeded(#M16)
+Streaming.MarkModelAsNoLongerNeeded(#SHOTGUN)
+Streaming.MarkModelAsNoLongerNeeded(#UZI)
+Streaming.MarkModelAsNoLongerNeeded(#MOLOTOV)
+return
