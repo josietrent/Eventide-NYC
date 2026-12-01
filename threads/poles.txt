@@ -212,10 +212,6 @@ while true
     TIMERA = 0
 
     mult = streak
-    if mult > 5
-    then
-        mult = 5
-    end
 
     payout = basePay
     payout *= mult
