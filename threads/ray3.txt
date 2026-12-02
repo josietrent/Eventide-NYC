@@ -8,6 +8,18 @@
 var
     $AsukaHPBar: int
     $GrigoriHPBar: int
+    $RayTmpHP: int
+    $Ray3CurTarget: int
+    $Ray3MaxPass: int
+    $Ray3PassCnt: int
+    $Ray3Car: Car
+    $Ray3LastCar: Car
+    $Ray3PX: float
+    $Ray3PY: float
+    $Ray3PZ: float
+    $RayDropX: float
+    $RayDropY: float
+    $RayDropZ: float
 end
 
 //-------------Act 2 Mission R3 (triggered by ray.cs): "Bridge Breaker" (Staunton Finale)---------------
@@ -102,10 +114,11 @@ end
 Char.Dress($scplayer)
 wait 0
 
-// Stage armored 4-door Patriot along City Hall west curb (Z=25.10)
+// Stage bulletproof 4-door Patriot along City Hall west curb (Z=25.10)
 World.ClearArea(128.00, -769.00, 25.10, 6.0, True)
 SupportCar = Car.Create(#PATRIOT, 128.00, -769.00, 25.10)
 Car.SetHeading(SupportCar, 0.0)
+Car.SetProofs(SupportCar, True, False, False, False, False)
 
 // Opening Briefing on City Hall west portico (townhallbig Z=28.14)
 Hud.SwitchWidescreen(True)
@@ -256,10 +269,17 @@ Char.GiveWeapon($scplayer, WeaponType.Shotgun, 60)
 Char.GiveWeapon($scplayer, WeaponType.Grenade, 8)
 Player.SetCurrentWeapon($player, WeaponType.M16)
 
-Char.SetCoordinates(Asuka, 136.00, -759.20, 25.15)
+Char.SetCoordinates(Asuka, 137.50, -758.50, 25.15)
+Char.SetCoordinates(Grigori, 137.50, -763.50, 25.15)
+Char.SetObjNoObj(Asuka)
+Char.SetObjNoObj(Grigori)
 Char.SetHeading(Asuka, 135.0)
-Char.SetCoordinates(Grigori, 136.00, -762.80, 25.15)
 Char.SetHeading(Grigori, 135.0)
+wait 0
+Char.SetHeading(Asuka, 135.0)
+Char.SetHeading(Grigori, 135.0)
+Char.SetObjWaitOnFoot(Asuka)
+Char.SetObjWaitOnFoot(Grigori)
 gosub @Ray3_InitAllies
 
 Camera.RestoreJumpcut()
@@ -346,11 +366,6 @@ then
     Sphere.Remove(MissionSphere)
     MissionSphere = 0
 end
-if not SupportCar == 0
-then
-    Car.MarkAsNoLongerNeeded(SupportCar)
-    SupportCar = 0
-end
 
 gosub @Ray3_EngageEnemies
 Text.Print('RAY3ST1', 5500, 1)
@@ -366,16 +381,6 @@ while KillMask < 5
 end
 
 gosub @Ray3_ReleaseEnemies
-if not V1 == 0
-then
-    Car.MarkAsNoLongerNeeded(V1)
-    V1 = 0
-end
-if not V2 == 0
-then
-    Car.MarkAsNoLongerNeeded(V2)
-    V2 = 0
-end
 
 //----------------Stage 2: Helix Ramp & Shoreside Lift Bridge Barricade----------------
 $RayStage = 2
@@ -402,6 +407,16 @@ while true
     then
         if Player.LocateAnyMeans2D($player, -65.00, -560.00, 95.0, 95.0, False)
         then
+            if not V1 == 0
+            then
+                Car.MarkAsNoLongerNeeded(V1)
+                V1 = 0
+            end
+            if not V2 == 0
+            then
+                Car.MarkAsNoLongerNeeded(V2)
+                V2 = 0
+            end
             gosub @Ray3_SpawnBridge
             Flags = 1
         end
@@ -533,6 +548,8 @@ Char.SetHeading(Grigori, 90.0)
 wait 0
 Char.SetHeading(Asuka, 90.0)
 Char.SetHeading(Grigori, 90.0)
+Char.SetObjWaitOnFoot(Asuka)
+Char.SetObjWaitOnFoot(Grigori)
 
 Camera.SetFixedPosition(-98.00, -619.50, 44.20, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(-132.00, -624.00, 43.80, SwitchType.JumpCut)
@@ -567,9 +584,10 @@ Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(350, Fade.Out)
 wait 350
 
-// Unlock Shoreside Vale & signal barrier_com.cs to remove all barrier objects and restore traffic
+// Unlock Shoreside Vale, activate the Lift Bridge cycle, & signal barrier_com.cs to remove all barrier objects and restore traffic
 $BarrierCOM = 0
 $Ray3BarrierBlown = 1
+Stat.SetCommercialPassed()
 if not $BarrierLift1Obj == 0
 then
     if Object.DoesExist($BarrierLift1Obj)
@@ -607,18 +625,31 @@ then
     Car.Delete(V2)
     V2 = 0
 end
+if not SupportCar == 0
+then
+    Car.Delete(SupportCar)
+    SupportCar = 0
+end
 
-// Stage fresh 4-door Patriot facing West onto the open Lift Bridge deck
+// Stage fresh bulletproof 4-door Patriot facing West onto the open Lift Bridge deck
 World.ClearArea(-108.00, -621.50, 42.25, 14.0, True)
 SupportCar = Car.Create(#PATRIOT, -108.00, -621.50, 42.25)
 Car.SetHeading(SupportCar, 90.0)
+Car.SetProofs(SupportCar, True, False, False, False, False)
 
 Player.SetCoordinates($player, -104.00, -621.50, 42.15)
 Player.SetHeading($player, 90.0)
 Char.SetCoordinates(Asuka, -103.00, -620.00, 42.12)
-Char.SetHeading(Asuka, 90.0)
 Char.SetCoordinates(Grigori, -103.00, -623.00, 42.12)
+Char.SetObjNoObj(Asuka)
+Char.SetObjNoObj(Grigori)
+Char.SetHeading(Asuka, 90.0)
 Char.SetHeading(Grigori, 90.0)
+wait 0
+Char.SetHeading(Asuka, 90.0)
+Char.SetHeading(Grigori, 90.0)
+Char.SetObjWaitOnFoot(Asuka)
+Char.SetObjWaitOnFoot(Grigori)
 Char.SetHeedThreats(Asuka, True)
 Char.SetHeedThreats(Grigori, True)
 Char.FollowPlayer(Asuka, $player)
@@ -712,11 +743,6 @@ then
     Sphere.Remove(MissionSphere)
     MissionSphere = 0
 end
-if not SupportCar == 0
-then
-    Car.MarkAsNoLongerNeeded(SupportCar)
-    SupportCar = 0
-end
 
 gosub @Ray3_EngageEnemies
 Text.Print('RAY3ST3', 5500, 1)
@@ -732,16 +758,6 @@ while KillMask < 6
 end
 
 gosub @Ray3_ReleaseEnemies
-if not V1 == 0
-then
-    Car.MarkAsNoLongerNeeded(V1)
-    V1 = 0
-end
-if not V2 == 0
-then
-    Car.MarkAsNoLongerNeeded(V2)
-    V2 = 0
-end
 
 //----------------Stage 3b: Lose 3-Star Wanted Heat & Regroup at Pike Creek Bridgehead----------------
 Flags = 0
@@ -834,13 +850,11 @@ wait 900
 Hud.SwitchWidescreen(True)
 if not Asuka == 0
 then
-    Char.LeaveGroup(Asuka)
     Char.Delete(Asuka)
     Asuka = 0
 end
 if not Grigori == 0
 then
-    Char.LeaveGroup(Grigori)
     Char.Delete(Grigori)
     Grigori = 0
 end
@@ -850,6 +864,18 @@ then
     Char.WarpFromCarToCoord($scplayer, -648.50, -432.00, 17.52)
 else
     Player.SetCoordinates($player, -648.50, -432.00, 17.52)
+end
+
+if not SupportCar == 0
+then
+    if Car.IsStillAlive(SupportCar)
+    then
+        if Car.Locate3D(SupportCar, -646.00, -432.00, 17.52, 6.0, 6.0, 5.0, False)
+        then
+            Car.SetCoordinates(SupportCar, -657.00, -444.00, 17.52)
+            Car.SetHeading(SupportCar, 0.0)
+        end
+    end
 end
 
 World.ClearArea(-646.50, -432.00, 17.52, 18.0, True)
@@ -963,6 +989,21 @@ if not Grigori == 0
 then
     Char.RemoveElegantly(Grigori)
     Grigori = 0
+end
+if not SupportCar == 0
+then
+    Car.MarkAsNoLongerNeeded(SupportCar)
+    SupportCar = 0
+end
+if not V1 == 0
+then
+    Car.MarkAsNoLongerNeeded(V1)
+    V1 = 0
+end
+if not V2 == 0
+then
+    Car.MarkAsNoLongerNeeded(V2)
+    V2 = 0
 end
 Streaming.UnloadSpecialCharacter(2)
 Streaming.UnloadSpecialCharacter(3)
@@ -1086,13 +1127,11 @@ then
 end
 if not Asuka == 0
 then
-    Char.LeaveGroup(Asuka)
     Char.Delete(Asuka)
     Asuka = 0
 end
 if not Grigori == 0
 then
-    Char.LeaveGroup(Grigori)
     Char.Delete(Grigori)
     Grigori = 0
 end
@@ -1157,9 +1196,6 @@ terminate_this_custom_script
 
 //----------------Ally Companion AI Subroutines----------------
 :Ray3_InitAllies
-Char.SetEnterCarRangeMultiplier(3.5)
-Char.SetThreatReactionRangeMultiplier(2.5)
-
 Char.SetHealth(Asuka, 750)
 Char.SetAccuracy(Asuka, 78)
 Char.SetProofs(Asuka, False, True, True, False, False)
@@ -1171,6 +1207,7 @@ Char.SetObjNoObj(Asuka)
 Char.FollowPlayer(Asuka, $player)
 $RayAllyBlip1 = Blip.AddForChar(Asuka)
 Blip.ChangeColor($RayAllyBlip1, BlipColor.Green)
+Blip.ChangeDisplay($RayAllyBlip1, BlipDisplay.BlipOnly)
 
 Char.SetHealth(Grigori, 750)
 Char.SetAccuracy(Grigori, 75)
@@ -1183,6 +1220,7 @@ Char.SetObjNoObj(Grigori)
 Char.FollowPlayer(Grigori, $player)
 $RayAllyBlip2 = Blip.AddForChar(Grigori)
 Blip.ChangeColor($RayAllyBlip2, BlipColor.Green)
+Blip.ChangeDisplay($RayAllyBlip2, BlipDisplay.BlipOnly)
 return
 
 :Ray3_TickAllies
@@ -1225,7 +1263,7 @@ $Ray3PX, $Ray3PY, $Ray3PZ = Player.GetCoordinates($player)
 
 if Char.IsInAnyCar($scplayer)
 then
-    $Ray3Car = Char.GetCarIsUsing($scplayer)
+    Player.StoreCarIsInNoSave($player, $Ray3Car)
     Car.GetMaximumNumberOfPassengers($Ray3Car, $Ray3MaxPass)
 
     if or
@@ -1246,26 +1284,24 @@ then
             end
         else
             $Ray3CarWarned = 0
-            if not Char.IsSittingInCar(Asuka, $Ray3Car)
+            if not Char.IsInCar(Asuka, $Ray3Car)
             then
                 if Char.IsInAnyCar(Asuka)
                 then
-                    $Ray3PassCnt = Char.GetCarIsUsing(Asuka)
+                    Char.StoreCarIsInNoSave(Asuka, $Ray3PassCnt)
                     Char.SetObjLeaveCar(Asuka, $Ray3PassCnt)
-                    Char.FollowPlayer(Asuka, $player)
                 else
                     Char.SetObjNoObj(Asuka)
                     Char.FollowPlayer(Asuka, $player)
                     Char.SetObjEnterCarAsPassenger(Asuka, $Ray3Car)
                 end
             end
-            if not Char.IsSittingInCar(Grigori, $Ray3Car)
+            if not Char.IsInCar(Grigori, $Ray3Car)
             then
                 if Char.IsInAnyCar(Grigori)
                 then
-                    $Ray3PassCnt = Char.GetCarIsUsing(Grigori)
+                    Char.StoreCarIsInNoSave(Grigori, $Ray3PassCnt)
                     Char.SetObjLeaveCar(Grigori, $Ray3PassCnt)
-                    Char.FollowPlayer(Grigori, $player)
                 else
                     Char.SetObjNoObj(Grigori)
                     Char.FollowPlayer(Grigori, $player)
@@ -1280,11 +1316,14 @@ then
         then
             TIMERB = 0
             $Ray3CarWarned = 0
-            if not Char.IsSittingInCar(Asuka, $Ray3Car)
+            if not Char.IsInCar(Asuka, $Ray3Car)
             then
-                if not Char.IsInAnyCar(Asuka)
+                if Char.IsInAnyCar(Asuka)
                 then
-                    if not Char.LocateCharAnyMeans3D(Asuka, $Ray3PX, $Ray3PY, $Ray3PZ, 90.0, 90.0, 40.0, False)
+                    Char.StoreCarIsInNoSave(Asuka, $Ray3PassCnt)
+                    Char.SetObjLeaveCar(Asuka, $Ray3PassCnt)
+                else
+                    if not Char.LocateAnyMeans3D(Asuka, $Ray3PX, $Ray3PY, $Ray3PZ, 90.0, 90.0, 40.0, False)
                     then
                         $RayDropX = $Ray3PX
                         $RayDropX += 1.4
@@ -1301,11 +1340,14 @@ then
                     end
                 end
             end
-            if not Char.IsSittingInCar(Grigori, $Ray3Car)
+            if not Char.IsInCar(Grigori, $Ray3Car)
             then
-                if not Char.IsInAnyCar(Grigori)
+                if Char.IsInAnyCar(Grigori)
                 then
-                    if not Char.LocateCharAnyMeans3D(Grigori, $Ray3PX, $Ray3PY, $Ray3PZ, 90.0, 90.0, 40.0, False)
+                    Char.StoreCarIsInNoSave(Grigori, $Ray3PassCnt)
+                    Char.SetObjLeaveCar(Grigori, $Ray3PassCnt)
+                else
+                    if not Char.LocateAnyMeans3D(Grigori, $Ray3PX, $Ray3PY, $Ray3PZ, 90.0, 90.0, 40.0, False)
                     then
                         $RayDropX = $Ray3PX
                         $RayDropX -= 1.4
@@ -1335,25 +1377,27 @@ else
 
         if Char.IsInAnyCar(Asuka)
         then
-            $Ray3Car = Char.GetCarIsUsing(Asuka)
+            Char.StoreCarIsInNoSave(Asuka, $Ray3Car)
             Char.SetObjLeaveCar(Asuka, $Ray3Car)
+        else
+            Char.FollowPlayer(Asuka, $player)
+            Char.SetHeedThreats(Asuka, True)
         end
-        Char.FollowPlayer(Asuka, $player)
-        Char.SetHeedThreats(Asuka, True)
 
         if Char.IsInAnyCar(Grigori)
         then
-            $Ray3Car = Char.GetCarIsUsing(Grigori)
+            Char.StoreCarIsInNoSave(Grigori, $Ray3Car)
             Char.SetObjLeaveCar(Grigori, $Ray3Car)
+        else
+            Char.FollowPlayer(Grigori, $player)
+            Char.SetHeedThreats(Grigori, True)
         end
-        Char.FollowPlayer(Grigori, $player)
-        Char.SetHeedThreats(Grigori, True)
     end
 
     // Regroup stranded on-foot allies if left > 95m behind
     if not Char.IsInAnyCar(Asuka)
     then
-        if not Char.LocateCharAnyMeans3D(Asuka, $Ray3PX, $Ray3PY, $Ray3PZ, 95.0, 95.0, 40.0, False)
+        if not Char.LocateAnyMeans3D(Asuka, $Ray3PX, $Ray3PY, $Ray3PZ, 95.0, 95.0, 40.0, False)
         then
             $RayDropX = $Ray3PX
             $RayDropX += 1.4
@@ -1368,7 +1412,7 @@ else
     end
     if not Char.IsInAnyCar(Grigori)
     then
-        if not Char.LocateCharAnyMeans3D(Grigori, $Ray3PX, $Ray3PY, $Ray3PZ, 95.0, 95.0, 40.0, False)
+        if not Char.LocateAnyMeans3D(Grigori, $Ray3PX, $Ray3PY, $Ray3PZ, 95.0, 95.0, 40.0, False)
         then
             $RayDropX = $Ray3PX
             $RayDropX -= 1.4
@@ -1385,15 +1429,7 @@ else
     // Validate current attack target
     if not $Ray3CurTarget == 0
     then
-        if not Char.IsStillAlive($Ray3CurTarget)
-        then
-            $Ray3CurTarget = 0
-        else
-            if not Char.LocateCharAnyMeans3D($Ray3CurTarget, $Ray3PX, $Ray3PY, $Ray3PZ, 55.0, 55.0, 20.0, False)
-            then
-                $Ray3CurTarget = 0
-            end
-        end
+        gosub @Ray3_ValidateTarget
     end
 
     if or
@@ -1407,14 +1443,7 @@ else
             then
                 $Ray3AllyMode = 2
                 TIMERB = 0
-                if not Char.IsInAnyCar(Asuka)
-                then
-                    Char.SetObjKillCharOnFoot(Asuka, $Ray3CurTarget)
-                end
-                if not Char.IsInAnyCar(Grigori)
-                then
-                    Char.SetObjKillCharOnFoot(Grigori, $Ray3CurTarget)
-                end
+                gosub @Ray3_AttackCurTarget
             else
                 if $Ray3AllyMode == 2
                 then
@@ -1427,7 +1456,6 @@ else
                     Char.FollowPlayer(Grigori, $player)
                     Char.SetHeedThreats(Grigori, True)
                 else
-                    TIMERB = 0
                     if not Char.IsInAnyCar(Asuka)
                     then
                         if not Char.IsInPlayersGroup(Asuka, $player)
@@ -1448,16 +1476,214 @@ else
             end
         else
             TIMERB = 0
-            if not Char.IsInAnyCar(Asuka)
+            gosub @Ray3_AttackCurTarget
+        end
+    end
+end
+return
+
+:Ray3_ValidateTarget
+if $Ray3CurTarget == 1
+then
+    if not E1 == 0
+    then
+        if Char.IsStillAlive(E1)
+        then
+            if Char.LocateAnyMeans3D(E1, $Ray3PX, $Ray3PY, $Ray3PZ, 55.0, 55.0, 20.0, False)
             then
-                Char.SetObjKillCharOnFoot(Asuka, $Ray3CurTarget)
-            end
-            if not Char.IsInAnyCar(Grigori)
-            then
-                Char.SetObjKillCharOnFoot(Grigori, $Ray3CurTarget)
+                return
             end
         end
     end
+    $Ray3CurTarget = 0
+    return
+end
+if $Ray3CurTarget == 2
+then
+    if not E2 == 0
+    then
+        if Char.IsStillAlive(E2)
+        then
+            if Char.LocateAnyMeans3D(E2, $Ray3PX, $Ray3PY, $Ray3PZ, 55.0, 55.0, 20.0, False)
+            then
+                return
+            end
+        end
+    end
+    $Ray3CurTarget = 0
+    return
+end
+if $Ray3CurTarget == 3
+then
+    if not E3 == 0
+    then
+        if Char.IsStillAlive(E3)
+        then
+            if Char.LocateAnyMeans3D(E3, $Ray3PX, $Ray3PY, $Ray3PZ, 55.0, 55.0, 20.0, False)
+            then
+                return
+            end
+        end
+    end
+    $Ray3CurTarget = 0
+    return
+end
+if $Ray3CurTarget == 4
+then
+    if not E4 == 0
+    then
+        if Char.IsStillAlive(E4)
+        then
+            if Char.LocateAnyMeans3D(E4, $Ray3PX, $Ray3PY, $Ray3PZ, 55.0, 55.0, 20.0, False)
+            then
+                return
+            end
+        end
+    end
+    $Ray3CurTarget = 0
+    return
+end
+if $Ray3CurTarget == 5
+then
+    if not E5 == 0
+    then
+        if Char.IsStillAlive(E5)
+        then
+            if Char.LocateAnyMeans3D(E5, $Ray3PX, $Ray3PY, $Ray3PZ, 55.0, 55.0, 20.0, False)
+            then
+                return
+            end
+        end
+    end
+    $Ray3CurTarget = 0
+    return
+end
+if $Ray3CurTarget == 6
+then
+    if not E6 == 0
+    then
+        if Char.IsStillAlive(E6)
+        then
+            if Char.LocateAnyMeans3D(E6, $Ray3PX, $Ray3PY, $Ray3PZ, 55.0, 55.0, 20.0, False)
+            then
+                return
+            end
+        end
+    end
+    $Ray3CurTarget = 0
+    return
+end
+$Ray3CurTarget = 0
+return
+
+:Ray3_AttackCurTarget
+if $Ray3CurTarget == 1
+then
+    if not E1 == 0
+    then
+        if Char.IsStillAlive(E1)
+        then
+            if not Char.IsInAnyCar(Asuka)
+            then
+                Char.SetObjKillCharOnFoot(Asuka, E1)
+            end
+            if not Char.IsInAnyCar(Grigori)
+            then
+                Char.SetObjKillCharOnFoot(Grigori, E1)
+            end
+        end
+    end
+    return
+end
+if $Ray3CurTarget == 2
+then
+    if not E2 == 0
+    then
+        if Char.IsStillAlive(E2)
+        then
+            if not Char.IsInAnyCar(Asuka)
+            then
+                Char.SetObjKillCharOnFoot(Asuka, E2)
+            end
+            if not Char.IsInAnyCar(Grigori)
+            then
+                Char.SetObjKillCharOnFoot(Grigori, E2)
+            end
+        end
+    end
+    return
+end
+if $Ray3CurTarget == 3
+then
+    if not E3 == 0
+    then
+        if Char.IsStillAlive(E3)
+        then
+            if not Char.IsInAnyCar(Asuka)
+            then
+                Char.SetObjKillCharOnFoot(Asuka, E3)
+            end
+            if not Char.IsInAnyCar(Grigori)
+            then
+                Char.SetObjKillCharOnFoot(Grigori, E3)
+            end
+        end
+    end
+    return
+end
+if $Ray3CurTarget == 4
+then
+    if not E4 == 0
+    then
+        if Char.IsStillAlive(E4)
+        then
+            if not Char.IsInAnyCar(Asuka)
+            then
+                Char.SetObjKillCharOnFoot(Asuka, E4)
+            end
+            if not Char.IsInAnyCar(Grigori)
+            then
+                Char.SetObjKillCharOnFoot(Grigori, E4)
+            end
+        end
+    end
+    return
+end
+if $Ray3CurTarget == 5
+then
+    if not E5 == 0
+    then
+        if Char.IsStillAlive(E5)
+        then
+            if not Char.IsInAnyCar(Asuka)
+            then
+                Char.SetObjKillCharOnFoot(Asuka, E5)
+            end
+            if not Char.IsInAnyCar(Grigori)
+            then
+                Char.SetObjKillCharOnFoot(Grigori, E5)
+            end
+        end
+    end
+    return
+end
+if $Ray3CurTarget == 6
+then
+    if not E6 == 0
+    then
+        if Char.IsStillAlive(E6)
+        then
+            if not Char.IsInAnyCar(Asuka)
+            then
+                Char.SetObjKillCharOnFoot(Asuka, E6)
+            end
+            if not Char.IsInAnyCar(Grigori)
+            then
+                Char.SetObjKillCharOnFoot(Grigori, E6)
+            end
+        end
+    end
+    return
 end
 return
 
@@ -1467,9 +1693,9 @@ if not E1 == 0
 then
     if Char.IsStillAlive(E1)
     then
-        if Char.LocateCharAnyMeans3D(E1, $Ray3PX, $Ray3PY, $Ray3PZ, 48.0, 48.0, 20.0, False)
+        if Char.LocateAnyMeans3D(E1, $Ray3PX, $Ray3PY, $Ray3PZ, 48.0, 48.0, 20.0, False)
         then
-            $Ray3CurTarget = E1
+            $Ray3CurTarget = 1
             return
         end
     end
@@ -1478,9 +1704,9 @@ if not E2 == 0
 then
     if Char.IsStillAlive(E2)
     then
-        if Char.LocateCharAnyMeans3D(E2, $Ray3PX, $Ray3PY, $Ray3PZ, 48.0, 48.0, 20.0, False)
+        if Char.LocateAnyMeans3D(E2, $Ray3PX, $Ray3PY, $Ray3PZ, 48.0, 48.0, 20.0, False)
         then
-            $Ray3CurTarget = E2
+            $Ray3CurTarget = 2
             return
         end
     end
@@ -1489,9 +1715,9 @@ if not E3 == 0
 then
     if Char.IsStillAlive(E3)
     then
-        if Char.LocateCharAnyMeans3D(E3, $Ray3PX, $Ray3PY, $Ray3PZ, 48.0, 48.0, 20.0, False)
+        if Char.LocateAnyMeans3D(E3, $Ray3PX, $Ray3PY, $Ray3PZ, 48.0, 48.0, 20.0, False)
         then
-            $Ray3CurTarget = E3
+            $Ray3CurTarget = 3
             return
         end
     end
@@ -1500,9 +1726,9 @@ if not E4 == 0
 then
     if Char.IsStillAlive(E4)
     then
-        if Char.LocateCharAnyMeans3D(E4, $Ray3PX, $Ray3PY, $Ray3PZ, 48.0, 48.0, 20.0, False)
+        if Char.LocateAnyMeans3D(E4, $Ray3PX, $Ray3PY, $Ray3PZ, 48.0, 48.0, 20.0, False)
         then
-            $Ray3CurTarget = E4
+            $Ray3CurTarget = 4
             return
         end
     end
@@ -1511,9 +1737,9 @@ if not E5 == 0
 then
     if Char.IsStillAlive(E5)
     then
-        if Char.LocateCharAnyMeans3D(E5, $Ray3PX, $Ray3PY, $Ray3PZ, 48.0, 48.0, 20.0, False)
+        if Char.LocateAnyMeans3D(E5, $Ray3PX, $Ray3PY, $Ray3PZ, 48.0, 48.0, 20.0, False)
         then
-            $Ray3CurTarget = E5
+            $Ray3CurTarget = 5
             return
         end
     end
@@ -1522,9 +1748,9 @@ if not E6 == 0
 then
     if Char.IsStillAlive(E6)
     then
-        if Char.LocateCharAnyMeans3D(E6, $Ray3PX, $Ray3PY, $Ray3PZ, 48.0, 48.0, 20.0, False)
+        if Char.LocateAnyMeans3D(E6, $Ray3PX, $Ray3PY, $Ray3PZ, 48.0, 48.0, 20.0, False)
         then
-            $Ray3CurTarget = E6
+            $Ray3CurTarget = 6
             return
         end
     end
@@ -1536,6 +1762,7 @@ return
 World.ClearArea(44.00, -692.00, 24.93, 24.0, True)
 V1 = Car.Create(#PATRIOT, 46.00, -688.00, 24.93)
 Car.SetHeading(V1, 90.0)
+Car.SetProofs(V1, True, False, False, False, False)
 V2 = Car.Create(#ENFORCER, 52.00, -698.00, 24.93)
 Car.SetHeading(V2, 115.0)
 
@@ -1582,6 +1809,7 @@ V1 = Car.Create(#ENFORCER, -116.00, -621.50, 42.45)
 Car.SetHeading(V1, 270.0)
 V2 = Car.Create(#PATRIOT, -112.00, -641.50, 42.35)
 Car.SetHeading(V2, 270.0)
+Car.SetProofs(V2, True, False, False, False, False)
 
 E1 = Char.Create(PedType.Criminal, #CRIMINAL01, -50.00, -620.50, 40.80)
 Char.SetHeading(E1, 270.0)
@@ -1633,6 +1861,7 @@ V1 = Car.Create(#ENFORCER, -646.00, -458.00, 17.52)
 Car.SetHeading(V1, 180.0)
 V2 = Car.Create(#PATRIOT, -664.00, -445.00, 17.52)
 Car.SetHeading(V2, 180.0)
+Car.SetProofs(V2, True, False, False, False, False)
 
 E1 = Char.Create(PedType.Criminal, #CRIMINAL01, -646.00, -464.00, 17.52)
 Char.SetHeading(E1, 180.0)
@@ -1776,7 +2005,10 @@ then
             Blip.Remove($RayEnemyBlip1)
             $RayEnemyBlip1 = 0
         end
-        $Ray3CurTarget = 0
+        if $Ray3CurTarget == 1
+        then
+            $Ray3CurTarget = 0
+        end
         KillMask += 1
         Char.MarkAsNoLongerNeeded(E1)
         E1 = 0
@@ -1791,7 +2023,10 @@ then
             Blip.Remove($RayEnemyBlip2)
             $RayEnemyBlip2 = 0
         end
-        $Ray3CurTarget = 0
+        if $Ray3CurTarget == 2
+        then
+            $Ray3CurTarget = 0
+        end
         KillMask += 1
         Char.MarkAsNoLongerNeeded(E2)
         E2 = 0
@@ -1806,7 +2041,10 @@ then
             Blip.Remove($RayEnemyBlip3)
             $RayEnemyBlip3 = 0
         end
-        $Ray3CurTarget = 0
+        if $Ray3CurTarget == 3
+        then
+            $Ray3CurTarget = 0
+        end
         KillMask += 1
         Char.MarkAsNoLongerNeeded(E3)
         E3 = 0
@@ -1821,7 +2059,10 @@ then
             Blip.Remove($RayEnemyBlip4)
             $RayEnemyBlip4 = 0
         end
-        $Ray3CurTarget = 0
+        if $Ray3CurTarget == 4
+        then
+            $Ray3CurTarget = 0
+        end
         KillMask += 1
         Char.MarkAsNoLongerNeeded(E4)
         E4 = 0
@@ -1836,7 +2077,10 @@ then
             Blip.Remove($RayEnemyBlip5)
             $RayEnemyBlip5 = 0
         end
-        $Ray3CurTarget = 0
+        if $Ray3CurTarget == 5
+        then
+            $Ray3CurTarget = 0
+        end
         KillMask += 1
         Char.MarkAsNoLongerNeeded(E5)
         E5 = 0
@@ -1851,7 +2095,10 @@ then
             Blip.Remove($RayEnemyBlip6)
             $RayEnemyBlip6 = 0
         end
-        $Ray3CurTarget = 0
+        if $Ray3CurTarget == 6
+        then
+            $Ray3CurTarget = 0
+        end
         KillMask += 1
         Char.MarkAsNoLongerNeeded(E6)
         E6 = 0
