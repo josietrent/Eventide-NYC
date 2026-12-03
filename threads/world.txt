@@ -12,6 +12,9 @@ Alloc($InfernusNewportCreated, 4905)
 Alloc($HiddenPkgCOMCreated, 4922)
 Alloc($GrenadeSpawnCOM, 4923)
 Alloc($GrenadeBlipCOM, 4924)
+Alloc($SprayGarageRES, 4971)
+Alloc($SprayGarageRESCreated, 4972)
+Alloc($SprayRESActive, 4973)
 
 nop
 
@@ -133,6 +136,21 @@ then
     end
 end
 
+// Ensure Shoreside Pike Creek Pay 'n' Spray exists on older savegames too (Sub_sprayshopdoor @ -1138.69, 34.70, 59.77)
+if $SprayGarageRESCreated == 0
+then
+    $SprayGarageRES = Garage.Create(-1147.5, 32.5, 57.4, -1138.4, 37.0, 62.0, GarageType.Respray)
+    $SprayGarageRESCreated = 1
+    if $BarrierCOM == 0
+    then
+        Garage.Activate($SprayGarageRES)
+        $SprayRESActive = 1
+    else
+        Garage.Deactivate($SprayGarageRES)
+        $SprayRESActive = 0
+    end
+end
+
 // Ensure Portland Harwood 8-Ball Bomb Shop exists on older savegames too
 if $BombGarageINDCreated == 0
 then
@@ -154,7 +172,7 @@ then
     {$INCLUDE ../utils/lot_cars.txt}
 end
 
-// Keep density multipliers, Staunton Pay 'n' Spray state, Harwood Bomb Shop state, short-range Portland/Staunton blips, Act 2 contact markers, and Noodle Shop healing active
+// Keep density multipliers, Staunton/Shoreside Pay 'n' Spray states, Harwood Bomb Shop state, short-range Portland/Staunton blips, Act 2 contact markers, and Noodle Shop healing active
 while true
     wait 1000
     if Player.IsPlaying($player)
@@ -200,6 +218,21 @@ while true
             then
                 Garage.Deactivate($SprayGarageCOM)
                 $SprayCOMActive = 0
+            end
+        end
+
+        if $BarrierCOM == 0
+        then
+            if $SprayRESActive == 0
+            then
+                Garage.Activate($SprayGarageRES)
+                $SprayRESActive = 1
+            end
+        else
+            if $SprayRESActive == 1
+            then
+                Garage.Deactivate($SprayGarageRES)
+                $SprayRESActive = 0
             end
         end
 
