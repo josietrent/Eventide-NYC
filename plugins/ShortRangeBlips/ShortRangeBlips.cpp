@@ -44,13 +44,8 @@ constexpr uintptr_t ADDR_TXD_PUSH_CURRENT = 0x00527900;
 constexpr uintptr_t ADDR_TXD_POP_CURRENT = 0x00527910;
 constexpr uintptr_t ADDR_TXD_ADD_REF = 0x00527930;
 
-constexpr uintptr_t ADDR_SCRIPT_SPACE = 0x0074B248; // CTheScripts::ScriptSpace
 constexpr uintptr_t ADDR_RS_MAX_WIDTH = 0x008F436C;
 constexpr uintptr_t ADDR_RS_MAX_HEIGHT = 0x008F4370;
-
-constexpr size_t VAR_IDX_BARRIER_IND = 5012;      // $BarrierIND
-constexpr size_t VAR_IDX_SPRAYSHOP_ACTIVE = 5028; // $SprayShop_Active
-constexpr size_t VAR_IDX_BARRIER_COM = 5038;      // $BarrierCOM
 
 constexpr uint8_t EXPECTED_PATCH_BYTES[5] = {0xE9, 0xC2, 0x01, 0x00, 0x00};
 constexpr uint8_t EXPECTED_NORTH_CALL_BYTES[5] = {0xE8, 0x8B, 0x1A, 0x00, 0x00};
@@ -60,7 +55,6 @@ constexpr uint8_t EXPECTED_MOV_CX_DISPLAY[7] = {0x66, 0x8B, 0x8D, 0x0A,
 // RadarSprite enum IDs (GTA III / Sanny Builder)
 constexpr uint16_t MAX_RADAR_SPRITE_ID = 32;
 constexpr uint16_t SPRITE_BOMB = 2;
-constexpr uint16_t SPRITE_SPRAY = 18;
 constexpr uint16_t SPRITE_WEAPON = 20;
 
 struct CVector2D {
@@ -84,12 +78,6 @@ struct CRGBA {
 
 struct CSprite2d {
   void *m_pTexture = nullptr;
-};
-
-struct SprayShopDef {
-  CVector2D pos;
-  size_t gateVarIndex; // 0 if always open, else script global == 0 required
-  bool checkHeatDuplicate;
 };
 
 using DrawRadarSpriteFn = void(__cdecl *)(uint32_t spriteId, float x, float y,
@@ -122,13 +110,6 @@ constexpr CVector2D kPortlandBusStops[] = {
     {1133.25f, -606.00f},  // Portland View - Hospital & Police Station
 };
 
-// Pay 'n' Spray locations across Liberty City
-constexpr SprayShopDef kSprayShops[] = {
-    {{925.00f, -361.00f}, 0, true}, // Portland - Red Light District
-    {{380.90f, -493.70f}, VAR_IDX_BARRIER_IND, false}, // Staunton - Newport
-    {{-1142.00f, 34.70f}, VAR_IDX_BARRIER_COM, false}, // Shoreside - Pike Creek
-};
-
 // Short-range thresholds: normalized radar distance (1.0 = minimap rim) and
 // world-space distance (units)
 float g_maxRadarDist = 1.0f;
@@ -137,8 +118,6 @@ bool g_showSprites[MAX_RADAR_SPRITE_ID] = {};
 bool g_shortRangeSprites[MAX_RADAR_SPRITE_ID] = {};
 bool g_drawBusStops = true;
 bool g_busShortRange = true;
-bool g_drawSprayShops = true;
-bool g_sprayShortRange = true;
 
 bool g_patched = false;
 uint8_t g_origBytes[5] = {};
@@ -177,11 +156,8 @@ void InitDefaultsAndConfig(HMODULE hModule) {
   }
   g_shortRangeSprites[SPRITE_BOMB] = true;
   g_shortRangeSprites[SPRITE_WEAPON] = true;
-  g_shortRangeSprites[SPRITE_SPRAY] = true;
   g_drawBusStops = true;
   g_busShortRange = true;
-  g_drawSprayShops = true;
-  g_sprayShortRange = true;
 
   char moduleDir[MAX_PATH] = {};
   if (GetModuleFileNameA(hModule, moduleDir, sizeof(moduleDir)) == 0) {
@@ -213,9 +189,6 @@ void InitDefaultsAndConfig(HMODULE hModule) {
       GetPrivateProfileIntA("Display", "ShowBusStops", 1, g_iniPath) != 0;
   g_showSprites[SPRITE_WEAPON] =
       GetPrivateProfileIntA("Display", "ShowWeapons", 1, g_iniPath) != 0;
-  g_drawSprayShops =
-      GetPrivateProfileIntA("Display", "ShowSprayShops", 1, g_iniPath) != 0;
-  g_showSprites[SPRITE_SPRAY] = g_drawSprayShops;
   g_showSprites[SPRITE_BOMB] =
       GetPrivateProfileIntA("Display", "ShowBombs", 1, g_iniPath) != 0;
 
@@ -224,9 +197,6 @@ void InitDefaultsAndConfig(HMODULE hModule) {
       GetPrivateProfileIntA("ShortRange", "BusStops", 1, g_iniPath) != 0;
   g_shortRangeSprites[SPRITE_WEAPON] =
       GetPrivateProfileIntA("ShortRange", "Weapons", 1, g_iniPath) != 0;
-  g_sprayShortRange =
-      GetPrivateProfileIntA("ShortRange", "SprayShops", 1, g_iniPath) != 0;
-  g_shortRangeSprites[SPRITE_SPRAY] = g_sprayShortRange;
   g_shortRangeSprites[SPRITE_BOMB] =
       GetPrivateProfileIntA("ShortRange", "Bombs", 1, g_iniPath) != 0;
 
@@ -234,26 +204,13 @@ void InitDefaultsAndConfig(HMODULE hModule) {
   if (GetPrivateProfileIntA("Sprites", "Bus", -1, g_iniPath) != -1) {
     g_drawBusStops = GetPrivateProfileIntA("Sprites", "Bus", 1, g_iniPath) != 0;
   }
-  if (GetPrivateProfileIntA("Sprites", "SprayShops", -1, g_iniPath) != -1) {
-    g_drawSprayShops =
-        GetPrivateProfileIntA("Sprites", "SprayShops", 1, g_iniPath) != 0;
-  }
   if (GetPrivateProfileIntA("Sprites", "BusShortRange", -1, g_iniPath) != -1) {
     g_busShortRange =
         GetPrivateProfileIntA("Sprites", "BusShortRange", 1, g_iniPath) != 0;
   }
-  if (GetPrivateProfileIntA("Sprites", "SprayShortRange", -1, g_iniPath) !=
-      -1) {
-    g_sprayShortRange =
-        GetPrivateProfileIntA("Sprites", "SprayShortRange", 1, g_iniPath) != 0;
-  }
   if (GetPrivateProfileIntA("Sprites", "Bomb", -1, g_iniPath) != -1) {
     g_shortRangeSprites[SPRITE_BOMB] =
         GetPrivateProfileIntA("Sprites", "Bomb", 1, g_iniPath) != 0;
-  }
-  if (GetPrivateProfileIntA("Sprites", "Spray", -1, g_iniPath) != -1) {
-    g_shortRangeSprites[SPRITE_SPRAY] =
-        GetPrivateProfileIntA("Sprites", "Spray", 1, g_iniPath) != 0;
   }
   if (GetPrivateProfileIntA("Sprites", "Weapon", -1, g_iniPath) != -1) {
     g_shortRangeSprites[SPRITE_WEAPON] =
@@ -374,53 +331,9 @@ void DrawBusStopBlips() {
   }
 }
 
-void DrawSprayShopBlips() {
-  if (!g_drawSprayShops) {
-    return;
-  }
-
-  const auto *scriptSpace =
-      reinterpret_cast<const int32_t *>(ADDR_SCRIPT_SPACE);
-  const auto realToRadar =
-      reinterpret_cast<TransformVecFn>(ADDR_TRANSFORM_REAL_TO_RADAR);
-  const auto limitPoint =
-      reinterpret_cast<LimitRadarPointFn>(ADDR_LIMIT_RADAR_POINT);
-  const auto calcAlpha =
-      reinterpret_cast<CalculateBlipAlphaFn>(ADDR_CALCULATE_BLIP_ALPHA);
-  const auto radarToScreen =
-      reinterpret_cast<TransformVecFn>(ADDR_TRANSFORM_RADAR_TO_SCREEN);
-  const auto drawRadarSprite =
-      reinterpret_cast<DrawRadarSpriteFn>(ADDR_DRAW_RADAR_SPRITE);
-
-  for (const SprayShopDef &shop : kSprayShops) {
-    if (shop.gateVarIndex != 0 && scriptSpace[shop.gateVarIndex] != 0) {
-      continue;
-    }
-    if (shop.checkHeatDuplicate && scriptSpace[VAR_IDX_SPRAYSHOP_ACTIVE] != 0) {
-      continue;
-    }
-
-    CVector2D radarPos{};
-    realToRadar(&radarPos, &shop.pos);
-    const float dist = limitPoint(&radarPos);
-    if (g_sprayShortRange && IsBeyondShortRange(dist)) {
-      continue;
-    }
-    const uint8_t alpha = calcAlpha(dist);
-    if (alpha == 0) {
-      continue;
-    }
-
-    CVector2D screenPos{};
-    radarToScreen(&screenPos, &radarPos);
-    drawRadarSprite(SPRITE_SPRAY, screenPos.x, screenPos.y, alpha);
-  }
-}
-
 void __cdecl Hook_DrawNorthAndBusStops(uint32_t spriteId, float x, float y,
                                        uint32_t alpha) {
   DrawBusStopBlips();
-  DrawSprayShopBlips();
   const auto origDrawRadarSprite =
       reinterpret_cast<DrawRadarSpriteFn>(ADDR_DRAW_RADAR_SPRITE);
   origDrawRadarSprite(spriteId, x, y, alpha);
