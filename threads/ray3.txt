@@ -771,7 +771,7 @@ MissionSphere = Sphere.Create(-646.00, -432.00, 17.52, 3.0)
 if Player.IsWantedLevelGreater($player, 0)
 then
     Text.Print('RAY3HET', 5000, 1)
-    $RayDestBlip = Blip.AddSpriteForCoord(381.0, -493.5, 25.5, RadarSprite.Spray)
+    $RayDestBlip = Blip.AddSpriteForCoord(-1138.7, 34.7, 58.5, RadarSprite.Spray)
     Flags = 1
 else
     Text.Print('RAY3REG', 5000, 1)
@@ -790,7 +790,7 @@ while true
         if Flags == 0
         then
             Text.Print('RAY3HET', 4500, 1)
-            $RayDestBlip = Blip.AddSpriteForCoord(381.0, -493.5, 25.5, RadarSprite.Spray)
+            $RayDestBlip = Blip.AddSpriteForCoord(-1138.7, 34.7, 58.5, RadarSprite.Spray)
             Flags = 1
         end
     else
