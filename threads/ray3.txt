@@ -1266,6 +1266,38 @@ then
     Player.StoreCarIsInNoSave($player, $Ray3Car)
     Car.GetMaximumNumberOfPassengers($Ray3Car, $Ray3MaxPass)
 
+    if Char.IsInCar(Asuka, $Ray3Car)
+    then
+        if not $RayAllyBlip1 == 0
+        then
+            Blip.Remove($RayAllyBlip1)
+            $RayAllyBlip1 = 0
+        end
+    else
+        if $RayAllyBlip1 == 0
+        then
+            $RayAllyBlip1 = Blip.AddForChar(Asuka)
+            Blip.ChangeColor($RayAllyBlip1, BlipColor.Green)
+            Blip.ChangeDisplay($RayAllyBlip1, BlipDisplay.BlipOnly)
+        end
+    end
+
+    if Char.IsInCar(Grigori, $Ray3Car)
+    then
+        if not $RayAllyBlip2 == 0
+        then
+            Blip.Remove($RayAllyBlip2)
+            $RayAllyBlip2 = 0
+        end
+    else
+        if $RayAllyBlip2 == 0
+        then
+            $RayAllyBlip2 = Blip.AddForChar(Grigori)
+            Blip.ChangeColor($RayAllyBlip2, BlipColor.Green)
+            Blip.ChangeDisplay($RayAllyBlip2, BlipDisplay.BlipOnly)
+        end
+    end
+
     if or
         not $Ray3AllyMode == 1
         not $Ray3Car == $Ray3LastCar
@@ -1367,6 +1399,19 @@ then
         end
     end
 else
+    if $RayAllyBlip1 == 0
+    then
+        $RayAllyBlip1 = Blip.AddForChar(Asuka)
+        Blip.ChangeColor($RayAllyBlip1, BlipColor.Green)
+        Blip.ChangeDisplay($RayAllyBlip1, BlipDisplay.BlipOnly)
+    end
+    if $RayAllyBlip2 == 0
+    then
+        $RayAllyBlip2 = Blip.AddForChar(Grigori)
+        Blip.ChangeColor($RayAllyBlip2, BlipColor.Green)
+        Blip.ChangeDisplay($RayAllyBlip2, BlipDisplay.BlipOnly)
+    end
+
     if $Ray3AllyMode == 1
     then
         $Ray3AllyMode = 0
