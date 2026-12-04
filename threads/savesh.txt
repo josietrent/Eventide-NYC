@@ -1,0 +1,109 @@
+// Shoreside Vale Cedar Grove Mansion hideout save pickup & Savehouse blip thread
+{$CLEO .cs}
+{$USE CLEO}
+{$INCLUDE ../utils/globals.txt}
+
+Alloc($SafeBlipSH, 4977)
+
+nop
+
+script_name 'SaveSH'
+
+int SafeSphereSH = 0
+
+while not Player.IsPlaying($player)
+    wait 250
+end
+
+// Wait for initial fade-in / save restore to settle
+while true
+    wait 100
+    if and
+        not Camera.GetFadingStatus()
+        Game.HasSaveGameFinished()
+    then
+        break
+    end
+end
+
+while true
+    wait 0
+
+    if or
+        Camera.GetFadingStatus()
+        not Player.IsPlaying($player)
+    then
+        if not SafeSphereSH == 0
+        then
+            Sphere.Remove(SafeSphereSH)
+            SafeSphereSH = 0
+        end
+        continue
+    end
+
+    // Shoreside Savehouse blip: visible while Shoreside is unlocked and Suburban collision is loaded (and Commercial is not)
+    if and
+        $BarrierCOM == 0
+        Streaming.IsCollisionInMemory(LevelName.Suburban)
+        not Streaming.IsCollisionInMemory(LevelName.Commercial)
+    then
+        if $SafeBlipSH == 0
+        then
+            $SafeBlipSH = Blip.AddSpriteForContactPoint(-380.67, 299.28, 63.92, RadarSprite.Savehouse)
+        end
+    else
+        if not $SafeBlipSH == 0
+        then
+            Blip.Remove($SafeBlipSH)
+            $SafeBlipSH = 0
+        end
+        if not SafeSphereSH == 0
+        then
+            Sphere.Remove(SafeSphereSH)
+            SafeSphereSH = 0
+        end
+        continue
+    end
+
+    if $onmission == true
+    then
+        if not SafeSphereSH == 0
+        then
+            Sphere.Remove(SafeSphereSH)
+            SafeSphereSH = 0
+        end
+        continue
+    end
+
+    if SafeSphereSH == 0
+    then
+        SafeSphereSH = Sphere.Create(-380.67, 299.28, 62.88, 1.2)
+    end
+
+    if and
+        Player.LocateOnFoot3D($player, -380.67, 299.28, 63.92, 1.2, 1.2, 1.5, False)
+        Game.HasSaveGameFinished()
+    then
+        if not SafeSphereSH == 0
+        then
+            Sphere.Remove(SafeSphereSH)
+            SafeSphereSH = 0
+        end
+        Game.ActivateSaveMenu()
+        Player.SetControl($player, False)
+        Player.SetCoordinates($player, -380.67, 295.00, 61.92)
+        Player.SetHeading($player, 180.0)
+
+        :WAIT_FOR_SAVE_SH
+        wait 0
+        if
+            Game.HasSaveGameFinished()
+        then
+            wait 250
+            Player.SetControl($player, True)
+        else
+            jump @WAIT_FOR_SAVE_SH
+        end
+        continue
+    end
+end
