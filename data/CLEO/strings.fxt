@@ -236,6 +236,8 @@ POLE3	Double streetlamp down! ~g~+$~1~
 POLE4	Park light down! ~g~+$~1~
 POLE5	Double park light down! ~g~+$~1~
 POLE6	Fire hydrant down! ~g~+$~1~
+POLE7	No Parking sign down! ~g~+$~1~
+POLE8	Mailbox down! ~g~+$~1~
 POLEC	~y~Pole Combo x~1~! ~g~+$~1~
 TLAW1	~r~Property Damage! ~w~Cop saw hydrant hit - ~r~-$~1~
 TLAW2	~r~Property Damage! ~w~Cop saw pole destroyed - ~r~-$~1~
@@ -245,6 +247,8 @@ TLAW5	~y~Speed Camera (~1~ mph)! ~w~Ticket - ~r~-$~1~
 TLAW6	~r~Ran Red Light! ~w~Cop witnessed - ~r~-$~1~
 TLAW7	~y~Red Light Camera! ~w~Ticket - ~r~-$~1~
 TLAW8	~r~Reckless Driving! ~w~Hit & run - ~r~-$~1~
+TLAW9	~r~Federal Offense! ~w~Cop saw mailbox destroyed - ~r~-$~1~
+TLAW10	~r~Property Damage! ~w~Cop saw No Parking sign hit - ~r~-$~1~
 AS1_1	Toni's still out cold across town, Zoey, and LCPD is already tearing through AmCo.'s books.
 AS1_2	Two marked courier crews just pulled shipment manifests out of Portland -- including the logs from Marie's closed storefront.
 AS1_3	If those ledgers reach City Hall, they trace every Sap and Enbenite shipment straight back to this tower.
