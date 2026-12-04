@@ -1,6 +1,10 @@
 {$CLEO .cs}
 {$USE CLEO}
 {$INCLUDE ../utils/globals.txt}
+
+Alloc($ENDGAME, 4990)
+Alloc($TrafficHelpShown, 4991)
+
 nop
 
 var
@@ -69,13 +73,27 @@ while true
         continue
     end
 
-    // Activate traffic-law enforcement once Staunton is finished ($BarrierCOM == 0), intro is passed, and not on a mission
+    // Activate traffic-law enforcement only after endgame ($ENDGAME == 1), intro is passed, and not on a mission
     if and
-        $BarrierCOM == 0
+        $ENDGAME == 1
         $Intro_Passed == 1
         $onmission == 0
     then
         $TrafficLawActive = 1
+        if $TrafficHelpShown == 0
+        then
+            $TrafficHelpShown = 1
+            TIMERB = 0
+            Text.PrintHelp('TRAFF1')
+        else
+            if and
+                $TrafficHelpShown == 1
+                TIMERB >= 5500
+            then
+                $TrafficHelpShown = 2
+                Text.PrintHelp('TRAFF2')
+            end
+        end
     else
         $TrafficLawActive = 0
         $TrafficLawEvent = 0
