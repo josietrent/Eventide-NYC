@@ -15,6 +15,17 @@ Alloc($GrenadeBlipCOM, 4924)
 Alloc($SprayGarageRES, 4971)
 Alloc($SprayGarageRESCreated, 4972)
 Alloc($SprayRESActive, 4973)
+Alloc($HiddenPkgRESCreated, 4974)
+Alloc($ShoresidePickupsCreated, 4975)
+Alloc($M16BlipRES, 4976)
+Alloc($ShoresidePickups2Created, 4978)
+Alloc($HiddenPkgRES2Created, 4979)
+Alloc($ShRewardsLevel, 4980)
+Alloc($PistolBlipRES, 4981)
+Alloc($UziBlipRES, 4982)
+Alloc($AK47BlipRES, 4983)
+Alloc($ShotgunBlipRES, 4984)
+Alloc($DamBlipRES, 4985)
 
 nop
 
@@ -22,6 +33,8 @@ script_name 'WORLD'
 
 int HealthTmp = 0
 int NoodleCool = 0
+int PickupTmp = 0
+int DamSphereRES = 0
 
 while not Player.IsPlaying($player)
     wait 0
@@ -84,6 +97,55 @@ then
     Game.CreateCollectable(324.70, -807.15, 28.92)
     Game.SetCollectableTotal(75)
     $HiddenPkgCOMCreated = 1
+end
+if $HiddenPkgRESCreated == 0
+then
+    Game.CreateCollectable(-783.82, -121.37, 8.28)
+    Game.CreateCollectable(-1155.59, -47.24, 54.42)
+    Game.CreateCollectable(-407.75, 174.60, 31.13)
+    Game.CreateCollectable(-232.91, 184.11, 14.32)
+    Game.CreateCollectable(-483.53, 285.66, 74.15)
+    Game.SetCollectableTotal(80)
+    $HiddenPkgRESCreated = 1
+end
+if $HiddenPkgRES2Created == 0
+then
+    Game.CreateCollectable(-296.34, 361.18, 78.79)
+    Game.CreateCollectable(-462.11, 355.57, 84.57)
+    Game.CreateCollectable(-1225.81, 88.25, 70.23)
+    Game.CreateCollectable(-1251.15, 25.60, 68.79)
+    Game.SetCollectableTotal(84)
+    $HiddenPkgRES2Created = 1
+end
+if $ShoresidePickupsCreated == 0
+then
+    // Bribes
+    PickupTmp = Pickup.Create(#BRIBE, PickupType.OnStreet, -691.20, -218.48, 18.35)
+    PickupTmp = Pickup.Create(#BRIBE, PickupType.OnStreet, -1107.93, -76.45, 46.59)
+    PickupTmp = Pickup.Create(#BRIBE, PickupType.OnStreet, -427.94, 119.05, 16.96)
+    PickupTmp = Pickup.Create(#BRIBE, PickupType.OnStreet, -518.71, 69.79, 3.86)
+    PickupTmp = Pickup.Create(#BRIBE, PickupType.OnStreet, -683.49, 105.58, 20.28)
+    // Health & Body Armour
+    PickupTmp = Pickup.Create(#HEALTH, PickupType.OnStreet, -207.31, 289.96, 3.52)
+    PickupTmp = Pickup.Create(#BODYARMOUR, PickupType.OnStreet, -706.31, 206.41, 28.71)
+    PickupTmp = Pickup.Create(#BODYARMOUR, PickupType.OnStreet, -356.60, 243.88, 60.91)
+    // Weapons (Cedar Grove mansion pool)
+    PickupTmp = Pickup.CreateWithAmmo(#M16, PickupType.OnStreet, 150, -489.67, 325.97, 71.51)
+    $ShoresidePickupsCreated = 1
+end
+if $ShoresidePickups2Created == 0
+then
+    // Cedar Grove safehouse upper patio Health & Body Armour
+    PickupTmp = Pickup.Create(#HEALTH, PickupType.OnStreet, -378.34, 322.79, 63.92)
+    PickupTmp = Pickup.Create(#BODYARMOUR, PickupType.OnStreet, -383.79, 323.00, 63.92)
+    // Bribe
+    PickupTmp = Pickup.Create(#BRIBE, PickupType.OnStreet, -502.80, -569.18, 2.11)
+    // Weapons
+    PickupTmp = Pickup.CreateWithAmmo(#COLT45, PickupType.OnStreet, 250, -1142.08, 336.33, 3.41)
+    PickupTmp = Pickup.CreateWithAmmo(#UZI, PickupType.OnStreet, 250, -677.91, 338.26, 66.77)
+    PickupTmp = Pickup.CreateWithAmmo(#AK47, PickupType.OnStreet, 150, -539.37, -630.23, 13.53)
+    PickupTmp = Pickup.CreateWithAmmo(#SHOTGUN, PickupType.OnStreet, 48, -1186.35, 41.53, 68.78)
+    $ShoresidePickups2Created = 1
 end
 if $LinerunDocksCreated < 2
 then
@@ -172,7 +234,7 @@ then
     {$INCLUDE ../utils/lot_cars.txt}
 end
 
-// Keep density multipliers, Staunton/Shoreside Pay 'n' Spray states, Harwood Bomb Shop state, short-range Portland/Staunton blips, Act 2 contact markers, and Noodle Shop healing active
+// Keep density multipliers, Staunton/Shoreside Pay 'n' Spray states, Harwood Bomb Shop state, short-range weapon blips, Act 2/3 contact markers, Hidden Package rewards at Cedar Grove mansion, and Noodle Shop healing active
 while true
     wait 1000
     if Player.IsPlaying($player)
@@ -228,12 +290,107 @@ while true
                 Garage.Activate($SprayGarageRES)
                 $SprayRESActive = 1
             end
+            if $DamBlipRES == 0
+            then
+                $DamBlipRES = Blip.AddSpriteForContactPoint(-1191.22, 326.59, 3.43, RadarSprite.Catalina)
+            end
+            if and
+                $onmission == 0
+                Streaming.IsCollisionInMemory(LevelName.Suburban)
+                not Streaming.IsCollisionInMemory(LevelName.Commercial)
+            then
+                if DamSphereRES == 0
+                then
+                    DamSphereRES = Sphere.Create(-1191.22, 326.59, 2.40, 1.5)
+                end
+            else
+                if not DamSphereRES == 0
+                then
+                    Sphere.Remove(DamSphereRES)
+                    DamSphereRES = 0
+                end
+            end
         else
             if $SprayRESActive == 1
             then
                 Garage.Deactivate($SprayGarageRES)
                 $SprayRESActive = 0
             end
+            if not $DamBlipRES == 0
+            then
+                Blip.Remove($DamBlipRES)
+                $DamBlipRES = 0
+            end
+            if not DamSphereRES == 0
+            then
+                Sphere.Remove(DamSphereRES)
+                DamSphereRES = 0
+            end
+        end
+
+        // Mirror unlocked Hidden Package rewards along Cedar Grove mansion west brick wall (clear of stairs at X = -389)
+        if and
+            $ShRewardsLevel < 1
+            $Reward1Given == 1
+        then
+            PickupTmp = Pickup.Create(#BAT, PickupType.OnStreet, -405.80, 322.35, 62.83)
+            $ShRewardsLevel = 1
+        end
+        if and
+            $ShRewardsLevel < 2
+            $Reward2Given == 1
+        then
+            PickupTmp = Pickup.CreateWithAmmo(#COLT45, PickupType.OnStreet, 500, -403.95, 322.35, 62.85)
+            $ShRewardsLevel = 2
+        end
+        if and
+            $ShRewardsLevel < 3
+            $Reward3Given == 1
+        then
+            PickupTmp = Pickup.CreateWithAmmo(#SHOTGUN, PickupType.OnStreet, 40, -402.10, 322.35, 62.87)
+            $ShRewardsLevel = 3
+        end
+        if and
+            $ShRewardsLevel < 4
+            $Reward4Given == 1
+        then
+            PickupTmp = Pickup.CreateWithAmmo(#UZI, PickupType.OnStreet, 500, -400.25, 322.35, 62.89)
+            $ShRewardsLevel = 4
+        end
+        if and
+            $ShRewardsLevel < 5
+            $Reward5Given == 1
+        then
+            PickupTmp = Pickup.CreateWithAmmo(#M16, PickupType.OnStreet, 150, -398.40, 322.35, 62.90)
+            $ShRewardsLevel = 5
+        end
+        if and
+            $ShRewardsLevel < 6
+            $Reward6Given == 1
+        then
+            PickupTmp = Pickup.CreateWithAmmo(#SNIPER, PickupType.OnStreet, 30, -396.55, 322.35, 62.91)
+            $ShRewardsLevel = 6
+        end
+        if and
+            $ShRewardsLevel < 7
+            $Reward7Given == 1
+        then
+            PickupTmp = Pickup.CreateWithAmmo(#FLAME, PickupType.OnStreet, 500, -394.70, 322.35, 62.92)
+            $ShRewardsLevel = 7
+        end
+        if and
+            $ShRewardsLevel < 8
+            $Reward8Given == 1
+        then
+            PickupTmp = Pickup.CreateWithAmmo(#GRENADE, PickupType.OnStreet, 30, -392.85, 322.35, 62.93)
+            $ShRewardsLevel = 8
+        end
+        if and
+            $ShRewardsLevel < 9
+            $Reward9Given == 1
+        then
+            PickupTmp = Pickup.CreateWithAmmo(#ROCKET, PickupType.OnStreet, 1000, -391.00, 322.35, 62.93)
+            $ShRewardsLevel = 9
         end
 
         if $SmuggleMissionDone == 1
@@ -353,6 +510,59 @@ while true
             then
                 Blip.Remove($GrenadeBlipCOM)
                 $GrenadeBlipCOM = 0
+            end
+        end
+
+        // Shoreside street weapon pickup short-range blips (filtered by ShortRangeBlips.asi; excludes package rewards)
+        if and
+            Streaming.IsCollisionInMemory(LevelName.Suburban)
+            not Streaming.IsCollisionInMemory(LevelName.Commercial)
+        then
+            if $M16BlipRES == 0
+            then
+                $M16BlipRES = Blip.AddSpriteForCoord(-489.67, 325.97, 71.51, RadarSprite.Weapon)
+            end
+            if $PistolBlipRES == 0
+            then
+                $PistolBlipRES = Blip.AddSpriteForCoord(-1142.08, 336.33, 3.41, RadarSprite.Weapon)
+            end
+            if $UziBlipRES == 0
+            then
+                $UziBlipRES = Blip.AddSpriteForCoord(-677.91, 338.26, 66.77, RadarSprite.Weapon)
+            end
+            if $AK47BlipRES == 0
+            then
+                $AK47BlipRES = Blip.AddSpriteForCoord(-539.37, -630.23, 13.53, RadarSprite.Weapon)
+            end
+            if $ShotgunBlipRES == 0
+            then
+                $ShotgunBlipRES = Blip.AddSpriteForCoord(-1186.35, 41.53, 68.78, RadarSprite.Weapon)
+            end
+        else
+            if not $M16BlipRES == 0
+            then
+                Blip.Remove($M16BlipRES)
+                $M16BlipRES = 0
+            end
+            if not $PistolBlipRES == 0
+            then
+                Blip.Remove($PistolBlipRES)
+                $PistolBlipRES = 0
+            end
+            if not $UziBlipRES == 0
+            then
+                Blip.Remove($UziBlipRES)
+                $UziBlipRES = 0
+            end
+            if not $AK47BlipRES == 0
+            then
+                Blip.Remove($AK47BlipRES)
+                $AK47BlipRES = 0
+            end
+            if not $ShotgunBlipRES == 0
+            then
+                Blip.Remove($ShotgunBlipRES)
+                $ShotgunBlipRES = 0
             end
         end
 
