@@ -4,11 +4,11 @@
 
 {$INCLUDE ../utils/globals.txt}
 
-//-------------Mission 6 (triggered by :Sap in main.txt)---------------
+//-------------Mission 6 (triggered by :Kenji / Hortic in main.txt)---------------
 :Sap
 script_name 'Sap'
 
-Char Kenji = 0
+Char Hortic = 0
 Char Guard1 = 0
 Char Guard2 = 0
 Char Guard3 = 0
@@ -33,7 +33,7 @@ Streaming.RequestModel(#GANG03)
 Streaming.RequestModel(#BAT)
 Streaming.RequestModel(#COLT45)
 Streaming.RequestModel(#SHOTGUN)
-Streaming.LoadSpecialCharacter(1, 'KENJI')
+Streaming.LoadSpecialCharacter(1, 'RAY')
 wait 500
 Streaming.LoadAllModelsNow()
 wait 500
@@ -55,30 +55,30 @@ Hud.SwitchWidescreen(True)
 wait 1000
 Player.SetControl($player, False)
 
-// Create Kenji on the South side of the Head Radio roof
+// Create Hortic on the South side of the Head Radio roof
 World.ClearArea(1018.75, -68.50, 19.70, 8.0, True)
-Kenji = Char.Create(PedType.Special, #SPECIAL01, 1020.50, -68.50, 19.70)
-Char.SetObjNoObj(Kenji)
-Char.SetHeading(Kenji, 90.0)
+Hortic = Char.Create(PedType.Special, #SPECIAL01, 1020.50, -68.50, 19.70)
+Char.SetObjNoObj(Hortic)
+Char.SetHeading(Hortic, 90.0)
 
-// Position Toni on the South side of the Head Radio roof facing Kenji
+// Position Toni on the South side of the Head Radio roof facing Hortic
 Player.SetCoordinates($player, 1017.00, -68.50, 19.70)
 Player.SetHeading($player, 270.0)
 wait 0
-Char.SetHeading(Kenji, 90.0)
-Char.SetObjWaitOnFoot(Kenji)
-Char.TurnToFacePlayer(Kenji, $player)
+Char.SetHeading(Hortic, 90.0)
+Char.SetObjWaitOnFoot(Hortic)
+Char.TurnToFacePlayer(Hortic, $player)
 
 Camera.SetFixedPosition(1015.00, -70.00, 20.80, 0.0, 0.0, 0.0)
-Camera.PointAtChar(Kenji, CameraMode.FollowPed, SwitchType.JumpCut)
+Camera.PointAtChar(Hortic, CameraMode.FollowPed, SwitchType.JumpCut)
 Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(1500, Fade.In)
 wait 1500
 
-// Kenji Dialogue Sequence with skip check
-Text.Print('SAP1', 4000, 1)
+// Hortic Dialogue Sequence with skip check
+Text.Print('SAP1', 5000, 1)
 TIMERA = 0
-while TIMERA < 4000
+while TIMERA < 5000
     wait 0
     if or
         Pad.IsKeyPressed(KeyCode.LeftShift)
@@ -102,7 +102,51 @@ while TIMERA < 4500
     end
 end
 
-Text.Print('SAP3', 4500, 1)
+Text.Print('SAP3', 5500, 1)
+TIMERA = 0
+while TIMERA < 5500
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+    then
+        jump @Sap_Briefing_Skip
+    end
+end
+
+Text.Print('SAP4', 3500, 1)
+TIMERA = 0
+while TIMERA < 3500
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+    then
+        jump @Sap_Briefing_Skip
+    end
+end
+
+Camera.SetFixedPosition(1021.80, -70.10, 20.95, 0.0, 0.0, 0.0)
+Camera.PointAtChar($scplayer, CameraMode.Fixed, SwitchType.JumpCut)
+Text.Print('SAP5', 3000, 1)
+TIMERA = 0
+while TIMERA < 3000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+    then
+        jump @Sap_Briefing_Skip
+    end
+end
+
+Camera.SetInterpolationParameters(0.0, 1500)
+Camera.SetFixedPosition(1015.00, -70.00, 20.80, 0.0, 0.0, 0.0)
+Camera.PointAtChar(Hortic, CameraMode.Fixed, SwitchType.Interpolation)
+Text.Print('SAP6', 4500, 1)
 TIMERA = 0
 while TIMERA < 4500
     wait 0
@@ -115,9 +159,22 @@ while TIMERA < 4500
     end
 end
 
-Text.Print('SAP4', 4500, 1)
+Text.Print('SAP7', 4500, 1)
 TIMERA = 0
 while TIMERA < 4500
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+    then
+        jump @Sap_Briefing_Skip
+    end
+end
+
+Text.Print('SAP8', 6500, 1)
+TIMERA = 0
+while TIMERA < 6500
     wait 0
     if or
         Pad.IsKeyPressed(KeyCode.LeftShift)
@@ -134,10 +191,10 @@ Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(800, Fade.Out)
 wait 800
 
-if not Kenji == 0
+if not Hortic == 0
 then
-    Char.RemoveElegantly(Kenji)
-    Kenji = 0
+    Char.RemoveElegantly(Hortic)
+    Hortic = 0
 end
 Streaming.UnloadSpecialCharacter(1)
 
@@ -202,7 +259,7 @@ Char.GiveWeapon(Guard6, WeaponType.Shotgun, 40)
 Char.SetCurrentWeapon(Guard6, WeaponType.Shotgun)
 Char.SetObjKillCharAnyMeans(Guard6, $scplayer)
 
-Text.Print('SAP5', 5000, 1)
+Text.Print('SAP9', 5000, 1)
 wait 0
 $TIMER = 240000 // 4:00 pre-dawn countdown
 Hud.DisplayTimer($TIMER)
@@ -216,7 +273,7 @@ while SapCount < 3
 
     if $TIMER <= 0
     then
-        Text.Print('SAP9', 4000, 1)
+        Text.Print('SAP13', 4000, 1)
         jump @Sap_Fail
     end
 
@@ -230,11 +287,11 @@ while SapCount < 3
             Sap1 = 0
             if SapCount == 1
             then
-                Text.Print('SAP6', 4000, 1)
+                Text.Print('SAP10', 4000, 1)
             end
             if SapCount == 2
             then
-                Text.Print('SAP7', 4000, 1)
+                Text.Print('SAP11', 4000, 1)
             end
         end
     end
@@ -249,11 +306,11 @@ while SapCount < 3
             Sap2 = 0
             if SapCount == 1
             then
-                Text.Print('SAP6', 4000, 1)
+                Text.Print('SAP10', 4000, 1)
             end
             if SapCount == 2
             then
-                Text.Print('SAP7', 4000, 1)
+                Text.Print('SAP11', 4000, 1)
             end
         end
     end
@@ -268,17 +325,17 @@ while SapCount < 3
             Sap3 = 0
             if SapCount == 1
             then
-                Text.Print('SAP6', 4000, 1)
+                Text.Print('SAP10', 4000, 1)
             end
             if SapCount == 2
             then
-                Text.Print('SAP7', 4000, 1)
+                Text.Print('SAP11', 4000, 1)
             end
         end
     end
 end
 
-// All 3 collected! Clear timer, trigger atmospheric shift & return to Kenji
+// All 3 collected! Clear timer, trigger atmospheric shift & return to Hortic
 Hud.ClearTimer($TIMER)
 play_audio_stream_1channel "audio/EC/miasma.wav", False, 1.0
 Weather.ForceNow(WeatherType.Rainy)
@@ -288,27 +345,27 @@ wait 300
 Camera.DoFade(600, Fade.In)
 wait 600
 
-// Spawn Kenji back at Harwood contact point for wrap-up
-Streaming.LoadSpecialCharacter(1, 'KENJI')
+// Spawn Hortic back at Harwood contact point for wrap-up
+Streaming.LoadSpecialCharacter(1, 'RAY')
 while not Streaming.HasSpecialCharacterLoaded(1)
     wait 0
 end
 World.ClearArea(1004.42, -49.06, 7.44, 6.0, True)
-Kenji = Char.Create(PedType.Special, #SPECIAL01, 1004.42, -49.06, 7.44)
-Char.SetHeading(Kenji, 270.0)
-Char.SetObjWaitOnFoot(Kenji)
+Hortic = Char.Create(PedType.Special, #SPECIAL01, 1004.42, -49.06, 7.44)
+Char.SetHeading(Hortic, 270.0)
+Char.SetObjWaitOnFoot(Hortic)
 
 // Reuse SapBlip1 as the return blip
 SapBlip1 = Blip.AddForCoord(1004.42, -49.06, 7.44)
 Blip.ChangeColor(SapBlip1, BlipColor.Yellow)
 ReturnSphere = Sphere.Create(1004.42, -49.06, 7.44, 4.0)
-Text.Print('SAP8', 5000, 1)
+Text.Print('SAP12', 5000, 1)
 
 while true
     wait 250
     if or
         not Player.IsPlaying($player)
-        not Char.IsStillAlive(Kenji)
+        not Char.IsStillAlive(Hortic)
     then
         jump @Sap_Fail
     end
@@ -323,7 +380,7 @@ while true
     end
 end
 
-// Stage 3: Ending cutscene with Kenji on the South side of the Head Radio roof
+// Stage 3: Ending cutscene with Hortic on the South side of the Head Radio roof
 Player.SetControl($player, False)
 Hud.SwitchWidescreen(True)
 Camera.SetFadingColor(40, 0, 70)
@@ -338,16 +395,16 @@ else
     Player.SetCoordinates($player, 1017.00, -68.50, 19.70)
 end
 Player.SetHeading($player, 270.0)
-Char.SetCoordinates(Kenji, 1020.50, -68.50, 19.70)
-Char.SetObjNoObj(Kenji)
-Char.SetHeading(Kenji, 90.0)
+Char.SetCoordinates(Hortic, 1020.50, -68.50, 19.70)
+Char.SetObjNoObj(Hortic)
+Char.SetHeading(Hortic, 90.0)
 wait 0
-Char.SetHeading(Kenji, 90.0)
-Char.SetObjWaitOnFoot(Kenji)
-Char.TurnToFacePlayer(Kenji, $player)
+Char.SetHeading(Hortic, 90.0)
+Char.SetObjWaitOnFoot(Hortic)
+Char.TurnToFacePlayer(Hortic, $player)
 
 Camera.SetFixedPosition(1015.00, -70.00, 20.80, 0.0, 0.0, 0.0)
-Camera.PointAtChar(Kenji, CameraMode.FollowPed, SwitchType.JumpCut)
+Camera.PointAtChar(Hortic, CameraMode.FollowPed, SwitchType.JumpCut)
 Camera.DoFade(800, Fade.In)
 wait 800
 
@@ -395,10 +452,10 @@ Text.ClearPrints()
 Camera.DoFade(1000, Fade.Out)
 wait 1000
 Weather.ForceNow(WeatherType.Foggy)
-if not Kenji == 0
+if not Hortic == 0
 then
-    Char.RemoveElegantly(Kenji)
-    Kenji = 0
+    Char.RemoveElegantly(Hortic)
+    Hortic = 0
 end
 Streaming.UnloadSpecialCharacter(1)
 World.ClearArea(978.25, -51.00, 7.35, 8.0, True)
@@ -420,10 +477,10 @@ $SapMissionDone = 1
 $onmission = 0
 
 // Cleanup
-if not Kenji == 0
+if not Hortic == 0
 then
-    Char.RemoveElegantly(Kenji)
-    Kenji = 0
+    Char.RemoveElegantly(Hortic)
+    Hortic = 0
 end
 if not Guard1 == 0
 then
@@ -510,10 +567,10 @@ Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(1500, Fade.Out)
 wait 1500
 Weather.ForceNow(WeatherType.Foggy)
-if not Kenji == 0
+if not Hortic == 0
 then
-    Char.Delete(Kenji)
-    Kenji = 0
+    Char.Delete(Hortic)
+    Hortic = 0
 end
 if not Guard1 == 0
 then
