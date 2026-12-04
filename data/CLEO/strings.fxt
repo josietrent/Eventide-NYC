@@ -25,6 +25,7 @@ INSTAL	Get in the car.
 JUNKYRD	Drive to the Junkyard.
 FEA_FM5	KPSA 109.1
 FINHIDE Find a place to stay for the night.
+FINSHSV	Find a place to lay low.
 FINACAR	Nick a car off the street, and make it snappy!
 FINDCAR	Find your car.
 FINDPIS	Find a pistol.
@@ -102,31 +103,31 @@ MISTAXI That's it, I'm taking a taxi!
 OUCH	Ouch! That looks like it hurt!
 OUTCAR	Get out of the car.
 PACKER	Packer
-PACK6	A Baseball Bat has been delivered to the Mansion!
-PACK12	A Pistol has been delivered to the Mansion!
-PACK18	A Shotgun has been delivered to the Mansion!
-PACK24	An Uzi has been delivered to the Mansion!
-PACK30	An M16 has been delivered to the Mansion!
-PACK36	A Sniper Rifle has been delivered to the Mansion!
-PACK40	A Flamethrower has been delivered to the Mansion!
-PACK44	Grenades have been delivered to the Mansion!
-PACK48	A Rocket Launcher has been delivered to the Mansion!
+PACK6	A Baseball Bat has been delivered to your safehouse!
+PACK12	A Pistol has been delivered to your safehouse!
+PACK18	A Shotgun has been delivered to your safehouse!
+PACK24	An Uzi has been delivered to your safehouse!
+PACK30	An AK-47 has been delivered to your safehouse!
+PACK42	A Sniper Rifle has been delivered to your safehouse!
+PACK54	A Flamethrower has been delivered to your safehouse!
+PACK66	Grenades have been delivered to your safehouse!
+PACK80	An M16 has been delivered to your safehouse!
+PACK90	A Rocket Launcher has been delivered to your safehouse!
 PACKALL	Nice! That's all the packages!
 PACK_ST	You cannot proceed in the ~y~Package Hunt~s~ until you unlock Staunton Island.
 PACK_SH	You cannot proceed in the ~y~Package Hunt~s~ until you unlock Shoreside Vale.
-PACKDON Package Tracking has become obsolete. You can keep tapping, but nothing interesting will happen.
+PACKDON Package Tracking has become obsolete. You can keep tapping, but nothing interesting is going to happen.
 PACKON  Package Tracking System Enabled! Disable with the ~y~ O Key.
 PACKON1	The Package Tracking System is already on, ~r~dumbass!
 PACKOFF Package Tracking System Disabled! Press the ~y~ P Key~w~ to re-enable it.
 PACKREW	Here's a bonus! $10000
 PAKTUT1	You have found a ~y~Hidden Package!
-PAKTUT2	Collect 6 more for a special reward!
+PAKTUT2	Collect 5 more for a special reward!
 PAKTUT3	A ~y~Package Tracking System~s~ is available. Pressing the ~y~ P Key~w~ will turn it on.
 PAKTUT4 Pressing the ~y~Comma~s~ or ~y~Period~s~ keys will change the currently tracked package.
 PISTOL  Get a ~b~Pistol~s~ from the parking lot behind ~b~AMCo.~s~
 RADIO1	Press the ~k~~VEHICLE_CHANGE_RADIO_STATION~ key to change radio stations.
 RADIO2  You can change the radio station at any time by pressing the ~k~~VEHICLE_CHANGE_RADIO_STATION~ key.
-RADIO3  Listen to whatever station you want!
 RADIOH	You have access to a portable radio. Press ~y~R~s~ or ~y~Insert~s~ on foot to change stations.
 REWARD	You've unlocked a new weapon!
 SAVE_1  This abandoned house will serve as a nice hideout.
@@ -141,7 +142,7 @@ SUBWAY  Drive to the nearby Subway Station.
 TOMMY   If you need another car, Tommy's in Harwood has some inventory in stock.
 TOMMY2  A Cheetah is now in stock at Tommy's!
 TRYTRY  Try again, yo!
-TURRET	Look around using the Mouse to aim the turret.
+TURRET	Look around using the Mouse to aim the turret. Press the ~k~~PED_FIREWEAPON~ ~w~ to activate the cannon.
 UPSIDE  You rolled the royce! Run for it!
 VAGRANT	Shit! That's right, Marie isn't here right now, so the store is still closed. Godsdammit!
 VAGRONT	I guess I'll have to wait here... Like some dirty, loitering vagrant.
@@ -157,80 +158,84 @@ MARHEAL Marie's Health:
 SMUG1	The cops are crawling all over Saint Mark's, but business doesn't stop.
 SMUG2	I got a crate of high-grade contraband bound for Staunton Island.
 SMUG3	The bridge is blocked, but a smuggler's meeting us near Harwood.
-SMUG4	Go grab the package from my stash in Saint Mark's.
-SMUG5	Pick up the ~b~contraband~s~ from the stash.
-SMUG6	The heat is on! Lose the ~r~cops~s~ before you meet the smuggler!
-SMUG7	Deliver the contraband to the ~y~smuggler~s~ in Harwood.
+SMUG4	Grab the package from my stash around the corner.
+SMUG5	Pick up the ~b~contraband~w~.
+SMUG6	Lose the ~r~cops~s~ before you meet the smuggler!
+SMUG7	Deliver the contraband to the ~y~smuggler~s~.
 SMUG8	The smuggler won't talk to you with the cops on your ass! Lose the ~r~heat!~w~
 SMUG9	You brought the cops! This deal is off!
-SMUGA	What the hell was that?! The barrier is flaring up!
-SMUGB	No way in hell am I crossing that border today. The deal's off!
+SMUGA	What the fuck was that?! Is the barrier flaring up?
+SMUGB	There's no way in hell I'm crossing today. The deal's off!
 SMUGC	The contraband was lost!
-STAT1	Toni, over here. We've got a serious situation.
-STAT2	Marie's frozen stiff in the open near the Trenton supply yard.
-STAT3	She isn't responding to anyone. She's standing there like a statue.
-STAT4	Scavengers and thugs have caught wind of it. Get to her before they grab her!
+STAT1	Toni! Shit's gone sideways and now we've got a serious situation.
+STAT2	Marie is frozen stiff out in the open near the Trenton supply yard.
+STAT3	She isn't responding to any stimuli and seems to be catatonic. She's just standing there still as a statue!
+STAT4	To make matters worse, some thugs caught wind of it. We need to get to her before they do!
 STAT5	Reach ~b~Marie~w~ before the attackers take her!
 STAT6	Defend ~b~Marie~s~ from the attackers!
 STAT7	She's locked up stiff as stone. Pull a vehicle close to haul her in.
 STAT9	You haul her dead weight into the passenger seat...
 STATA	Take her ~y~home~w~.
-STATB	...What happened? Why are we here?
-STATC	...Everything went cold and then black. Toni, what's happening to me?
+STATB   Toni?...What happened? Where are we?
+STATC	One second, we were all in Meran's castle, and the next I was cold and couldn't see anything.
+STATD   And now we're in the city. What's happening to us?
 SAPTIME	Come back between 22:00 and 04:00.
-SAP1	Marie's episodes are getting worse, and the barrier's cutting us off.
+SAP1	I've just been to see Marie. Her episodes are getting worse, but the barrier's cutting us off from the one thing that can save her.
 SAP2	There's an old inscription on the other side: The blood begins where the Sap ends.
-SAP3	We need three raw Sap caches buried along Portland's outskirts before dawn.
-SAP4	Scavengers are sniffing around the coast. Grab all three and get back here fast.
-SAP5	Collect the three ~g~Sap caches~w~ along Portland's coast before dawn!
-SAP6	Sap cache 1 of 3 recovered. Keep moving!
-SAP7	Sap cache 2 of 3 recovered. One left!
-SAP8	Something in the fog just shifted... Return to ~y~Kenji~s~ in Harwood!
-SAP9	Dawn broke before you finished. You ran out of time!
-SAPA	You got all three? Jesus, I felt that flare-up from here.
-SAPB	This might be enough to destabilize the Callahan barrier... almost.
-SAPC	Lay low until nightfall. Next time, we hit the bridge directly.
+SAP3	From this, I surmise that the crytpic message is referring to the lifeblood that runs through the veins of all the trees in The Eventide.
+SAP4    You recall your run-in with our Burial Grounds?
+SAP5    Yes. Gods, don't remind me...
+SAP6    Your actions that night left us with little choice but to hide the precious Sap here on Earth.
+SAP7    We must find enough Sap before dawn. Otherwise, I fear we may never be able to wake Toni up.
+SAP8	I've just received word that some of Meran's crows have been sniffing around the coast. They must know about the sap and are trying to snatch it all up! Grab all three and get back here as soon as you can.
+SAP9	Collect three ~g~Sap caches~w~ along Portland's coast before dawn!
+SAP10	Sap cache recovered.
+SAP11	Sap cache recovered.
+SAP12	Something in the fog just shifted... Return to ~y~Kenji~s~ in Harwood!
+SAP13	Dawn broke before you could collect enough Sap!
+SAPA	You got all of them? Thank the Gods! I felt that flare-up from here.
+SAPB	Hopefully, this will be enough to wake Toni.
+SAPC	Lay low until nightfall. Tomorrow, we destabilize the Callahan barrier.
 REINHEA	Reinhardt:
 ASH1	Reinhardt just torched Chinatown!
 ASH2	Nobody around here's lifting a finger, and the smoke is starting to draw police attention.
 ASH3	Find a ~b~Firetruck~w~ and extinguish the flames before the block burns.
-ASH4	Once Chinatown's clear, find Reinhardt and make him talk. We need answers before we hit the bridge.
+ASH4	Once Chinatown's clear, locate Reinhardt and make him talk. We need answers before we attempt to strike the barrier.
 ASH5	Grab the ~b~Firetruck~s~ from Harwood Fire Station and douse the fires in ~y~Chinatown~w~!
 ASH6	Use the water cannon to extinguish all three fires in ~y~Chinatown~w~!
-ASH7	Fire 1 of 3 extinguished.
-ASH8	Fire 2 of 3 extinguished.
-ASH9	An arsonist spilled it - Reinhardt's holed up at ~y~Portland Harbor~w~!
-ASHA	Scatter his crew and beat ~g~Reinhardt~s~ down, but don't kill him!
+ASH7	Fire extinguished!
+ASH8	Fire extinguished!
+ASH9	That's all of them! Reinhardt's holed up near ~y~Portland Harbor~w~!
+ASHA	Defeat Reinhardt's crew and beat ~g~him~s~ down. Don't kill him!
 ASHB	Alright, alright! Call off the beating!
-ASHC	They're paying us to keep Portland burning while they lock down the rest of the city!
-ASHD	You won't make it past the barricade!
-ASHE    Reinhardt has crews guarding every way off Portland!
-ASHTIM	Chinatown burned down before you put the fires out!
+ASHC	Meran paid us to keep Portland burning while he locks down the rest of the city!
+ASHD	You'll never make it past the barricade!
+ASHE    Meran has crews guarding every way off Portland!
+ASHTIM	Chinatown burned down before you could extinguish the flames!
 ASHF	You killed Reinhardt before he could talk!
 ASHFTK	The Firetruck was destroyed!
-BLEED1	The Sap caches cracked their outer ward, Toni, but the Callahan barrier is bleeding through.
+BLEED1	The Sap caches cracked their outer ward, Toni, but the Callahan barrier is leaking.
 BLEED2	Reinhardt's crews locked down Chinatown and the bridge mouth with heavy hardware.
-BLEED3	Take that beat-up Sentinel out back, punch through their Punk Noodles ambush, and hit the bridge.
-BLEED4	Plant the Sap charge on the barrier and cross into Staunton!
-BLEED5	Get in the ~b~Sentinel~w~ and head south to the ~y~Red Light~w~ roadblock!
+BLEED3	Take the beat-up car out back, punch through their Punk Noodles ambush, and hit the bridge.
+BLEED4	Plant a charge on the barrier and cross into Staunton!
+BLEED5	Get in the ~b~car~w~ and head south to the ~y~Red Light~w~ roadblock!
 BLEED5B	Take out the roadblock guards and destroy their ~r~Mafia Sentinel~w~!
 BLEED6	Roadblock cleared! Head for ~y~Punk Noodles~w~ in Chinatown!
-BLEED7	Reinhardt's hit squad at Punk Noodles! Take them out and destroy their ~r~Mafia Sentinel~w~!
-BLEED8	Chinatown's clear. Assault the ~y~Callahan Bridge~w~ blockade and blow the barrier!
+BLEED7	Reinhardt and his squad have posted up at Punk Noodles! Take them out and destroy their ~r~car~w~!
+BLEED8	Chinatown's clear! Assault the ~y~Callahan Bridge~w~ blockade and blow the barrier!
 BLEED9	Defenders down! Enter the ~y~marker~w~ at the barrier to plant the Sap charge!
-BLEEDA	Sap charge armed - stand clear!
-BLEEDB	Charge across Callahan Bridge into ~y~Staunton Island~w~!
+BLEEDA	Charge armed - stand clear!
+BLEEDB	Drive across the bridge into ~y~Staunton Island~w~!
 BLEEDC	Callahan Bridge is open.
-STAU1	The Callahan Barrier is down. Staunton Island is finally open.
+STAU1	The first Barrier is down. Staunton Island is finally open.
 STAU2	Expect heavier police patrols across the river, so watch your heat out here.
-STAU3	Word has it new contacts are waiting at AMCo. HQ and City Hall when you're ready.
-STAU4	First, head northeast to your new Safehouse at the Newport condos to lie low.
-STAU5	Follow the Savehouse icon on your radar.
-NOODLEH	Visit ~y~Dong's Noodle Shop~w~ to heal up. You can also stop by on foot anytime in freeroam.
+STAU3	I've heard that Hortic has managed to slip through from THe Eventide and is waiting for us with some important information!
+STAU4	First, find somewhere to lie low.
+NOODLEH	Go to ~y~Dong's Noodle Shop~w~. You can stop by on foot anytime to heal up.
 NOODLE2	You grab a hot bowl of noodles and feel much stronger.
 NOODLEV	Bought a hot bowl of noodles (). Health restored!
-POLEH	If you need some extra cash, why not try destroying some streetlights?
-POLE1	Streetlight down! ~g~+$~1~
+POLEH	If you need some extra cash, why not 'accidentaly' knock down a couple of streetlights?
+POLE1	Streetlamp down! ~g~+$~1~
 POLE2	Traffic signal down! ~g~+$~1~
 POLE3	Double streetlamp down! ~g~+$~1~
 POLE4	Park light down! ~g~+$~1~
@@ -250,20 +255,23 @@ TLAW7	~y~Red Light Camera! ~w~Ticket - ~r~-$~1~
 TLAW8	~r~Reckless Driving! ~w~Hit & run - ~r~-$~1~
 TLAW9	~r~Federal Offense! ~w~Cop saw mailbox destroyed - ~r~-$~1~
 TLAW10	~r~Property Damage! ~w~Cop saw No Parking sign hit - ~r~-$~1~
+TRAFF1	Traffic laws are now enforced. If you break one, you will be ~r~fined~w~.
+TRAFF2  Break enough of them, and you will be arrested.
 AS1_1	Toni's still out cold across town, Zoey, and LCPD is already tearing through AmCo.'s books.
 AS1_2	Two marked courier crews just pulled shipment manifests out of Portland -- including the logs from Marie's closed storefront.
 AS1_3	If those ledgers reach City Hall, they trace every Sap and Enbenite shipment straight back to this tower.
-AS1_4	Take this Uzi and the Sentinel out front. Intercept both vans before they hit City Hall, and bring me those manifests.
+AS1_4	Take this Uzi. I've left you a car out front. Intercept both vans before they reach City Hall, and bring me those manifests.
 AS1OBJ1	Intercept the first ~r~courier van~w~ before it reaches ~y~City Hall~w~!
 AS1BAIL	The courier is fleeing on foot! Stop him and grab the ~b~manifest~w~!
 AS1_PK1	Courier down! Pick up the first ~b~manifest~w~!
-AS1OBJ2	Cops clocked the pickup! Intercept the second ~r~courier van~w~ heading past ~y~Belleville Park~w~!
+AS1OBJ2	Shit, cops! Intercept the second ~r~courier van~w~ heading past ~y~Belleville Park~w~!
 AS1_PK2	Second courier down! Grab the final ~b~manifest~w~!
 AS1HEAT	Lose the ~r~cops~w~ before returning to ~y~AMCo. HQ~w~!
-AS1_RET	Both manifests secured! Return to ~y~Asuka~w~ at ~y~AMCo. HQ~w~!
-AS1OUT1	Clean work, Zoey. Marie's branch logs stay buried, and AmCo.'s name stays off the docket.
-AS1OUT2	Keep your phone close. When those freight routes move again, you're first on the wire.
-AS1RAY	A Council clerk ordered those manifest raids. Go see ~y~Hortic~w~ on the ~y~City Hall~w~ steps -- he's auditing the same lockouts hiding Toni.
+AS1_RET	Both manifests secured! Return to ~y~AMCo. HQ~w~!
+AS1OUT1	Clean work, Zoey. Marie's logs stay buried, and AmCo.'s name stays off the books.
+AS1OUT2	Keep your pager close. When those freight routes move again, you're first on the wire.
+AS1RAY	It seems a memeber of your own Council ordered those raids. Go see Hortic on the ~y~City Hall~w~ steps.
+AS1RAY2 He's got news on the enchantments that are obscuring Toni's true location.
 AS1FCIT	A courier reached City Hall!
 AS1FLOS	The manifest was lost!
 AS2_1	Someone tipped off Meran's dockers on our raw Enbenite shipment coming in through Newport.
@@ -273,33 +281,33 @@ AS2_4	Expect ambush vehicles once you leave the gate -- that freight keeps this 
 AS2OBJ1	Head to ~y~Newport East Docks~w~ and reach the pinned ~b~Securicar~w~!
 AS2TRUK	Armor:
 AS2CLR	Hijackers spotted! Wipe out the ~r~dock crew~w~ without wrecking the ~b~Securicar~w~!
-AS2OBJ2	Crew cleared! Drive the ~b~Securicar~w~ back to ~y~AMCo. HQ~w~!
+AS2OBJ2	Crew cleared! Drive back to ~y~AMCo. HQ~w~!
 AS2AMB	~r~Ambush trucks~w~ closing in -- keep the ~b~Securicar~w~ moving!
-AS2HEAT	Lose the ~r~cops~w~ in the Securicar before parking at ~y~AMCo. HQ~w~!
-AS2OT1	Solid haul, Zoey. Not a single canister lost to those dock rats.
+AS2HEAT	Lose the ~r~cops~w~ before returning to ~y~AMCo. HQ~w~!
+AS2OT1	This is a solid haul, Zoey. Well done. Not a single canister was lost to those dock rats.
 AS2OT2	Meran's brokers aren't stopping at freight raids -- next time, we go straight after his money men.
-AS2FTRK	The Enbenite Securicar was destroyed!
+AS2FTRK	The vehicle was destroyed!
 AS3_1	A Council turncoat named Vance is moving offshore slush funds through Kenji's Casino plaza.
 AS3_2	Meran's paying him to grease the Shoreside quarantine permits while Toni sits behind lock and key.
-AS3_3	Pick up his black Stretch in Torrington, tail him without getting spotted, and let him lead you to his brokers.
-AS3_4	Once they meet in the open, finish all four and bring me the ledger off Vance's body.
+AS3_3	Pick up his trail and tail him without getting spotted. Hopefully, he'll lead you to Meran's brokers.
+AS3_4	Once they meet, eliminate them all and bring me Meran's ledger.
 AS3SUSP	Suspicion:
-AS3OBJ1	Tail Vance's black ~y~Stretch~w~ through Torrington without getting spotted!
-AS3BOLT	He's onto you! Stop Vance's ~r~Stretch~w~ before he bolts to the marina!
+AS3OBJ1	Follow ~y~Vance~w~ without getting spotted!
+AS3BOLT	He's onto you! Stop him before he bolts!
 AS3FAR	~y~You're losing him!~w~ Close the gap!
 AS3WRN	~r~Too close!~w~ Back off before Vance spots your tail!
 AS3AMB	That's the meet! Wipe out ~r~Vance and his brokers~w~!
 AS3KIL	Eliminate ~r~Vance~w~ and his crew!
-AS3PK	Targets eliminated! Pick up Vance's ~b~slush ledger~w~!
+AS3PK	Targets eliminated! Pick up Meran's ~b~slush ledger~w~!
 AS3HEAT	Lose the ~r~cops~w~ before returning to ~y~AMCo. HQ~w~!
 AS3RET	Ledger secured! Return to ~y~Asuka~w~ at ~y~AMCo. HQ~w~.
 AS3OT1	Offshore accounts, quarantine bribes, Judge signatures... every dirty nick is in here.
 AS3OT2	With their books wide open, Meran's strike teams will be gunning straight for this courtyard next.
 AS3FESC	Vance slipped away through the marina!
 AS3FLOS	You lost Vance's tail!
-AS4_1	You kicked the hornets' nest, Zoey. Meran's street enforcers just pulled up outside the plaza gates.
-AS4_2	If they breach AMCo. Tower, everything we kept hidden for Toni and Marie burns tonight.
-AS4_3	Grab that hardware by the steps, hold the courtyard against their assault teams, then hit their staging yard in Torrington.
+AS4_1	You kicked a hornets' nest, Zoey. Meran's royal guard just pulled up outside.
+AS4_2	If they breach this tower, everything we've kept secret will be public knowledge before the end of the night.
+AS4_3	Grab the hardware I've left on the steps for you, hold the courtyard against their assault teams. Then, strike their compound.
 AS4_4	Break both command rigs down south and settle this merger in blood.
 AS4CNT	Hostiles:
 AS4OBJ1	Hold ~y~AMCo. Plaza~w~ against Meran's ~r~first assault team~w~!
@@ -318,13 +326,13 @@ RAY1_3	He's heading to a quiet meet with Meran's people. Tail that limo, keep yo
 RAY1_4	Wait for them to show their faces, wipe the meet clean, and bring those ledgers back to me.
 RAY1OBJ	Tail the Council auditor's ~y~Stretch~w~ without spooking him!
 RAY1WRN	~r~Too close! Drop back before he spots you!~w~
-RAY1FAR	~y~He's pulling away! Close the distance!~w~
+RAY1FAR	~y~He's getting away! Close the distance!~w~
 RAY1AMB	That's the meet -- eliminate the ~r~auditor's crew~w~ and seize the ledgers!
 RAY1PK	Crew down! Grab the ~b~Council ledgers~w~!
 RAY1HET	Lose the ~r~cops~w~ before returning to ~y~City Hall~w~!
 RAY1RET	Ledgers secured! Return to ~y~Hortic~w~ at ~y~City Hall~w~.
-RAY1OT1	Not bad. Half the Medical Wing budget is off the books, routed straight through Meran's lockouts.
-RAY1OT2	Keep your head down, Zoey. Next time we move, we crack open where they're hiding Toni.
+RAY1OT1	Not bad, Zoey. Half the Medical Wing budget is off the books, routed straight through Meran's lockouts.
+RAY1OT2	Keep your head down. Next time we move, we crack open where they're hiding Toni.
 RAY1SPK	You spooked the auditor! He burned the meet!
 RAY1LOS	You lost the Council auditor!
 RAY1PKL	The Council ledgers were lost!
@@ -332,7 +340,7 @@ RAY2_1	Those ledgers point straight to Carson General Hospital in Rockford.
 RAY2_2	Meran's suppression detail just locked down the ambulance bay to purge Toni's containment records.
 RAY2_3	Take that rifle and hit the hospital courtyard. Stop their ambulance before it reaches Torrington Police HQ.
 RAY2_4	Pull Toni's medical wing files off their crew and shake the heat before coming back here.
-RAY2OB1	Head to ~y~Carson General Hospital~w~ in Rockford and hit the lockdown detail!
+RAY2OB1	Head to ~y~Carson General Hospital~w~ and hit the lockdown detail!
 RAY2OB2	Break the ~r~lockdown detail~w~ and stop the ~r~Ambulance~w~ before it reaches ~y~Torrington Police HQ~w~!
 RAY2RUN	The ~r~Ambulance~w~ is bolting for ~y~Torrington Police HQ~w~! Intercept it!
 RAY2BAL	They're bailing out! Take down the ~r~medical detail~w~ and grab Toni's files!
@@ -340,8 +348,8 @@ RAY2PK	Suppression crew down! Grab Toni's ~b~medical files~w~!
 RAY2HET	Lose the ~r~cops~w~ before returning to ~y~City Hall~w~!
 RAY2RET	Medical files secured! Return to ~y~Hortic~w~ at ~y~City Hall~w~.
 RAY2OT1	You pulled the containment files right out of their teeth. Let's see what Meran tried to bury...
-RAY2OT2	Dammit -- Toni isn't at Carson General anymore. They moved him across the Shoreside Lift Bridge under blackout orders.
-RAY2OT3	Stay sharp, Zoey. Next time we move, we break that bridge wide open and pull Toni back.
+RAY2OT2	Dammit -- Toni isn't at Carson General anymore. They moved him across the Lift Bridge under blackout orders.
+RAY2OT3	Stay sharp, Zo. When you're ready, we'll break the final barrier wide open and pull Toni back from the brink.
 RAY2FHQ	The Ambulance made it inside Torrington Police HQ!
 CL1_1	Stand still in the doorway, child -- the air off the river reeks of sulfur and stolen wax.
 CL1_2	Heretics wearing blackened cassocks have claimed the Bedford steps since midnight, poisoning the parish against me.
@@ -364,19 +372,20 @@ CL2OBJ1	Destroy both patrolling ~r~cult Pony vans~w~ before the timer expires!
 CL2OBJ2	Both vans down! Intercept their heavy ~r~lead Bobcat~w~ near Fort Staunton!
 CL2HEAT	Lose the ~r~cops~w~ before returning to ~y~Bedford Point Cathedral~w~!
 CL2RET	All transports destroyed! Return to ~y~Father Grigori~w~ at the ~y~Cathedral~w~.
-CL2OT1	The streets smell cleaner without those rolling censers fouling Staunton's avenues.
-CL2OT2	Yet three secret altars remain lit across the island -- soon we burn their congregation at the root.
+CL2OT1	The streets smell cleaner without those rolling censers fouling Staunton's streets.
+CL2OT2	Hold your celebratory cheers, my child. Three altars still remain lit.
+CL2OT3  We must choke their congregation at the root. Return soon and we shall succeed where others have failed!
 CL2TIM	Time ran out before you stopped the relic transports!
-CL3_1	Hear the fog rolling down Broadway, Zoey? They stacked three cursed relic shrines across Staunton to wake the old miasma.
+CL3_1	Hear the fog rolling down Broadway, Zoey? Interlopers are using three cursed relic shrines across Staunton in their misguided attempts to wake the miasma.
 CL3_2	One sits in Belleville Park, one inside Liberty Campus, and the third overlooks the Aspatria waterfront.
 CL3_3	Take this Flamethrower, wipe out each congregation, and burn every cursed altar to ash before the fog chokes the island.
 CL3_4	When the third shrine turns to ash, come straight back to me -- the night itself will fight against you.
 CL3CNT	Shrines:
 CL3OBJ1	Wipe out each congregation and burn all three ~r~cult shrines~w~ before time runs out!
 CL3ENG	Congregation spotted! Kill all ~r~cult defenders~w~ first, then burn the ~b~shrine~w~!
-CL3BRN	Defenders down! Blast the ~b~shrine~w~ with your ~y~Flamethrower~w~ to burn it!
-CL3SHN	Shrine burned to ash! Keep moving to the remaining ~r~shrines~w~!
-CL3HEAT	Lose the ~r~cops~w~ before returning to ~y~Bedford Point Cathedral~w~!
+CL3BRN	Defenders down! Ignite the ~b~shrine~w~ with your ~y~Flamethrower~w~!
+CL3SHN	Shrine burned to ash!
+CL3HEAT	Lose the ~r~cops~w~ before returning to the ~y~Cathedral~w~!
 CL3RET	All three shrines burned to ash! Return to ~y~Father Grigori~w~ at the ~y~Cathedral~w~.
 CL3OT1	The miasma breaks like wet parchment... their false prophets will have no choice now.
 CL3OT2	They will throw everything left at this parish tonight. Catch your breath, child, for the final choir marches soon.
@@ -402,18 +411,19 @@ RAY3_3	And an old parish shepherd keeps his word -- Father Grigori marches at yo
 RAY3_4	Take the Patriot out front. Clear Meran's advance unit in Belleville Park, climb the Helix Ramp to break the barrier, and punch across to Pike Creek.
 RAY3CAR	Grab a ~b~4-door vehicle~w~ so ~g~Asuka~w~ and ~g~Father Grigori~w~ can ride with you!
 RAY3OB1	Lead ~g~Asuka~w~ and ~g~Father Grigori~w~ to Meran's staging unit in ~y~Belleville Park~w~!
-RAY3ST1	Meran's advance unit in the park! Fight alongside ~g~Asuka~w~ and ~g~Father Grigori~w~ and wipe them out!
-RAY3OB2	Park cleared! Climb the ~y~Helix Ramp~w~ to assault the ~y~Shoreside Lift Bridge~w~ barricade!
-RAY3ST2	Eliminate the ~r~Lift Bridge garrison~w~ on the westbound deck!
+RAY3ST1	Meran's advance unit is holding their position nearby! Fight alongside ~g~Asuka~w~ and ~g~Father Grigori~w~ and wipe them out!
+RAY3OB2	Park cleared! Ascend the ~y~Ramp~w~ and dismantle the ~y~Shoreside~w~ barricades!
+RAY3ST2	Eliminate the ~r~garrison~w~!
 RAY3BRH	Garrison wiped out! Enter the ~y~marker~w~ to blow the Lift Bridge barrier!
 RAY3DET	Charges armed -- stand clear!
-RAY3OPN	The Lift Bridge is open! Pile into the ~b~Patriot~w~ and push across to Shoreside Vale!
-RAY3OB3	Cross the ~y~Lift Bridge~w~ with ~g~Asuka~w~ and ~g~Father Grigori~w~ to the ~y~Pike Creek Bridgehead~w~!
-RAY3ST3	Meran's reception crew at Pike Creek! Clear every ~r~hostile~w~ off the bridgehead!
+RAY3OPN	The Lift Bridge is operational! Push on!
+RAY3OB3	Cross the ~y~Lift Bridge~w~ with ~g~Asuka~w~ and ~g~Father Grigori~w~!
+RAY3ST3	Meran's reception crew is in Pike Creek! Clear every ~r~hostile~w~ off the bridgehead!
 RAY3HET	Lose the ~r~cops~w~ before regrouping at the ~y~Pike Creek Bridgehead~w~!
 RAY3REG	Heat shaken! Regroup at the ~y~Pike Creek Bridgehead~w~ landing!
-RAY3OT1	Shoreside pavement under our boots at last. No quarantine wall, no blackout order -- just open road to Meran's doorstep.
-RAY3OT2	Take the vault cut, patch up, and keep that rifle oiled. Whatever cages Toni is holding inside this borough comes down next.
-RAY3OT3	Until Act Three strikes, my parish watch stays across this river, Zoey. Call when you march on Meran's citadel.
+RAY3OT1	Shoreside's pavement is under our boots at last! No longer are we under quarantine nor blackout!
+RAY3OT2 We have but a few more things to accomplish before we march toward Meran's doorstep...
+RAY3OT3	Take the vault cut, patch up, and keep that rifle oiled. Whatever cages Toni is holding inside this borough comes down next.
+RAY3OT4	Until Meran strikes, my parish watch stays across this river, Zoey. Call when you march on his citadel.
 RAY3FAS	Asuka was killed during the bridge assault!
 RAY3FGR	Father Grigori was killed during the bridge assault!
