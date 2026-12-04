@@ -1031,6 +1031,24 @@ if (shouldRun(10, "cult")) {
   }
 }
 
+// Step 10j: Shoreside Vale Safehouse Thread
+if (shouldRun(10, "savesh")) {
+  const saveShInput = join(cwd, "threads", "savesh.txt");
+  const saveShOutput = join(cwd, "threads", "savesh.cs");
+  if (await allExist([saveShInput])) {
+    say.heading("Step 10j (savesh): Compiling Shoreside safehouse thread...");
+    await compileIfChanged(saveShInput, saveShOutput);
+
+    const cleoStagingDir = join(modStagingDir, "CLEO");
+    await ensureDir(cleoStagingDir);
+    await Deno.copyFile(
+      saveShOutput,
+      join(cleoStagingDir, basename(saveShOutput)),
+    );
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(saveShOutput)}`);
+  }
+}
+
 // Package CLEO custom strings into CLEO/cleo_text (CLEO reads .fxt from here, not modloader)
 const stringsSrc = join(cwd, "data", "CLEO", "strings.fxt");
 if (await allExist([stringsSrc])) {
