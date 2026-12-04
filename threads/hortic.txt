@@ -1,11 +1,11 @@
-// Act 2 Ray / Hortic contact manager at City Hall steps
+// Act 2 Hortic contact manager at City Hall steps
 {$CLEO .cs}
 {$USE CLEO}
 {$INCLUDE ../utils/globals.txt}
 {$INCLUDE ../utils/act2_globals.txt}
 nop
 
-script_name 'RAY'
+script_name 'HORTIC'
 
 int SprayActive = 0
 Blip SprayBlip = 0
@@ -39,7 +39,7 @@ while true
         continue
     end
 
-    // Skip mission trigger logic once R3 is complete, while a Ray mission is running, or before Staunton opens
+    // Skip mission trigger logic once H3 is complete, while a Hortic mission is running, or before Staunton opens
     if or
         $BarrierIND == 1
         $StauntonContactsCreated < 2
@@ -68,7 +68,7 @@ while true
         continue
     end
 
-    // Gate R3 ("Bridge Breaker") until Asuka (A4) and Father Grigori (C4) chains are also finished
+    // Gate H3 ("Bridge Breaker") until Asuka (A4) and Father Grigori (C4) chains are also finished
     if $RayMissionDone == 2
     then
         if or
@@ -95,10 +95,10 @@ while true
         end
     end
 
-    // Restore Ray / Hortic contact point if unlocked or coming back from a completed / failed attempt
+    // Restore Hortic contact point if unlocked or coming back from a completed / failed attempt
     if $RayBlip == 0
     then
-        $RayBlip = Blip.AddSpriteForContactPoint(151.72, -757.56, 29.18, RadarSprite.Ray)
+        $RayBlip = Blip.AddSpriteForContactPoint(151.72, -757.56, 29.18, RadarSprite.Kenji)
     end
     if $RaySphere == 0
     then
@@ -110,7 +110,7 @@ while true
         continue
     end
 
-    // One-time unlock announcement once R2, A4, and C4 are all done
+    // One-time unlock announcement once H2, A4, and C4 are all done
     if and
         $RayMissionDone == 2
         $Ray3UnlockShown == 0
@@ -145,7 +145,7 @@ while true
         end
     end
 
-    // Mission R1 ("Council Audit") -> R2 ("Ward Lockdown") -> R3 ("Bridge Breaker") Trigger
+    // Mission H1 ("Council Audit") -> H2 ("Ward Lockdown") -> H3 ("Bridge Breaker") Trigger
     if and
         Player.CanStartMission($player)
         $onmission == 0
@@ -187,13 +187,13 @@ while true
         $OnRayMission = 1
         if $RayMissionDone == 0
         then
-            stream_custom_script "ray1.cm"
+            stream_custom_script "hortic1.cm"
         else
             if $RayMissionDone == 1
             then
-                stream_custom_script "ray2.cm"
+                stream_custom_script "hortic2.cm"
             else
-                stream_custom_script "ray3.cm"
+                stream_custom_script "hortic3.cm"
             end
         end
 

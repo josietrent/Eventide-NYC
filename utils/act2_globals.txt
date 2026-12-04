@@ -1,5 +1,5 @@
 // Act 2 CLEO-only global variables (kept in unused 4906..4999 band so main.scm varSpace stays frozen at 5166).
-// Included ONLY by Act 2 CLEO threads (threads/asuka*.txt, threads/ray*.txt, threads/cult*.txt), NEVER by main.txt.
+// Included ONLY by Act 2 CLEO threads (threads/asuka*.txt, threads/hortic*.txt, threads/cult*.txt), NEVER by main.txt.
 Alloc($ZoeyActive, 4906)
 Alloc($OnAsukaMission, 4907)
 Alloc($AsukaMissionDone, 4908)
@@ -46,7 +46,7 @@ Alloc($CultY, 4950)
 Alloc($CultZ, 4951)
 Alloc($CultWeatherActive, 4952)
 Alloc($CultFire, 4953)
-// R3 ("Bridge Breaker" Act 2 Finale) globals
+// H3 ("Bridge Breaker" Act 2 Finale) globals
 Alloc($RayAllyBlip1, 4954)
 Alloc($RayAllyBlip2, 4955)
 Alloc($RayEnemyBlip5, 4956)

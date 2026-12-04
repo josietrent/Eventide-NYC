@@ -5,9 +5,9 @@
 {$INCLUDE ../utils/globals.txt}
 {$INCLUDE ../utils/act2_globals.txt}
 
-//-------------Act 2 Mission R1 (triggered by ray.cs): "Council Audit"---------------
-:Ray1
-script_name 'Ray1'
+//-------------Act 2 Mission H1 (triggered by hortic.cs): "Council Audit"---------------
+:Hortic1
+script_name 'Hortic1'
 
 // Strict <= 15 locals (0@..14@) so TIMERA (16@) / TIMERB (17@) never collide
 Char Hortic = 0
@@ -40,7 +40,7 @@ $RayWarnedFar = 0
 $ZoeyActive = 1
 wait 100
 
-// Ensure Zoey skin is active while faded out from ray.cs trigger
+// Ensure Zoey skin is active while faded out from hortic.cs trigger
 if Char.IsInAnyCar($scplayer)
 then
     Char.WarpFromCarToCoord($scplayer, 149.20, -757.56, 28.14)
@@ -115,7 +115,7 @@ while TIMERA < 1200
     then
         if Flags == 1
         then
-            jump @Ray1_Briefing_Skip
+            jump @Hortic1_Briefing_Skip
         end
     else
         Flags = 1
@@ -134,7 +134,7 @@ while TIMERA < 4500
     then
         if Flags == 1
         then
-            jump @Ray1_Briefing_Skip
+            jump @Hortic1_Briefing_Skip
         end
     else
         Flags = 1
@@ -153,7 +153,7 @@ while TIMERA < 4500
     then
         if Flags == 1
         then
-            jump @Ray1_Briefing_Skip
+            jump @Hortic1_Briefing_Skip
         end
     else
         Flags = 1
@@ -172,7 +172,7 @@ while TIMERA < 5000
     then
         if Flags == 1
         then
-            jump @Ray1_Briefing_Skip
+            jump @Hortic1_Briefing_Skip
         end
     else
         Flags = 1
@@ -191,14 +191,14 @@ while TIMERA < 5000
     then
         if Flags == 1
         then
-            jump @Ray1_Briefing_Skip
+            jump @Hortic1_Briefing_Skip
         end
     else
         Flags = 1
     end
 end
 
-:Ray1_Briefing_Skip
+:Hortic1_Briefing_Skip
 Text.ClearPrints()
 Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(600, Fade.Out)
@@ -256,14 +256,14 @@ while true
     wait 0
     if not Player.IsPlaying($player)
     then
-        jump @Ray1_Fail
+        jump @Hortic1_Fail
     end
 
     if or
         not Car.IsStillAlive(Limo)
         not Char.IsStillAlive(Auditor)
     then
-        jump @Ray1_Fail_Spooked
+        jump @Hortic1_Fail_Spooked
     end
 
     Car.GetHealth(Limo, $RayTmpHP)
@@ -271,7 +271,7 @@ while true
         not Char.IsInCar(Auditor, Limo)
         $RayTmpHP < 940
     then
-        jump @Ray1_Fail_Spooked
+        jump @Hortic1_Fail_Spooked
     end
 
     // If Meet Crew was pre-spawned and attacked before the Auditor arrived, burn the meet
@@ -283,14 +283,14 @@ while true
             not Char.IsStillAlive(Guard2)
             not Car.IsStillAlive(SupportCar)
         then
-            jump @Ray1_Fail_Spooked
+            jump @Hortic1_Fail_Spooked
         end
     end
 
     // Distance fail / far warning check
     if not Char.LocateAnyMeansChar2D(Auditor, $scplayer, 195.0, 195.0, False)
     then
-        jump @Ray1_Fail_Lost
+        jump @Hortic1_Fail_Lost
     end
 
     if not Char.LocateAnyMeansChar2D(Auditor, $scplayer, 125.0, 125.0, False)
@@ -303,7 +303,7 @@ while true
         else
             if TIMERB >= 10000
             then
-                jump @Ray1_Fail_Lost
+                jump @Hortic1_Fail_Lost
             end
         end
     else
@@ -393,7 +393,7 @@ while true
         if Suspic >= 1000
         then
             $RaySuspicBar = 100
-            jump @Ray1_Fail_Spooked
+            jump @Hortic1_Fail_Spooked
         end
         $RaySuspicBar = Suspic / 10
     end
@@ -521,7 +521,7 @@ while TIMERA < 2500
     wait 0
     if not Player.IsPlaying($player)
     then
-        jump @Ray1_Fail
+        jump @Hortic1_Fail
     end
     if not Char.IsStillAlive(Auditor)
     then
@@ -576,7 +576,7 @@ while true
     wait 50
     if not Player.IsPlaying($player)
     then
-        jump @Ray1_Fail
+        jump @Hortic1_Fail
     end
 
     if not Char.IsStillAlive(Auditor)
@@ -646,7 +646,7 @@ while true
     wait 100
     if not Player.IsPlaying($player)
     then
-        jump @Ray1_Fail
+        jump @Hortic1_Fail
     end
     if Pickup.HasBeenCollected(Ledgers)
     then
@@ -707,7 +707,7 @@ then
         wait 150
         if not Player.IsPlaying($player)
         then
-            jump @Ray1_Fail
+            jump @Hortic1_Fail
         end
     end
     if not $RayEnemyBlip2 == 0
@@ -727,7 +727,7 @@ while true
     wait 100
     if not Player.IsPlaying($player)
     then
-        jump @Ray1_Fail
+        jump @Hortic1_Fail
     end
 
     if Player.IsWantedLevelGreater($player, 0)
@@ -816,7 +816,7 @@ while TIMERA < 1000
     then
         if Flags == 1
         then
-            jump @Ray1_Outro_Skip
+            jump @Hortic1_Outro_Skip
         end
     else
         Flags = 1
@@ -835,7 +835,7 @@ while TIMERA < 4500
     then
         if Flags == 1
         then
-            jump @Ray1_Outro_Skip
+            jump @Hortic1_Outro_Skip
         end
     else
         Flags = 1
@@ -854,14 +854,14 @@ while TIMERA < 4500
     then
         if Flags == 1
         then
-            jump @Ray1_Outro_Skip
+            jump @Hortic1_Outro_Skip
         end
     else
         Flags = 1
     end
 end
 
-:Ray1_Outro_Skip
+:Hortic1_Outro_Skip
 Text.ClearPrints()
 Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(800, Fade.Out)
@@ -889,25 +889,25 @@ Mission.Finish()
 $RayMissionDone = 1
 $onmission = 0
 
-Ray1_ReleaseModels()
+Hortic1_ReleaseModels()
 Player.SetControl($player, True)
 $OnRayMission = 0
 terminate_this_custom_script
 
-:Ray1_Fail_Spooked
+:Hortic1_Fail_Spooked
 Text.ClearPrints()
 Text.Print('RAY1SPK', 4500, 1)
-jump @Ray1_Fail_Body
+jump @Hortic1_Fail_Body
 
-:Ray1_Fail_Lost
+:Hortic1_Fail_Lost
 Text.ClearPrints()
 Text.Print('RAY1LOS', 4500, 1)
-jump @Ray1_Fail_Body
+jump @Hortic1_Fail_Body
 
-:Ray1_Fail
+:Hortic1_Fail
 Text.ClearPrints()
 
-:Ray1_Fail_Body
+:Hortic1_Fail_Body
 $onmission = 0
 $RayMissionDone = 0
 Hud.ClearCounter($RaySuspicBar)
@@ -985,7 +985,7 @@ then
     SupportCar = 0
 end
 Streaming.UnloadSpecialCharacter(1)
-Ray1_ReleaseModels()
+Hortic1_ReleaseModels()
 
 Camera.RestoreJumpcut()
 Hud.SwitchWidescreen(False)
@@ -995,7 +995,7 @@ Player.SetControl($player, True)
 $OnRayMission = 0
 terminate_this_custom_script
 
-:Ray1_ReleaseModels
+:Hortic1_ReleaseModels
 Streaming.MarkModelAsNoLongerNeeded(#SENTINEL)
 Streaming.MarkModelAsNoLongerNeeded(#STRETCH)
 Streaming.MarkModelAsNoLongerNeeded(#B_MAN1)

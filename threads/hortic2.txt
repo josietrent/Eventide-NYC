@@ -5,9 +5,9 @@
 {$INCLUDE ../utils/globals.txt}
 {$INCLUDE ../utils/act2_globals.txt}
 
-//-------------Act 2 Mission R2 (triggered by ray.cs): "Ward Lockdown"---------------
-:Ray2
-script_name 'Ray2'
+//-------------Act 2 Mission H2 (triggered by hortic.cs): "Ward Lockdown"---------------
+:Hortic2
+script_name 'Hortic2'
 
 // Strict <= 15 locals (0@..14@) so TIMERA (16@) / TIMERB (17@) never collide
 Char Hortic = 0
@@ -45,7 +45,7 @@ $RayDropZ = 15.18
 $ZoeyActive = 1
 wait 100
 
-// Ensure Zoey skin is active while faded out from ray.cs trigger
+// Ensure Zoey skin is active while faded out from hortic.cs trigger
 if Char.IsInAnyCar($scplayer)
 then
     Char.WarpFromCarToCoord($scplayer, 149.20, -757.56, 28.14)
@@ -126,7 +126,7 @@ while TIMERA < 1200
     then
         if Flags == 1
         then
-            jump @Ray2_Briefing_Skip
+            jump @Hortic2_Briefing_Skip
         end
     else
         Flags = 1
@@ -145,7 +145,7 @@ while TIMERA < 4500
     then
         if Flags == 1
         then
-            jump @Ray2_Briefing_Skip
+            jump @Hortic2_Briefing_Skip
         end
     else
         Flags = 1
@@ -164,7 +164,7 @@ while TIMERA < 5000
     then
         if Flags == 1
         then
-            jump @Ray2_Briefing_Skip
+            jump @Hortic2_Briefing_Skip
         end
     else
         Flags = 1
@@ -183,7 +183,7 @@ while TIMERA < 5000
     then
         if Flags == 1
         then
-            jump @Ray2_Briefing_Skip
+            jump @Hortic2_Briefing_Skip
         end
     else
         Flags = 1
@@ -202,14 +202,14 @@ while TIMERA < 5000
     then
         if Flags == 1
         then
-            jump @Ray2_Briefing_Skip
+            jump @Hortic2_Briefing_Skip
         end
     else
         Flags = 1
     end
 end
 
-:Ray2_Briefing_Skip
+:Hortic2_Briefing_Skip
 Text.ClearPrints()
 Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(600, Fade.Out)
@@ -246,14 +246,14 @@ while true
     wait 50
     if not Player.IsPlaying($player)
     then
-        jump @Ray2_Fail
+        jump @Hortic2_Fail
     end
 
     if Flags == 0
     then
         if Player.LocateAnyMeans2D($player, 224.00, -27.50, 145.0, 145.0, False)
         then
-            gosub @Ray2_SpawnCourtyard
+            gosub @Hortic2_SpawnCourtyard
             Flags = 1
         end
     end
@@ -350,7 +350,7 @@ while true
     wait 0
     if not Player.IsPlaying($player)
     then
-        jump @Ray2_Fail
+        jump @Hortic2_Fail
     end
 
     // Track last alive coordinates of Ambulance crew for reliable briefcase drop
@@ -433,7 +433,7 @@ while true
             Flags == 2
             not Player.LocateAnyMeans2D($player, 224.00, -27.50, 110.0, 110.0, False)
         then
-            gosub @Ray2_ReleaseCourtyardGuards
+            gosub @Hortic2_ReleaseCourtyardGuards
         end
     end
 
@@ -442,15 +442,15 @@ while true
     then
         if not Car.IsStillAlive(Ambu)
         then
-            jump @Ray2_BailoutCrew
+            jump @Hortic2_BailoutCrew
         end
         if not Char.IsStillAlive(Warden)
         then
-            jump @Ray2_BailoutCrew
+            jump @Hortic2_BailoutCrew
         end
         if not Char.IsInCar(Warden, Ambu)
         then
-            jump @Ray2_BailoutCrew
+            jump @Hortic2_BailoutCrew
         end
 
         Car.GetHealth(Ambu, $RayTmpHP)
@@ -482,21 +482,21 @@ while true
     then
         if not Car.IsStillAlive(Ambu)
         then
-            jump @Ray2_BailoutCrew
+            jump @Hortic2_BailoutCrew
         end
 
         if Car.Locate3D(Ambu, 306.80, -1126.40, 25.00, 12.0, 12.0, 6.0, False)
         then
-            jump @Ray2_Fail_HQ
+            jump @Hortic2_Fail_HQ
         end
 
         if not Char.IsStillAlive(Warden)
         then
-            jump @Ray2_BailoutCrew
+            jump @Hortic2_BailoutCrew
         end
         if not Char.IsInCar(Warden, Ambu)
         then
-            jump @Ray2_BailoutCrew
+            jump @Hortic2_BailoutCrew
         end
 
         Car.GetHealth(Ambu, $RayTmpHP)
@@ -504,7 +504,7 @@ while true
             Car.IsUpsidedown(Ambu)
             $RayTmpHP < 250
         then
-            jump @Ray2_BailoutCrew
+            jump @Hortic2_BailoutCrew
         end
 
         // Bail out if immobilized/pinned for > 4s after initial launch grace
@@ -514,7 +514,7 @@ while true
             then
                 if TIMERB >= 4000
                 then
-                    jump @Ray2_BailoutCrew
+                    jump @Hortic2_BailoutCrew
                 end
             else
                 TIMERB = 0
@@ -627,9 +627,9 @@ while true
     end
     continue
 
-    :Ray2_BailoutCrew
+    :Hortic2_BailoutCrew
     Flags = 2
-    gosub @Ray2_ReleaseCourtyardGuards
+    gosub @Hortic2_ReleaseCourtyardGuards
     if not $RayTargetBlip == 0
     then
         Blip.Remove($RayTargetBlip)
@@ -678,7 +678,7 @@ while true
             wait 0
             if not Player.IsPlaying($player)
             then
-                jump @Ray2_Fail
+                jump @Hortic2_Fail
             end
             if and
                 not Char.IsStillAlive(Warden)
@@ -734,7 +734,7 @@ while true
 end
 
 // Both Warden & Escort eliminated: release stragglers, clear blips, drop Toni's Medical Wing files
-gosub @Ray2_ReleaseCourtyardGuards
+gosub @Hortic2_ReleaseCourtyardGuards
 if not $RayTargetBlip == 0
 then
     Blip.Remove($RayTargetBlip)
@@ -765,7 +765,7 @@ while true
     wait 100
     if not Player.IsPlaying($player)
     then
-        jump @Ray2_Fail
+        jump @Hortic2_Fail
     end
     if Pickup.HasBeenCollected(Docs)
     then
@@ -821,7 +821,7 @@ then
         wait 150
         if not Player.IsPlaying($player)
         then
-            jump @Ray2_Fail
+            jump @Hortic2_Fail
         end
     end
     if not $RayDestBlip == 0
@@ -841,7 +841,7 @@ while true
     wait 100
     if not Player.IsPlaying($player)
     then
-        jump @Ray2_Fail
+        jump @Hortic2_Fail
     end
 
     if Player.IsWantedLevelGreater($player, 0)
@@ -930,7 +930,7 @@ while TIMERA < 1000
     then
         if Flags == 1
         then
-            jump @Ray2_Outro_Skip
+            jump @Hortic2_Outro_Skip
         end
     else
         Flags = 1
@@ -949,7 +949,7 @@ while TIMERA < 4500
     then
         if Flags == 1
         then
-            jump @Ray2_Outro_Skip
+            jump @Hortic2_Outro_Skip
         end
     else
         Flags = 1
@@ -968,7 +968,7 @@ while TIMERA < 5000
     then
         if Flags == 1
         then
-            jump @Ray2_Outro_Skip
+            jump @Hortic2_Outro_Skip
         end
     else
         Flags = 1
@@ -987,14 +987,14 @@ while TIMERA < 4500
     then
         if Flags == 1
         then
-            jump @Ray2_Outro_Skip
+            jump @Hortic2_Outro_Skip
         end
     else
         Flags = 1
     end
 end
 
-:Ray2_Outro_Skip
+:Hortic2_Outro_Skip
 Text.ClearPrints()
 Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(800, Fade.Out)
@@ -1022,21 +1022,21 @@ Mission.Finish()
 $RayMissionDone = 2
 $onmission = 0
 
-gosub @Ray2_ReleaseModels
+gosub @Hortic2_ReleaseModels
 Player.SetControl($player, True)
 $OnRayMission = 0
 terminate_this_custom_script
 
 //----------------Fail Handlers & Cleanup----------------
-:Ray2_Fail_HQ
+:Hortic2_Fail_HQ
 Text.ClearPrints()
 Text.Print('RAY2FHQ', 4500, 1)
-jump @Ray2_Fail_Body
+jump @Hortic2_Fail_Body
 
-:Ray2_Fail
+:Hortic2_Fail
 Text.ClearPrints()
 
-:Ray2_Fail_Body
+:Hortic2_Fail_Body
 $onmission = 0
 $RayMissionDone = 1
 if not Docs == 0
@@ -1137,7 +1137,7 @@ then
     SupportCar = 0
 end
 Streaming.UnloadSpecialCharacter(1)
-gosub @Ray2_ReleaseModels
+gosub @Hortic2_ReleaseModels
 
 Camera.RestoreJumpcut()
 Hud.SwitchWidescreen(False)
@@ -1148,7 +1148,7 @@ $OnRayMission = 0
 terminate_this_custom_script
 
 //----------------Subroutines----------------
-:Ray2_SpawnCourtyard
+:Hortic2_SpawnCourtyard
 World.ClearArea(226.00, -22.00, 15.18, 22.0, True)
 
 // Suppression Ambulance staged on apron facing East onto hospital exit (Y=-27.4)
@@ -1199,7 +1199,7 @@ Char.SetAccuracy(Guard4, 55)
 Char.SetObjWaitOnFoot(Guard4)
 return
 
-:Ray2_ReleaseCourtyardGuards
+:Hortic2_ReleaseCourtyardGuards
 if not $RayEnemyBlip1 == 0
 then
     Blip.Remove($RayEnemyBlip1)
@@ -1242,7 +1242,7 @@ then
 end
 return
 
-:Ray2_ReleaseModels
+:Hortic2_ReleaseModels
 Streaming.MarkModelAsNoLongerNeeded(#SENTINEL)
 Streaming.MarkModelAsNoLongerNeeded(#ENFORCER)
 Streaming.MarkModelAsNoLongerNeeded(#AMBULAN)

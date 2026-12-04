@@ -22,9 +22,9 @@ var
     $RayDropZ: float
 end
 
-//-------------Act 2 Mission R3 (triggered by ray.cs): "Bridge Breaker" (Staunton Finale)---------------
-:Ray3
-script_name 'Ray3'
+//-------------Act 2 Mission H3 (triggered by hortic.cs): "Bridge Breaker" (Staunton Finale)---------------
+:Hortic3
+script_name 'Hortic3'
 
 // Strict <= 15 locals (0@..14@) so TIMERA (16@) / TIMERB (17@) never collide
 Char Hortic = 0
@@ -163,7 +163,7 @@ while TIMERA < 1200
     then
         if Flags == 1
         then
-            jump @Ray3_Briefing_Skip
+            jump @Hortic3_Briefing_Skip
         end
     else
         Flags = 1
@@ -182,7 +182,7 @@ while TIMERA < 4500
     then
         if Flags == 1
         then
-            jump @Ray3_Briefing_Skip
+            jump @Hortic3_Briefing_Skip
         end
     else
         Flags = 1
@@ -201,7 +201,7 @@ while TIMERA < 5000
     then
         if Flags == 1
         then
-            jump @Ray3_Briefing_Skip
+            jump @Hortic3_Briefing_Skip
         end
     else
         Flags = 1
@@ -220,7 +220,7 @@ while TIMERA < 5000
     then
         if Flags == 1
         then
-            jump @Ray3_Briefing_Skip
+            jump @Hortic3_Briefing_Skip
         end
     else
         Flags = 1
@@ -239,14 +239,14 @@ while TIMERA < 5500
     then
         if Flags == 1
         then
-            jump @Ray3_Briefing_Skip
+            jump @Hortic3_Briefing_Skip
         end
     else
         Flags = 1
     end
 end
 
-:Ray3_Briefing_Skip
+:Hortic3_Briefing_Skip
 Text.ClearPrints()
 Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(600, Fade.Out)
@@ -280,7 +280,7 @@ Char.SetHeading(Asuka, 135.0)
 Char.SetHeading(Grigori, 135.0)
 Char.SetObjWaitOnFoot(Asuka)
 Char.SetObjWaitOnFoot(Grigori)
-gosub @Ray3_InitAllies
+gosub @Hortic3_InitAllies
 
 Camera.RestoreJumpcut()
 Hud.SwitchWidescreen(False)
@@ -310,10 +310,10 @@ while true
     wait 0
     if not Player.IsPlaying($player)
     then
-        jump @Ray3_Fail
+        jump @Hortic3_Fail
     end
 
-    gosub @Ray3_TickAllies
+    gosub @Hortic3_TickAllies
 
     if not $RayDestBlip == 0
     then
@@ -328,7 +328,7 @@ while true
     then
         if Player.LocateAnyMeans2D($player, 40.00, -692.00, 85.0, 85.0, False)
         then
-            gosub @Ray3_SpawnBelleville
+            gosub @Hortic3_SpawnBelleville
             Flags = 1
         end
     end
@@ -367,20 +367,20 @@ then
     MissionSphere = 0
 end
 
-gosub @Ray3_EngageEnemies
+gosub @Hortic3_EngageEnemies
 Text.Print('RAY3ST1', 5500, 1)
 
 while KillMask < 5
     wait 0
     if not Player.IsPlaying($player)
     then
-        jump @Ray3_Fail
+        jump @Hortic3_Fail
     end
-    gosub @Ray3_TickAllies
-    gosub @Ray3_PollEnemies
+    gosub @Hortic3_TickAllies
+    gosub @Hortic3_PollEnemies
 end
 
-gosub @Ray3_ReleaseEnemies
+gosub @Hortic3_ReleaseEnemies
 
 //----------------Stage 2: Helix Ramp & Shoreside Lift Bridge Barricade----------------
 $RayStage = 2
@@ -398,10 +398,10 @@ while true
     wait 0
     if not Player.IsPlaying($player)
     then
-        jump @Ray3_Fail
+        jump @Hortic3_Fail
     end
 
-    gosub @Ray3_TickAllies
+    gosub @Hortic3_TickAllies
 
     if Flags == 0
     then
@@ -417,7 +417,7 @@ while true
                 Car.MarkAsNoLongerNeeded(V2)
                 V2 = 0
             end
-            gosub @Ray3_SpawnBridge
+            gosub @Hortic3_SpawnBridge
             Flags = 1
         end
     end
@@ -474,20 +474,20 @@ then
     MissionSphere = 0
 end
 
-gosub @Ray3_EngageEnemies
+gosub @Hortic3_EngageEnemies
 Text.Print('RAY3ST2', 5500, 1)
 
 while KillMask < 6
     wait 0
     if not Player.IsPlaying($player)
     then
-        jump @Ray3_Fail
+        jump @Hortic3_Fail
     end
-    gosub @Ray3_TickAllies
-    gosub @Ray3_PollEnemies
+    gosub @Hortic3_TickAllies
+    gosub @Hortic3_PollEnemies
 end
 
-gosub @Ray3_ReleaseEnemies
+gosub @Hortic3_ReleaseEnemies
 
 // Detonation marker directly east of #HELIX_BARRIER (-132.0, -621.5, 43.84)
 $RayTargetBlip = Blip.AddForCoord(-126.00, -621.50, 42.65)
@@ -499,9 +499,9 @@ while true
     wait 0
     if not Player.IsPlaying($player)
     then
-        jump @Ray3_Fail
+        jump @Hortic3_Fail
     end
-    gosub @Ray3_TickAllies
+    gosub @Hortic3_TickAllies
 
     if Player.LocateAnyMeans3D($player, -126.00, -621.50, 42.65, 3.0, 3.0, 3.0, False)
     then
@@ -686,10 +686,10 @@ while true
     wait 0
     if not Player.IsPlaying($player)
     then
-        jump @Ray3_Fail
+        jump @Hortic3_Fail
     end
 
-    gosub @Ray3_TickAllies
+    gosub @Hortic3_TickAllies
 
     if not $RayDestBlip == 0
     then
@@ -704,7 +704,7 @@ while true
     then
         if Player.LocateAnyMeans2D($player, -646.00, -458.00, 115.0, 115.0, False)
         then
-            gosub @Ray3_SpawnPikeCreek
+            gosub @Hortic3_SpawnPikeCreek
             Flags = 1
         end
     end
@@ -744,20 +744,20 @@ then
     MissionSphere = 0
 end
 
-gosub @Ray3_EngageEnemies
+gosub @Hortic3_EngageEnemies
 Text.Print('RAY3ST3', 5500, 1)
 
 while KillMask < 6
     wait 0
     if not Player.IsPlaying($player)
     then
-        jump @Ray3_Fail
+        jump @Hortic3_Fail
     end
-    gosub @Ray3_TickAllies
-    gosub @Ray3_PollEnemies
+    gosub @Hortic3_TickAllies
+    gosub @Hortic3_PollEnemies
 end
 
-gosub @Ray3_ReleaseEnemies
+gosub @Hortic3_ReleaseEnemies
 
 //----------------Stage 3b: Lose 3-Star Wanted Heat & Regroup at Pike Creek Bridgehead----------------
 Flags = 0
@@ -781,9 +781,9 @@ while true
     wait 0
     if not Player.IsPlaying($player)
     then
-        jump @Ray3_Fail
+        jump @Hortic3_Fail
     end
-    gosub @Ray3_TickAllies
+    gosub @Hortic3_TickAllies
 
     if Player.IsWantedLevelGreater($player, 0)
     then
@@ -910,7 +910,7 @@ while TIMERA < 900
     then
         if Flags == 1
         then
-            jump @Ray3_Outro_Skip
+            jump @Hortic3_Outro_Skip
         end
     else
         Flags = 1
@@ -929,7 +929,7 @@ while TIMERA < 4500
     then
         if Flags == 1
         then
-            jump @Ray3_Outro_Skip
+            jump @Hortic3_Outro_Skip
         end
     else
         Flags = 1
@@ -948,7 +948,7 @@ while TIMERA < 5000
     then
         if Flags == 1
         then
-            jump @Ray3_Outro_Skip
+            jump @Hortic3_Outro_Skip
         end
     else
         Flags = 1
@@ -967,7 +967,7 @@ while TIMERA < 5000
     then
         if Flags == 1
         then
-            jump @Ray3_Outro_Skip
+            jump @Hortic3_Outro_Skip
         end
     else
         Flags = 1
@@ -986,14 +986,14 @@ while TIMERA < 5000
     then
         if Flags == 1
         then
-            jump @Ray3_Outro_Skip
+            jump @Hortic3_Outro_Skip
         end
     else
         Flags = 1
     end
 end
 
-:Ray3_Outro_Skip
+:Hortic3_Outro_Skip
 Text.ClearPrints()
 Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(800, Fade.Out)
@@ -1045,7 +1045,7 @@ then
         wait 0
         if not Player.IsPlaying($player)
         then
-            jump @Ray3_Fail
+            jump @Hortic3_Fail
         end
     end
     if not $RayDestBlip == 0
@@ -1064,7 +1064,7 @@ while true
     wait 0
     if not Player.IsPlaying($player)
     then
-        jump @Ray3_Fail
+        jump @Hortic3_Fail
     end
 
     if Player.IsWantedLevelGreater($player, 0)
@@ -1120,26 +1120,26 @@ Mission.Finish()
 $RayMissionDone = 3
 $onmission = 0
 
-gosub @Ray3_ReleaseModels
+gosub @Hortic3_ReleaseModels
 Player.SetControl($player, True)
 $OnRayMission = 0
 terminate_this_custom_script
 
 //----------------Fail Handlers & Cleanup----------------
-:Ray3_Fail_Asuka
+:Hortic3_Fail_Asuka
 Text.ClearPrints()
 Text.Print('RAY3FAS', 4500, 1)
-jump @Ray3_Fail_Body
+jump @Hortic3_Fail_Body
 
-:Ray3_Fail_Grigori
+:Hortic3_Fail_Grigori
 Text.ClearPrints()
 Text.Print('RAY3FGR', 4500, 1)
-jump @Ray3_Fail_Body
+jump @Hortic3_Fail_Body
 
-:Ray3_Fail
+:Hortic3_Fail
 Text.ClearPrints()
 
-:Ray3_Fail_Body
+:Hortic3_Fail_Body
 $onmission = 0
 $RayMissionDone = 2
 Camera.Shake(0)
@@ -1279,7 +1279,7 @@ end
 Streaming.UnloadSpecialCharacter(1)
 Streaming.UnloadSpecialCharacter(2)
 Streaming.UnloadSpecialCharacter(3)
-gosub @Ray3_ReleaseModels
+gosub @Hortic3_ReleaseModels
 
 Camera.RestoreJumpcut()
 Hud.SwitchWidescreen(False)
@@ -1290,7 +1290,7 @@ $OnRayMission = 0
 terminate_this_custom_script
 
 //----------------Ally Companion AI Subroutines----------------
-:Ray3_InitAllies
+:Hortic3_InitAllies
 Char.SetHealth(Asuka, 750)
 Char.SetAccuracy(Asuka, 78)
 Char.SetProofs(Asuka, False, True, True, False, False)
@@ -1318,14 +1318,14 @@ Blip.ChangeColor($RayAllyBlip2, BlipColor.Green)
 Blip.ChangeDisplay($RayAllyBlip2, BlipDisplay.BlipOnly)
 return
 
-:Ray3_TickAllies
+:Hortic3_TickAllies
 if not Char.IsStillAlive(Asuka)
 then
-    jump @Ray3_Fail_Asuka
+    jump @Hortic3_Fail_Asuka
 end
 if not Char.IsStillAlive(Grigori)
 then
-    jump @Ray3_Fail_Grigori
+    jump @Hortic3_Fail_Grigori
 end
 
 Char.GetHealth(Asuka, $RayTmpHP)
@@ -1569,7 +1569,7 @@ else
     // Validate current attack target
     if not $Ray3CurTarget == 0
     then
-        gosub @Ray3_ValidateTarget
+        gosub @Hortic3_ValidateTarget
     end
 
     if or
@@ -1578,12 +1578,12 @@ else
     then
         if $Ray3CurTarget == 0
         then
-            gosub @Ray3_PickEnemyTarget
+            gosub @Hortic3_PickEnemyTarget
             if not $Ray3CurTarget == 0
             then
                 $Ray3AllyMode = 2
                 TIMERB = 0
-                gosub @Ray3_AttackCurTarget
+                gosub @Hortic3_AttackCurTarget
             else
                 if $Ray3AllyMode == 2
                 then
@@ -1616,13 +1616,13 @@ else
             end
         else
             TIMERB = 0
-            gosub @Ray3_AttackCurTarget
+            gosub @Hortic3_AttackCurTarget
         end
     end
 end
 return
 
-:Ray3_ValidateTarget
+:Hortic3_ValidateTarget
 if $Ray3CurTarget == 1
 then
     if not E1 == 0
@@ -1716,7 +1716,7 @@ end
 $Ray3CurTarget = 0
 return
 
-:Ray3_AttackCurTarget
+:Hortic3_AttackCurTarget
 if $Ray3CurTarget == 1
 then
     if not E1 == 0
@@ -1827,7 +1827,7 @@ then
 end
 return
 
-:Ray3_PickEnemyTarget
+:Hortic3_PickEnemyTarget
 $Ray3CurTarget = 0
 if not E1 == 0
 then
@@ -1898,7 +1898,7 @@ end
 return
 
 //----------------Stage Enemy Spawn & Poll Subroutines----------------
-:Ray3_SpawnBelleville
+:Hortic3_SpawnBelleville
 World.ClearArea(44.00, -692.00, 24.93, 24.0, True)
 V1 = Car.Create(#PATRIOT, 46.00, -688.00, 24.93)
 Car.SetHeading(V1, 90.0)
@@ -1943,7 +1943,7 @@ Char.SetObjWaitOnFoot(E5)
 E6 = 0
 return
 
-:Ray3_SpawnBridge
+:Hortic3_SpawnBridge
 World.ClearArea(-112.00, -630.00, 42.30, 24.0, True)
 V1 = Car.Create(#ENFORCER, -116.00, -621.50, 42.45)
 Car.SetHeading(V1, 270.0)
@@ -1995,7 +1995,7 @@ Char.SetAccuracy(E6, 65)
 Char.SetObjWaitOnFoot(E6)
 return
 
-:Ray3_SpawnPikeCreek
+:Hortic3_SpawnPikeCreek
 World.ClearArea(-654.00, -448.00, 17.52, 28.0, True)
 V1 = Car.Create(#ENFORCER, -646.00, -458.00, 17.52)
 Car.SetHeading(V1, 180.0)
@@ -2047,7 +2047,7 @@ Char.SetAccuracy(E6, 66)
 Char.SetObjWaitOnFoot(E6)
 return
 
-:Ray3_EngageEnemies
+:Hortic3_EngageEnemies
 KillMask = 0
 if not E1 == 0
 then
@@ -2135,7 +2135,7 @@ then
 end
 return
 
-:Ray3_PollEnemies
+:Hortic3_PollEnemies
 if not E1 == 0
 then
     if not Char.IsStillAlive(E1)
@@ -2246,7 +2246,7 @@ then
 end
 return
 
-:Ray3_ReleaseEnemies
+:Hortic3_ReleaseEnemies
 $Ray3CurTarget = 0
 if not $RayEnemyBlip1 == 0
 then
@@ -2310,7 +2310,7 @@ then
 end
 return
 
-:Ray3_ReleaseModels
+:Hortic3_ReleaseModels
 Streaming.MarkModelAsNoLongerNeeded(#PATRIOT)
 Streaming.MarkModelAsNoLongerNeeded(#ENFORCER)
 Streaming.MarkModelAsNoLongerNeeded(#CRIMINAL01)

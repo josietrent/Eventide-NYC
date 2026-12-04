@@ -8,8 +8,8 @@ Implemented 4-mission Portland arc for **Hortic** (`#SPECIAL01 'RAY'`, using the
 
 - **Trigger Point:** [`$KenjiBlip`](../main.txt#L595) at `(1004.42, -49.06, 7.44)` (northern Portland / Harwood, beside Head Radio), unlocked when `$SmuggleMissionDone == 1` via [`:Kenji`](../main.txt#L583) in [`main.txt`](../main.txt).
 - **Contact Actor & Radar Sprite:**
-  - All Act 1 contact missions (`statue`, `sap`, `ashes`, `bleed`) and Act 2 City Hall contact missions (`ray1`, `ray2`, `ray3`) load `#SPECIAL01 'RAY'` (**Hortic**'s custom 4 ft imp model built by [`scripts/build-hortic-skin.ts`](../scripts/build-hortic-skin.ts)).
-  - Both Act 1 ([`main.txt`](../main.txt)) and Act 2 ([`threads/world.txt`](../threads/world.txt), [`threads/ray.txt`](../threads/ray.txt)) use `RadarSprite.Kenji`, whose `radar_kenji` 16×16 PAL8 sprite in [`models/hud.txd`](../scripts/build-hud-txd.ts) is redesigned from `K` into a matching **`H`** emblem.
+  - All Act 1 contact missions (`statue`, `sap`, `ashes`, `bleed`) and Act 2 City Hall contact missions (`hortic1`, `hortic2`, `hortic3`) load `#SPECIAL01 'RAY'` (**Hortic**'s custom 4 ft imp model built by [`scripts/build-hortic-skin.ts`](../scripts/build-hortic-skin.ts)).
+  - Both Act 1 ([`main.txt`](../main.txt)) and Act 2 ([`threads/world.txt`](../threads/world.txt), [`threads/hortic.txt`](../threads/hortic.txt)) use `RadarSprite.Kenji`, whose `radar_kenji` 16×16 PAL8 sprite in [`models/hud.txd`](../scripts/build-hud-txd.ts) is redesigned from `K` into a matching **`H`** emblem.
 - **World State:** Staunton Island remains sealed by `#INDHELIX_BARRIER` in [`threads/barriers.txt`](../threads/barriers.txt) until Mission 8 clears `$BarrierIND = 0`.
 - **Audio Assets:** Streams `audio/EC/miasma.wav` (`play_audio_stream_1channel`) for eerie awakening and bleed-through beats.
 
