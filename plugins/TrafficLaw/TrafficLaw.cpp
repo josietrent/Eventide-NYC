@@ -184,6 +184,20 @@ constexpr int16_t MI_TRAFFICCONE = 1360;
 constexpr int16_t MI_POSTBOX1 = 1396;
 constexpr int16_t MI_PARKBENCH1 = 1398;
 
+// Guardrail model IDs (generic.IDE / object.dat; 1282/1287/1288/1291/1293
+// newly added to object.dat so they become CDummyObjects instead of CBuildings)
+constexpr int16_t MI_SUB_ROADBARRIER = 1282;
+constexpr int16_t MI_SUB_ROADRIGHT = 1287;
+constexpr int16_t MI_SUB_ROADLEFT = 1288;
+constexpr int16_t MI_BAR_BARRIER12 = 1290;
+constexpr int16_t MI_BAR_BARRIER16 = 1291;
+constexpr int16_t MI_BAR_BARRIER10B = 1293;
+constexpr int16_t MI_LHOUSE_BARRIER1 = 1294;
+constexpr int16_t MI_LHOUSE_BARRIER2 = 1295;
+constexpr int16_t MI_LHOUSE_BARRIER3 = 1296;
+constexpr int16_t MI_GDYN_BARRIER17 = 1297;
+constexpr int16_t MI_BAR_BARRIER10 = 1298;
+
 // Cedar Grove residential mailbox model IDs (LANDne.IDE / object.dat)
 constexpr int16_t MI_MAILBOX2 = 2356;
 constexpr int16_t MI_MAILBOX6 = 2357;
@@ -311,8 +325,8 @@ ApplyCollisionFn g_origApplyCollision = nullptr;
 AutomobileProcessControlFn g_origAutomobileProcessControl = nullptr;
 
 // Stock ms_pBuildingPool index -> actual runtime ms_pBuildingPool index
-// (compensates for Streetlamp1/Streetlamp2/lampost_coast/fencesmallb/mailboxes
-// becoming CDummyObjects)
+// (compensates for Streetlamp1/Streetlamp2/lampost_coast/fencesmallb/
+// mailboxes/new guardrails becoming CDummyObjects)
 int16_t g_oldToNewBuilding[BUILDING_POOL_SIZE] = {};
 int32_t g_stockBuildingIdx = 0;
 int32_t g_actualBuildingCount = 0;
@@ -404,9 +418,9 @@ void RaisePoolLimitImm(uintptr_t addr, uint32_t expectedMin, uint32_t target,
 }
 
 void ApplyPoolLimits() {
-  // Adding Streetlamp1/Streetlamp2/lampost_coast/fencesmallb/mailboxes to
-  // object.dat converts hundreds of map props into CDummyObject entries and
-  // overflows stock DummyPool (2802).
+  // Adding Streetlamp1/Streetlamp2/lampost_coast/fencesmallb/mailboxes/
+  // guardrails to object.dat converts hundreds of map props into
+  // CDummyObject entries and overflows stock DummyPool (2802).
   RaisePoolLimitImm(ADDR_OBJECT_POOL_LIMIT_IMM, STOCK_OBJECT_POOL_LIMIT,
                     TARGET_OBJECT_POOL_LIMIT, "ObjectPool");
   RaisePoolLimitImm(ADDR_DUMMY_POOL_LIMIT_IMM, STOCK_DUMMY_POOL_LIMIT,
@@ -696,12 +710,25 @@ inline bool IsMailboxModel(int16_t modelIndex) {
          modelIndex == MI_MAILBOX5 || modelIndex == MI_MAILBOX6;
 }
 
+inline bool IsNewGuardrailObjectModel(int16_t modelIndex) {
+  return modelIndex == MI_SUB_ROADBARRIER || modelIndex == MI_SUB_ROADRIGHT ||
+         modelIndex == MI_SUB_ROADLEFT || modelIndex == MI_BAR_BARRIER16 ||
+         modelIndex == MI_BAR_BARRIER10B;
+}
+
+inline bool IsGuardrailModel(int16_t modelIndex) {
+  return IsNewGuardrailObjectModel(modelIndex) ||
+         modelIndex == MI_BAR_BARRIER12 || modelIndex == MI_LHOUSE_BARRIER1 ||
+         modelIndex == MI_LHOUSE_BARRIER2 || modelIndex == MI_LHOUSE_BARRIER3 ||
+         modelIndex == MI_GDYN_BARRIER17 || modelIndex == MI_BAR_BARRIER10;
+}
+
 // ============================================================================
 // CCullZones / ms_pBuildingPool Index Remapping
-// Moving Streetlamp1/Streetlamp2/lampost_coast/fencesmallb/mailboxes into
-// object.dat turns them into CDummyObjects instead of CBuildings, shifting
-// subsequent ms_pBuildingPool slots relative to Rockstar's pre-baked
-// data/cullzone.dat.
+// Moving Streetlamp1/Streetlamp2/lampost_coast/fencesmallb/mailboxes/
+// guardrails into object.dat turns them into CDummyObjects instead of
+// CBuildings, shifting subsequent ms_pBuildingPool slots relative to
+// Rockstar's pre-baked data/cullzone.dat.
 // ============================================================================
 void ResetBuildingRemap(uintptr_t pool) {
   std::fill(std::begin(g_oldToNewBuilding), std::end(g_oldToNewBuilding),
@@ -769,7 +796,8 @@ void __cdecl Hook_LoadObjectInstance(const char *line) {
     }
   } else if (modelId == MI_LAMPOST_COAST || modelId == MI_STREETLAMP2 ||
              modelId == MI_STREETLAMP1 || modelId == MI_FENCESMALLB ||
-             IsMailboxModel(static_cast<int16_t>(modelId))) {
+             IsMailboxModel(static_cast<int16_t>(modelId)) ||
+             IsNewGuardrailObjectModel(static_cast<int16_t>(modelId))) {
     void *const *modelInfoPtrs =
         reinterpret_cast<void *const *>(ADDR_MODEL_INFO_PTRS);
     if (modelInfoPtrs[modelId] != nullptr &&
@@ -929,7 +957,7 @@ inline bool IsOtherCityPropertyModel(int16_t modelIndex) {
          modelIndex == MI_PHONESIGN || modelIndex == MI_WASTEBIN ||
          modelIndex == MI_STRTBARRIER01 || modelIndex == MI_TRAFFICCONE ||
          modelIndex == MI_POSTBOX1 || modelIndex == MI_PARKBENCH1 ||
-         IsMailboxModel(modelIndex);
+         IsMailboxModel(modelIndex) || IsGuardrailModel(modelIndex);
 }
 
 inline bool IsHighPenaltyPropModel(int16_t modelIndex) {
@@ -1686,7 +1714,7 @@ bool __fastcall Hook_ApplyCollision(void *self, uintptr_t, void *entityB,
       g_origApplyCollision(self, entityB, colPoint, impulseA, impulseB);
 
   // Check city property uproot / damage (streetlights, hydrants, meters, signs,
-  // mailboxes)
+  // mailboxes, guardrails)
   if (prop) {
     const bool newlyBroken = (wasStatic && !IsEntityStatic(prop)) ||
                              (!wasDamaged && IsObjectDamaged(prop));
@@ -1728,7 +1756,8 @@ bool __fastcall Hook_ApplyCollision(void *self, uintptr_t, void *entityB,
           }
         } else if ((IsTargetPoleModel(propModel) ||
                     propModel == MI_FIRE_HYDRANT ||
-                    IsHighPenaltyPropModel(propModel)) &&
+                    IsHighPenaltyPropModel(propModel) ||
+                    IsGuardrailModel(propModel)) &&
                    *ScriptGlobalPtr(SLOT_POLE_ENABLED) != POLE_MODE_DISABLED) {
           *ScriptGlobalPtr(SLOT_POLE_TOTAL) += 1;
           *ScriptGlobalPtr(SLOT_POLE_LAST_MODEL) =
