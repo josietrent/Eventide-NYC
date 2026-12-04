@@ -8,11 +8,11 @@ var
     $ReinhardtHealthBar: int
 end
 
-//-------------Mission 7 (triggered by :Ashes in main.txt)---------------
+//-------------Mission 7 (triggered by :Kenji / Hortic in main.txt)---------------
 :Ashes
 script_name 'Ashes'
 
-Char Kenji = 0
+Char Hortic = 0
 Car FireTruck = 0
 Blip TruckBlip = 0
 ScriptFire Fire1 = 0
@@ -38,7 +38,7 @@ Streaming.RequestModel(#GANG05)
 Streaming.RequestModel(#GANG06)
 Streaming.RequestModel(#BAT)
 Streaming.RequestModel(#COLT45)
-Streaming.LoadSpecialCharacter(1, 'KENJI')
+Streaming.LoadSpecialCharacter(1, 'RAY')
 wait 500
 Streaming.LoadAllModelsNow()
 wait 500
@@ -61,27 +61,27 @@ Hud.SwitchWidescreen(True)
 wait 1000
 Player.SetControl($player, False)
 
-// Create Kenji on the South side of the Head Radio roof
+// Create Hortic on the South side of the Head Radio roof
 World.ClearArea(1018.75, -68.50, 19.70, 8.0, True)
-Kenji = Char.Create(PedType.Special, #SPECIAL01, 1020.50, -68.50, 19.70)
-Char.SetObjNoObj(Kenji)
-Char.SetHeading(Kenji, 90.0)
+Hortic = Char.Create(PedType.Special, #SPECIAL01, 1020.50, -68.50, 19.70)
+Char.SetObjNoObj(Hortic)
+Char.SetHeading(Hortic, 90.0)
 
-// Position Toni on the South side of the Head Radio roof facing Kenji
+// Position Toni on the South side of the Head Radio roof facing Hortic
 Player.SetCoordinates($player, 1017.00, -68.50, 19.70)
 Player.SetHeading($player, 270.0)
 wait 0
-Char.SetHeading(Kenji, 90.0)
-Char.SetObjWaitOnFoot(Kenji)
-Char.TurnToFacePlayer(Kenji, $player)
+Char.SetHeading(Hortic, 90.0)
+Char.SetObjWaitOnFoot(Hortic)
+Char.TurnToFacePlayer(Hortic, $player)
 
 Camera.SetFixedPosition(1015.00, -70.00, 20.80, 0.0, 0.0, 0.0)
-Camera.PointAtChar(Kenji, CameraMode.FollowPed, SwitchType.JumpCut)
+Camera.PointAtChar(Hortic, CameraMode.FollowPed, SwitchType.JumpCut)
 Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(1500, Fade.In)
 wait 1500
 
-// Kenji Dialogue Sequence with skip check
+// Hortic Dialogue Sequence with skip check
 Text.Print('ASH1', 4500, 1)
 TIMERA = 0
 while TIMERA < 4500
@@ -121,9 +121,9 @@ while TIMERA < 4500
     end
 end
 
-Text.Print('ASH4', 4500, 1)
+Text.Print('ASH4', 5000, 1)
 TIMERA = 0
-while TIMERA < 4500
+while TIMERA < 5000
     wait 0
     if or
         Pad.IsKeyPressed(KeyCode.LeftShift)
@@ -140,10 +140,10 @@ Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(800, Fade.Out)
 wait 800
 
-if not Kenji == 0
+if not Hortic == 0
 then
-    Char.RemoveElegantly(Kenji)
-    Kenji = 0
+    Char.RemoveElegantly(Hortic)
+    Hortic = 0
 end
 Streaming.UnloadSpecialCharacter(1)
 
@@ -503,7 +503,7 @@ end
 Text.Print('ASHE', 4500, 1)
 Char.SetObjFleeOnFootTillSafe(Reinhardt)
 TIMERA = 0
-while TIMERA < 3000
+while TIMERA < 4000
     wait 0
     if or
         Pad.IsKeyPressed(KeyCode.LeftShift)
@@ -609,10 +609,10 @@ wait 3000
 Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(1500, Fade.Out)
 wait 1500
-if not Kenji == 0
+if not Hortic == 0
 then
-    Char.Delete(Kenji)
-    Kenji = 0
+    Char.Delete(Hortic)
+    Hortic = 0
 end
 if not FireTruck == 0
 then
