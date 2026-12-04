@@ -144,6 +144,16 @@ while true
                                     if lawEvent == 8
                                     then
                                         Text.PrintWithNumberNow('TLAW8', lawFine, 4000, 1)
+                                    else
+                                        if lawEvent == 9
+                                        then
+                                            Text.PrintWithNumberNow('TLAW9', lawFine, 4000, 1)
+                                        else
+                                            if lawEvent == 10
+                                            then
+                                                Text.PrintWithNumberNow('TLAW10', lawFine, 4000, 1)
+                                            end
+                                        end
                                     end
                                 end
                             end
@@ -248,7 +258,19 @@ while true
                         then
                             Text.PrintWithNumberNow('POLE4', payout, 2500, 1)
                         else
-                            Text.PrintWithNumberNow('POLE1', payout, 2500, 1)
+                            if modelId == 1354
+                            then
+                                Text.PrintWithNumberNow('POLE7', payout, 2500, 1)
+                            else
+                                if and
+                                    modelId >= 2356
+                                    modelId <= 2359
+                                then
+                                    Text.PrintWithNumberNow('POLE8', payout, 2500, 1)
+                                else
+                                    Text.PrintWithNumberNow('POLE1', payout, 2500, 1)
+                                end
+                            end
                         end
                     end
                 end
