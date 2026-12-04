@@ -974,6 +974,25 @@ while TIMERA < 5000
     end
 end
 
+Text.Print('RAY3OT4', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Ray3_Outro_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
 :Ray3_Outro_Skip
 Text.ClearPrints()
 Camera.SetFadingColor(40, 0, 70)
@@ -1008,12 +1027,88 @@ end
 Streaming.UnloadSpecialCharacter(2)
 Streaming.UnloadSpecialCharacter(3)
 
-Player.SetCoordinates($player, -647.00, -432.00, 17.52)
-Player.SetHeading($player, 0.0)
 Camera.RestoreJumpcut()
 Hud.SwitchWidescreen(False)
 Camera.DoFade(800, Fade.In)
 wait 800
+
+//----------------Stage 5: Clear Any Remaining Heat & Reach Shoreside Safehouse----------------
+Player.SetControl($player, True)
+$RayStage = 5
+Flags = 0
+
+if Player.IsWantedLevelGreater($player, 0)
+then
+    Text.Print('RAY3HET', 5000, 1)
+    $RayDestBlip = Blip.AddSpriteForCoord(-1138.7, 34.7, 58.5, RadarSprite.Spray)
+    while Player.IsWantedLevelGreater($player, 0)
+        wait 0
+        if not Player.IsPlaying($player)
+        then
+            jump @Ray3_Fail
+        end
+    end
+    if not $RayDestBlip == 0
+    then
+        Blip.Remove($RayDestBlip)
+        $RayDestBlip = 0
+    end
+end
+
+$RayTargetBlip = Blip.AddForCoord(-380.67, 295.00, 61.92)
+Blip.ChangeColor($RayTargetBlip, BlipColor.Yellow)
+MissionSphere = Sphere.Create(-380.67, 295.00, 61.92, 3.0)
+Text.Print('FINSHSV', 5000, 1)
+
+while true
+    wait 0
+    if not Player.IsPlaying($player)
+    then
+        jump @Ray3_Fail
+    end
+
+    if Player.IsWantedLevelGreater($player, 0)
+    then
+        if Flags == 0
+        then
+            Text.Print('RAY3HET', 4500, 1)
+            $RayDestBlip = Blip.AddSpriteForCoord(-1138.7, 34.7, 58.5, RadarSprite.Spray)
+            Flags = 1
+        end
+    else
+        if Flags == 1
+        then
+            if not $RayDestBlip == 0
+            then
+                Blip.Remove($RayDestBlip)
+                $RayDestBlip = 0
+            end
+            Flags = 0
+            Text.Print('FINSHSV', 5000, 1)
+        end
+
+        if Player.LocateAnyMeans3D($player, -380.67, 295.00, 61.92, 3.5, 3.5, 3.0, False)
+        then
+            break
+        end
+    end
+end
+
+if not $RayTargetBlip == 0
+then
+    Blip.Remove($RayTargetBlip)
+    $RayTargetBlip = 0
+end
+if not MissionSphere == 0
+then
+    Sphere.Remove(MissionSphere)
+    MissionSphere = 0
+end
+if not $RayDestBlip == 0
+then
+    Blip.Remove($RayDestBlip)
+    $RayDestBlip = 0
+end
 
 Game.SetMaxWantedLevel(6)
 $BarrierCOM = 0
