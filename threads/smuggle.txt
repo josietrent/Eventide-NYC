@@ -177,6 +177,23 @@ while true
         jump @Smuggle_Fail
     end
 
+    // Remind to deliver once wanted level clears (without spamming)
+    if not Player.IsWantedLevelGreater($player, 0)
+    then
+        if and
+            HasPackage == 1
+            not Player.LocateAnyMeans3D($player, 904.38, -42.95, 7.47, 2.5, 2.5, 3.0, False)
+        then
+            HasPackage = 2
+            Text.Print('SMUG7', 5000, 1)
+        end
+    else
+        if HasPackage == 2
+        then
+            HasPackage = 1
+        end
+    end
+
     // Check if player has heat near smuggler
     if Player.LocateAnyMeans3D($player, 904.38, -42.95, 7.47, 25.0, 25.0, 10.0, False)
     then
