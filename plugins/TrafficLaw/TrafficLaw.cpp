@@ -1,4 +1,5 @@
 #define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -29,12 +30,33 @@ constexpr uintptr_t ADDR_BUILDING_POOL_PTR =
 constexpr uintptr_t ADDR_PED_POOL_PTR = 0x8F2C60;  // CPools::ms_pPedPool
 constexpr uintptr_t ADDR_RS_MAX_WIDTH = 0x8F436C;  // RsGlobal.maximumWidth
 constexpr uintptr_t ADDR_RS_MAX_HEIGHT = 0x8F4370; // RsGlobal.maximumHeight
-constexpr uintptr_t ADDR_VEH_POOL_PTR = 0x9430DC;  // CPools::ms_pVehiclePool
-constexpr uintptr_t ADDR_REPLAY_MODE = 0x95CD5B;   // CReplay::Mode
-constexpr uintptr_t ADDR_USER_PAUSE = 0x95CD7C;    // CTimer::m_UserPause
+constexpr uintptr_t ADDR_THE_PATHS = 0x8F6754;     // CPathFind ThePaths
+constexpr uintptr_t ADDR_PLAYER_WB_STATE =
+    0x9413C8; // CWorld::Players[0].m_nPlayerState (0 = WBSTATE_PLAYING)
+constexpr uintptr_t ADDR_VEH_POOL_PTR = 0x9430DC; // CPools::ms_pVehiclePool
+constexpr uintptr_t ADDR_REPLAY_MODE = 0x95CD5B;  // CReplay::Mode
+constexpr uintptr_t ADDR_USER_PAUSE = 0x95CD7C;   // CTimer::m_UserPause
 constexpr uintptr_t ADDR_PREFS_SHOW_HUD =
     0x95CD89; // FrontEndMenuManager.m_PrefsShowHud
 constexpr uintptr_t ADDR_CODE_PAUSE = 0x95CDB1; // CTimer::m_CodePause
+
+// CPathFind offsets (verified in CPathFind::PreparePathData /
+// FindNodeClosestToCoors)
+constexpr size_t OFF_PATHS_NODES = 0x00000;
+constexpr size_t PATH_NODE_STRIDE = 0x20;
+constexpr size_t OFF_PATHNODE_FIRST_LINK = 0x18; // int16_t
+constexpr size_t OFF_PATHNODE_NUM_LINKS = 0x1A;  // uint8_t
+constexpr size_t OFF_PATHS_CAR_LINKS = 0x26840;
+constexpr size_t CAR_PATH_LINK_STRIDE = 0x18;
+constexpr size_t OFF_CARLINK_LEFT_LANES = 0x12;     // uint8_t
+constexpr size_t OFF_CARLINK_RIGHT_LANES = 0x13;    // uint8_t
+constexpr size_t OFF_PATHS_CONN_NODES = 0x3434A;    // int16_t[]
+constexpr size_t OFF_PATHS_CAR_LINK_IDX = 0x40BAE;  // int16_t[]
+constexpr size_t OFF_PATHS_NUM_CAR_NODES = 0x45BDC; // int32_t
+constexpr size_t OFF_PATHS_NUM_CAR_LINKS = 0x45BE8; // int32_t
+constexpr int32_t MAX_PATH_NODES = 4930;
+constexpr int32_t MAX_CAR_PATH_LINKS = 2336;
+constexpr int32_t MAX_PATH_CONNECTIONS = 20520;
 
 // Pool capacity push-imm32 immediates inside CPools::Initialise (0x4A1770)
 constexpr uintptr_t ADDR_OBJECT_POOL_LIMIT_IMM = 0x4A182A; // stock: 450 (0x1C2)
@@ -92,6 +114,7 @@ constexpr uint16_t CULL_TREE_BASE = 6000;
 // CCamera / HUD constants
 constexpr size_t OFF_CAM_WIDESCREEN = 0x70;
 constexpr uint8_t REPLAY_MODE_PLAYBACK = 1;
+constexpr uint8_t WBSTATE_PLAYING = 0;
 constexpr int16_t FONT_HEADING = 2;
 
 // CEntity / CPhysical / CObject offsets
@@ -159,6 +182,10 @@ constexpr uint8_t LIGHT_RED = 2;
 constexpr int16_t MI_FENCESMALLB = 1279;
 constexpr int16_t MI_VHEISTLOCDOOR = 1333;
 
+// Physical speed limit sign model IDs (generic.IDE / object.dat)
+constexpr int16_t MI_SPEEDSIGN35 = 1271;
+constexpr int16_t MI_SPEEDSIGN55 = 1272;
+
 // Streetlight & traffic signal model IDs (generic.IDE / object.dat)
 constexpr int16_t MI_LAMPOST_COAST = 1342;
 constexpr int16_t MI_LAMPPOST3 = 1345;
@@ -204,10 +231,11 @@ constexpr int16_t MI_MAILBOX6 = 2357;
 constexpr int16_t MI_MAILBOX5 = 2358;
 constexpr int16_t MI_MAILBOX1 = 2359;
 
-// Pinned global variable slots in utils/globals.txt
+// Pinned global variable slots in utils/globals.txt & CLEO-band slots in
+// threads/poles.txt
+constexpr size_t SLOT_ENDGAME = 4990;
 constexpr size_t SLOT_ON_MISSION = 5002;
 constexpr size_t SLOT_INTRO_PASSED = 5005;
-constexpr size_t SLOT_BARRIER_COM = 5038;
 constexpr size_t SLOT_POLE_TOTAL = 5146;
 constexpr size_t SLOT_POLE_LAST_MODEL = 5147;
 constexpr size_t SLOT_POLE_ENABLED = 5148;
@@ -246,6 +274,7 @@ constexpr uint32_t PROPERTY_PENALTY_COOLDOWN_MS = 2000;
 constexpr uint32_t CRASH_PENALTY_COOLDOWN_MS = 4000;
 constexpr uint32_t CAMERA_STRIKE_WINDOW_MS = 90000;
 constexpr size_t CAMERA_STRIKE_ESCALATION_COUNT = 3;
+constexpr int DEFAULT_TOGGLE_KEY = 0x78; // VK_F9
 
 struct CRGBA {
   uint8_t r;
@@ -309,9 +338,57 @@ struct TrackedSignal {
   uint32_t lastSeenMs = 0;
 };
 
+struct RoadSegment {
+  int32_t nodeA = -1;
+  int32_t nodeB = -1;
+  float ax = 0.0f;
+  float ay = 0.0f;
+  float az = 0.0f;
+  float bx = 0.0f;
+  float by = 0.0f;
+  float bz = 0.0f;
+  float dx = 0.0f;
+  float dy = 0.0f;
+  float dz = 0.0f;
+  float lenSq2D = 0.0f;
+  float halfWidthSq = 0.0f;
+  float minX = 0.0f;
+  float maxX = 0.0f;
+  float minY = 0.0f;
+  float maxY = 0.0f;
+  float minZ = 0.0f;
+  float maxZ = 0.0f;
+  bool multiLane = false;
+  bool oneWay = false;
+};
+
+struct RoadQuery {
+  bool onRoad = false;
+  bool isMultiLane = false;
+};
+
 std::string g_logPath;
+std::string g_iniPath;
 std::vector<HookEntry> g_hooks;
 bool g_deferredInstalled = false;
+
+bool g_enabled = true;
+bool g_userToggleEnabled = true;
+uint32_t g_limitBannerMs = 3000;
+int g_toggleKey = DEFAULT_TOGGLE_KEY;
+bool g_wasToggleDown = false;
+uint32_t g_toggleNoticeUntilMs = 0;
+
+bool g_hasLastZoneLimit = false;
+bool g_lastZoneWasHighway = false;
+uint32_t g_limitBannerUntilMs = 0;
+int32_t g_limitBannerMph = 35;
+
+bool g_roadCacheBuilt = false;
+int32_t g_cachedNumCarNodes = 0;
+int32_t g_cachedNumCarLinks = 0;
+float g_cachedFirstNodeX = 0.0f;
+std::vector<RoadSegment> g_roadSegments;
 
 MusicBoolFn g_origInitialise = nullptr;
 BuildingNewFn g_origBuildingNew = nullptr;
@@ -361,8 +438,7 @@ void WriteLog(const char *line) {
   CloseHandle(f);
 }
 
-void InitLogPath(HMODULE hModule) {
-  (void)hModule;
+void InitPaths(HMODULE hModule) {
   char buf[MAX_PATH] = {};
   if (GetModuleFileNameA(nullptr, buf, MAX_PATH) > 0) {
     std::string full(buf);
@@ -381,6 +457,44 @@ void InitLogPath(HMODULE hModule) {
   if (f != INVALID_HANDLE_VALUE) {
     CloseHandle(f);
   }
+
+  char modBuf[MAX_PATH] = {};
+  if (GetModuleFileNameA(hModule, modBuf, MAX_PATH) > 0) {
+    std::string full(modBuf);
+    const size_t pos = full.find_last_of("\\/");
+    if (pos != std::string::npos) {
+      g_iniPath = full.substr(0, pos) + "\\TrafficLaw.ini";
+    }
+  }
+}
+
+void LoadConfig() {
+  if (!g_iniPath.empty() &&
+      GetFileAttributesA(g_iniPath.c_str()) != INVALID_FILE_ATTRIBUTES) {
+    g_enabled =
+        GetPrivateProfileIntA("General", "Enabled", 1, g_iniPath.c_str()) != 0;
+    const int bannerMs = static_cast<int>(GetPrivateProfileIntA(
+        "General", "LimitBannerMs", 3000, g_iniPath.c_str()));
+    g_limitBannerMs =
+        static_cast<uint32_t>(std::max(0, std::min(bannerMs, 15000)));
+
+    char keyBuf[32] = {};
+    GetPrivateProfileStringA("Controls", "ToggleKey", "", keyBuf,
+                             sizeof(keyBuf), g_iniPath.c_str());
+    if (keyBuf[0] != '\0') {
+      char *endPtr = nullptr;
+      const long v = std::strtol(keyBuf, &endPtr, 0);
+      if (endPtr != keyBuf && v >= 0 && v < 255) {
+        g_toggleKey = static_cast<int>(v);
+      }
+    }
+  }
+
+  char msg[160] = {};
+  std::snprintf(msg, sizeof(msg),
+                "Config: Enabled=%d LimitBannerMs=%u ToggleKey=0x%02X",
+                g_enabled ? 1 : 0, g_limitBannerMs, g_toggleKey);
+  WriteLog(msg);
 }
 
 void RaisePoolLimitImm(uintptr_t addr, uint32_t expectedMin, uint32_t target,
@@ -419,7 +533,7 @@ void RaisePoolLimitImm(uintptr_t addr, uint32_t expectedMin, uint32_t target,
 
 void ApplyPoolLimits() {
   // Adding Streetlamp1/Streetlamp2/lampost_coast/fencesmallb/mailboxes/
-  // guardrails to object.dat converts hundreds of map props into
+  // guardrails/speedsigns to object.dat converts hundreds of map props into
   // CDummyObject entries and overflows stock DummyPool (2802).
   RaisePoolLimitImm(ADDR_OBJECT_POOL_LIMIT_IMM, STOCK_OBJECT_POOL_LIMIT,
                     TARGET_OBJECT_POOL_LIMIT, "ObjectPool");
@@ -957,6 +1071,7 @@ inline bool IsOtherCityPropertyModel(int16_t modelIndex) {
          modelIndex == MI_PHONESIGN || modelIndex == MI_WASTEBIN ||
          modelIndex == MI_STRTBARRIER01 || modelIndex == MI_TRAFFICCONE ||
          modelIndex == MI_POSTBOX1 || modelIndex == MI_PARKBENCH1 ||
+         modelIndex == MI_SPEEDSIGN35 || modelIndex == MI_SPEEDSIGN55 ||
          IsMailboxModel(modelIndex) || IsGuardrailModel(modelIndex);
 }
 
@@ -995,8 +1110,10 @@ bool IsIntactCityProperty(const void *entity, int16_t *outModel,
 }
 
 inline bool IsPostStoryTrafficLawActive() {
-  // Post-Staunton gate: active once Staunton is completed ($BarrierCOM == 0).
-  return *ScriptGlobalPtr(SLOT_BARRIER_COM) == 0 &&
+  // Post-story gate: active once endgame is reached ($ENDGAME == 1),
+  // intro is passed, freeroam, and enabled via INI + runtime toggle hotkey.
+  return g_enabled && g_userToggleEnabled &&
+         *ScriptGlobalPtr(SLOT_ENDGAME) != 0 &&
          *ScriptGlobalPtr(SLOT_INTRO_PASSED) != 0 &&
          *ScriptGlobalPtr(SLOT_ON_MISSION) == 0 &&
          *ScriptGlobalPtr(SLOT_TRAFFIC_LAW_ACTIVE) != 0;
@@ -1329,24 +1446,366 @@ void __fastcall Hook_AutomobileProcessControl(void *self, uintptr_t) {
 }
 
 // ============================================================================
-// Post-Story "Be Good" Traffic Law Checks + Bottom-Right Speedometer
+// Runtime CPathFind Road Graph Cache (actual road membership + 2-lane arterial
+// classification for 55 MPH vs 35 MPH limits)
 // ============================================================================
-inline bool IsHighwayOrTunnel(float x, float y, float z) {
-  // Porter Tunnel underground roadways
-  if (z <= 4.0f) {
+inline const void *PathNodeAt(int32_t idx) {
+  return reinterpret_cast<const void *>(ADDR_THE_PATHS + OFF_PATHS_NODES +
+                                        static_cast<size_t>(idx) *
+                                            PATH_NODE_STRIDE);
+}
+
+inline const void *CarPathLinkAt(int32_t idx) {
+  return reinterpret_cast<const void *>(ADDR_THE_PATHS + OFF_PATHS_CAR_LINKS +
+                                        static_cast<size_t>(idx) *
+                                            CAR_PATH_LINK_STRIDE);
+}
+
+bool EnsureRoadGraphBuilt() {
+  const void *paths = reinterpret_cast<const void *>(ADDR_THE_PATHS);
+  const int32_t numCarNodes = FieldAt<int32_t>(paths, OFF_PATHS_NUM_CAR_NODES);
+  const int32_t numCarLinks = FieldAt<int32_t>(paths, OFF_PATHS_NUM_CAR_LINKS);
+  if (numCarNodes <= 0 || numCarNodes > MAX_PATH_NODES || numCarLinks <= 0 ||
+      numCarLinks > MAX_CAR_PATH_LINKS) {
+    g_roadCacheBuilt = false;
+    g_roadSegments.clear();
+    return false;
+  }
+
+  const float firstX = FieldAt<Vec3>(PathNodeAt(0), 0).x;
+  if (g_roadCacheBuilt && g_cachedNumCarNodes == numCarNodes &&
+      g_cachedNumCarLinks == numCarLinks && g_cachedFirstNodeX == firstX) {
     return true;
   }
+
+  const int16_t *connNodes =
+      reinterpret_cast<const int16_t *>(ADDR_THE_PATHS + OFF_PATHS_CONN_NODES);
+  const int16_t *carLinkIdxArr = reinterpret_cast<const int16_t *>(
+      ADDR_THE_PATHS + OFF_PATHS_CAR_LINK_IDX);
+
+  g_roadSegments.clear();
+  g_roadSegments.reserve(static_cast<size_t>(numCarLinks) + 512);
+  std::vector<std::vector<int32_t>> adjSegs(static_cast<size_t>(numCarNodes));
+
+  auto inspectLink = [&](int32_t linkIdx, uint8_t &maxLanes, bool &hasValid,
+                         bool &anyOneWay) {
+    if (linkIdx < 0 || linkIdx >= numCarLinks) {
+      return;
+    }
+    const void *link = CarPathLinkAt(linkIdx);
+    const uint8_t left = FieldAt<uint8_t>(link, OFF_CARLINK_LEFT_LANES);
+    const uint8_t right = FieldAt<uint8_t>(link, OFF_CARLINK_RIGHT_LANES);
+    if (left == 0xFF && right == 0xFF) {
+      return;
+    }
+    hasValid = true;
+    const uint8_t l = (left == 0xFF) ? 0 : left;
+    const uint8_t r = (right == 0xFF) ? 0 : right;
+    maxLanes = std::max(maxLanes, std::max(l, r));
+    if (l == 0 || r == 0) {
+      anyOneWay = true;
+    }
+  };
+
+  auto findReverseCarLink = [&](int32_t fromNode, int32_t toNode) -> int32_t {
+    const void *bNode = PathNodeAt(fromNode);
+    const int32_t bFirst =
+        static_cast<int32_t>(FieldAt<int16_t>(bNode, OFF_PATHNODE_FIRST_LINK));
+    const int32_t bCount =
+        static_cast<int32_t>(FieldAt<uint8_t>(bNode, OFF_PATHNODE_NUM_LINKS));
+    if (bFirst < 0 || bFirst + bCount > MAX_PATH_CONNECTIONS) {
+      return -1;
+    }
+    for (int32_t j = 0; j < bCount; ++j) {
+      if (connNodes[bFirst + j] == toNode) {
+        return carLinkIdxArr[bFirst + j];
+      }
+    }
+    return -1;
+  };
+
+  for (int32_t a = 0; a < numCarNodes; ++a) {
+    const void *nodeA = PathNodeAt(a);
+    const int32_t firstLink =
+        static_cast<int32_t>(FieldAt<int16_t>(nodeA, OFF_PATHNODE_FIRST_LINK));
+    const int32_t numLinks =
+        static_cast<int32_t>(FieldAt<uint8_t>(nodeA, OFF_PATHNODE_NUM_LINKS));
+    if (firstLink < 0 || firstLink + numLinks > MAX_PATH_CONNECTIONS) {
+      continue;
+    }
+
+    const Vec3 posA = FieldAt<Vec3>(nodeA, 0);
+    for (int32_t k = 0; k < numLinks; ++k) {
+      const int32_t b = static_cast<int32_t>(connNodes[firstLink + k]);
+      if (b <= a || b >= numCarNodes) {
+        continue;
+      }
+
+      // Skip duplicate parallel edges on the exact same node pair
+      bool alreadyAdded = false;
+      for (int32_t prevIdx : adjSegs[static_cast<size_t>(a)]) {
+        const RoadSegment &prev = g_roadSegments[static_cast<size_t>(prevIdx)];
+        if (prev.nodeB == b || prev.nodeA == b) {
+          alreadyAdded = true;
+          break;
+        }
+      }
+      if (alreadyAdded) {
+        continue;
+      }
+
+      uint8_t maxLanes = 1;
+      bool hasValid = false;
+      bool anyOneWay = false;
+      inspectLink(carLinkIdxArr[firstLink + k], maxLanes, hasValid, anyOneWay);
+      inspectLink(findReverseCarLink(b, a), maxLanes, hasValid, anyOneWay);
+
+      const Vec3 posB = FieldAt<Vec3>(PathNodeAt(b), 0);
+      RoadSegment seg{};
+      seg.nodeA = a;
+      seg.nodeB = b;
+      seg.ax = posA.x;
+      seg.ay = posA.y;
+      seg.az = posA.z;
+      seg.bx = posB.x;
+      seg.by = posB.y;
+      seg.bz = posB.z;
+      seg.dx = posB.x - posA.x;
+      seg.dy = posB.y - posA.y;
+      seg.dz = posB.z - posA.z;
+      seg.lenSq2D = seg.dx * seg.dx + seg.dy * seg.dy;
+      seg.multiLane = (maxLanes >= 2);
+      seg.oneWay = hasValid && anyOneWay;
+
+      const int32_t segIdx = static_cast<int32_t>(g_roadSegments.size());
+      g_roadSegments.push_back(seg);
+      adjSegs[static_cast<size_t>(a)].push_back(segIdx);
+      adjSegs[static_cast<size_t>(b)].push_back(segIdx);
+    }
+  }
+
+  // Fill multi-lane segments across degree-2 through-chains where BOTH ends
+  // continue collinearly into multi-lane segments (e.g. rd_Road2B50 slopes,
+  // bridge ramps, and curved tunnel approaches without bleeding across
+  // 1-lane cross streets at intersections).
+  auto segDirFromNode = [&](int32_t segIdx, int32_t nodeIdx, float &ox,
+                            float &oy) {
+    const RoadSegment &s = g_roadSegments[static_cast<size_t>(segIdx)];
+    if (s.nodeA == nodeIdx) {
+      ox = s.dx;
+      oy = s.dy;
+    } else {
+      ox = -s.dx;
+      oy = -s.dy;
+    }
+    const float len = std::sqrt(ox * ox + oy * oy);
+    if (len > 1e-4f) {
+      ox /= len;
+      oy /= len;
+    } else {
+      ox = 0.0f;
+      oy = 0.0f;
+    }
+  };
+
+  std::vector<uint8_t> visited(g_roadSegments.size(), 0);
+  std::vector<int32_t> comp;
+  std::vector<int32_t> queue;
+  for (size_t i = 0; i < g_roadSegments.size(); ++i) {
+    if (visited[i] || g_roadSegments[i].multiLane) {
+      continue;
+    }
+    comp.clear();
+    queue.clear();
+    visited[i] = 1;
+    queue.push_back(static_cast<int32_t>(i));
+    int32_t endMulti = 0;
+    int32_t endSingle = 0;
+
+    while (!queue.empty()) {
+      const int32_t si = queue.back();
+      queue.pop_back();
+      comp.push_back(si);
+
+      const int32_t ends[2] = {g_roadSegments[static_cast<size_t>(si)].nodeA,
+                               g_roadSegments[static_cast<size_t>(si)].nodeB};
+      for (int32_t v : ends) {
+        const auto &inc = adjSegs[static_cast<size_t>(v)];
+        if (inc.size() == 2) {
+          const int32_t other = (inc[0] == si) ? inc[1] : inc[0];
+          if (g_roadSegments[static_cast<size_t>(other)].multiLane) {
+            ++endMulti;
+          } else if (!visited[static_cast<size_t>(other)]) {
+            visited[static_cast<size_t>(other)] = 1;
+            queue.push_back(other);
+          }
+        } else {
+          float d0x = 0.0f;
+          float d0y = 0.0f;
+          segDirFromNode(si, v, d0x, d0y);
+          int32_t bestSeg = -1;
+          float bestDot = 1.0f;
+          for (int32_t o : inc) {
+            if (o == si) {
+              continue;
+            }
+            float d1x = 0.0f;
+            float d1y = 0.0f;
+            segDirFromNode(o, v, d1x, d1y);
+            const float dot = d0x * d1x + d0y * d1y;
+            if (dot < bestDot) {
+              bestDot = dot;
+              bestSeg = o;
+            }
+          }
+          if (bestSeg >= 0 && bestDot < -0.70f &&
+              g_roadSegments[static_cast<size_t>(bestSeg)].multiLane) {
+            ++endMulti;
+          } else {
+            ++endSingle;
+          }
+        }
+      }
+    }
+
+    if (endMulti >= 2 && endSingle == 0) {
+      for (int32_t si : comp) {
+        g_roadSegments[static_cast<size_t>(si)].multiLane = true;
+      }
+    }
+  }
+
+  for (RoadSegment &s : g_roadSegments) {
+    const float hw = s.multiLane ? (s.oneWay ? 9.5f : 12.2f) : 7.2f;
+    s.halfWidthSq = hw * hw;
+    s.minX = std::min(s.ax, s.bx) - hw;
+    s.maxX = std::max(s.ax, s.bx) + hw;
+    s.minY = std::min(s.ay, s.by) - hw;
+    s.maxY = std::max(s.ay, s.by) + hw;
+    s.minZ = std::min(s.az, s.bz) - 3.8f;
+    s.maxZ = std::max(s.az, s.bz) + 3.8f;
+  }
+
+  g_roadCacheBuilt = true;
+  g_cachedNumCarNodes = numCarNodes;
+  g_cachedNumCarLinks = numCarLinks;
+  g_cachedFirstNodeX = firstX;
+
+  char msg[160] = {};
+  std::snprintf(msg, sizeof(msg),
+                "RoadGraph built: %d car nodes, %zu undirected segments",
+                numCarNodes, g_roadSegments.size());
+  WriteLog(msg);
+  return true;
+}
+
+// ============================================================================
+// Post-Endgame "Be Good" Traffic Law Checks + Bottom-Right Speedometer
+// ============================================================================
+inline bool IsWichitaTunnelRamp(float x, float y, float z) {
+  // Tightened tunl_4_Cus1 ramp box: stops at x <= -645 and z <= 3.5f so it
+  // never catches Wichita surface streets at Z = 2.82 (rd_Road1A50 / lot).
+  return x >= -728.0f && x <= -645.0f && y >= 35.0f && y <= 62.0f && z <= 3.5f;
+}
+
+inline bool IsHighwayOrTunnel(float x, float y, float z) {
   // Callahan Bridge + approaches (Portland <-> Staunton)
-  if (x >= 380.0f && x <= 880.0f && y >= -980.0f && y <= -890.0f &&
-      z >= 13.0f) {
+  if (y >= -956.0f && y <= -908.0f &&
+      ((x >= 305.0f && x < 440.0f && z >= 33.5f) ||
+       (x >= 440.0f && x <= 820.0f && z >= 28.0f) ||
+       (x > 820.0f && x <= 985.0f && z >= 16.5f) ||
+       (x > 985.0f && x <= 1020.0f && z >= 14.2f))) {
     return true;
   }
   // Shoreside Lift Bridge (Staunton <-> Shoreside Vale)
-  if (x >= -260.0f && x <= -110.0f && y >= -335.0f && y <= -245.0f &&
-      z >= 10.0f) {
+  if (x >= -560.0f && x <= -35.0f && y >= -653.0f && y <= -610.0f &&
+      z >= 34.0f) {
+    return true;
+  }
+  // Porter Tunnel main underground network
+  if (x >= -680.0f && x <= 1015.0f && y >= -440.0f && y <= 200.0f &&
+      z <= -5.0f) {
+    return true;
+  }
+  // Harwood Porter Tunnel portal ramp (Portland)
+  if (x >= 910.0f && x <= 1020.0f && y >= 95.0f && y <= 185.0f && z <= 6.8f) {
+    return true;
+  }
+  // Rockford / Campus Porter Tunnel portal ramp (Staunton)
+  if (x >= 268.0f && x <= 385.0f && y >= -170.0f && y <= 35.0f && z <= 11.5f) {
+    return true;
+  }
+  // Wichita Gardens Porter Tunnel portal ramp (Shoreside)
+  if (IsWichitaTunnelRamp(x, y, z)) {
+    return true;
+  }
+  // Pike Creek / Airport Porter Tunnel portal ramp (Shoreside)
+  if (x >= -642.0f && x <= -555.0f && y >= -545.0f && y <= -345.0f &&
+      z <= 13.8f) {
     return true;
   }
   return false;
+}
+
+inline bool IsWichitaGardensSurface(float x, float y, float z) {
+  // GTA3.ZON / MAP.ZON PROJECT zone bounds: Wichita Gardens surface streets
+  // stay 35 MPH (excluding Porter Tunnel / tunl_4_Cus1 ramp beneath/at portal).
+  if (z <= -4.0f || IsWichitaTunnelRamp(x, y, z)) {
+    return false;
+  }
+  return x >= -815.0f && x <= -368.0f && y >= -270.0f && y <= 92.75f;
+}
+
+RoadQuery QueryRoadAt(const Vec3 &pos) {
+  RoadQuery rq{};
+  if (IsHighwayOrTunnel(pos.x, pos.y, pos.z)) {
+    rq.onRoad = true;
+    rq.isMultiLane = true;
+    return rq;
+  }
+  if (!EnsureRoadGraphBuilt()) {
+    return rq;
+  }
+
+  for (const RoadSegment &s : g_roadSegments) {
+    if (pos.x < s.minX || pos.x > s.maxX || pos.y < s.minY || pos.y > s.maxY ||
+        pos.z < s.minZ || pos.z > s.maxZ) {
+      continue;
+    }
+    float t = 0.0f;
+    if (s.lenSq2D > 1e-4f) {
+      t = ((pos.x - s.ax) * s.dx + (pos.y - s.ay) * s.dy) / s.lenSq2D;
+      t = std::max(0.0f, std::min(1.0f, t));
+    }
+    const float cz = s.az + t * s.dz;
+    if (std::fabs(pos.z - cz) > 3.8f) {
+      continue;
+    }
+    const float rx = pos.x - (s.ax + t * s.dx);
+    const float ry = pos.y - (s.ay + t * s.dy);
+    if (rx * rx + ry * ry <= s.halfWidthSq) {
+      rq.onRoad = true;
+      if (s.multiLane) {
+        rq.isMultiLane = true;
+        break;
+      }
+    }
+  }
+  return rq;
+}
+
+inline void ResolveSpeedLimit(const Vec3 &pos, const RoadQuery &rq,
+                              float *outLimitMph, bool *outIsHighway) {
+  const bool isHwy =
+      rq.onRoad &&
+      (IsHighwayOrTunnel(pos.x, pos.y, pos.z) ||
+       (rq.isMultiLane && !IsWichitaGardensSurface(pos.x, pos.y, pos.z)));
+  if (outIsHighway) {
+    *outIsHighway = isHwy;
+  }
+  if (outLimitMph) {
+    *outLimitMph = isHwy ? SPEED_LIMIT_HIGHWAY_MPH : SPEED_LIMIT_STREET_MPH;
+  }
 }
 
 void DrawSpeedometer() {
@@ -1365,8 +1824,16 @@ void DrawSpeedometer() {
       reinterpret_cast<FindPlayerVehicleFn>(ADDR_FIND_PLAYER_VEHICLE);
   void *playerPed = findPlayerPed();
   void *playerVeh = findPlayerVeh();
-  if (!playerPed || !playerVeh ||
-      FieldAt<void *>(playerVeh, OFF_VEH_DRIVER) != playerPed) {
+  const bool isDriving =
+      playerPed != nullptr && playerVeh != nullptr &&
+      FieldAt<void *>(playerVeh, OFF_VEH_DRIVER) == playerPed;
+
+  const uint32_t nowMs = TimeMs();
+  const bool showToggleNotice =
+      g_toggleNoticeUntilMs != 0 &&
+      static_cast<int32_t>(g_toggleNoticeUntilMs - nowMs) > 0;
+
+  if (!isDriving && !showToggleNotice) {
     return;
   }
 
@@ -1375,29 +1842,6 @@ void DrawSpeedometer() {
       *reinterpret_cast<const int32_t *>(ADDR_RS_MAX_HEIGHT);
   if (screenW <= 0 || screenH <= 0) {
     return;
-  }
-
-  const float *vel = &FieldAt<float>(playerVeh, OFF_PHYSICAL_MOVE_SPEED);
-  const float speed2D = std::sqrt(vel[0] * vel[0] + vel[1] * vel[1]);
-  const float mph = speed2D * SPEED_TO_MPH;
-  const int32_t mphRounded = static_cast<int32_t>(mph + 0.5f);
-
-  wchar_t label[32] = {};
-  std::swprintf(label, sizeof(label) / sizeof(label[0]), L"%d MPH", mphRounded);
-
-  CRGBA fg{147, 196, 211, 255};
-  if (IsPostStoryTrafficLawActive() &&
-      FieldAt<uint32_t>(playerVeh, OFF_VEH_CLASS) == VEHICLE_AUTOMOBILE &&
-      FieldAt<uint8_t>(playerVeh, OFF_VEH_SIREN_OR_ALARM) == 0) {
-    const Vec3 vehPos = GetEntityPos(playerVeh);
-    const float limitMph = IsHighwayOrTunnel(vehPos.x, vehPos.y, vehPos.z)
-                               ? SPEED_LIMIT_HIGHWAY_MPH
-                               : SPEED_LIMIT_STREET_MPH;
-    if (mph > limitMph) {
-      fg = CRGBA{228, 74, 74, 255};
-    } else if (mph >= limitMph - 5.0f) {
-      fg = CRGBA{235, 198, 72, 255};
-    }
   }
 
   const float scaleX = static_cast<float>(screenW) / 640.0f;
@@ -1429,17 +1873,78 @@ void DrawSpeedometer() {
   setBgOff();
   setRightOn();
   setRightWrap(0.0f);
-  setScale(0.72f * scaleX, 1.25f * scaleY);
   setPropOn();
   setFontStyle(FONT_HEADING);
   setDropShadow(0);
 
   const CRGBA shadow{0, 0, 0, 255};
-  setColor(&shadow);
-  printString(posX + 2.0f, posY + 2.0f, label);
+  bool trafficLawForVeh = false;
 
-  setColor(&fg);
-  printString(posX, posY, label);
+  if (isDriving) {
+    const float *vel = &FieldAt<float>(playerVeh, OFF_PHYSICAL_MOVE_SPEED);
+    const float speed2D = std::sqrt(vel[0] * vel[0] + vel[1] * vel[1]);
+    const float mph = speed2D * SPEED_TO_MPH;
+    const int32_t mphRounded = static_cast<int32_t>(mph + 0.5f);
+
+    wchar_t label[32] = {};
+    std::swprintf(label, sizeof(label) / sizeof(label[0]), L"%d MPH",
+                  mphRounded);
+
+    trafficLawForVeh =
+        IsPostStoryTrafficLawActive() &&
+        FieldAt<uint32_t>(playerVeh, OFF_VEH_CLASS) == VEHICLE_AUTOMOBILE &&
+        FieldAt<uint8_t>(playerVeh, OFF_VEH_SIREN_OR_ALARM) == 0;
+
+    CRGBA fg{147, 196, 211, 255};
+    if (trafficLawForVeh) {
+      const Vec3 vehPos = GetEntityPos(playerVeh);
+      const RoadQuery rq = QueryRoadAt(vehPos);
+      if (rq.onRoad) {
+        float limitMph = SPEED_LIMIT_STREET_MPH;
+        ResolveSpeedLimit(vehPos, rq, &limitMph, nullptr);
+        if (mph > limitMph) {
+          fg = CRGBA{228, 74, 74, 255};
+        } else if (mph >= limitMph - 5.0f) {
+          fg = CRGBA{235, 198, 72, 255};
+        }
+      }
+    }
+
+    setScale(0.72f * scaleX, 1.25f * scaleY);
+    setColor(&shadow);
+    printString(posX + 2.0f, posY + 2.0f, label);
+
+    setColor(&fg);
+    printString(posX, posY, label);
+
+    if (trafficLawForVeh && g_limitBannerUntilMs != 0 &&
+        static_cast<int32_t>(g_limitBannerUntilMs - nowMs) > 0) {
+      wchar_t limitLabel[32] = {};
+      std::swprintf(limitLabel, sizeof(limitLabel) / sizeof(limitLabel[0]),
+                    L"LIMIT %d", g_limitBannerMph);
+      const CRGBA limitFg = (g_limitBannerMph >= 55) ? CRGBA{195, 232, 244, 255}
+                                                     : CRGBA{235, 198, 72, 255};
+      const float limitY = posY - 19.0f * scaleY;
+      setScale(0.48f * scaleX, 0.85f * scaleY);
+      setColor(&shadow);
+      printString(posX + 2.0f, limitY + 2.0f, limitLabel);
+      setColor(&limitFg);
+      printString(posX, limitY, limitLabel);
+    }
+  }
+
+  if (showToggleNotice) {
+    const wchar_t *noticeText =
+        g_userToggleEnabled ? L"TRAFFIC LAW: ON" : L"TRAFFIC LAW: OFF";
+    const CRGBA noticeFg = g_userToggleEnabled ? CRGBA{120, 224, 142, 255}
+                                               : CRGBA{228, 74, 74, 255};
+    const float noticeY = isDriving ? (posY - 38.0f * scaleY) : posY;
+    setScale(0.45f * scaleX, 0.80f * scaleY);
+    setColor(&shadow);
+    printString(posX + 2.0f, noticeY + 2.0f, noticeText);
+    setColor(&noticeFg);
+    printString(posX, noticeY, noticeText);
+  }
 
   setRightOff();
   drawFonts();
@@ -1455,10 +1960,67 @@ void ResetContinuousTrafficState() {
   g_trackedSignal = {};
 }
 
+bool IsGameWindowForeground() {
+  HWND fg = GetForegroundWindow();
+  if (!fg) {
+    return false;
+  }
+  DWORD fgPid = 0;
+  GetWindowThreadProcessId(fg, &fgPid);
+  return fgPid == GetCurrentProcessId();
+}
+
+void UpdateToggleHotkey(uint32_t nowMs) {
+  if (!g_enabled || g_toggleKey <= 0 || !IsGameWindowForeground() ||
+      *reinterpret_cast<const uint8_t *>(ADDR_REPLAY_MODE) ==
+          REPLAY_MODE_PLAYBACK ||
+      *reinterpret_cast<const uint8_t *>(ADDR_USER_PAUSE) != 0 ||
+      *reinterpret_cast<const uint8_t *>(ADDR_CODE_PAUSE) != 0 ||
+      *reinterpret_cast<const uint8_t *>(ADDR_THE_CAMERA +
+                                         OFF_CAM_WIDESCREEN) != 0 ||
+      *reinterpret_cast<const uint8_t *>(ADDR_PLAYER_WB_STATE) !=
+          WBSTATE_PLAYING) {
+    g_wasToggleDown = false;
+    return;
+  }
+
+  const bool down = (GetAsyncKeyState(g_toggleKey) & 0x8000) != 0;
+  if (down && !g_wasToggleDown) {
+    g_userToggleEnabled = !g_userToggleEnabled;
+    if (!g_userToggleEnabled) {
+      ResetContinuousTrafficState();
+      g_cameraStrikeTimes.clear();
+      g_hasLastZoneLimit = false;
+      g_limitBannerUntilMs = 0;
+    } else {
+      g_hasLastZoneLimit = false;
+    }
+    g_toggleNoticeUntilMs = nowMs + 2200;
+    WriteLog(g_userToggleEnabled ? "TrafficLaw enforcement toggled ON"
+                                 : "TrafficLaw enforcement toggled OFF");
+  }
+  g_wasToggleDown = down;
+}
+
+void UpdateZoneLimitTracking(bool isHwy, uint32_t nowMs) {
+  if (!g_hasLastZoneLimit) {
+    g_hasLastZoneLimit = true;
+    g_lastZoneWasHighway = isHwy;
+  } else if (isHwy != g_lastZoneWasHighway) {
+    g_lastZoneWasHighway = isHwy;
+    if (g_limitBannerMs > 0) {
+      g_limitBannerMph = isHwy ? 55 : 35;
+      g_limitBannerUntilMs = nowMs + g_limitBannerMs;
+    }
+  }
+}
+
 void UpdateTrafficLaw(uint32_t nowMs) {
   if (!IsPostStoryTrafficLawActive()) {
     ResetContinuousTrafficState();
     g_cameraStrikeTimes.clear();
+    g_hasLastZoneLimit = false;
+    g_limitBannerUntilMs = 0;
     return;
   }
 
@@ -1473,8 +2035,23 @@ void UpdateTrafficLaw(uint32_t nowMs) {
       FieldAt<uint32_t>(playerVeh, OFF_VEH_CLASS) != VEHICLE_AUTOMOBILE ||
       FieldAt<uint8_t>(playerVeh, OFF_VEH_SIREN_OR_ALARM) != 0) {
     ResetContinuousTrafficState();
+    g_hasLastZoneLimit = false;
     return;
   }
+
+  const Vec3 vehPos = GetEntityPos(playerVeh);
+  const RoadQuery rq = QueryRoadAt(vehPos);
+  if (!rq.onRoad) {
+    // Off-road (grass, trails, runways, sidewalks/alleys): no speeding or
+    // red-light traffic citations outside actual roadways.
+    ResetContinuousTrafficState();
+    return;
+  }
+
+  float limitMph = SPEED_LIMIT_STREET_MPH;
+  bool isHighway = false;
+  ResolveSpeedLimit(vehPos, rq, &limitMph, &isHighway);
+  UpdateZoneLimitTracking(isHighway, nowMs);
 
   // Don't stack speeding/red-light tickets mid-police-chase
   if (GetPlayerWantedLevel(playerPed) > 0) {
@@ -1482,16 +2059,12 @@ void UpdateTrafficLaw(uint32_t nowMs) {
     return;
   }
 
-  const Vec3 vehPos = GetEntityPos(playerVeh);
   const float *vel = &FieldAt<float>(playerVeh, OFF_PHYSICAL_MOVE_SPEED);
   const float speed2D = std::sqrt(vel[0] * vel[0] + vel[1] * vel[1]);
   const float mph = speed2D * SPEED_TO_MPH;
 
   // 1. Speeding check (cops witness anywhere; speed cameras only near active
   // stoplights)
-  const float limitMph = IsHighwayOrTunnel(vehPos.x, vehPos.y, vehPos.z)
-                             ? SPEED_LIMIT_HIGHWAY_MPH
-                             : SPEED_LIMIT_STREET_MPH;
   if (mph > limitMph) {
     if (g_speedingStartMs == 0) {
       g_speedingStartMs = nowMs;
@@ -1714,7 +2287,7 @@ bool __fastcall Hook_ApplyCollision(void *self, uintptr_t, void *entityB,
       g_origApplyCollision(self, entityB, colPoint, impulseA, impulseB);
 
   // Check city property uproot / damage (streetlights, hydrants, meters, signs,
-  // mailboxes, guardrails)
+  // mailboxes, guardrails — active everywhere including curbs/lawns)
   if (prop) {
     const bool newlyBroken = (wasStatic && !IsEntityStatic(prop)) ||
                              (!wasDamaged && IsObjectDamaged(prop));
@@ -1767,7 +2340,7 @@ bool __fastcall Hook_ApplyCollision(void *self, uintptr_t, void *entityB,
     }
   }
 
-  // Check post-story at-fault high-speed vehicle collision
+  // Check post-endgame at-fault high-speed vehicle collision (on-road only)
   if (otherVehInCrash && IsPostStoryTrafficLawActive() &&
       GetPlayerWantedLevel(playerPed) == 0 &&
       nowMs - g_lastCrashPenaltyMs >= CRASH_PENALTY_COOLDOWN_MS) {
@@ -1775,19 +2348,21 @@ bool __fastcall Hook_ApplyCollision(void *self, uintptr_t, void *entityB,
         std::sqrt(preRelVel.x * preRelVel.x + preRelVel.y * preRelVel.y);
     if (prePlayerSpeed >= 0.14f && relSpeed >= 0.24f) {
       const Vec3 pPos = GetEntityPos(playerVeh);
-      const Vec3 oPos = GetEntityPos(otherVehInCrash);
-      const Vec3 pFwd = GetEntityFwd(playerVeh);
-      const float forwardHit =
-          (oPos.x - pPos.x) * pFwd.x + (oPos.y - pPos.y) * pFwd.y;
-      if (forwardHit > 0.0f) {
-        const bool copNear = IsCopNearby(pPos, 60.0f, COP_WITNESS_Z_TOL);
-        if (copNear || relSpeed >= 0.34f) {
-          g_lastCrashPenaltyMs = nowMs;
-          if (copNear || RegisterCameraStrike(nowMs)) {
-            QueueTrafficLawBanner(TLAW_EVT_HIT_AND_RUN, 200, 0);
-            GiveWantedStarAtLeast1(playerPed);
-          } else {
-            QueueTrafficLawBanner(TLAW_EVT_HIT_AND_RUN, 150, 0);
+      if (QueryRoadAt(pPos).onRoad) {
+        const Vec3 oPos = GetEntityPos(otherVehInCrash);
+        const Vec3 pFwd = GetEntityFwd(playerVeh);
+        const float forwardHit =
+            (oPos.x - pPos.x) * pFwd.x + (oPos.y - pPos.y) * pFwd.y;
+        if (forwardHit > 0.0f) {
+          const bool copNear = IsCopNearby(pPos, 60.0f, COP_WITNESS_Z_TOL);
+          if (copNear || relSpeed >= 0.34f) {
+            g_lastCrashPenaltyMs = nowMs;
+            if (copNear || RegisterCameraStrike(nowMs)) {
+              QueueTrafficLawBanner(TLAW_EVT_HIT_AND_RUN, 200, 0);
+              GiveWantedStarAtLeast1(playerPed);
+            } else {
+              QueueTrafficLawBanner(TLAW_EVT_HIT_AND_RUN, 150, 0);
+            }
           }
         }
       }
@@ -1801,6 +2376,7 @@ void __cdecl Hook_ScriptsProcess() {
   g_origScriptsProcess();
   const uint32_t nowMs = TimeMs();
   PruneTrackedState(nowMs);
+  UpdateToggleHotkey(nowMs);
   UpdateTrafficLaw(nowMs);
 }
 
@@ -1874,7 +2450,8 @@ bool InstallBootHook() {
 BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID lpReserved) {
   if (reason == DLL_PROCESS_ATTACH) {
     DisableThreadLibraryCalls(hModule);
-    InitLogPath(hModule);
+    InitPaths(hModule);
+    LoadConfig();
     InstallBootHook();
   } else if (reason == DLL_PROCESS_DETACH) {
     if (lpReserved == nullptr) {
