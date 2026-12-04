@@ -24,6 +24,7 @@ $Reward7Given = 0
 $Reward8Given = 0
 $Reward9Given = 0
 $Reward10Given = 0
+$Reward11Given = 0
 start_new_script @PackageToggle
 terminate_this_script
 
@@ -65,6 +66,7 @@ while true
             Pager.AddMessage('PACK6', 140, 2, 0)
             Pickup.Create(#BAT, PickupType.OnStreet, 1482.88, -200.08, 55.59, 7@)
             Pickup.Create(#BAT, PickupType.OnStreet, 529.35, -614.00, 16.40, 7@)
+            Pickup.Create(#BAT, PickupType.OnStreet, -405.80, 322.35, 62.83, 7@)
         end
     end
 
@@ -76,7 +78,8 @@ while true
             Stat.PlayerMadeProgress(1)
             Pager.AddMessage('PACK12', 140, 2, 0)
             Pickup.CreateWithAmmo(#COLT45, PickupType.OnStreet, 500, 1472.27, -192.85, 55.47, 7@)
-            Pickup.CreateWithAmmo(#COLT45, PickupType.OnStreet, 500, 529.35, -616.50, 16.40, 7@)
+            Pickup.CreateWithAmmo(#COLT45, PickupType.OnStreet, 500, 529.35, -616.20, 16.40, 7@)
+            Pickup.CreateWithAmmo(#COLT45, PickupType.OnStreet, 500, -404.15, 322.35, 62.85, 7@)
         end
     end
 
@@ -88,7 +91,8 @@ while true
             Stat.PlayerMadeProgress(1)
             Pager.AddMessage('PACK18', 140, 2, 0)
             Pickup.CreateWithAmmo(#SHOTGUN, PickupType.OnStreet, 40, 1460.34, -165.63, 55.50, 7@)
-            Pickup.CreateWithAmmo(#SHOTGUN, PickupType.OnStreet, 40, 529.35, -619.00, 16.40, 7@)
+            Pickup.CreateWithAmmo(#SHOTGUN, PickupType.OnStreet, 40, 529.35, -618.40, 16.40, 7@)
+            Pickup.CreateWithAmmo(#SHOTGUN, PickupType.OnStreet, 40, -402.50, 322.35, 62.87, 7@)
         end
     end
 
@@ -100,7 +104,8 @@ while true
             Stat.PlayerMadeProgress(1)
             Pager.AddMessage('PACK24', 140, 2, 0)
             Pickup.CreateWithAmmo(#UZI, PickupType.OnStreet, 500, 1488.08, -171.86, 55.59, 7@)
-            Pickup.CreateWithAmmo(#UZI, PickupType.OnStreet, 500, 529.35, -621.50, 16.40, 7@)
+            Pickup.CreateWithAmmo(#UZI, PickupType.OnStreet, 500, 529.35, -620.60, 16.40, 7@)
+            Pickup.CreateWithAmmo(#UZI, PickupType.OnStreet, 500, -400.85, 322.35, 62.88, 7@)
         end
     end
 
@@ -111,64 +116,82 @@ while true
             $Reward5Given = 1
             Stat.PlayerMadeProgress(1)
             Pager.AddMessage('PACK30', 140, 2, 0)
-            Pickup.CreateWithAmmo(#M16, PickupType.OnStreet, 150, 1479.09, -169.66, 55.63, 7@)
-            Pickup.CreateWithAmmo(#M16, PickupType.OnStreet, 150, 529.35, -624.00, 16.40, 7@)
-        end
-    end
-
-    if $Packages >= 36
-    then
-        if $Reward6Given == 0
-        then
-            $Reward6Given = 1
-            Stat.PlayerMadeProgress(1)
-            Pager.AddMessage('PACK36', 140, 2, 0)
-            Pickup.CreateWithAmmo(#SNIPER, PickupType.OnStreet, 30, 1470.42, -167.22, 55.58, 7@)
-            Pickup.CreateWithAmmo(#SNIPER, PickupType.OnStreet, 30, 529.35, -626.50, 16.40, 7@)
+            Pickup.CreateWithAmmo(#AK47, PickupType.OnStreet, 150, 1479.09, -169.66, 55.63, 7@)
+            Pickup.CreateWithAmmo(#AK47, PickupType.OnStreet, 150, 529.35, -622.80, 16.40, 7@)
+            Pickup.CreateWithAmmo(#AK47, PickupType.OnStreet, 150, -399.20, 322.35, 62.90, 7@)
         end
     end
 
     if $Packages >= 42
     then
-        if $Reward7Given == 0
+        if $Reward6Given == 0
         then
-            $Reward7Given = 1
+            $Reward6Given = 1
             Stat.PlayerMadeProgress(1)
             Pager.AddMessage('PACK42', 140, 2, 0)
-            Pickup.CreateWithAmmo(#FLAME, PickupType.OnStreet, 500, 1462.00, -165.00, 55.50, 7@)
-            Pickup.CreateWithAmmo(#FLAME, PickupType.OnStreet, 500, 529.35, -629.00, 16.40, 7@)
-        end
-    end
-
-    if $Packages >= 48
-    then
-        if $Reward8Given == 0
-        then
-            $Reward8Given = 1
-            Stat.PlayerMadeProgress(1)
-            Pager.AddMessage('PACK48', 140, 2, 0)
-            Pickup.CreateWithAmmo(#GRENADE, PickupType.OnStreet, 30, 1454.61, -164.78, 55.40, 7@)
-            Pickup.CreateWithAmmo(#GRENADE, PickupType.OnStreet, 30, 529.35, -631.50, 16.40, 7@)
+            Pickup.CreateWithAmmo(#SNIPER, PickupType.OnStreet, 30, 1470.42, -167.22, 55.58, 7@)
+            Pickup.CreateWithAmmo(#SNIPER, PickupType.OnStreet, 30, 529.35, -625.00, 16.40, 7@)
+            Pickup.CreateWithAmmo(#SNIPER, PickupType.OnStreet, 30, -397.55, 322.35, 62.91, 7@)
         end
     end
 
     if $Packages >= 54
     then
+        if $Reward7Given == 0
+        then
+            $Reward7Given = 1
+            Stat.PlayerMadeProgress(1)
+            Pager.AddMessage('PACK54', 140, 2, 0)
+            Pickup.CreateWithAmmo(#FLAME, PickupType.OnStreet, 500, 1462.00, -165.00, 55.50, 7@)
+            Pickup.CreateWithAmmo(#FLAME, PickupType.OnStreet, 500, 529.35, -627.20, 16.40, 7@)
+            Pickup.CreateWithAmmo(#FLAME, PickupType.OnStreet, 500, -395.90, 322.35, 62.91, 7@)
+        end
+    end
+
+    if $Packages >= 66
+    then
+        if $Reward8Given == 0
+        then
+            $Reward8Given = 1
+            Stat.PlayerMadeProgress(1)
+            Pager.AddMessage('PACK66', 140, 2, 0)
+            Pickup.CreateWithAmmo(#GRENADE, PickupType.OnStreet, 30, 1454.61, -164.78, 55.40, 7@)
+            Pickup.CreateWithAmmo(#GRENADE, PickupType.OnStreet, 30, 529.35, -629.40, 16.40, 7@)
+            Pickup.CreateWithAmmo(#GRENADE, PickupType.OnStreet, 30, -394.25, 322.35, 62.92, 7@)
+        end
+    end
+
+    if $Packages >= 80
+    then
         if $Reward9Given == 0
         then
             $Reward9Given = 1
             Stat.PlayerMadeProgress(1)
-            Pager.AddMessage('PACK54', 140, 2, 0)
+            Pager.AddMessage('PACK80', 140, 2, 0)
+            Pickup.CreateWithAmmo(#M16, PickupType.OnStreet, 150, 1450.30, -162.89, 55.45, 7@)
+            Pickup.CreateWithAmmo(#M16, PickupType.OnStreet, 150, 529.35, -631.60, 16.40, 7@)
+            Pickup.CreateWithAmmo(#M16, PickupType.OnStreet, 150, -392.60, 322.35, 62.93, 7@)
+        end
+    end
+
+    if $Packages >= 90
+    then
+        if $Reward10Given == 0
+        then
+            $Reward10Given = 1
+            Stat.PlayerMadeProgress(1)
+            Pager.AddMessage('PACK90', 140, 2, 0)
             Pickup.CreateWithAmmo(#ROCKET, PickupType.OnStreet, 1000, 1446.00, -161.00, 55.50, 7@)
-            Pickup.CreateWithAmmo(#ROCKET, PickupType.OnStreet, 1000, 529.35, -634.00, 16.40, 7@)
+            Pickup.CreateWithAmmo(#ROCKET, PickupType.OnStreet, 1000, 529.35, -633.80, 16.40, 7@)
+            Pickup.CreateWithAmmo(#ROCKET, PickupType.OnStreet, 1000, -390.95, 322.35, 62.93, 7@)
         end
     end
 
     if $Packages >= PACKAGE_COUNT
     then
-        if $Reward10Given == 0
+        if $Reward11Given == 0
         then
-            $Reward10Given = 1
+            $Reward11Given = 1
             Stat.PlayerMadeProgress(1)
             Text.PrintBig('PACKALL', 5000, TextStyle.Middle)
             wait 5000
@@ -287,7 +310,7 @@ while true
         else
             if and
                 $BarrierCOM == 1
-                $PackIndex >= 61
+                $PackIndex >= 62
             then
                 Text.PrintHelp('PACK_SH')
             else
@@ -306,7 +329,7 @@ while true
                     end
                     if and
                         $BarrierCOM == 1
-                        $PackIndex >= 61
+                        $PackIndex >= 62
                     then
                         0@ = 0
                     end
@@ -348,7 +371,7 @@ while true
                 end
             else
                 if and
-                    $PackIndex >= 61
+                    $PackIndex >= 62
                     $BarrierCOM == 1
                 then
                     if not 2@ == 2
@@ -776,86 +799,176 @@ then
 end
 if $PackIndex == 61
 then
+    $PackCoordX = -45.83
+    $PackCoordY = -702.69
+    $PackCoordZ = 17.60
+end
+if $PackIndex == 62
+then
     $PackCoordX = -150.99
     $PackCoordY = 784.43
     $PackCoordZ = 146.03
 end
-if $PackIndex == 62
+if $PackIndex == 63
 then
     $PackCoordX = -193.01
     $PackCoordY = 364.40
     $PackCoordZ = 84.95
 end
-if $PackIndex == 63
+if $PackIndex == 64
 then
     $PackCoordX = -562.38
     $PackCoordY = 310.61
     $PackCoordZ = 70.80
 end
-if $PackIndex == 64
+if $PackIndex == 65
 then
     $PackCoordX = -1040.00
     $PackCoordY = 542.43
     $PackCoordZ = 64.79
 end
-if $PackIndex == 65
+if $PackIndex == 66
 then
     $PackCoordX = -1385.74
     $PackCoordY = 568.86
     $PackCoordZ = 77.64
 end
-if $PackIndex == 66
+if $PackIndex == 67
 then
     $PackCoordX = -1365.51
     $PackCoordY = -22.18
     $PackCoordZ = 51.71
 end
-if $PackIndex == 67
+if $PackIndex == 68
 then
     $PackCoordX = -1433.74
     $PackCoordY = -437.54
     $PackCoordZ = 22.08
 end
-if $PackIndex == 68
+if $PackIndex == 69
 then
     $PackCoordX = -1616.32
     $PackCoordY = -780.96
     $PackCoordZ = 12.66
 end
-if $PackIndex == 69
+if $PackIndex == 70
 then
     $PackCoordX = -1557.19
     $PackCoordY = -866.96
     $PackCoordZ = 18.66
 end
-if $PackIndex == 70
+if $PackIndex == 71
 then
     $PackCoordX = -1491.04
     $PackCoordY = -1057.51
     $PackCoordZ = 3.48
 end
-if $PackIndex == 71
+if $PackIndex == 72
 then
     $PackCoordX = -886.09
     $PackCoordY = -1331.87
     $PackCoordZ = 1.32
 end
-if $PackIndex == 72
+if $PackIndex == 73
 then
     $PackCoordX = -1060.24
     $PackCoordY = -1162.36
     $PackCoordZ = 3.45
 end
-if $PackIndex == 73
+if $PackIndex == 74
 then
     $PackCoordX = -846.15
     $PackCoordY = -649.64
     $PackCoordZ = 14.34
 end
-if $PackIndex == 74
+if $PackIndex == 75
 then
     $PackCoordX = -1209.33
     $PackCoordY = -184.39
     $PackCoordZ = 58.74
+end
+if $PackIndex == 76
+then
+    $PackCoordX = -783.82
+    $PackCoordY = -121.37
+    $PackCoordZ = 8.28
+end
+if $PackIndex == 77
+then
+    $PackCoordX = -1155.59
+    $PackCoordY = -47.24
+    $PackCoordZ = 54.42
+end
+if $PackIndex == 78
+then
+    $PackCoordX = -407.75
+    $PackCoordY = 174.60
+    $PackCoordZ = 31.13
+end
+if $PackIndex == 79
+then
+    $PackCoordX = -232.91
+    $PackCoordY = 184.11
+    $PackCoordZ = 14.32
+end
+if $PackIndex == 80
+then
+    $PackCoordX = -483.53
+    $PackCoordY = 285.66
+    $PackCoordZ = 74.15
+end
+if $PackIndex == 81
+then
+    $PackCoordX = -296.34
+    $PackCoordY = 361.18
+    $PackCoordZ = 78.79
+end
+if $PackIndex == 82
+then
+    $PackCoordX = -462.11
+    $PackCoordY = 355.57
+    $PackCoordZ = 84.57
+end
+if $PackIndex == 83
+then
+    $PackCoordX = -1225.81
+    $PackCoordY = 88.25
+    $PackCoordZ = 70.23
+end
+if $PackIndex == 84
+then
+    $PackCoordX = -1251.15
+    $PackCoordY = 25.60
+    $PackCoordZ = 68.79
+end
+if $PackIndex == 85
+then
+    $PackCoordX = -356.60
+    $PackCoordY = 243.88
+    $PackCoordZ = 60.91
+end
+if $PackIndex == 86
+then
+    $PackCoordX = -619.24
+    $PackCoordY = -84.13
+    $PackCoordZ = 3.03
+end
+if $PackIndex == 87
+then
+    $PackCoordX = -1010.18
+    $PackCoordY = -29.05
+    $PackCoordZ = 50.47
+end
+if $PackIndex == 88
+then
+    $PackCoordX = -1159.66
+    $PackCoordY = 105.66
+    $PackCoordZ = 68.79
+end
+if $PackIndex == 89
+then
+    $PackCoordX = -1049.00
+    $PackCoordY = -140.06
+    $PackCoordZ = 35.70
 end
 return
