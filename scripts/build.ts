@@ -26,6 +26,7 @@ import { buildGrigoriSkin } from "./build-grigori-skin.ts";
 import { buildPentorSkin } from "./build-pentor-skin.ts";
 import { buildSpeedSigns } from "./build-speed-signs.ts";
 import { buildCliffAccess } from "./build-cliff-access.ts";
+import { buildHudTxd } from "./build-hud-txd.ts";
 
 // Bisection / filtering arguments
 const args = Deno.args;
@@ -698,33 +699,39 @@ if (shouldRun(8, "asuka1") || shouldRun(8, "asuka")) {
   }
 }
 
-// Step 8h: Ray / Hortic Mission 1 (Council Audit)
-if (shouldRun(8, "ray1") || shouldRun(8, "ray")) {
-  const ray1Input = join(cwd, "threads", "ray1.txt");
-  const ray1Output = join(cwd, "threads", "ray1.cm");
-  if (await allExist([ray1Input])) {
-    say.heading("Step 8h (ray1): Compiling Ray Mission 1...");
-    await compileIfChanged(ray1Input, ray1Output);
+// Step 8h: Hortic Mission 1 (Council Audit)
+if (shouldRun(8, "hortic1") || shouldRun(8, "hortic")) {
+  const hortic1Input = join(cwd, "threads", "hortic1.txt");
+  const hortic1Output = join(cwd, "threads", "hortic1.cm");
+  if (await allExist([hortic1Input])) {
+    say.heading("Step 8h (hortic1): Compiling Hortic Mission 1...");
+    await compileIfChanged(hortic1Input, hortic1Output);
 
     const cleoStagingDir = join(modStagingDir, "CLEO");
     await ensureDir(cleoStagingDir);
-    await Deno.copyFile(ray1Output, join(cleoStagingDir, basename(ray1Output)));
-    say.done(`  Packaged modloader/${modName}/CLEO/${basename(ray1Output)}`);
+    await Deno.copyFile(
+      hortic1Output,
+      join(cleoStagingDir, basename(hortic1Output)),
+    );
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(hortic1Output)}`);
   }
 }
 
-// Step 8i: Ray / Hortic Mission 2 (Ward Lockdown)
-if (shouldRun(8, "ray2") || shouldRun(8, "ray")) {
-  const ray2Input = join(cwd, "threads", "ray2.txt");
-  const ray2Output = join(cwd, "threads", "ray2.cm");
-  if (await allExist([ray2Input])) {
-    say.heading("Step 8i (ray2): Compiling Ray Mission 2...");
-    await compileIfChanged(ray2Input, ray2Output);
+// Step 8i: Hortic Mission 2 (Ward Lockdown)
+if (shouldRun(8, "hortic2") || shouldRun(8, "hortic")) {
+  const hortic2Input = join(cwd, "threads", "hortic2.txt");
+  const hortic2Output = join(cwd, "threads", "hortic2.cm");
+  if (await allExist([hortic2Input])) {
+    say.heading("Step 8i (hortic2): Compiling Hortic Mission 2...");
+    await compileIfChanged(hortic2Input, hortic2Output);
 
     const cleoStagingDir = join(modStagingDir, "CLEO");
     await ensureDir(cleoStagingDir);
-    await Deno.copyFile(ray2Output, join(cleoStagingDir, basename(ray2Output)));
-    say.done(`  Packaged modloader/${modName}/CLEO/${basename(ray2Output)}`);
+    await Deno.copyFile(
+      hortic2Output,
+      join(cleoStagingDir, basename(hortic2Output)),
+    );
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(hortic2Output)}`);
   }
 }
 
@@ -854,18 +861,23 @@ if (shouldRun(8, "cult4") || shouldRun(8, "cult")) {
   }
 }
 
-// Step 8q: Ray / Hortic Mission 3 (Bridge Breaker - Act 2 Finale)
-if (shouldRun(8, "ray3") || shouldRun(8, "ray")) {
-  const ray3Input = join(cwd, "threads", "ray3.txt");
-  const ray3Output = join(cwd, "threads", "ray3.cm");
-  if (await allExist([ray3Input])) {
-    say.heading("Step 8q (ray3): Compiling Ray Mission 3 (Act 2 Finale)...");
-    await compileIfChanged(ray3Input, ray3Output);
+// Step 8q: Hortic Mission 3 (Bridge Breaker - Act 2 Finale)
+if (shouldRun(8, "hortic3") || shouldRun(8, "hortic")) {
+  const hortic3Input = join(cwd, "threads", "hortic3.txt");
+  const hortic3Output = join(cwd, "threads", "hortic3.cm");
+  if (await allExist([hortic3Input])) {
+    say.heading(
+      "Step 8q (hortic3): Compiling Hortic Mission 3 (Act 2 Finale)...",
+    );
+    await compileIfChanged(hortic3Input, hortic3Output);
 
     const cleoStagingDir = join(modStagingDir, "CLEO");
     await ensureDir(cleoStagingDir);
-    await Deno.copyFile(ray3Output, join(cleoStagingDir, basename(ray3Output)));
-    say.done(`  Packaged modloader/${modName}/CLEO/${basename(ray3Output)}`);
+    await Deno.copyFile(
+      hortic3Output,
+      join(cleoStagingDir, basename(hortic3Output)),
+    );
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(hortic3Output)}`);
   }
 }
 
@@ -1005,18 +1017,21 @@ if (shouldRun(10, "campus")) {
   }
 }
 
-// Step 10h: Ray / Hortic Contact Thread
-if (shouldRun(10, "ray")) {
-  const rayInput = join(cwd, "threads", "ray.txt");
-  const rayOutput = join(cwd, "threads", "ray.cs");
-  if (await allExist([rayInput])) {
-    say.heading("Step 10h (ray): Compiling Ray thread...");
-    await compileIfChanged(rayInput, rayOutput);
+// Step 10h: Hortic Contact Thread
+if (shouldRun(10, "hortic")) {
+  const horticInput = join(cwd, "threads", "hortic.txt");
+  const horticOutput = join(cwd, "threads", "hortic.cs");
+  if (await allExist([horticInput])) {
+    say.heading("Step 10h (hortic): Compiling Hortic thread...");
+    await compileIfChanged(horticInput, horticOutput);
 
     const cleoStagingDir = join(modStagingDir, "CLEO");
     await ensureDir(cleoStagingDir);
-    await Deno.copyFile(rayOutput, join(cleoStagingDir, basename(rayOutput)));
-    say.done(`  Packaged modloader/${modName}/CLEO/${basename(rayOutput)}`);
+    await Deno.copyFile(
+      horticOutput,
+      join(cleoStagingDir, basename(horticOutput)),
+    );
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(horticOutput)}`);
   }
 }
 
@@ -1515,7 +1530,7 @@ if (shouldRun(19, "handling")) {
   }
 }
 
-// Step 20: Custom Models, Ped Skin TXDs & Collision Archives (models/gta3.img & models/coll)
+// Step 20: Custom Models, Ped Skin TXDs & Collision Archives (models/gta3.img, models/coll & models/hud.txd)
 if (shouldRun(20, "models")) {
   const modelsSrcRoot = join(cwd, "data", "models", "src");
   const modelsImgDir = join(cwd, "data", "models", "gta3.img");
@@ -1572,6 +1587,23 @@ if (shouldRun(20, "models")) {
     const { dffBytes } = await buildPentorSkin(cwd);
     await saveHash(pentorDffOut, pentorHash);
     say.pass(`Patched Pentor coat clearance (luigi.dff ${dffBytes}B)`);
+  }
+
+  const hudGenScript = join(cwd, "scripts", "build-hud-txd.ts");
+  const hudTxdOut = join(cwd, "data", "models", "hud.txd");
+  const hudHash = await sha256(await Deno.readFile(hudGenScript));
+  if (
+    forceArg ||
+    !(await allExist([hudTxdOut])) ||
+    hashCache[hudTxdOut] !== hudHash
+  ) {
+    if (!step20HeadingPrinted) {
+      say.heading("Step 20 (models): Building & packaging model overrides...");
+      step20HeadingPrinted = true;
+    }
+    const { bytes } = await buildHudTxd(cwd);
+    await saveHash(hudTxdOut, hudHash);
+    say.pass(`Built hud.txd (${bytes}B, Hortic radar H sprite)`);
   }
 
   const srcModelDirs: string[] = [];
@@ -1688,6 +1720,19 @@ if (shouldRun(20, "models")) {
       );
       say.done(`  Packaged modloader/${modName}/models/coll/${fileName}`);
     }
+  }
+
+  if ((await allExist([hudTxdOut])) && shouldPackageAsset("hud", "txd")) {
+    if (!step20HeadingPrinted) {
+      say.heading("Step 20 (models): Packaging model overrides...");
+      step20HeadingPrinted = true;
+    }
+    const modelsStagingDir = join(modStagingDir, "models");
+    await ensureDir(modelsStagingDir);
+    await Deno.copyFile(hudTxdOut, join(modelsStagingDir, "hud.txd"));
+    say.done(`  Packaged modloader/${modName}/models/hud.txd`);
+  } else if (await allExist([hudTxdOut])) {
+    say.skip("  Skipped asset: hud.txd");
   }
 }
 
