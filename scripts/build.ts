@@ -20,8 +20,12 @@ import { buildMenuTxd, buildSingleTextureTxd } from "./build-menu-txd.ts";
 import { buildCyrillicFontAtlas } from "./build-cyrillic-font.ts";
 import { buildTxdFromPngDir } from "./build-ped-txds.ts";
 import { buildBusBlipTxd } from "./build-bus-blip-txd.ts";
+import { buildNoodleBlipTxd } from "./build-noodle-blip-txd.ts";
 import { buildHorticSkin } from "./build-hortic-skin.ts";
 import { buildGrigoriSkin } from "./build-grigori-skin.ts";
+import { buildPentorSkin } from "./build-pentor-skin.ts";
+import { buildSpeedSigns } from "./build-speed-signs.ts";
+import { buildCliffAccess } from "./build-cliff-access.ts";
 
 // Bisection / filtering arguments
 const args = Deno.args;
@@ -121,10 +125,10 @@ async function compile(inputPath: string, outputPath: string) {
       Deno.exit(1);
     }
   }
-  say.pass(`Compiled ${basename(inputPath)}`);
+  say.pass(`Compiled ${basename(outputPath)}`);
 }
 
-/** Locates an x86 MSVC toolchain and Windows 10/11 SDK for building .asi plugins. */
+/** Discovers the installed 32-bit MSVC toolchain and Windows SDK via vswhere. */
 async function findMsvcX86Toolchain(): Promise<{
   clExe: string;
   includes: string[];
@@ -1275,16 +1279,19 @@ if (shouldRun(22, "trafficlaw")) {
   say.heading("Step 22 (trafficlaw): Compiling TrafficLaw.asi...");
   const asiInput = join(cwd, "plugins", "TrafficLaw", "TrafficLaw.cpp");
   const asiOutput = join(cwd, "plugins", "TrafficLaw", "TrafficLaw.asi");
+  const iniInput = join(cwd, "plugins", "TrafficLaw", "TrafficLaw.ini");
   await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
 
   await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  await Deno.copyFile(iniInput, join(modStagingDir, basename(iniInput)));
   say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+  say.done(`  Packaged modloader/${modName}/${basename(iniInput)}`);
 }
 
-// Step 23: ShortRangeBlips ASI Plugin & Bus Stop Blip TXD
+// Step 23: ShortRangeBlips ASI Plugin & Custom Blip TXDs
 if (shouldRun(23, "shortrangeblips")) {
   say.heading(
-    "Step 23 (shortrangeblips): Compiling ShortRangeBlips.asi & Bus Blip TXD...",
+    "Step 23 (shortrangeblips): Compiling ShortRangeBlips.asi & Custom Blip TXDs...",
   );
   const asiInput = join(
     cwd,
@@ -1325,6 +1332,32 @@ if (shouldRun(23, "shortrangeblips")) {
     say.skip("  Up to date: eventide_busblip.txd");
   }
 
+  const noodleGenScript = join(cwd, "scripts", "build-noodle-blip-txd.ts");
+  const noodlePngOutput = join(
+    cwd,
+    "plugins",
+    "ShortRangeBlips",
+    "noodleblip64.png",
+  );
+  const noodleTxdOutput = join(
+    cwd,
+    "plugins",
+    "ShortRangeBlips",
+    "eventide_noodleblip.txd",
+  );
+  const noodleHash = await sha256(await Deno.readFile(noodleGenScript));
+  if (
+    forceArg ||
+    !(await allExist([noodlePngOutput, noodleTxdOutput])) ||
+    hashCache[noodleTxdOutput] !== noodleHash
+  ) {
+    await buildNoodleBlipTxd(noodlePngOutput, noodleTxdOutput);
+    await saveHash(noodleTxdOutput, noodleHash);
+    say.pass("Generated noodleblip64.png & eventide_noodleblip.txd");
+  } else {
+    say.skip("  Up to date: eventide_noodleblip.txd");
+  }
+
   await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
 
   await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
@@ -1333,9 +1366,14 @@ if (shouldRun(23, "shortrangeblips")) {
     busTxdOutput,
     join(modStagingDir, basename(busTxdOutput)),
   );
+  await Deno.copyFile(
+    noodleTxdOutput,
+    join(modStagingDir, basename(noodleTxdOutput)),
+  );
   say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
   say.done(`  Packaged modloader/${modName}/${basename(iniInput)}`);
   say.done(`  Packaged modloader/${modName}/${basename(busTxdOutput)}`);
+  say.done(`  Packaged modloader/${modName}/${basename(noodleTxdOutput)}`);
 }
 
 // Step 24: BatMove ASI Plugin
@@ -1383,6 +1421,57 @@ if (shouldRun(27, "playerskinfix")) {
 
   await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
   say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+}
+
+// Ensure speed limit sign & Cedar Grove cliff access assets (TXD/DFF/COL/IDE/IPLs) are current before map & models packaging
+if (shouldRun(18, "map") || shouldRun(20, "models")) {
+  const speedSignsScript = join(cwd, "scripts", "build-speed-signs.ts");
+  const speedSignOutputs = [
+    join(cwd, "data", "models", "gta3.img", "speedsigns.txd"),
+    join(cwd, "data", "models", "gta3.img", "speedsign35.dff"),
+    join(cwd, "data", "models", "gta3.img", "speedsign55.dff"),
+    join(cwd, "data", "models", "coll", "generic.col"),
+    join(cwd, "data", "maps", "generic.IDE"),
+  ];
+  const speedSignHash = await sha256(await Deno.readFile(speedSignsScript));
+  let rebuiltSpeedSigns = false;
+  if (
+    forceArg ||
+    !(await allExist(speedSignOutputs)) ||
+    hashCache[speedSignsScript] !== speedSignHash
+  ) {
+    say.heading("Generating speed limit sign models & map placements...");
+    await buildSpeedSigns(cwd);
+    await saveHash(speedSignsScript, speedSignHash);
+    rebuiltSpeedSigns = true;
+    say.pass(
+      "Generated speedsigns.txd, speedsign35/55.dff, generic.col, generic.IDE & portal IPLs",
+    );
+  }
+
+  const cliffAccessScript = join(cwd, "scripts", "build-cliff-access.ts");
+  const cliffAccessOutputs = [
+    join(cwd, "data", "maps", "landne", "LANDne.col"),
+    join(cwd, "data", "models", "gta3.img", "cliffstairs.txd"),
+    join(cwd, "data", "models", "gta3.img", "cliffstairs.dff"),
+    join(cwd, "data", "models", "coll", "generic.col"),
+    join(cwd, "data", "maps", "generic.IDE"),
+    join(cwd, "data", "maps", "landne", "landne.ipl"),
+  ];
+  const cliffAccessHash = await sha256(await Deno.readFile(cliffAccessScript));
+  if (
+    forceArg ||
+    rebuiltSpeedSigns ||
+    !(await allExist(cliffAccessOutputs)) ||
+    hashCache[cliffAccessScript] !== cliffAccessHash
+  ) {
+    say.heading("Generating Cedar Grove cliff access & staircase assets...");
+    await buildCliffAccess(cwd);
+    await saveHash(cliffAccessScript, cliffAccessHash);
+    say.pass(
+      "Generated LANDne.col (clif1 patch), cliffstairs.txd/dff, generic.col, generic.IDE & landne.ipl",
+    );
+  }
 }
 
 // Step 18: Custom Map Overrides (IPL/IDE)
@@ -1466,6 +1555,23 @@ if (shouldRun(20, "models")) {
     await buildGrigoriSkin(cwd);
     await saveHash(grigoriHeadPng, grigoriHash);
     say.pass("Built Father Grigori textures (miguel128.png, miguel256.png)");
+  }
+
+  const pentorGenScript = join(cwd, "scripts", "build-pentor-skin.ts");
+  const pentorDffOut = join(modelsImgDir, "luigi.dff");
+  const pentorHash = await sha256(await Deno.readFile(pentorGenScript));
+  if (
+    forceArg ||
+    !(await allExist([pentorDffOut])) ||
+    hashCache[pentorDffOut] !== pentorHash
+  ) {
+    if (!step20HeadingPrinted) {
+      say.heading("Step 20 (models): Building & packaging model overrides...");
+      step20HeadingPrinted = true;
+    }
+    const { dffBytes } = await buildPentorSkin(cwd);
+    await saveHash(pentorDffOut, pentorHash);
+    say.pass(`Patched Pentor coat clearance (luigi.dff ${dffBytes}B)`);
   }
 
   const srcModelDirs: string[] = [];
