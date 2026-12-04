@@ -1,6 +1,7 @@
 {$CLEO .cs}
 {$USE CLEO, ini}
 {$INCLUDE ../utils/globals.txt}
+Alloc($TurretHelpPlayed, 4993) // CLEO-only slot (4900..4999) to keep main.scm varSpace frozen
 nop
 
 Blip PorterTunnel = 0
@@ -108,6 +109,15 @@ while true
         continue
     end
 
+    // 1c. Fire Truck Water Cannon Help Check
+    if and
+        $TurretHelpPlayed == 0
+        Player.IsInModel($player, #FIRETRUK)
+    then
+        PrintTurretHelp()
+        continue
+    end
+
     if
         not Player.CanStartMission($player)
     then
@@ -206,6 +216,7 @@ while true
         $SprintHelpPlayed == 1
         $BridgeHelpPlayed == 1
         $RadioHelpPlayed == 1
+        $TurretHelpPlayed == 1
     then
         terminate_this_custom_script
     end
@@ -292,6 +303,12 @@ return
         $RadioHelpPlayed = 1
         Text.PrintHelp('RADIOH')
     end
+return
+
+:PrintTurretHelp
+    $TurretHelpPlayed = 1
+    wait 100
+    Text.PrintHelp('TURRET')
 return
 
 :PrintHowToBoat
