@@ -8,7 +8,7 @@ Design plan for Act 2 following the Act 1 Portland finale ([`threads/bleed.txt`]
 
 Currently active sprites in _Eventide III_:
 
-- **Story Contacts:** `Joey` (`main.txt`), `Luigi` (`pistol.txt`, `alley.txt`, `main.txt`), `Kenji` (`main.txt`), `Tony` (`INIT.txt` car dealer), `Savehouse` (`INIT.txt`, `savest.txt`).
+- **Story Contacts:** `Joey` (`main.txt`), `Luigi` (`pistol.txt`, `alley.txt`, `main.txt`), `Kenji` (redesigned `H` icon in `hud.txd` — shared by Hortic in `main.txt`, `threads/world.txt`, and `threads/hortic.txt`), `Tony` (`INIT.txt` car dealer), `Savehouse` (`INIT.txt`, `savest.txt`).
 - **Utility / Mission-Local:** `Spray` (Pay 'n' Spray during wanted checks), `Love` (transient coordinate blip in `INIT.txt` on Punk Noodles).
 
 Unused ContactPoint & Gang sprites available for Act 2 / Act 3 (`enums.txt` L639–665):
@@ -25,7 +25,7 @@ Both existing ContactPoints unlock immediately when Staunton opens (`$BarrierIND
 | Blip                                             | Landmark / Model                                                     | World Coords (`X, Y, Z`)  | COL Floor `Z` | Sphere Radius | Globals (`utils/globals.txt`)                        |
 | ------------------------------------------------ | -------------------------------------------------------------------- | ------------------------- | ------------- | ------------- | ---------------------------------------------------- |
 | `RadarSprite.Asuka`                              | **AMCo. Headquarters** glass entrance (Torrington)                   | `245.59, -1207.57, 26.67` | `~25.63`      | `1.5`         | `$AsukaBlip` (`5138`), `$AsukaSphere` (`5139`)       |
-| `RadarSprite.Ray`                                | **City Hall** steps (`townhallbig`, `newtownhall` TXD)               | `151.72, -757.56, 29.18`  | `28.14`       | `1.5`         | `$RayBlip` (`5140`), `$RaySphere` (`5141`)           |
+| `RadarSprite.Kenji` (`H` icon)                   | **City Hall** steps (`townhallbig`, `newtownhall` TXD)               | `151.72, -757.56, 29.18`  | `28.14`       | `1.5`         | `$RayBlip` (`5140`), `$RaySphere` (`5141`)           |
 | _TBD (`Catalina` / `Love` / `Colombian` / etc.)_ | **Bedford Point Cathedral** alcove (`Clnm_cthdrlfcde`, `church` TXD) | `11.54, -1105.86, 26.36`  | `~25.32`      | `1.5`         | _Next free slots after `5145` (`utils/globals.txt`)_ |
 
 - **Mission Hook Safety:** Because spawning is gated by `$StauntonContactsCreated` (`0`/`1` → `2`), upcoming mission threads can safely remove and restore their blips/spheres during missions without [`threads/world.txt`](../threads/world.txt) recreating duplicates mid-mission.
@@ -59,13 +59,13 @@ Both existing ContactPoints unlock immediately when Staunton opens (`$BarrierIND
   3. **A3 — Executive Privilege (Whistleblower & Boardroom Leak):** A terrified AmCo. logistics officer tied to the cross-border smuggling runs plans to flip to Ray's City Hall contacts. Tail the whistleblower to their secret Torrington/Bedford Point meet, eliminate both the turncoat and their armed detail, and burn the ledger before backup arrives.
   4. **A4 — Hostile Merger (Tower Defense / Convergence):** Rival mercenaries and Redcap-backed remnants try to seize AMCo.'s Staunton distribution hub and blackmail the board. Defend the AMCo. plaza and dismantle their staging crew, earning Asuka's black-budget dossier and security clearance that feed into the **Medical Wing** push to rescue Toni and break into **Shoreside Vale**.
 
-### Track B — `RadarSprite.Ray` (**Hortic**, `151.72, -757.56, 29.18`, City Hall Steps)
+### Track B — `RadarSprite.Kenji` (`H` icon — **Hortic**, `151.72, -757.56, 29.18`, City Hall Steps)
 
-- **Persona:** **Hortic** (_Book One_ / _Book Two_ miniature devil archetype; currently using `#SPECIAL01 'RAY'` in cutscenes, managed by [`threads/ray.txt`](../threads/ray.txt)).
+- **Persona:** **Hortic** (_Book One_ / _Book Two_ miniature devil archetype; using `#SPECIAL01 'RAY'` in both Act 1 and Act 2 cutscenes and sharing the redesigned `H` `RadarSprite.Kenji` icon, managed in Staunton by [`threads/hortic.txt`](../threads/hortic.txt)).
 
-1. **R1 — Council Audit ([`threads/ray1.txt`](../threads/ray1.txt)):** Tail a corrupt City Hall auditor's `#STRETCH` across Staunton Island without blowing the `Suspicion:` meter (`RAYSUSP`) to a secret meet at Fort Staunton Construction Site, wipe out the four-man crew, recover the dropped Council ledgers (`#BRIEFCASE`), shake the 2-star LCPD heat, and report back to Hortic at City Hall steps (`$18,000` reward).
-2. **R2 (Medical Wing / Suppression):** High-heat rescue lead pointing toward Toni's coma state and King Meran (`frankie`).
-3. **R3 — Bridge Breaker ([`threads/ray3.txt`](../threads/ray3.txt)):** Act 2 Staunton finale unlocked once `$RayMissionDone == 2`, `$AsukaMissionDone >= 4`, and `$CultMissionDone >= 4`. Join Asuka and Father Grigori from City Hall steps, clear Meran's advance unit in Belleville Park SW meadow, storm the Helix Ramp & North Lift Bridge garrison, blow the Shoreside Lift Bridge barricade (`$BarrierCOM = 0`), cross into Pike Creek Bridgehead to wipe the reception crew, shake 3-star LCPD heat, and regroup for the Act 2 finale (`$75,000` reward, max wanted level `6`, `$RayMissionDone = 3`).
+1. **H1 — Council Audit ([`threads/hortic1.txt`](../threads/hortic1.txt)):** Tail a corrupt City Hall auditor's `#STRETCH` across Staunton Island without blowing the `Suspicion:` meter (`RAYSUSP`) to a secret meet at Fort Staunton Construction Site, wipe out the four-man crew, recover the dropped Council ledgers (`#BRIEFCASE`), shake the 2-star LCPD heat, and report back to Hortic at City Hall steps (`$18,000` reward).
+2. **H2 — Ward Lockdown ([`threads/hortic2.txt`](../threads/hortic2.txt)):** High-heat rescue lead pointing toward Toni's coma state and King Meran (`frankie`).
+3. **H3 — Bridge Breaker ([`threads/hortic3.txt`](../threads/hortic3.txt)):** Act 2 Staunton finale unlocked once `$RayMissionDone == 2`, `$AsukaMissionDone >= 4`, and `$CultMissionDone >= 4`. Join Asuka and Father Grigori from City Hall steps, clear Meran's advance unit in Belleville Park SW meadow, storm the Helix Ramp & North Lift Bridge garrison, blow the Shoreside Lift Bridge barricade (`$BarrierCOM = 0`), cross into Pike Creek Bridgehead to wipe the reception crew, shake 3-star LCPD heat, and regroup for the Act 2 finale (`$75,000` reward, max wanted level `6`, `$RayMissionDone = 3`).
 
 ---
 
