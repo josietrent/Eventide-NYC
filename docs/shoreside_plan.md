@@ -1,25 +1,23 @@
 # Shoreside Vale (Act 3) — Design Blueprint (_Eventide III_)
 
-Design plan for Act 3 following the Act 2 Staunton finale ([`threads/ray3.txt`](../threads/ray3.txt), _Bridge Breaker_, `$BarrierCOM = 0`), aligned with [`shoreside_map_reference.md`](shoreside_map_reference.md) and [`staunton_plan.md`](staunton_plan.md).
+Design plan for Act 3 following the Act 2 Staunton finale ([`threads/hortic3.txt`](../threads/hortic3.txt), _Bridge Breaker_, `$BarrierCOM = 0`), aligned with [`shoreside_map_reference.md`](shoreside_map_reference.md) and [`staunton_plan.md`](staunton_plan.md).
 
 ---
 
 ## 1. Hidden Package Ceiling (`PACKAGE_COUNT = 100`)
 
-- **Target Ceiling:** **`100` Hidden Packages** (currently `84` placed; **`16` remaining** before hitting the `100` ceiling).
-- **Savegame-Compatibility Note:** `main.txt` remains frozen at `const PACKAGE_COUNT = 75` while Act 2/3 savegames are active so `main.scm` never shifts byte offsets. Late-added packages spawn once via [`threads/world.txt`](../threads/world.txt) (`world.cs`) and call `Game.SetCollectableTotal(...)`. When ready to update `main.scm`, bump `PACKAGE_COUNT` in `main.txt` and `GetPackageCoords` in [`threads/packages.txt`](../threads/packages.txt) to `100` together.
-- **Engine Ceiling Reference:** GTA III's `CPickups::aPickUps` array caps total simultaneous pickups (packages + street weapons/health/armour/bribes + reward spawns + ped drops) at **`336`**. With `84` packages and `85` street/reward/help pickups currently defined (`169` total), bumping packages to `100` stays well within the `336` engine pool.
+- **Target Ceiling:** **`100` Hidden Packages** (currently **`90`** placed in [`utils/packages.txt`](../utils/packages.txt) and tracked in [`threads/packages.txt`](../threads/packages.txt); **`10` remaining** before hitting the `100` ceiling).
+- **Current Build Status:** [`main.txt`](../main.txt) defines `const PACKAGE_COUNT = 90`, matching all `90` `Game.CreateCollectable` spawns in `utils/packages.txt` and `GetPackageCoords` indices `0..89` in `threads/packages.txt`. Safehouse reward tiers in `threads/packages.txt` and [`data/CLEO/strings.fxt`](../data/CLEO/strings.fxt) are already scaled to the `100`-package curve (`6: Bat`, `12: Pistol`, `18: Shotgun`, `24: Uzi`, `30: AK-47`, `42: Sniper Rifle`, `54: Flamethrower`, `66: Grenades`, `80: M16`, `90: Rocket Launcher`, `PACKAGE_COUNT: Completion Bonus`).
+- **Engine Ceiling Reference:** GTA III's `CPickups::aPickUps` array caps total simultaneous pickups (packages + street weapons/health/armour/bribes + reward spawns + ped drops) at **`336`**. With `90` packages and `85` street/reward/help pickups currently defined (`175` total), bumping packages to `100` stays well within the `336` engine pool.
 
-### Current Placed Package Audit (`84 / 100`)
+### Current Placed Package Audit (`90 / 100`)
 
-| Region                                | Source                                                                                                   | Count          | Tracker Indices           | Notes                                                      |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------- | ------------------------- | ---------------------------------------------------------- |
-| **Portland**                          | [`utils/packages.txt`](../utils/packages.txt)                                                            | `28`           | `0..27`                   | Frozen in `main.scm`                                       |
-| **Staunton Island**                   | [`utils/packages.txt`](../utils/packages.txt) (`32`) + [`threads/world.txt`](../threads/world.txt) (`1`) | `33`           | `28..60`                  | Includes `$HiddenPkgCOMCreated` (`324.70, -807.15, 28.92`) |
-| **Shoreside Vale (Baseline)**         | [`utils/packages.txt`](../utils/packages.txt)                                                            | `14`           | `61..74`                  | Frozen in `main.scm`                                       |
-| **Shoreside Vale (CLEO Expansion 1)** | [`threads/world.txt`](../threads/world.txt) (`$HiddenPkgRESCreated`)                                     | `5`            | _Pending `main.scm` bump_ | Set `Game.SetCollectableTotal(80)`                         |
-| **Shoreside Vale (CLEO Expansion 2)** | [`threads/world.txt`](../threads/world.txt) (`$HiddenPkgRES2Created`)                                    | `4`            | _Pending `main.scm` bump_ | Sets `Game.SetCollectableTotal(84)`                        |
-| **Total Placed / Target Ceiling**     |                                                                                                          | **`84 / 100`** |                           | **`16` slots remaining**                                   |
+| Region                            | Source                                        | Count          | Tracker Indices | Notes                                                                                   |
+| --------------------------------- | --------------------------------------------- | -------------- | --------------- | --------------------------------------------------------------------------------------- |
+| **Portland**                      | [`utils/packages.txt`](../utils/packages.txt) | `28`           | `0..27`         | Baseline Portland packages                                                              |
+| **Staunton Island**               | [`utils/packages.txt`](../utils/packages.txt) | `34`           | `28..61`        | Includes `(324.70, -807.15, 28.92)` (`58`) and `(-45.83, -702.69, 17.60)` (`61`)        |
+| **Shoreside Vale**                | [`utils/packages.txt`](../utils/packages.txt) | `28`           | `62..89`        | Includes all `14` baseline packages (`62..75`) and `14` Shoreside placements (`76..89`) |
+| **Total Placed / Target Ceiling** |                                               | **`90 / 100`** |                 | **`10` slots remaining**                                                                |
 
 ---
 
@@ -32,61 +30,113 @@ Design plan for Act 3 following the Act 2 Staunton finale ([`threads/ray3.txt`](
 
 ---
 
-## 3. Act 3 World Infrastructure (Live in `world.cs`, `savesh.cs`, `landsw.ipl`, `TrafficLaw.asi`)
+## 3. Act 3 World Infrastructure (Live in `main.scm`, `world.cs`, `savesh.cs`, `landsw.ipl`, `TrafficLaw.asi`)
 
+- **Act 2 Finale -> Shoreside Safehouse Transition ([`threads/hortic3.txt`](../threads/hortic3.txt), `FINSHSV`):**
+  - After _Bridge Breaker_'s outro fades back in smoothly in place, Stage 5 clears any remaining heat (directing to Pike Creek Pay 'n' Spray if wanted) and guides the player via persistent sphere (`3.0m`) to the Cedar Grove safehouse driveway (`-380.67, 295.00, 61.92`) with `'FINSHSV'` (`Find a place to lay low.`) before completing.
 - **Cedar Grove Safehouse ([`threads/savesh.txt`](../threads/savesh.txt), `SaveSH`):**
   - Save trigger & persistent sphere at mansion front entrance (`New_Colmansn`): `-380.67, 299.28, 63.92` (`sphereZ = 62.88`, radius `1.2`, `$SafeBlipSH` = `RadarSprite.Savehouse`).
   - Post-save spawn placed safely south on the driveway (`landpart15`, `floorZ = 61.915`): `-380.67, 295.00, 61.92`, heading `180.0`.
   - Gated on `$BarrierCOM == 0`, `LevelName.Suburban`, and `not LevelName.Commercial`.
-- **Shoreside Hidden Package Rewards Wall ([`threads/world.txt`](../threads/world.txt), `$ShRewardsLevel`):**
-  - Mirrors `$Reward1Given..$Reward9Given` from [`threads/packages.txt`](../threads/packages.txt) along the Cedar Grove mansion west brick wall (`Y = 322.35`, `X = -405.80` to `-391.00` in `+1.85m` steps, staying west of the staircase at `X = -389`):
-    - `#BAT` (`-405.80, 322.35, 62.83`), `#COLT45` (`-403.95, 322.35, 62.85`), `#SHOTGUN` (`-402.10, 322.35, 62.87`), `#UZI` (`-400.25, 322.35, 62.89`), `#M16` (`-398.40, 322.35, 62.90`), `#SNIPER` (`-396.55, 322.35, 62.91`), `#FLAME` (`-394.70, 322.35, 62.92`), `#GRENADE` (`-392.85, 322.35, 62.93`), `#ROCKET` (`-391.00, 322.35, 62.93`).
-- **Pike Creek Pay 'n' Spray (`$SprayGarageRES`):** `Garage.Create(-1147.5, 32.5, 57.4, -1138.4, 37.0, 62.0, GarageType.Respray)` matching `Sub_sprayshopdoor` (`-1138.69, 34.70, 59.77`), activated when `$BarrierCOM == 0` in [`threads/world.txt`](../threads/world.txt). Directed at full range (Spray Shops removed from `ShortRangeBlips.asi`).
-- **Cochrane Dam Roadway Stoplights ([`data/maps/landsw/landsw.ipl`](../data/maps/landsw/landsw.ipl)):**
-  - Two new `trafficlight1` (`1405`) instances at the Cochrane Dam T-junction (`t_junction_pump`, sidewalk `floorZ = 2.8213`):
+- **Shoreside Hidden Package Rewards Wall ([`threads/packages.txt`](../threads/packages.txt), `$Reward1Given..$Reward10Given`):**
+  - Spawns unlocked tier rewards directly alongside Portland and Staunton safehouses along the Cedar Grove mansion west brick wall (`Y = 322.35`, `X = -405.80` to `-390.95` in `+1.65m` steps, staying west of the staircase at `X = -389`):
+    - `6`: `#BAT` (`-405.80, 322.35, 62.83`), `12`: `#COLT45` (`-404.15, 322.35, 62.85`), `18`: `#SHOTGUN` (`-402.50, 322.35, 62.87`), `24`: `#UZI` (`-400.85, 322.35, 62.88`), `30`: `#AK47` (`-399.20, 322.35, 62.90`), `42`: `#SNIPER` (`-397.55, 322.35, 62.91`), `54`: `#FLAME` (`-395.90, 322.35, 62.91`), `66`: `#GRENADE` (`-394.25, 322.35, 62.92`), `80`: `#M16` (`-392.60, 322.35, 62.93`), `90`: `#ROCKET` (`-390.95, 322.35, 62.93`).
+- **Pike Creek Pay 'n' Spray (`$SprayGarageRES` in [`utils/garages.txt`](../utils/garages.txt)):** `Garage.Create(-1147.5, 32.5, 57.4, -1138.4, 37.0, 62.0, GarageType.Respray)` matching `Sub_sprayshopdoor` (`-1138.69, 34.70, 59.77`), activated when `$BarrierCOM == 0` in [`threads/world.txt`](../threads/world.txt) alongside persistent `RadarSprite.Spray` blips (`$SprayBlipIND`, `$SprayBlipCOM`, `$SprayBlipRES`). Filtered as short-range in `ShortRangeBlips.asi`, switching to full range only while wanted, driving a vehicle `< 350` HP, or viewing the pause menu / in-game map (`MenuMap.asi`).
+- **Cedar Grove Cliff Access ([`scripts/build-cliff-access.ts`](../scripts/build-cliff-access.ts), [`data/maps/landne/LANDne.col`](../data/maps/landne/LANDne.col), [`data/maps/landne/landne.ipl`](../data/maps/landne/landne.ipl)):**
+  - Patched `clif1` (`2469`) collision in `LANDne.col` to strip the `15` invisible upper-border wall faces (`Z > 93.0m`) and restore walkable upper summit/plateau triangles from `clif1.dff`.
+  - Built and placed a custom parallel chipped/cracked stone staircase (`cliffstairs`, ID `1273`, registered in [`data/maps/generic.IDE`](../data/maps/generic.IDE) and [`data/models/coll/generic.col`](../data/models/coll/generic.col)) at `-1378.41, 572.09, 85.00` beside `(-1387.98, 572.00, 78.12)` climbing seamlessly onto the upper ridge.
+- **Roadway Stoplights ([`data/maps/landsw/landsw.ipl`](../data/maps/landsw/landsw.ipl)):**
+  - Two `trafficlight1` (`1405`) instances at the Cochrane Dam T-junction (`t_junction_pump`, sidewalk `floorZ = 2.8213`):
     - North-east corner (overhangs southbound Dam lane): `-1059.72, 230.38, 6.035` (`yaw = 0°`)
     - South sidewalk (overhangs eastbound lane, perpendicular light phase): `-1055.39, 217.67, 6.035` (`yaw = +90°`)
-- **Shoreside Street Props & Speedtrap Cross-Reference ([`plugins/TrafficLaw/TrafficLaw.cpp`](../plugins/TrafficLaw/TrafficLaw.cpp), [`data/object.dat`](../data/object.dat), [`threads/poles.txt`](../threads/poles.txt)):**
-  - Added Cedar Grove residential mailboxes (`mailbox1`, `mailbox2`, `mailbox5`, `mailbox6` — IDs `2356..2359`) to `data/object.dat` (with cullzone `CDummyObject` remap parity) and lowered `noparkingsign1` (`1354`) `uprootLimit` from `200.0` to `100.0`.
-  - Unwitnessed knockdowns award street-prop combos (`$25` base); cop-witnessed knockdowns issue `$500` fines (`TLAW9` / `TLAW10`).
-  - Speed Camera speeding tickets (`TLAW5`) now require an intact/static `trafficlight1` within `50m` (`zTol = 8m`); cops still witness speeding anywhere (`TLAW4`).
-- **Shoreside Lockout (`$BarrierCOM`):** Managed by [`threads/barrier_com.txt`](../threads/barrier_com.txt), lifted permanently at the end of _Bridge Breaker_ (`Ray3`).
-- **Baseline Health Pickups ([`utils/assets.txt`](../utils/assets.txt)):**
-  - `$HEAL_RES1`: `-1242.60, -81.18, 59.24` (Pike Creek hospital)
-  - `$HEAL_RES2`: `-1095.05, -1028.18, 3.48` (Francis International Airport)
-- **CLEO Pickups & Collectables ([`threads/world.txt`](../threads/world.txt)):**
-  - **Hidden Packages (`$HiddenPkgRESCreated`):**
+  - Two `trafficlight1` (`1405`) instances at the Pike Creek T-junction (`subnewrds19` / `subnewrds20` / `subnewrds18`):
+    - South-west corner (`floorZ = 37.791`, overhangs eastbound lane from West): pole at `-983.77, -65.42` -> IPL `-983.87, -62.47, 40.941` (`yaw = -90°`)
+    - North-west corner (`floorZ = 37.907`, overhangs southbound lane from North): pole at `-991.83, -49.95` -> IPL `-988.88, -49.85, 41.057` (`yaw = 180°`)
+- **Street Props, Guardrails, Speed Limit Signs & Endgame Traffic Law ([`plugins/TrafficLaw/TrafficLaw.cpp`](../plugins/TrafficLaw/TrafficLaw.cpp), [`data/object.dat`](../data/object.dat), [`threads/poles.txt`](../threads/poles.txt), [`scripts/build-speed-signs.ts`](../scripts/build-speed-signs.ts)):**
+  - Added Cedar Grove residential mailboxes (`mailbox1`, `mailbox2`, `mailbox5`, `mailbox6` — IDs `2356..2359`) and highway/road guardrails (`sub_roadbarrier` `1282`, `sub_roadright` `1287`, `sub_roadleft` `1288`, `bar_barrier16` `1291`, `bar_barrier10b` `1293`) to `data/object.dat` (with cullzone `CDummyObject` remap parity), alongside existing `bar_barrier12` (`1290`), `lhouse_barrier1..3` (`1294..1296`), `Gdyn_barrier17` (`1297`), and `bar_barrier10` (`1298`). Lowered guardrail `uprootLimit` to `250.0` and `noparkingsign1` (`1354`) `uprootLimit` from `200.0` to `100.0`.
+  - Unwitnessed knockdowns award street-prop combos (`$25` base, including `POLE9` for guardrails); cop-witnessed knockdowns issue `$500` fines (`TLAW9` mailboxes / `TLAW10` No Parking signs) and `$125` city-property fines (`TLAW3` guardrails/signs).
+  - Road classification queries GTA III's runtime `ThePaths` (`0x8F6754`) road graph: multi-lane arterials (with collinear degree-2 ramp/slope bridging) and bridges/tunnels use **`55` MPH**, while Wichita Gardens surface roads (explicitly isolated from `tunl_4_Cus1`) and single-lane streets stay **`35` MPH**. Off-road driving (`!onRoad` — grass, trails, hills, Airport runways/tarmac) suppresses speeding citations, red-light citations, at-fault crash tickets, limit banners, and speedometer red warning coloring, while cop-witnessed property damage remains active everywhere. Speed Camera speeding tickets (`TLAW5`) require an intact/static `trafficlight1` within `50m` (`zTol = 8m`); cops still witness on-road speeding anywhere (`TLAW4`).
+  - Post-story traffic-law enforcement is gated on CLEO-band global **`$ENDGAME == 1`** (`Alloc($ENDGAME, 4990)` in `threads/poles.txt`, activating once Act 3 finishes) plus `TrafficLaw.ini` (`Enabled=1`, `LimitBannerMs=3000`, `ToggleKey=0x78` [`F9`]), displaying `'TRAFF1'`/`'TRAFF2'` help once (`$TrafficHelpShown`, slot `4991`), physical `speedsign35` (`1271`) / `speedsign55` (`1272`) portal curb signs at genuine `35 <-> 55` transitions (and `55` bridge/arterial entries via `scripts/build-speed-signs.ts`), and transient `"LIMIT 35"` / `"LIMIT 55"` HUD indicators on road limit changes.
+- **Shoreside Lockout (`$BarrierCOM`):** Managed by [`threads/barrier_com.txt`](../threads/barrier_com.txt), lifted permanently at the end of _Bridge Breaker_ (`Hortic3`).
+- **Parked Emergency Vehicles ([`utils/vehicles.txt`](../utils/vehicles.txt)):**
+  - **Pike Creek Hospital `#AMBULAN`:** `-1254.89, -112.72, 58.50`, heading `0.0` (`sub_indland06` `floorZ = 57.675`, facing north gate).
+  - **Pike Creek Police Station `#POLICE`:** `-1252.39, -16.80, 58.85`, heading `0.0` (`sub_indland07` `floorZ = 58.028`, centered inside painted stall facing north exit).
+- **Shoreside Hidden Packages & Pickups ([`utils/packages.txt`](../utils/packages.txt), [`utils/assets.txt`](../utils/assets.txt)):**
+  - **Hidden Packages (`62..89`):** Includes the `14` baseline placements plus the `14` Shoreside expansions:
     1. `-783.82, -121.37, 8.28` — dark cliff/rock corner overhang (`clif28` `7.24`)
     2. `-1155.59, -47.24, 54.42` — corner awning overlooking Pike Creek intersection (`sub_indland07` `53.38`)
     3. `-407.75, 174.60, 31.13` — cliff/wall corner (`landpart18a` `30.09`)
     4. `-232.91, 184.11, 14.32` — cliff edge overlooking water & Lift Bridge (`clif12` `13.28`)
     5. `-483.53, 285.66, 74.15` — Cedar Grove mansion upper porch/balcony corner (`mansion6` `73.11`)
-  - **Hidden Packages (`$HiddenPkgRES2Created`):** 6. `-296.34, 361.18, 78.79` — Cedar Grove northeastern bluff (`landpart15` `77.75`) 7. `-462.11, 355.57, 84.57` — Cedar Grove high ridge (`landpart13` `83.53`) 8. `-1225.81, 88.25, 70.23` — Cochrane Dam / Pike Creek fuel tank ledge (`fuel4` `69.19`) 9. `-1251.15, 25.60, 68.79` — Pike Creek upper industrial roof/lot (`sub_indland08` `67.75`)
-  - **Police Bribes (`#BRIBE`, `$ShoresidePickupsCreated` & `$ShoresidePickups2Created`):**
+    6. `-296.34, 361.18, 78.79` — Cedar Grove northeastern bluff (`landpart15` `77.75`)
+    7. `-462.11, 355.57, 84.57` — Cedar Grove high ridge (`landpart13` `83.53`)
+    8. `-1225.81, 88.25, 70.23` — Cochrane Dam / Pike Creek fuel tank ledge (`fuel4` `69.19`)
+    9. `-1251.15, 25.60, 68.79` — Pike Creek upper industrial roof/lot (`sub_indland08` `67.75`)
+    10. `-356.60, 243.88, 60.91` — `Security_Hut` bunker interior (replaced `#BODYARMOUR`)
+    11. `-619.24, -84.13, 3.03` — Wichita Gardens lower waterfront / cliff corner (`landpart23` `1.986`)
+    12. `-1010.18, -29.05, 50.47` — Pike Creek wooden crate platform (`wood_block` `49.425`)
+    13. `-1159.66, 105.66, 68.79` — Pike Creek upper industrial alley behind crate (`sub_indland08` `67.751`)
+    14. `-1049.00, -140.06, 35.70` — Pike Creek freight yard loading dock (`subfraightback04` `34.661`)
+  - **Police Bribes (`#BRIBE`, `utils/assets.txt`):**
     1. `-691.20, -218.48, 18.35` — Wichita Gardens wooden bridge / dirt path approach (`landpart96` `17.31 + 1.04`)
     2. `-1107.93, -76.45, 46.59` — Pike Creek concrete staircase (`sub_indland03` `45.55`)
     3. `-427.94, 119.05, 16.96` — Cedar Grove wooded hillside (`landpart18a` `15.92`)
     4. `-518.71, 69.79, 3.86` — parking lot outside garage doors (`sublandpart22` `2.82`)
     5. `-683.49, 105.58, 20.28` — grass median by guardrail near Bitch'n' Dog Food / ZIP billboards (`projectland1` `19.24`)
     6. `-502.80, -569.18, 2.11` — Francis International / waterfront embankment (`landpart92` `1.07`)
-  - **Health & Body Armour (`$ShoresidePickupsCreated` & `$ShoresidePickups2Created`):**
+  - **Health & Body Armour (`utils/assets.txt`):**
+    - `$HEAL_RES1` (`#HEALTH`): `-1242.60, -81.18, 59.24` (Pike Creek hospital)
+    - `$HEAL_RES2` (`#HEALTH`): `-1095.05, -1028.18, 3.48` (Francis International Airport)
     - `#HEALTH`: `-207.31, 289.96, 3.52` — Cedar Grove grassy slope (`clif12` `2.48`)
     - `#HEALTH`: `-378.34, 322.79, 63.92` — Cedar Grove safehouse upper patio east (`New_Colmansn` `62.88`)
     - `#BODYARMOUR`: `-706.31, 206.41, 28.71` — cliff corner above `view_carpark` (`27.67`)
-    - `#BODYARMOUR`: `-356.60, 243.88, 60.91` — `Security_Hut` bunker interior
     - `#BODYARMOUR`: `-383.79, 323.00, 63.92` — Cedar Grove safehouse upper patio west (`New_Colmansn` `62.88`)
-  - **Weapons (`$ShoresidePickupsCreated` & `$ShoresidePickups2Created` + weapon blips while `LevelName.Suburban` collision is active):**
+  - **Weapons (`utils/assets.txt` + weapon blips in `threads/world.txt` while `LevelName.Suburban` collision is active):**
     - `#M16` (`150` ammo): `-489.67, 325.97, 71.51` — Cedar Grove mansion swimming pool (`landpart13` `70.47`)
     - `#COLT45` (`250` ammo): `-1142.08, 336.33, 3.41` — Cochrane Dam lower pumphouse (`Pumphouse` `2.37`)
     - `#UZI` (`250` ammo): `-677.91, 338.26, 66.77` — Cedar Grove (`landpart11` `65.73`)
     - `#AK47` (`150` ammo): `-539.37, -630.23, 13.53` — Francis International (`landpart92` `12.49`)
     - `#SHOTGUN` (`48` ammo): `-1186.35, 41.53, 68.78` — Pike Creek upper industrial (`sub_indland08` `67.74`)
+    - `#BAT` (melee, no blip): `-1209.23, -96.58, 59.98` — Pike Creek alley dumpster top (`rcyclbank01` `58.94`)
+    - `#AK47` (`150` ammo, `$AK47RoofRESBlip`): `-1194.69, -8.04, 59.80` — Pike Creek industrial roof (`subind_build05` `58.76`)
 
 ---
 
-## 4. Open Act 3 Design Items (TBD)
+## 4. Planned Side-Mission: Bread Delivery (Pike Creek)
 
-- Receive the missing **Body Armour** coordinates/screenshot from User Request 10 (listed between `#SHOTGUN` and Dam Mission Marker) and place it in [`threads/world.txt`](../threads/world.txt).
-- Confirm or customize the `RadarSprite` icon used on the Cochrane Dam Powerhouse Mission Marker (`-1191.22, 326.59, 3.43`, currently placeholder `RadarSprite.Catalina`).
-- Assign Act 3 Contact Giver, `RadarSprite`, and mission chain for the **COMPANY / Office** marker (`-1069.20, -106.13, 43.68`) and the **Cochrane Dam Powerhouse** marker.
-- Place the remaining `16` Hidden Packages across Shoreside Vale (and/or rewards for packages `60..100`) to reach the `100` package ceiling.
+- **Trigger Vehicle & Location:** Entering a parked **Bakery Pony** in the Pike Creek industrial lot (`sub_indland06`, `floorZ = 43.032`) at **`-1174.35, -187.17, 44.07`** (spawns alongside CLEO side-mission script once `$BarrierCOM == 0`).
+- **Asset Prerequisite (Important):** Create a **custom Pony vehicle model/TXD variant** (dedicated bakery livery, added via `data/default.ide` & `scripts/build.ts` following the custom `Packer` ID `151` pattern) so entering ordinary street `#PONY` vans never triggers the side-mission unintentionally.
+- **Core Loop & Structure:**
+  - Multi-stage timed route (mirroring vanilla courier/delivery cadence across 4 escalating rounds of `3` / `4` / `5` / `6` drop-offs per batch before returning or chaining routes).
+  - Route stops span Pike Creek storefronts, Wichita Gardens apartments, Cedar Grove driveways, and Francis International terminal/concession curbs, each marked with a persistent `Sphere.Create(...)` drop-off zone (`Locate*` sphere flag `False`) and cleared via `Sphere.Remove(...)` on delivery, exit, or failure.
+  - Time pressure & vehicle-health constraints: initial countdown clock with `+15s..+25s` bonuses per crate delivered, re-enter timer if stepping out of the van, and bonus `MISPASS` payout on route completion (or tier streak payout scaled by remaining time & van condition).
+- **Cleanup & Savegame Parity:** CLEO thread only (keeps `main.scm` frozen); clears blips, persistent spheres, and mission lock cleanly on cancel, van destruction, or player wasted/busted.
+
+---
+
+## 5. Planned Shootout Mission: Miasma Ritual / Signal Beacon (Cochrane Dam Ridge — Approved Scenario 3)
+
+- **Trigger / Contact Point:** **Cochrane Dam Powerhouse** contact (`-1191.22, 326.59, 3.43`, `$DamBlipRES`).
+- **Battlefield & COL-Verified Terrain (`clif2`, ID `2605`, `LANDne.col`):**
+  - Rocky plateau west of Cochrane Dam spanning `X = -1395..-1300`, `Y = 330..530` (ridge focus `-1338.10, 441.43, 69.81`, nearby `Dam_pod2` `-1195.54, 518.06, 56.08` & `Pumphouse` `-1189.29, 347.71, 31.73`):
+    - **South approach saddle:** `(-1335.00, 345.00, 67.11)`
+    - **West lower shelf:** `(-1365.00, 410.00, 63.87)`
+    - **Southeast bowl:** `(-1315.00, 380.00, 68.59)`
+    - **Center plateau / ritual bowl:** `(-1338.10, 441.43, 68.92)`
+    - **Northeast crest:** `(-1315.00, 470.00, 73.26)`
+    - **North summit crest (boss overlook):** `(-1355.00, 495.00, 76.59)`
+- **Mission Beat & Escalation Structure:**
+  1. **Briefing & Ridge Approach:** Contact reveals Meran's cultists are channeling containment/blackout relays from three ritual vans/beacons atop the rocky outcropping overlooking Cochrane Dam. Drive up to the south entry saddle (`-1335, 345`, `Z = 67.11`) as miasma fog rolls across the ridge (`WeatherType.Foggy`, `miasma.wav`).
+  2. **Stage 1 — Outer Signal Relays:** Push across the southeast bowl (`-1315, 380`), west shelf (`-1365, 410`), and central plateau (`-1338.1, 441.4`), clearing rifle/shotgun-armed cult defenders using rocky slopes for cover and destroying all `3` ritual signal vans / relay props.
+  3. **Stage 2 — Northeast Crest Counter-Attack:** Once the relays fall, an ambush wave charges down from the northeast crest (`-1315, 470`, `Z = 73.26`) to pin the player in the ritual bowl.
+  4. **Stage 3 — Summit Ritual Leader:** Climb to the north summit ridge (`-1355, 495`, `Z = 76.59`) overlooking Cochrane Dam and the reservoir (`Dam_pod2`), defeat the cult ridge commander (`Hud.DisplayCounterWithString` boss health bar) and shatter the master signal beacon, then shake any wanted heat / clear back to the Powerhouse contact.
+- **Technical Notes:** CLEO mission script only (saving `main.scm` parity); use persistent `Sphere.Create`/`Sphere.Remove` (`Locate*` sphere flag `False`) for approach/beacon zones and verify spawned peds/vans remain strictly inside the `clif2` COL polygon (`Z = 63.87..76.59`).
+
+---
+
+## 6. Open Act 3 Design Items (TBD)
+
+- Assign Act 3 Contact Giver, `RadarSprite`, and mission chain for the **COMPANY / Office** marker (`-1069.20, -106.13, 43.68`) and confirm final contact/character & mission chain for the **Cochrane Dam Powerhouse** marker (`-1191.22, 326.59, 3.43`, currently placeholder `RadarSprite.Catalina`), including implementing the approved **Miasma Ritual / Signal Beacon** ridge shootout (`clif2`).
+- Build and register the custom **Bakery Pony** DFF/TXD variant (`data/default.ide` & `scripts/build.ts`) and implement the CLEO Bread Delivery side-mission thread.
+- Place the remaining `10` Hidden Packages across Shoreside Vale to reach the `100` package ceiling (`PACKAGE_COUNT = 100`).
+- Set `$ENDGAME = 1` (slot `4990`) at the conclusion of the Act 3 finale mission so post-story `TrafficLaw.asi` enforcement activates automatically.
