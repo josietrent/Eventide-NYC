@@ -908,7 +908,12 @@ Player.SetControl($player, True)
 $OnAsukaMission = 0
 if $RayMissionDone == 0
 then
-    Text.Print('AS1RAY', 6500, 1)
+    Text.Print('AS1RAY', 5000, 1)
+    wait 5000
+    if Player.IsPlaying($player)
+    then
+        Text.Print('AS1RAY2', 5500, 1)
+    end
 end
 terminate_this_custom_script
 
