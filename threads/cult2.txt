@@ -708,6 +708,25 @@ while TIMERA < 4500
     end
 end
 
+Text.Print('CL2OT3', 5000, 1)
+TIMERA = 0
+while TIMERA < 5000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+        Pad.IsKeyPressed(KeyCode.Return)
+    then
+        if Flags == 1
+        then
+            jump @Cult2_Outro_Skip
+        end
+    else
+        Flags = 1
+    end
+end
+
 :Cult2_Outro_Skip
 Text.ClearPrints()
 Camera.SetFadingColor(40, 0, 70)
