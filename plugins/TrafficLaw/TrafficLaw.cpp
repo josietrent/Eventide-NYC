@@ -184,6 +184,12 @@ constexpr int16_t MI_TRAFFICCONE = 1360;
 constexpr int16_t MI_POSTBOX1 = 1396;
 constexpr int16_t MI_PARKBENCH1 = 1398;
 
+// Cedar Grove residential mailbox model IDs (LANDne.IDE / object.dat)
+constexpr int16_t MI_MAILBOX2 = 2356;
+constexpr int16_t MI_MAILBOX6 = 2357;
+constexpr int16_t MI_MAILBOX5 = 2358;
+constexpr int16_t MI_MAILBOX1 = 2359;
+
 // Pinned global variable slots in utils/globals.txt
 constexpr size_t SLOT_ON_MISSION = 5002;
 constexpr size_t SLOT_INTRO_PASSED = 5005;
@@ -206,6 +212,8 @@ constexpr int32_t TLAW_EVT_SPEED_CAM = 5;
 constexpr int32_t TLAW_EVT_REDLIGHT_COP = 6;
 constexpr int32_t TLAW_EVT_REDLIGHT_CAM = 7;
 constexpr int32_t TLAW_EVT_HIT_AND_RUN = 8;
+constexpr int32_t TLAW_EVT_MAILBOX = 9;
+constexpr int32_t TLAW_EVT_NOPARKING = 10;
 
 // Tuning parameters
 constexpr uint8_t AI_MAX_CRUISE_SPEED =
@@ -303,8 +311,8 @@ ApplyCollisionFn g_origApplyCollision = nullptr;
 AutomobileProcessControlFn g_origAutomobileProcessControl = nullptr;
 
 // Stock ms_pBuildingPool index -> actual runtime ms_pBuildingPool index
-// (compensates for Streetlamp1/Streetlamp2/lampost_coast/fencesmallb becoming
-// CDummyObjects)
+// (compensates for Streetlamp1/Streetlamp2/lampost_coast/fencesmallb/mailboxes
+// becoming CDummyObjects)
 int16_t g_oldToNewBuilding[BUILDING_POOL_SIZE] = {};
 int32_t g_stockBuildingIdx = 0;
 int32_t g_actualBuildingCount = 0;
@@ -396,9 +404,9 @@ void RaisePoolLimitImm(uintptr_t addr, uint32_t expectedMin, uint32_t target,
 }
 
 void ApplyPoolLimits() {
-  // Adding Streetlamp1/Streetlamp2/lampost_coast/fencesmallb to object.dat
-  // converts hundreds of map props into CDummyObject entries and overflows
-  // stock DummyPool (2802).
+  // Adding Streetlamp1/Streetlamp2/lampost_coast/fencesmallb/mailboxes to
+  // object.dat converts hundreds of map props into CDummyObject entries and
+  // overflows stock DummyPool (2802).
   RaisePoolLimitImm(ADDR_OBJECT_POOL_LIMIT_IMM, STOCK_OBJECT_POOL_LIMIT,
                     TARGET_OBJECT_POOL_LIMIT, "ObjectPool");
   RaisePoolLimitImm(ADDR_DUMMY_POOL_LIMIT_IMM, STOCK_DUMMY_POOL_LIMIT,
@@ -683,11 +691,17 @@ inline uint32_t TimeMs() {
   return *reinterpret_cast<const uint32_t *>(ADDR_TIME_MS);
 }
 
+inline bool IsMailboxModel(int16_t modelIndex) {
+  return modelIndex == MI_MAILBOX1 || modelIndex == MI_MAILBOX2 ||
+         modelIndex == MI_MAILBOX5 || modelIndex == MI_MAILBOX6;
+}
+
 // ============================================================================
 // CCullZones / ms_pBuildingPool Index Remapping
-// Moving Streetlamp1/Streetlamp2/lampost_coast/fencesmallb into object.dat
-// turns them into CDummyObjects instead of CBuildings, shifting subsequent
-// ms_pBuildingPool slots relative to Rockstar's pre-baked data/cullzone.dat.
+// Moving Streetlamp1/Streetlamp2/lampost_coast/fencesmallb/mailboxes into
+// object.dat turns them into CDummyObjects instead of CBuildings, shifting
+// subsequent ms_pBuildingPool slots relative to Rockstar's pre-baked
+// data/cullzone.dat.
 // ============================================================================
 void ResetBuildingRemap(uintptr_t pool) {
   std::fill(std::begin(g_oldToNewBuilding), std::end(g_oldToNewBuilding),
@@ -754,7 +768,8 @@ void __cdecl Hook_LoadObjectInstance(const char *line) {
           static_cast<int16_t>(g_lastNewBuildingIdx);
     }
   } else if (modelId == MI_LAMPOST_COAST || modelId == MI_STREETLAMP2 ||
-             modelId == MI_STREETLAMP1 || modelId == MI_FENCESMALLB) {
+             modelId == MI_STREETLAMP1 || modelId == MI_FENCESMALLB ||
+             IsMailboxModel(static_cast<int16_t>(modelId))) {
     void *const *modelInfoPtrs =
         reinterpret_cast<void *const *>(ADDR_MODEL_INFO_PTRS);
     if (modelInfoPtrs[modelId] != nullptr &&
@@ -913,7 +928,12 @@ inline bool IsOtherCityPropertyModel(int16_t modelIndex) {
          modelIndex == MI_BUSSIGN1 || modelIndex == MI_NOPARKINGSIGN1 ||
          modelIndex == MI_PHONESIGN || modelIndex == MI_WASTEBIN ||
          modelIndex == MI_STRTBARRIER01 || modelIndex == MI_TRAFFICCONE ||
-         modelIndex == MI_POSTBOX1 || modelIndex == MI_PARKBENCH1;
+         modelIndex == MI_POSTBOX1 || modelIndex == MI_PARKBENCH1 ||
+         IsMailboxModel(modelIndex);
+}
+
+inline bool IsHighPenaltyPropModel(int16_t modelIndex) {
+  return IsMailboxModel(modelIndex) || modelIndex == MI_NOPARKINGSIGN1;
 }
 
 inline bool IsTrackedCityPropertyModel(int16_t modelIndex) {
@@ -1031,6 +1051,50 @@ bool IsCopNearby(const Vec3 &pos, float radiusXY, float zTol) {
     }
     const float dx = copPos.x - pos.x;
     const float dy = copPos.y - pos.y;
+    if (dx * dx + dy * dy <= rSq) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool IsActiveTrafficLightNearby(const Vec3 &pos, float radiusXY, float zTol) {
+  const uintptr_t pool =
+      *reinterpret_cast<const uintptr_t *>(ADDR_OBJECT_POOL_PTR);
+  if (!pool) {
+    return false;
+  }
+
+  const uintptr_t objectsBase = FieldAt<uintptr_t>(
+      reinterpret_cast<const void *>(pool), OFF_POOL_OBJECTS);
+  const uint8_t *byteMap = FieldAt<const uint8_t *>(
+      reinterpret_cast<const void *>(pool), OFF_POOL_BYTEMAP);
+  const int32_t poolSize =
+      FieldAt<int32_t>(reinterpret_cast<const void *>(pool), OFF_POOL_SIZE);
+  if (!objectsBase || !byteMap || poolSize <= 0) {
+    return false;
+  }
+
+  const float rSq = radiusXY * radiusXY;
+  for (int32_t i = 0; i < poolSize; ++i) {
+    if ((byteMap[i] & 0x80) != 0) {
+      continue;
+    }
+    const void *obj =
+        reinterpret_cast<const void *>(objectsBase + i * OBJECT_POOL_STRIDE);
+    if (!IsEntityType(obj, ENTITY_TYPE_OBJECT) || !IsEntityStatic(obj) ||
+        IsObjectDamaged(obj)) {
+      continue;
+    }
+    if (FieldAt<int16_t>(obj, OFF_ENTITY_MODEL_INDEX) != MI_TRAFFICLIGHT1) {
+      continue;
+    }
+    const Vec3 lPos = GetEntityPos(obj);
+    if (std::fabs(pos.z - lPos.z) > zTol) {
+      continue;
+    }
+    const float dx = pos.x - lPos.x;
+    const float dy = pos.y - lPos.y;
     if (dx * dx + dy * dy <= rSq) {
       return true;
     }
@@ -1395,7 +1459,8 @@ void UpdateTrafficLaw(uint32_t nowMs) {
   const float speed2D = std::sqrt(vel[0] * vel[0] + vel[1] * vel[1]);
   const float mph = speed2D * SPEED_TO_MPH;
 
-  // 1. Speeding check
+  // 1. Speeding check (cops witness anywhere; speed cameras only near active
+  // stoplights)
   const float limitMph = IsHighwayOrTunnel(vehPos.x, vehPos.y, vehPos.z)
                              ? SPEED_LIMIT_HIGHWAY_MPH
                              : SPEED_LIMIT_STREET_MPH;
@@ -1404,16 +1469,20 @@ void UpdateTrafficLaw(uint32_t nowMs) {
       g_speedingStartMs = nowMs;
     } else if (nowMs - g_speedingStartMs >= SPEEDING_SUSTAIN_MS &&
                nowMs - g_lastSpeedPenaltyMs >= SPEED_PENALTY_COOLDOWN_MS) {
-      g_lastSpeedPenaltyMs = nowMs;
-      g_speedingStartMs = 0;
-      const int32_t mphRounded =
-          std::max<int32_t>(1, static_cast<int32_t>(mph + 0.5f));
       const bool copNear = IsCopNearby(vehPos, 65.0f, COP_WITNESS_Z_TOL);
-      if (copNear || RegisterCameraStrike(nowMs)) {
-        QueueTrafficLawBanner(TLAW_EVT_SPEED_COP, 150, mphRounded);
-        GiveWantedStarAtLeast1(playerPed);
-      } else {
-        QueueTrafficLawBanner(TLAW_EVT_SPEED_CAM, 100, mphRounded);
+      const bool cameraNear =
+          !copNear && IsActiveTrafficLightNearby(vehPos, 50.0f, 8.0f);
+      if (copNear || cameraNear) {
+        g_lastSpeedPenaltyMs = nowMs;
+        g_speedingStartMs = 0;
+        const int32_t mphRounded =
+            std::max<int32_t>(1, static_cast<int32_t>(mph + 0.5f));
+        if (copNear || RegisterCameraStrike(nowMs)) {
+          QueueTrafficLawBanner(TLAW_EVT_SPEED_COP, 150, mphRounded);
+          GiveWantedStarAtLeast1(playerPed);
+        } else {
+          QueueTrafficLawBanner(TLAW_EVT_SPEED_CAM, 100, mphRounded);
+        }
       }
     }
   } else if (mph < limitMph - 4.0f) {
@@ -1616,7 +1685,8 @@ bool __fastcall Hook_ApplyCollision(void *self, uintptr_t, void *entityB,
   const bool result =
       g_origApplyCollision(self, entityB, colPoint, impulseA, impulseB);
 
-  // Check city property uproot / damage (streetlights, hydrants, meters, signs)
+  // Check city property uproot / damage (streetlights, hydrants, meters, signs,
+  // mailboxes)
   if (prop) {
     const bool newlyBroken = (wasStatic && !IsEntityStatic(prop)) ||
                              (!wasDamaged && IsObjectDamaged(prop));
@@ -1640,7 +1710,13 @@ bool __fastcall Hook_ApplyCollision(void *self, uintptr_t, void *entityB,
             g_lastPropertyPenaltyMs = nowMs;
             int32_t evt = TLAW_EVT_CITY_PROP;
             int32_t fine = 125;
-            if (propModel == MI_FIRE_HYDRANT) {
+            if (IsMailboxModel(propModel)) {
+              evt = TLAW_EVT_MAILBOX;
+              fine = 500;
+            } else if (propModel == MI_NOPARKINGSIGN1) {
+              evt = TLAW_EVT_NOPARKING;
+              fine = 500;
+            } else if (propModel == MI_FIRE_HYDRANT) {
               evt = TLAW_EVT_HYDRANT;
               fine = 250;
             } else if (IsTargetPoleModel(propModel)) {
@@ -1651,7 +1727,8 @@ bool __fastcall Hook_ApplyCollision(void *self, uintptr_t, void *entityB,
             GiveWantedStarAtLeast1(playerPed);
           }
         } else if ((IsTargetPoleModel(propModel) ||
-                    propModel == MI_FIRE_HYDRANT) &&
+                    propModel == MI_FIRE_HYDRANT ||
+                    IsHighPenaltyPropModel(propModel)) &&
                    *ScriptGlobalPtr(SLOT_POLE_ENABLED) != POLE_MODE_DISABLED) {
           *ScriptGlobalPtr(SLOT_POLE_TOTAL) += 1;
           *ScriptGlobalPtr(SLOT_POLE_LAST_MODEL) =
