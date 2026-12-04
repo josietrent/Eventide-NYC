@@ -268,7 +268,24 @@ while true
                                 then
                                     Text.PrintWithNumberNow('POLE8', payout, 2500, 1)
                                 else
-                                    Text.PrintWithNumberNow('POLE1', payout, 2500, 1)
+                                    if and
+                                        modelId >= 1293 // bar_barrier10b, lhouse_barrier1..3, Gdyn_barrier17, bar_barrier10
+                                        modelId <= 1298
+                                    then
+                                        Text.PrintWithNumberNow('POLE9', payout, 2500, 1)
+                                    else
+                                        if or
+                                            modelId == 1282 // sub_roadbarrier
+                                            modelId == 1287 // sub_roadright
+                                            modelId == 1288 // sub_roadleft
+                                            modelId == 1290 // bar_barrier12
+                                            modelId == 1291 // bar_barrier16
+                                        then
+                                            Text.PrintWithNumberNow('POLE9', payout, 2500, 1)
+                                        else
+                                            Text.PrintWithNumberNow('POLE1', payout, 2500, 1)
+                                        end
+                                    end
                                 end
                             end
                         end
