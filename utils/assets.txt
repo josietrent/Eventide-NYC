@@ -21,10 +21,17 @@ $BRIBE = Pickup.Create(#BRIBE, PickupType.OnStreet, 186.17, -621.62, 26.02)
 $BRIBE = Pickup.Create(#BRIBE, PickupType.OnStreet, 378.78, -1069.47, 16.04)
 // Near Lift Bridge
 $BRIBE = Pickup.Create(#BRIBE, PickupType.OnStreet, -73.22, -754.04, 26.16)
+// Shoreside Vale Bribes
+$BRIBE = Pickup.Create(#BRIBE, PickupType.OnStreet, -691.20, -218.48, 18.35)
+$BRIBE = Pickup.Create(#BRIBE, PickupType.OnStreet, -1107.93, -76.45, 46.59)
+$BRIBE = Pickup.Create(#BRIBE, PickupType.OnStreet, -427.94, 119.05, 16.96)
+$BRIBE = Pickup.Create(#BRIBE, PickupType.OnStreet, -518.71, 69.79, 3.86)
+$BRIBE = Pickup.Create(#BRIBE, PickupType.OnStreet, -683.49, 105.58, 20.28)
+$BRIBE = Pickup.Create(#BRIBE, PickupType.OnStreet, -502.80, -569.18, 2.11)
 $BRIBE = 0
 wait 0
 
-// First-Aid
+// First-Aid & Body Armour
 $HEAL_IND2 = Pickup.Create(#HEALTH, PickupType.OnStreet, 1220.40, -248.26, 24.97)
 $HEAL_IND3 = Pickup.Create(#HEALTH, PickupType.OnStreet, 903.60, -599.16, 17.35)
 $HEAL_IND4 = Pickup.Create(#HEALTH, PickupType.OnStreet, 1152.93, -527.67, 22.04)
@@ -46,6 +53,12 @@ $HEAL_RES2 = Pickup.Create(#HEALTH, PickupType.OnStreet, -1095.05, -1028.18, 3.4
 
 $WangHealth = Pickup.Create(#HEALTH, PickupType.OnStreet, 1325.83, 1674.62, 131.81)
 
+// Shoreside Health & Body Armour
+5@ = Pickup.Create(#HEALTH, PickupType.OnStreet, -207.31, 289.96, 3.52)
+5@ = Pickup.Create(#BODYARMOUR, PickupType.OnStreet, -706.31, 206.41, 28.71)
+5@ = Pickup.Create(#HEALTH, PickupType.OnStreet, -378.34, 322.79, 63.92)
+5@ = Pickup.Create(#BODYARMOUR, PickupType.OnStreet, -383.79, 323.00, 63.92)
+
 // All the gunz! 🔫
 $PistolSpawn = Pickup.CreateWithAmmo(#colt45, PickupType.OnStreet, 250, 1400.68, -857.80, 12.01)
 $PistolBlipIND = 0
@@ -61,6 +74,23 @@ $AK47Spawn = Pickup.CreateWithAmmo(#AK47, PickupType.OnStreet, 150, 85.13, -986.
 $AK47BlipCOM = 0
 $AK47RoofSpawn = Pickup.CreateWithAmmo(#AK47, PickupType.OnStreet, 150, 1019.40, -26.80, 20.35)
 $AK47RoofBlipIND = 0
+$GrenadeSpawnCOM = Pickup.CreateWithAmmo(#GRENADE, PickupType.OnStreet, 10, -301.48, -140.20, 1.15)
+$GrenadeBlipCOM = 0
+
+// Shoreside street weapons
+5@ = Pickup.CreateWithAmmo(#M16, PickupType.OnStreet, 150, -489.67, 325.97, 71.51)
+$M16BlipRES = 0
+5@ = Pickup.CreateWithAmmo(#COLT45, PickupType.OnStreet, 250, -1142.08, 336.33, 3.41)
+$PistolBlipRES = 0
+5@ = Pickup.CreateWithAmmo(#UZI, PickupType.OnStreet, 250, -677.91, 338.26, 66.77)
+$UziBlipRES = 0
+5@ = Pickup.CreateWithAmmo(#AK47, PickupType.OnStreet, 150, -539.37, -630.23, 13.53)
+$AK47BlipRES = 0
+5@ = Pickup.CreateWithAmmo(#SHOTGUN, PickupType.OnStreet, 48, -1186.35, 41.53, 68.78)
+$ShotgunBlipRES = 0
+5@ = Pickup.Create(#BAT, PickupType.OnStreet, -1209.23, -96.58, 59.98)
+5@ = Pickup.CreateWithAmmo(#AK47, PickupType.OnStreet, 150, -1194.69, -8.04, 59.80)
+$AK47RoofRESBlip = 0
 wait 0
 
 {$INCLUDE zones.txt}
