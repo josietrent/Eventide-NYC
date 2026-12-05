@@ -27,6 +27,7 @@ import { buildPentorSkin } from "./build-pentor-skin.ts";
 import { buildSpeedSigns } from "./build-speed-signs.ts";
 import { buildCliffAccess } from "./build-cliff-access.ts";
 import { buildHudTxd } from "./build-hud-txd.ts";
+import { buildAmmunationBarricades } from "./build-ammunation-barricades.ts";
 
 // Bisection / filtering arguments
 const args = Deno.args;
@@ -1438,7 +1439,7 @@ if (shouldRun(27, "playerskinfix")) {
   say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
 }
 
-// Ensure speed limit sign & Cedar Grove cliff access assets (TXD/DFF/COL/IDE/IPLs) are current before map & models packaging
+// Ensure speed limit signs, Cedar Grove cliff access & Ammu-Nation barricades (TXD/DFF/COL/IDE/IPLs) are current before map & models packaging
 if (shouldRun(18, "map") || shouldRun(20, "models")) {
   const speedSignsScript = join(cwd, "scripts", "build-speed-signs.ts");
   const speedSignOutputs = [
@@ -1485,6 +1486,33 @@ if (shouldRun(18, "map") || shouldRun(20, "models")) {
     await saveHash(cliffAccessScript, cliffAccessHash);
     say.pass(
       "Generated LANDne.col (clif1 patch), cliffstairs.txd/dff, generic.col, generic.IDE & landne.ipl",
+    );
+  }
+
+  const ammuScript = join(cwd, "scripts", "build-ammunation-barricades.ts");
+  const ammuOutputs = [
+    join(cwd, "data", "models", "gta3.img", "ammuboards.txd"),
+    join(cwd, "data", "models", "gta3.img", "ammu_planks_ind.dff"),
+    join(cwd, "data", "models", "gta3.img", "ammu_cluster_com.dff"),
+    join(cwd, "data", "models", "gta3.img", "maindragn.txd"),
+    join(cwd, "data", "models", "gta3.img", "ind_maintglas.dff"),
+    join(cwd, "data", "models", "coll", "generic.col"),
+    join(cwd, "data", "maps", "generic.IDE"),
+    join(cwd, "data", "maps", "industne", "INDUSTNE.IPL"),
+    join(cwd, "data", "maps", "comnbtm", "comNbtm.ipl"),
+  ];
+  const ammuHash = await sha256(await Deno.readFile(ammuScript));
+  if (
+    forceArg ||
+    rebuiltSpeedSigns ||
+    !(await allExist(ammuOutputs)) ||
+    hashCache[ammuScript] !== ammuHash
+  ) {
+    say.heading("Generating Ammu-Nation barricades & smashed glass assets...");
+    await buildAmmunationBarricades(cwd);
+    await saveHash(ammuScript, ammuHash);
+    say.pass(
+      "Generated ammuboards.txd, ammu_`planks_ind.dff, ammu_cluster_com.dff, maindragn.txd, ind_maintglas.dff & IPLs",
     );
   }
 }
