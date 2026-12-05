@@ -6,18 +6,18 @@ Design plan for Act 3 following the Act 2 Staunton finale ([`threads/hortic3.txt
 
 ## 1. Hidden Package Ceiling (`PACKAGE_COUNT = 100`)
 
-- **Target Ceiling:** **`100` Hidden Packages** (currently **`90`** placed in [`utils/packages.txt`](../utils/packages.txt) and tracked in [`threads/packages.txt`](../threads/packages.txt); **`10` remaining** before hitting the `100` ceiling).
-- **Current Build Status:** [`main.txt`](../main.txt) defines `const PACKAGE_COUNT = 90`, matching all `90` `Game.CreateCollectable` spawns in `utils/packages.txt` and `GetPackageCoords` indices `0..89` in `threads/packages.txt`. Safehouse reward tiers in `threads/packages.txt` and [`data/CLEO/strings.fxt`](../data/CLEO/strings.fxt) are already scaled to the `100`-package curve (`6: Bat`, `12: Pistol`, `18: Shotgun`, `24: Uzi`, `30: AK-47`, `42: Sniper Rifle`, `54: Flamethrower`, `66: Grenades`, `80: M16`, `90: Rocket Launcher`, `PACKAGE_COUNT: Completion Bonus`).
-- **Engine Ceiling Reference:** GTA III's `CPickups::aPickUps` array caps total simultaneous pickups (packages + street weapons/health/armour/bribes + reward spawns + ped drops) at **`336`**. With `90` packages and `85` street/reward/help pickups currently defined (`175` total), bumping packages to `100` stays well within the `336` engine pool.
+- **Target Ceiling:** **`100` Hidden Packages** (currently **`91`** placed in [`utils/packages.txt`](../utils/packages.txt) and tracked in [`threads/packages.txt`](../threads/packages.txt); **`9` remaining** before hitting the `100` ceiling).
+- **Current Build Status:** [`main.txt`](../main.txt) defines `const PACKAGE_COUNT = 91`, matching all `91` `Game.CreateCollectable` spawns in `utils/packages.txt` and `GetPackageCoords` indices `0..90` in `threads/packages.txt`. Safehouse reward tiers in `threads/packages.txt` and [`data/CLEO/strings.fxt`](../data/CLEO/strings.fxt) are already scaled to the `100`-package curve (`6: Bat`, `12: Pistol`, `18: Shotgun`, `24: Uzi`, `30: AK-47`, `42: Sniper Rifle`, `54: Flamethrower`, `66: Grenades`, `80: M16`, `90: Rocket Launcher`, `PACKAGE_COUNT: Completion Bonus`).
+- **Engine Ceiling Reference:** GTA III's `CPickups::aPickUps` array caps total simultaneous pickups (packages + street weapons/health/armour/bribes + reward spawns + ped drops) at **`336`**. With `91` packages and `84` street/reward/help pickups currently defined (`175` total), bumping packages to `100` stays well within the `336` engine pool.
 
-### Current Placed Package Audit (`90 / 100`)
+### Current Placed Package Audit (`91 / 100`)
 
 | Region                            | Source                                        | Count          | Tracker Indices | Notes                                                                                   |
 | --------------------------------- | --------------------------------------------- | -------------- | --------------- | --------------------------------------------------------------------------------------- |
-| **Portland**                      | [`utils/packages.txt`](../utils/packages.txt) | `28`           | `0..27`         | Baseline Portland packages                                                              |
-| **Staunton Island**               | [`utils/packages.txt`](../utils/packages.txt) | `34`           | `28..61`        | Includes `(324.70, -807.15, 28.92)` (`58`) and `(-45.83, -702.69, 17.60)` (`61`)        |
-| **Shoreside Vale**                | [`utils/packages.txt`](../utils/packages.txt) | `28`           | `62..89`        | Includes all `14` baseline packages (`62..75`) and `14` Shoreside placements (`76..89`) |
-| **Total Placed / Target Ceiling** |                                               | **`90 / 100`** |                 | **`10` slots remaining**                                                                |
+| **Portland**                      | [`utils/packages.txt`](../utils/packages.txt) | `29`           | `0..28`         | `28` baseline + Red Light District roof (`921.91, -399.64, 29.13`, `redlightbuild09`)   |
+| **Staunton Island**               | [`utils/packages.txt`](../utils/packages.txt) | `34`           | `29..62`        | Includes `(324.70, -807.15, 28.92)` (`59`) and `(-45.83, -702.69, 17.60)` (`62`)        |
+| **Shoreside Vale**                | [`utils/packages.txt`](../utils/packages.txt) | `28`           | `63..90`        | Includes all `14` baseline packages (`63..76`) and `14` Shoreside placements (`77..90`) |
+| **Total Placed / Target Ceiling** |                                               | **`91 / 100`** |                 | **`9` slots remaining**                                                                 |
 
 ---
 
@@ -46,7 +46,7 @@ Design plan for Act 3 following the Act 2 Staunton finale ([`threads/hortic3.txt
   - Patched `clif1` (`2469`) collision in `LANDne.col` to strip the `15` invisible upper-border wall faces (`Z > 93.0m`) and restore walkable upper summit/plateau triangles from `clif1.dff`.
   - Built and placed a custom parallel chipped/cracked stone staircase (`cliffstairs`, ID `1273`, registered in [`data/maps/generic.IDE`](../data/maps/generic.IDE) and [`data/models/coll/generic.col`](../data/models/coll/generic.col)) at `-1378.41, 572.09, 85.00` beside `(-1387.98, 572.00, 78.12)` climbing seamlessly onto the upper ridge.
 - **Roadway Stoplights ([`data/maps/landsw/landsw.ipl`](../data/maps/landsw/landsw.ipl)):**
-  - Two `trafficlight1` (`1405`) instances at the Cochrane Dam T-junction (`t_junction_pump`, sidewalk `floorZ = 2.8213`):
+  - Two `trafficlight1` (`1405`) instances at the Cochrane Dam T-junction (`t_junction_pump`, sidewalk `floorZ = 2.8213` ):
     - North-east corner (overhangs southbound Dam lane): `-1059.72, 230.38, 6.035` (`yaw = 0°`)
     - South sidewalk (overhangs eastbound lane, perpendicular light phase): `-1055.39, 217.67, 6.035` (`yaw = +90°`)
   - Two `trafficlight1` (`1405`) instances at the Pike Creek T-junction (`subnewrds19` / `subnewrds20` / `subnewrds18`):
@@ -62,7 +62,7 @@ Design plan for Act 3 following the Act 2 Staunton finale ([`threads/hortic3.txt
   - **Pike Creek Hospital `#AMBULAN`:** `-1254.89, -112.72, 58.50`, heading `0.0` (`sub_indland06` `floorZ = 57.675`, facing north gate).
   - **Pike Creek Police Station `#POLICE`:** `-1252.39, -16.80, 58.85`, heading `0.0` (`sub_indland07` `floorZ = 58.028`, centered inside painted stall facing north exit).
 - **Shoreside Hidden Packages & Pickups ([`utils/packages.txt`](../utils/packages.txt), [`utils/assets.txt`](../utils/assets.txt)):**
-  - **Hidden Packages (`62..89`):** Includes the `14` baseline placements plus the `14` Shoreside expansions:
+  - **Hidden Packages (`63..90`):** Includes the `14` baseline placements plus the `14` Shoreside expansions:
     1. `-783.82, -121.37, 8.28` — dark cliff/rock corner overhang (`clif28` `7.24`)
     2. `-1155.59, -47.24, 54.42` — corner awning overlooking Pike Creek intersection (`sub_indland07` `53.38`)
     3. `-407.75, 174.60, 31.13` — cliff/wall corner (`landpart18a` `30.09`)
@@ -138,6 +138,6 @@ Design plan for Act 3 following the Act 2 Staunton finale ([`threads/hortic3.txt
 
 - Assign Act 3 Contact Giver, `RadarSprite`, and mission chain for the **COMPANY / Office** marker (`-1069.20, -106.13, 43.68`) and confirm final contact/character & mission chain for the **Cochrane Dam Powerhouse** marker (`-1191.22, 326.59, 3.43`, currently placeholder `RadarSprite.Catalina`), including implementing the approved **Miasma Ritual / Signal Beacon** ridge shootout (`clif2`).
 - Build and register the custom **Bakery Pony** DFF/TXD variant (`data/default.ide` & `scripts/build.ts`) and implement the CLEO Bread Delivery side-mission thread.
-- Place the remaining `10` Hidden Packages across Shoreside Vale to reach the `100` package ceiling (`PACKAGE_COUNT = 100`).
+- Place the remaining `9` Hidden Packages across Shoreside Vale to reach the `100` package ceiling (`PACKAGE_COUNT = 100`).
 - Set `$ENDGAME = 1` (slot `4990`) at the conclusion of the Act 3 finale mission so post-story `TrafficLaw.asi` enforcement activates automatically.
 - **Future Northern Shoreside Map Expansion:** Open up part of the grassy terrain north of Shoreside Vale toward the northern map edge (smaller scope than a full Upstate map, just making a modest section drivable), open the blocked-off Cedar Grove tunnel entrance to connect it, and lower Ghost Town down to ground level.
