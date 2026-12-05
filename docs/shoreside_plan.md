@@ -25,7 +25,7 @@ Design plan for Act 3 following the Act 2 Staunton finale ([`threads/hortic3.txt
 
 | Blip                                   | Landmark / Model                                                             | World Coords (`X, Y, Z`)   | COL Floor `Z`          | Radius | Status & Globals                                                                                                                    |
 | -------------------------------------- | ---------------------------------------------------------------------------- | -------------------------- | ---------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| _TBD (`RadarSprite` unassigned)_       | **COMPANY / Liberty City Office** double doors (Pike Creek, `sub_indland03`) | `-1069.20, -106.13, 43.68` | `42.64` (`dz = +1.04`) | `1.5`  | **Unspawned placeholder**; gate on `$BarrierCOM == 0` / `$RayMissionDone >= 3`                                                      |
+| _TBD (`RadarSprite` unassigned)_       | **COMPANY / Liberty City Office** double doors (Pike Creek, `sub_indland03`) | `-1069.20, -106.13, 43.68` | `42.64` (`dz = +1.04`) | `1.5`  | **Unspawned placeholder**; gate on `$BarrierCOM == 0` / `$HorticMissionDone >= 3`                                                   |
 | `RadarSprite.Catalina` _(placeholder)_ | **Cochrane Dam Powerhouse** doors (`clif23`)                                 | `-1191.22, 326.59, 3.43`   | `2.39` (`dz = +1.04`)  | `1.5`  | **Live** in [`threads/world.txt`](../threads/world.txt) (`$DamBlipRES`, local `DamSphereRES` at `Z = 2.40`) when `$BarrierCOM == 0` |
 
 ---
