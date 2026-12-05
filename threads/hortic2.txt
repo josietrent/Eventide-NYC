@@ -27,21 +27,21 @@ int Flags = 0
 int KillMask = 0
 
 $onmission = 1
-$OnRayMission = 1
-$RayMissionDone = 1
-$RayStage = 0
-$RaySuspicBar = 0
-$RayEnemyBlip1 = 0
-$RayEnemyBlip2 = 0
-$RayEnemyBlip3 = 0
-$RayEnemyBlip4 = 0
-$RayTargetBlip = 0
-$RayDestBlip = 0
-$RayTmpHP = 1000
-$RayWarnedFar = 0
-$RayDropX = 224.00
-$RayDropY = -27.50
-$RayDropZ = 15.18
+$OnHorticMission = 1
+$HorticMissionDone = 1
+$HorticStage = 0
+$HorticSuspicBar = 0
+$HorticEnemyBlip1 = 0
+$HorticEnemyBlip2 = 0
+$HorticEnemyBlip3 = 0
+$HorticEnemyBlip4 = 0
+$HorticTargetBlip = 0
+$HorticDestBlip = 0
+$HorticTmpHP = 1000
+$HorticWarnedFar = 0
+$HorticDropX = 224.00
+$HorticDropY = -27.50
+$HorticDropZ = 15.18
 $ZoeyActive = 1
 wait 100
 
@@ -233,12 +233,12 @@ wait 600
 Player.SetControl($player, True)
 
 //----------------Stage 1: Approach Carson General Hospital Courtyard----------------
-$RayStage = 1
+$HorticStage = 1
 Flags = 0
 KillMask = 0
 
-$RayDestBlip = Blip.AddForCoord(224.00, -27.50, 15.18)
-Blip.ChangeColor($RayDestBlip, BlipColor.Yellow)
+$HorticDestBlip = Blip.AddForCoord(224.00, -27.50, 15.18)
+Blip.ChangeColor($HorticDestBlip, BlipColor.Yellow)
 MissionSphere = Sphere.Create(224.00, -27.50, 15.18, 2.0)
 Text.Print('RAY2OB1', 5500, 1)
 
@@ -265,10 +265,10 @@ while true
             break
         end
 
-        Car.GetHealth(Ambu, $RayTmpHP)
+        Car.GetHealth(Ambu, $HorticTmpHP)
         if or
             not Car.IsStillAlive(Ambu)
-            $RayTmpHP < 980
+            $HorticTmpHP < 980
             not Char.IsStillAlive(Warden)
             not Char.IsStillAlive(Escort)
             not Char.IsStillAlive(Guard1)
@@ -282,10 +282,10 @@ while true
 end
 
 //----------------Stage 2: Courtyard Lockdown & Ambulance Intercept----------------
-if not $RayDestBlip == 0
+if not $HorticDestBlip == 0
 then
-    Blip.Remove($RayDestBlip)
-    $RayDestBlip = 0
+    Blip.Remove($HorticDestBlip)
+    $HorticDestBlip = 0
 end
 if not MissionSphere == 0
 then
@@ -293,7 +293,7 @@ then
     MissionSphere = 0
 end
 
-$RayStage = 2
+$HorticStage = 2
 Flags = 0
 RouteNode = 0
 KillMask = 0
@@ -303,40 +303,40 @@ if Char.IsStillAlive(Guard1)
 then
     Char.SetObjNoObj(Guard1)
     Char.SetObjKillCharAnyMeans(Guard1, $scplayer)
-    $RayEnemyBlip1 = Blip.AddForChar(Guard1)
-    Blip.ChangeColor($RayEnemyBlip1, BlipColor.Red)
+    $HorticEnemyBlip1 = Blip.AddForChar(Guard1)
+    Blip.ChangeColor($HorticEnemyBlip1, BlipColor.Red)
 end
 if Char.IsStillAlive(Guard2)
 then
     Char.SetObjNoObj(Guard2)
     Char.SetObjKillCharAnyMeans(Guard2, $scplayer)
-    $RayEnemyBlip2 = Blip.AddForChar(Guard2)
-    Blip.ChangeColor($RayEnemyBlip2, BlipColor.Red)
+    $HorticEnemyBlip2 = Blip.AddForChar(Guard2)
+    Blip.ChangeColor($HorticEnemyBlip2, BlipColor.Red)
 end
 if Char.IsStillAlive(Guard3)
 then
     Char.SetObjNoObj(Guard3)
     Char.SetObjKillCharAnyMeans(Guard3, $scplayer)
-    $RayEnemyBlip3 = Blip.AddForChar(Guard3)
-    Blip.ChangeColor($RayEnemyBlip3, BlipColor.Red)
+    $HorticEnemyBlip3 = Blip.AddForChar(Guard3)
+    Blip.ChangeColor($HorticEnemyBlip3, BlipColor.Red)
 end
 if Char.IsStillAlive(Guard4)
 then
     Char.SetObjNoObj(Guard4)
     Char.SetObjKillCharAnyMeans(Guard4, $scplayer)
-    $RayEnemyBlip4 = Blip.AddForChar(Guard4)
-    Blip.ChangeColor($RayEnemyBlip4, BlipColor.Red)
+    $HorticEnemyBlip4 = Blip.AddForChar(Guard4)
+    Blip.ChangeColor($HorticEnemyBlip4, BlipColor.Red)
 end
 
 if Car.IsStillAlive(Ambu)
 then
-    $RayTargetBlip = Blip.AddForCar(Ambu)
-    Blip.ChangeColor($RayTargetBlip, BlipColor.Red)
+    $HorticTargetBlip = Blip.AddForCar(Ambu)
+    Blip.ChangeColor($HorticTargetBlip, BlipColor.Red)
 else
     if Char.IsStillAlive(Warden)
     then
-        $RayTargetBlip = Blip.AddForChar(Warden)
-        Blip.ChangeColor($RayTargetBlip, BlipColor.Red)
+        $HorticTargetBlip = Blip.AddForChar(Warden)
+        Blip.ChangeColor($HorticTargetBlip, BlipColor.Red)
     end
 end
 
@@ -356,11 +356,11 @@ while true
     // Track last alive coordinates of Ambulance crew for reliable briefcase drop
     if Char.IsStillAlive(Warden)
     then
-        Char.GetCoordinates(Warden, $RayDropX, $RayDropY, $RayDropZ)
+        Char.GetCoordinates(Warden, $HorticDropX, $HorticDropY, $HorticDropZ)
     else
         if Char.IsStillAlive(Escort)
         then
-            Char.GetCoordinates(Escort, $RayDropX, $RayDropY, $RayDropZ)
+            Char.GetCoordinates(Escort, $HorticDropX, $HorticDropY, $HorticDropZ)
         end
     end
 
@@ -369,10 +369,10 @@ while true
         not Guard1 == 0
         not Char.IsStillAlive(Guard1)
     then
-        if not $RayEnemyBlip1 == 0
+        if not $HorticEnemyBlip1 == 0
         then
-            Blip.Remove($RayEnemyBlip1)
-            $RayEnemyBlip1 = 0
+            Blip.Remove($HorticEnemyBlip1)
+            $HorticEnemyBlip1 = 0
         end
         KillMask += 1
         Char.MarkAsNoLongerNeeded(Guard1)
@@ -382,10 +382,10 @@ while true
         not Guard2 == 0
         not Char.IsStillAlive(Guard2)
     then
-        if not $RayEnemyBlip2 == 0
+        if not $HorticEnemyBlip2 == 0
         then
-            Blip.Remove($RayEnemyBlip2)
-            $RayEnemyBlip2 = 0
+            Blip.Remove($HorticEnemyBlip2)
+            $HorticEnemyBlip2 = 0
         end
         KillMask += 1
         Char.MarkAsNoLongerNeeded(Guard2)
@@ -395,10 +395,10 @@ while true
         not Guard3 == 0
         not Char.IsStillAlive(Guard3)
     then
-        if not $RayEnemyBlip3 == 0
+        if not $HorticEnemyBlip3 == 0
         then
-            Blip.Remove($RayEnemyBlip3)
-            $RayEnemyBlip3 = 0
+            Blip.Remove($HorticEnemyBlip3)
+            $HorticEnemyBlip3 = 0
         end
         KillMask += 1
         Char.MarkAsNoLongerNeeded(Guard3)
@@ -408,10 +408,10 @@ while true
         not Guard4 == 0
         not Char.IsStillAlive(Guard4)
     then
-        if not $RayEnemyBlip4 == 0
+        if not $HorticEnemyBlip4 == 0
         then
-            Blip.Remove($RayEnemyBlip4)
-            $RayEnemyBlip4 = 0
+            Blip.Remove($HorticEnemyBlip4)
+            $HorticEnemyBlip4 = 0
         end
         KillMask += 1
         Char.MarkAsNoLongerNeeded(Guard4)
@@ -453,11 +453,11 @@ while true
             jump @Hortic2_BailoutCrew
         end
 
-        Car.GetHealth(Ambu, $RayTmpHP)
+        Car.GetHealth(Ambu, $HorticTmpHP)
         if or
             KillMask >= 2
             TIMERA >= 10000
-            $RayTmpHP < 980
+            $HorticTmpHP < 980
             Player.LocateAnyMeansCar2D($player, Ambu, 14.0, 14.0, False)
         then
             Flags = 1
@@ -468,8 +468,8 @@ while true
             Car.SetCruiseSpeed(Ambu, 22.0)
             Car.GotoCoordinates(Ambu, 273.40, -27.40, 15.18)
 
-            $RayDestBlip = Blip.AddForCoord(306.80, -1126.40, 25.00)
-            Blip.ChangeColor($RayDestBlip, BlipColor.Yellow)
+            $HorticDestBlip = Blip.AddForCoord(306.80, -1126.40, 25.00)
+            Blip.ChangeColor($HorticDestBlip, BlipColor.Yellow)
             Text.Print('RAY2RUN', 5500, 1)
             TIMERA = 0
             TIMERB = 0
@@ -499,10 +499,10 @@ while true
             jump @Hortic2_BailoutCrew
         end
 
-        Car.GetHealth(Ambu, $RayTmpHP)
+        Car.GetHealth(Ambu, $HorticTmpHP)
         if or
             Car.IsUpsidedown(Ambu)
-            $RayTmpHP < 250
+            $HorticTmpHP < 250
         then
             jump @Hortic2_BailoutCrew
         end
@@ -610,18 +610,18 @@ while true
     then
         if not Char.IsStillAlive(Warden)
         then
-            if not $RayTargetBlip == 0
+            if not $HorticTargetBlip == 0
             then
-                Blip.Remove($RayTargetBlip)
-                $RayTargetBlip = 0
+                Blip.Remove($HorticTargetBlip)
+                $HorticTargetBlip = 0
             end
         end
         if not Char.IsStillAlive(Escort)
         then
-            if not $RayDestBlip == 0
+            if not $HorticDestBlip == 0
             then
-                Blip.Remove($RayDestBlip)
-                $RayDestBlip = 0
+                Blip.Remove($HorticDestBlip)
+                $HorticDestBlip = 0
             end
         end
     end
@@ -630,24 +630,24 @@ while true
     :Hortic2_BailoutCrew
     Flags = 2
     gosub @Hortic2_ReleaseCourtyardGuards
-    if not $RayTargetBlip == 0
+    if not $HorticTargetBlip == 0
     then
-        Blip.Remove($RayTargetBlip)
-        $RayTargetBlip = 0
+        Blip.Remove($HorticTargetBlip)
+        $HorticTargetBlip = 0
     end
-    if not $RayDestBlip == 0
+    if not $HorticDestBlip == 0
     then
-        Blip.Remove($RayDestBlip)
-        $RayDestBlip = 0
+        Blip.Remove($HorticDestBlip)
+        $HorticDestBlip = 0
     end
 
     if Car.IsStillAlive(Ambu)
     then
         Car.LockDoors(Ambu, CarLock.Unlocked)
         Car.SetCruiseSpeed(Ambu, 0.0)
-        Car.GetHealth(Ambu, $RayTmpHP)
+        Car.GetHealth(Ambu, $HorticTmpHP)
         if or
-            $RayTmpHP < 250
+            $HorticTmpHP < 250
             Car.IsUpsidedown(Ambu)
         then
             if Char.IsStillAlive(Warden)
@@ -713,16 +713,16 @@ while true
         Char.SetProofs(Warden, False, False, False, False, False)
         Char.SetObjNoObj(Warden)
         Char.SetObjKillCharAnyMeans(Warden, $scplayer)
-        $RayTargetBlip = Blip.AddForChar(Warden)
-        Blip.ChangeColor($RayTargetBlip, BlipColor.Red)
+        $HorticTargetBlip = Blip.AddForChar(Warden)
+        Blip.ChangeColor($HorticTargetBlip, BlipColor.Red)
     end
     if Char.IsStillAlive(Escort)
     then
         Char.SetProofs(Escort, False, False, False, False, False)
         Char.SetObjNoObj(Escort)
         Char.SetObjKillCharAnyMeans(Escort, $scplayer)
-        $RayDestBlip = Blip.AddForChar(Escort)
-        Blip.ChangeColor($RayDestBlip, BlipColor.Red)
+        $HorticDestBlip = Blip.AddForChar(Escort)
+        Blip.ChangeColor($HorticDestBlip, BlipColor.Red)
     end
 
     if or
@@ -735,30 +735,30 @@ end
 
 // Both Warden & Escort eliminated: release stragglers, clear blips, drop Toni's Medical Wing files
 gosub @Hortic2_ReleaseCourtyardGuards
-if not $RayTargetBlip == 0
+if not $HorticTargetBlip == 0
 then
-    Blip.Remove($RayTargetBlip)
-    $RayTargetBlip = 0
+    Blip.Remove($HorticTargetBlip)
+    $HorticTargetBlip = 0
 end
-if not $RayDestBlip == 0
+if not $HorticDestBlip == 0
 then
-    Blip.Remove($RayDestBlip)
-    $RayDestBlip = 0
+    Blip.Remove($HorticDestBlip)
+    $HorticDestBlip = 0
 end
 
-$RayDropZ += 2.0
-World.GetGroundZFor3DCoord($RayDropX, $RayDropY, $RayDropZ, $RayDropZ)
-if $RayDropZ < 1.0
+$HorticDropZ += 2.0
+World.GetGroundZFor3DCoord($HorticDropX, $HorticDropY, $HorticDropZ, $HorticDropZ)
+if $HorticDropZ < 1.0
 then
-    $RayDropX = 224.00
-    $RayDropY = -27.50
-    $RayDropZ = 15.18
+    $HorticDropX = 224.00
+    $HorticDropY = -27.50
+    $HorticDropZ = 15.18
 end
-$RayDropZ += 0.6
+$HorticDropZ += 0.6
 
-Docs = Pickup.Create(#BRIEFCASE, PickupType.Once, $RayDropX, $RayDropY, $RayDropZ)
-$RayTargetBlip = Blip.AddForPickup(Docs)
-Blip.ChangeColor($RayTargetBlip, BlipColor.LightBlue)
+Docs = Pickup.Create(#BRIEFCASE, PickupType.Once, $HorticDropX, $HorticDropY, $HorticDropZ)
+$HorticTargetBlip = Blip.AddForPickup(Docs)
+Blip.ChangeColor($HorticTargetBlip, BlipColor.LightBlue)
 Text.Print('RAY2PK', 5000, 1)
 
 while true
@@ -769,10 +769,10 @@ while true
     end
     if Pickup.HasBeenCollected(Docs)
     then
-        if not $RayTargetBlip == 0
+        if not $HorticTargetBlip == 0
         then
-            Blip.Remove($RayTargetBlip)
-            $RayTargetBlip = 0
+            Blip.Remove($HorticTargetBlip)
+            $HorticTargetBlip = 0
         end
         Docs = 0
         break
@@ -807,7 +807,7 @@ then
 end
 
 //----------------Stage 3: Lose 3-Star Wanted Heat & Return to City Hall Steps----------------
-$RayStage = 3
+$HorticStage = 3
 Flags = 0
 wait 250
 Player.AlterWantedLevelNoDrop($player, 3)
@@ -815,7 +815,7 @@ Player.AlterWantedLevelNoDrop($player, 3)
 if Player.IsWantedLevelGreater($player, 0)
 then
     Text.Print('RAY2HET', 5000, 1)
-    $RayDestBlip = Blip.AddSpriteForCoord(381.0, -493.5, 25.5, RadarSprite.Spray)
+    $HorticDestBlip = Blip.AddSpriteForCoord(381.0, -493.5, 25.5, RadarSprite.Spray)
     Flags = 1
     while Player.IsWantedLevelGreater($player, 0)
         wait 150
@@ -824,16 +824,16 @@ then
             jump @Hortic2_Fail
         end
     end
-    if not $RayDestBlip == 0
+    if not $HorticDestBlip == 0
     then
-        Blip.Remove($RayDestBlip)
-        $RayDestBlip = 0
+        Blip.Remove($HorticDestBlip)
+        $HorticDestBlip = 0
     end
     Flags = 0
 end
 
-$RayTargetBlip = Blip.AddForCoord(151.72, -757.56, 29.18)
-Blip.ChangeColor($RayTargetBlip, BlipColor.Yellow)
+$HorticTargetBlip = Blip.AddForCoord(151.72, -757.56, 29.18)
+Blip.ChangeColor($HorticTargetBlip, BlipColor.Yellow)
 MissionSphere = Sphere.Create(151.72, -757.56, 29.18, 1.5)
 Text.Print('RAY2RET', 5000, 1)
 
@@ -849,36 +849,36 @@ while true
         if Flags == 0
         then
             Text.Print('RAY2HET', 4500, 1)
-            $RayDestBlip = Blip.AddSpriteForCoord(381.0, -493.5, 25.5, RadarSprite.Spray)
+            $HorticDestBlip = Blip.AddSpriteForCoord(381.0, -493.5, 25.5, RadarSprite.Spray)
             Flags = 1
         end
     else
         if Flags == 1
         then
-            if not $RayDestBlip == 0
+            if not $HorticDestBlip == 0
             then
-                Blip.Remove($RayDestBlip)
-                $RayDestBlip = 0
+                Blip.Remove($HorticDestBlip)
+                $HorticDestBlip = 0
             end
             Flags = 0
             Text.Print('RAY2RET', 4500, 1)
         end
         if Player.LocateOnFoot3D($player, 151.72, -757.56, 29.18, 1.5, 1.5, 2.0, False)
         then
-            if not $RayTargetBlip == 0
+            if not $HorticTargetBlip == 0
             then
-                Blip.Remove($RayTargetBlip)
-                $RayTargetBlip = 0
+                Blip.Remove($HorticTargetBlip)
+                $HorticTargetBlip = 0
             end
             if not MissionSphere == 0
             then
                 Sphere.Remove(MissionSphere)
                 MissionSphere = 0
             end
-            if not $RayDestBlip == 0
+            if not $HorticDestBlip == 0
             then
-                Blip.Remove($RayDestBlip)
-                $RayDestBlip = 0
+                Blip.Remove($HorticDestBlip)
+                $HorticDestBlip = 0
             end
             break
         end
@@ -886,7 +886,7 @@ while true
 end
 
 //----------------Stage 4: Outro Cutscene & Completion----------------
-$RayStage = 4
+$HorticStage = 4
 Player.SetControl($player, False)
 Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(1000, Fade.Out)
@@ -1019,12 +1019,12 @@ Audio.PlayMissionPassedTune(1)
 Player.AddScore($player, 25000)
 Stat.RegisterMissionPassed('MISBNAM')
 Mission.Finish()
-$RayMissionDone = 2
+$HorticMissionDone = 2
 $onmission = 0
 
 gosub @Hortic2_ReleaseModels
 Player.SetControl($player, True)
-$OnRayMission = 0
+$OnHorticMission = 0
 terminate_this_custom_script
 
 //----------------Fail Handlers & Cleanup----------------
@@ -1038,41 +1038,41 @@ Text.ClearPrints()
 
 :Hortic2_Fail_Body
 $onmission = 0
-$RayMissionDone = 1
+$HorticMissionDone = 1
 if not Docs == 0
 then
     Pickup.Remove(Docs)
     Docs = 0
 end
-if not $RayEnemyBlip1 == 0
+if not $HorticEnemyBlip1 == 0
 then
-    Blip.Remove($RayEnemyBlip1)
-    $RayEnemyBlip1 = 0
+    Blip.Remove($HorticEnemyBlip1)
+    $HorticEnemyBlip1 = 0
 end
-if not $RayEnemyBlip2 == 0
+if not $HorticEnemyBlip2 == 0
 then
-    Blip.Remove($RayEnemyBlip2)
-    $RayEnemyBlip2 = 0
+    Blip.Remove($HorticEnemyBlip2)
+    $HorticEnemyBlip2 = 0
 end
-if not $RayEnemyBlip3 == 0
+if not $HorticEnemyBlip3 == 0
 then
-    Blip.Remove($RayEnemyBlip3)
-    $RayEnemyBlip3 = 0
+    Blip.Remove($HorticEnemyBlip3)
+    $HorticEnemyBlip3 = 0
 end
-if not $RayEnemyBlip4 == 0
+if not $HorticEnemyBlip4 == 0
 then
-    Blip.Remove($RayEnemyBlip4)
-    $RayEnemyBlip4 = 0
+    Blip.Remove($HorticEnemyBlip4)
+    $HorticEnemyBlip4 = 0
 end
-if not $RayTargetBlip == 0
+if not $HorticTargetBlip == 0
 then
-    Blip.Remove($RayTargetBlip)
-    $RayTargetBlip = 0
+    Blip.Remove($HorticTargetBlip)
+    $HorticTargetBlip = 0
 end
-if not $RayDestBlip == 0
+if not $HorticDestBlip == 0
 then
-    Blip.Remove($RayDestBlip)
-    $RayDestBlip = 0
+    Blip.Remove($HorticDestBlip)
+    $HorticDestBlip = 0
 end
 if not MissionSphere == 0
 then
@@ -1144,7 +1144,7 @@ Hud.SwitchWidescreen(False)
 Camera.DoFade(1500, Fade.In)
 wait 1500
 Player.SetControl($player, True)
-$OnRayMission = 0
+$OnHorticMission = 0
 terminate_this_custom_script
 
 //----------------Subroutines----------------
@@ -1200,25 +1200,25 @@ Char.SetObjWaitOnFoot(Guard4)
 return
 
 :Hortic2_ReleaseCourtyardGuards
-if not $RayEnemyBlip1 == 0
+if not $HorticEnemyBlip1 == 0
 then
-    Blip.Remove($RayEnemyBlip1)
-    $RayEnemyBlip1 = 0
+    Blip.Remove($HorticEnemyBlip1)
+    $HorticEnemyBlip1 = 0
 end
-if not $RayEnemyBlip2 == 0
+if not $HorticEnemyBlip2 == 0
 then
-    Blip.Remove($RayEnemyBlip2)
-    $RayEnemyBlip2 = 0
+    Blip.Remove($HorticEnemyBlip2)
+    $HorticEnemyBlip2 = 0
 end
-if not $RayEnemyBlip3 == 0
+if not $HorticEnemyBlip3 == 0
 then
-    Blip.Remove($RayEnemyBlip3)
-    $RayEnemyBlip3 = 0
+    Blip.Remove($HorticEnemyBlip3)
+    $HorticEnemyBlip3 = 0
 end
-if not $RayEnemyBlip4 == 0
+if not $HorticEnemyBlip4 == 0
 then
-    Blip.Remove($RayEnemyBlip4)
-    $RayEnemyBlip4 = 0
+    Blip.Remove($HorticEnemyBlip4)
+    $HorticEnemyBlip4 = 0
 end
 if not Guard1 == 0
 then

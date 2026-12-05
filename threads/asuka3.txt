@@ -30,16 +30,16 @@ $onmission = 1
 $OnAsukaMission = 1
 $AsukaMissionDone = 2
 $AsukaStage = 0
-$RaySuspicBar = 0
+$HorticSuspicBar = 0
 $AsukaTargetBlip = 0
 $AsukaDestBlip = 0
 $AsukaBlip1 = 0
 $AsukaBlip2 = 0
 $AsukaBlip3 = 0
 $AsukaBlip4 = 0
-$RayDropX = 452.00
-$RayDropY = -1412.00
-$RayDropZ = 25.08
+$HorticDropX = 452.00
+$HorticDropY = -1412.00
+$HorticDropZ = 25.08
 $ZoeyActive = 1
 wait 100
 
@@ -255,7 +255,7 @@ Car.GotoCoordinates(Limo, 306.60, -1376.43, 25.00)
 
 $AsukaTargetBlip = Blip.AddForCar(Limo)
 Blip.ChangeColor($AsukaTargetBlip, BlipColor.Yellow)
-Hud.DisplayCounterWithString($RaySuspicBar, CounterDisplay.Bar, 'AS3SUSP')
+Hud.DisplayCounterWithString($HorticSuspicBar, CounterDisplay.Bar, 'AS3SUSP')
 Text.Print('AS3OBJ1', 5500, 1)
 
 TIMERA = 0
@@ -270,7 +270,7 @@ while true
 
     if Char.IsStillAlive(Vance)
     then
-        Char.GetCoordinates(Vance, $RayDropX, $RayDropY, $RayDropZ)
+        Char.GetCoordinates(Vance, $HorticDropX, $HorticDropY, $HorticDropZ)
     end
 
     if Spooked == 0
@@ -291,7 +291,7 @@ while true
             Text.Print('AS3BOLT', 4500, 1)
             Car.SetCruiseSpeed(Limo, 30.0)
             Car.GotoCoordinates(Limo, 445.00, -1475.00, 17.65)
-            Hud.ClearCounter($RaySuspicBar)
+            Hud.ClearCounter($HorticSuspicBar)
             continue
         end
 
@@ -325,7 +325,7 @@ while true
             then
                 if TIMERB >= 300
                 then
-                    $RaySuspicBar += 7
+                    $HorticSuspicBar += 7
                     TIMERB = 0
                     if Flags == 0
                     then
@@ -334,14 +334,14 @@ while true
                     end
                 end
             else
-                if $RaySuspicBar > 0
+                if $HorticSuspicBar > 0
                 then
                     if TIMERB >= 450
                     then
-                        $RaySuspicBar -= 3
-                        if $RaySuspicBar < 0
+                        $HorticSuspicBar -= 3
+                        if $HorticSuspicBar < 0
                         then
-                            $RaySuspicBar = 0
+                            $HorticSuspicBar = 0
                         end
                         TIMERB = 0
                     end
@@ -352,11 +352,11 @@ while true
                 end
             end
 
-            if $RaySuspicBar >= 100
+            if $HorticSuspicBar >= 100
             then
-                $RaySuspicBar = 100
+                $HorticSuspicBar = 100
                 Spooked = 1
-                Hud.ClearCounter($RaySuspicBar)
+                Hud.ClearCounter($HorticSuspicBar)
                 Text.Print('AS3BOLT', 4500, 1)
                 Car.SetCruiseSpeed(Limo, 30.0)
                 Car.GotoCoordinates(Limo, 445.00, -1475.00, 17.65)
@@ -422,7 +422,7 @@ end
 //----------------Stage 2: Eliminate Turncoat, Escort & Brokers at Meet----------------
 :Asuka3_AmbushLive
 $AsukaStage = 2
-Hud.ClearCounter($RaySuspicBar)
+Hud.ClearCounter($HorticSuspicBar)
 if not $AsukaTargetBlip == 0
 then
     Blip.Remove($AsukaTargetBlip)
@@ -519,7 +519,7 @@ while KillMask < 4
 
     if Char.IsStillAlive(Vance)
     then
-        Char.GetCoordinates(Vance, $RayDropX, $RayDropY, $RayDropZ)
+        Char.GetCoordinates(Vance, $HorticDropX, $HorticDropY, $HorticDropZ)
         if not Char.IsInAnyCar(Vance)
         then
             Char.SetObjKillCharAnyMeans(Vance, $scplayer)
@@ -589,17 +589,17 @@ end
 
 //----------------Stage 3: Collect Ledger, Shake Heat & Return----------------
 $AsukaStage = 3
-$RayDropZ += 2.0
-World.GetGroundZFor3DCoord($RayDropX, $RayDropY, $RayDropZ, $RayDropZ)
-if $RayDropZ < 1.0
+$HorticDropZ += 2.0
+World.GetGroundZFor3DCoord($HorticDropX, $HorticDropY, $HorticDropZ, $HorticDropZ)
+if $HorticDropZ < 1.0
 then
-    $RayDropX = 452.00
-    $RayDropY = -1412.00
-    $RayDropZ = 25.08
+    $HorticDropX = 452.00
+    $HorticDropY = -1412.00
+    $HorticDropZ = 25.08
 end
-$RayDropZ += 0.6
+$HorticDropZ += 0.6
 
-Ledger = Pickup.Create(#BRIEFCASE, PickupType.Once, $RayDropX, $RayDropY, $RayDropZ)
+Ledger = Pickup.Create(#BRIEFCASE, PickupType.Once, $HorticDropX, $HorticDropY, $HorticDropZ)
 $AsukaTargetBlip = Blip.AddForPickup(Ledger)
 Blip.ChangeColor($AsukaTargetBlip, BlipColor.LightBlue)
 Text.Print('AS3PK', 5000, 1)
@@ -840,7 +840,7 @@ Text.ClearPrints()
 :Asuka3_Fail_Body
 $onmission = 0
 $AsukaMissionDone = 2
-Hud.ClearCounter($RaySuspicBar)
+Hud.ClearCounter($HorticSuspicBar)
 if not Ledger == 0
 then
     Pickup.Remove(Ledger)

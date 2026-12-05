@@ -8,18 +8,18 @@
 var
     $AsukaHPBar: int
     $GrigoriHPBar: int
-    $RayTmpHP: int
-    $Ray3CurTarget: int
-    $Ray3MaxPass: int
-    $Ray3PassCnt: int
-    $Ray3Car: Car
-    $Ray3LastCar: Car
-    $Ray3PX: float
-    $Ray3PY: float
-    $Ray3PZ: float
-    $RayDropX: float
-    $RayDropY: float
-    $RayDropZ: float
+    $HorticTmpHP: int
+    $Hortic3CurTarget: int
+    $Hortic3MaxPass: int
+    $Hortic3PassCnt: int
+    $Hortic3Car: Car
+    $Hortic3LastCar: Car
+    $Hortic3PX: float
+    $Hortic3PY: float
+    $Hortic3PZ: float
+    $HorticDropX: float
+    $HorticDropY: float
+    $HorticDropZ: float
 end
 
 //-------------Act 2 Mission H3 (triggered by hortic.cs): "Bridge Breaker" (Staunton Finale)---------------
@@ -44,29 +44,29 @@ int KillMask = 0
 int Flags = 0
 
 $onmission = 1
-$OnRayMission = 1
-$RayMissionDone = 2
-$RayStage = 0
-$RayTargetBlip = 0
-$RayDestBlip = 0
-$RayAllyBlip1 = 0
-$RayAllyBlip2 = 0
-$RayEnemyBlip1 = 0
-$RayEnemyBlip2 = 0
-$RayEnemyBlip3 = 0
-$RayEnemyBlip4 = 0
-$RayEnemyBlip5 = 0
-$RayEnemyBlip6 = 0
+$OnHorticMission = 1
+$HorticMissionDone = 2
+$HorticStage = 0
+$HorticTargetBlip = 0
+$HorticDestBlip = 0
+$HorticAllyBlip1 = 0
+$HorticAllyBlip2 = 0
+$HorticEnemyBlip1 = 0
+$HorticEnemyBlip2 = 0
+$HorticEnemyBlip3 = 0
+$HorticEnemyBlip4 = 0
+$HorticEnemyBlip5 = 0
+$HorticEnemyBlip6 = 0
 $AsukaHPBar = 100
 $GrigoriHPBar = 100
-$Ray3AllyMode = 0
-$Ray3LastCar = 0
-$Ray3CarWarned = 0
-$Ray3CurTarget = 0
-$Ray3Car = 0
-$Ray3MaxPass = 0
-$Ray3PassCnt = 0
-$Ray3BarrierBlown = 0
+$Hortic3AllyMode = 0
+$Hortic3LastCar = 0
+$Hortic3CarWarned = 0
+$Hortic3CurTarget = 0
+$Hortic3Car = 0
+$Hortic3MaxPass = 0
+$Hortic3PassCnt = 0
+$Hortic3BarrierBlown = 0
 $ZoeyActive = 1
 wait 100
 
@@ -294,16 +294,16 @@ Hud.DisplayCounterWithString($AsukaHPBar, CounterDisplay.Bar, 'ASUKAHP')
 Hud.DisplayCounterWithString($GrigoriHPBar, CounterDisplay.Bar, 'GRIGOHP')
 
 //----------------Stage 1: Belleville Park SW Dry Meadow (40.00, -692.00, 24.93)----------------
-$RayStage = 1
+$HorticStage = 1
 Flags = 0
 KillMask = 0
 TIMERB = 0
 
-$RayTargetBlip = Blip.AddForCoord(40.00, -692.00, 24.93)
-Blip.ChangeColor($RayTargetBlip, BlipColor.Yellow)
+$HorticTargetBlip = Blip.AddForCoord(40.00, -692.00, 24.93)
+Blip.ChangeColor($HorticTargetBlip, BlipColor.Yellow)
 MissionSphere = Sphere.Create(40.00, -692.00, 24.93, 2.5)
-$RayDestBlip = Blip.AddForCar(SupportCar)
-Blip.ChangeColor($RayDestBlip, BlipColor.LightBlue)
+$HorticDestBlip = Blip.AddForCar(SupportCar)
+Blip.ChangeColor($HorticDestBlip, BlipColor.LightBlue)
 Text.Print('RAY3OB1', 5500, 1)
 
 while true
@@ -315,12 +315,12 @@ while true
 
     gosub @Hortic3_TickAllies
 
-    if not $RayDestBlip == 0
+    if not $HorticDestBlip == 0
     then
         if Char.IsInAnyCar($scplayer)
         then
-            Blip.Remove($RayDestBlip)
-            $RayDestBlip = 0
+            Blip.Remove($HorticDestBlip)
+            $HorticDestBlip = 0
         end
     end
 
@@ -351,15 +351,15 @@ while true
     end
 end
 
-if not $RayTargetBlip == 0
+if not $HorticTargetBlip == 0
 then
-    Blip.Remove($RayTargetBlip)
-    $RayTargetBlip = 0
+    Blip.Remove($HorticTargetBlip)
+    $HorticTargetBlip = 0
 end
-if not $RayDestBlip == 0
+if not $HorticDestBlip == 0
 then
-    Blip.Remove($RayDestBlip)
-    $RayDestBlip = 0
+    Blip.Remove($HorticDestBlip)
+    $HorticDestBlip = 0
 end
 if not MissionSphere == 0
 then
@@ -383,14 +383,14 @@ end
 gosub @Hortic3_ReleaseEnemies
 
 //----------------Stage 2: Helix Ramp & Shoreside Lift Bridge Barricade----------------
-$RayStage = 2
+$HorticStage = 2
 Flags = 0
 KillMask = 0
-$Ray3CurTarget = 0
+$Hortic3CurTarget = 0
 
 // Guide player first to the Helix Ramp base (-65.00, -560.00, 26.84), then onto bridge barricade (-105.00, -621.50, 42.18)
-$RayTargetBlip = Blip.AddForCoord(-65.00, -560.00, 26.84)
-Blip.ChangeColor($RayTargetBlip, BlipColor.Yellow)
+$HorticTargetBlip = Blip.AddForCoord(-65.00, -560.00, 26.84)
+Blip.ChangeColor($HorticTargetBlip, BlipColor.Yellow)
 MissionSphere = Sphere.Create(-65.00, -560.00, 26.84, 3.0)
 Text.Print('RAY3OB2', 5500, 1)
 
@@ -428,18 +428,18 @@ while true
             Player.LocateAnyMeans3D($player, -65.00, -560.00, 26.84, 18.0, 18.0, 12.0, False)
             Player.LocateAnyMeans3D($player, -15.00, -631.00, 40.74, 48.0, 48.0, 12.0, False)
         then
-            if not $RayTargetBlip == 0
+            if not $HorticTargetBlip == 0
             then
-                Blip.Remove($RayTargetBlip)
-                $RayTargetBlip = 0
+                Blip.Remove($HorticTargetBlip)
+                $HorticTargetBlip = 0
             end
             if not MissionSphere == 0
             then
                 Sphere.Remove(MissionSphere)
                 MissionSphere = 0
             end
-            $RayTargetBlip = Blip.AddForCoord(-105.00, -621.50, 42.18)
-            Blip.ChangeColor($RayTargetBlip, BlipColor.Yellow)
+            $HorticTargetBlip = Blip.AddForCoord(-105.00, -621.50, 42.18)
+            Blip.ChangeColor($HorticTargetBlip, BlipColor.Yellow)
             Flags = 2
         end
     end
@@ -463,10 +463,10 @@ while true
     end
 end
 
-if not $RayTargetBlip == 0
+if not $HorticTargetBlip == 0
 then
-    Blip.Remove($RayTargetBlip)
-    $RayTargetBlip = 0
+    Blip.Remove($HorticTargetBlip)
+    $HorticTargetBlip = 0
 end
 if not MissionSphere == 0
 then
@@ -490,8 +490,8 @@ end
 gosub @Hortic3_ReleaseEnemies
 
 // Detonation marker directly east of #HELIX_BARRIER (-132.0, -621.5, 43.84)
-$RayTargetBlip = Blip.AddForCoord(-126.00, -621.50, 42.65)
-Blip.ChangeColor($RayTargetBlip, BlipColor.Yellow)
+$HorticTargetBlip = Blip.AddForCoord(-126.00, -621.50, 42.65)
+Blip.ChangeColor($HorticTargetBlip, BlipColor.Yellow)
 MissionSphere = Sphere.Create(-126.00, -621.50, 42.65, 2.5)
 Text.Print('RAY3BRH', 5500, 1)
 
@@ -505,10 +505,10 @@ while true
 
     if Player.LocateAnyMeans3D($player, -126.00, -621.50, 42.65, 3.0, 3.0, 3.0, False)
     then
-        if not $RayTargetBlip == 0
+        if not $HorticTargetBlip == 0
         then
-            Blip.Remove($RayTargetBlip)
-            $RayTargetBlip = 0
+            Blip.Remove($HorticTargetBlip)
+            $HorticTargetBlip = 0
         end
         if not MissionSphere == 0
         then
@@ -586,7 +586,7 @@ wait 350
 
 // Unlock Shoreside Vale, activate the Lift Bridge cycle, & signal barrier_com.cs to remove all barrier objects and restore traffic
 $BarrierCOM = 0
-$Ray3BarrierBlown = 1
+$Hortic3BarrierBlown = 1
 Stat.SetCommercialPassed()
 if not $BarrierLift1Obj == 0
 then
@@ -654,10 +654,10 @@ Char.SetHeedThreats(Asuka, True)
 Char.SetHeedThreats(Grigori, True)
 Char.FollowPlayer(Asuka, $player)
 Char.FollowPlayer(Grigori, $player)
-$Ray3AllyMode = 0
-$Ray3LastCar = 0
-$Ray3CarWarned = 0
-$Ray3CurTarget = 0
+$Hortic3AllyMode = 0
+$Hortic3LastCar = 0
+$Hortic3CarWarned = 0
+$Hortic3CurTarget = 0
 
 Camera.DoFade(500, Fade.In)
 wait 500
@@ -670,16 +670,16 @@ Hud.SwitchWidescreen(False)
 Player.SetControl($player, True)
 
 //----------------Stage 3: Cross Lift Bridge & Clear Pike Creek Bridgehead----------------
-$RayStage = 3
+$HorticStage = 3
 Flags = 0
 KillMask = 0
 TIMERB = 0
 
-$RayTargetBlip = Blip.AddForCoord(-646.00, -458.00, 17.52)
-Blip.ChangeColor($RayTargetBlip, BlipColor.Yellow)
+$HorticTargetBlip = Blip.AddForCoord(-646.00, -458.00, 17.52)
+Blip.ChangeColor($HorticTargetBlip, BlipColor.Yellow)
 MissionSphere = Sphere.Create(-646.00, -458.00, 17.52, 3.5)
-$RayDestBlip = Blip.AddForCar(SupportCar)
-Blip.ChangeColor($RayDestBlip, BlipColor.LightBlue)
+$HorticDestBlip = Blip.AddForCar(SupportCar)
+Blip.ChangeColor($HorticDestBlip, BlipColor.LightBlue)
 Text.Print('RAY3OB3', 5500, 1)
 
 while true
@@ -691,12 +691,12 @@ while true
 
     gosub @Hortic3_TickAllies
 
-    if not $RayDestBlip == 0
+    if not $HorticDestBlip == 0
     then
         if Char.IsInAnyCar($scplayer)
         then
-            Blip.Remove($RayDestBlip)
-            $RayDestBlip = 0
+            Blip.Remove($HorticDestBlip)
+            $HorticDestBlip = 0
         end
     end
 
@@ -728,15 +728,15 @@ while true
     end
 end
 
-if not $RayTargetBlip == 0
+if not $HorticTargetBlip == 0
 then
-    Blip.Remove($RayTargetBlip)
-    $RayTargetBlip = 0
+    Blip.Remove($HorticTargetBlip)
+    $HorticTargetBlip = 0
 end
-if not $RayDestBlip == 0
+if not $HorticDestBlip == 0
 then
-    Blip.Remove($RayDestBlip)
-    $RayDestBlip = 0
+    Blip.Remove($HorticDestBlip)
+    $HorticDestBlip = 0
 end
 if not MissionSphere == 0
 then
@@ -764,14 +764,14 @@ Flags = 0
 wait 250
 Player.AlterWantedLevelNoDrop($player, 3)
 
-$RayTargetBlip = Blip.AddForCoord(-646.00, -432.00, 17.52)
-Blip.ChangeColor($RayTargetBlip, BlipColor.Yellow)
+$HorticTargetBlip = Blip.AddForCoord(-646.00, -432.00, 17.52)
+Blip.ChangeColor($HorticTargetBlip, BlipColor.Yellow)
 MissionSphere = Sphere.Create(-646.00, -432.00, 17.52, 3.0)
 
 if Player.IsWantedLevelGreater($player, 0)
 then
     Text.Print('RAY3HET', 5000, 1)
-    $RayDestBlip = Blip.AddSpriteForCoord(-1138.7, 34.7, 58.5, RadarSprite.Spray)
+    $HorticDestBlip = Blip.AddSpriteForCoord(-1138.7, 34.7, 58.5, RadarSprite.Spray)
     Flags = 1
 else
     Text.Print('RAY3REG', 5000, 1)
@@ -790,16 +790,16 @@ while true
         if Flags == 0
         then
             Text.Print('RAY3HET', 4500, 1)
-            $RayDestBlip = Blip.AddSpriteForCoord(-1138.7, 34.7, 58.5, RadarSprite.Spray)
+            $HorticDestBlip = Blip.AddSpriteForCoord(-1138.7, 34.7, 58.5, RadarSprite.Spray)
             Flags = 1
         end
     else
         if Flags == 1
         then
-            if not $RayDestBlip == 0
+            if not $HorticDestBlip == 0
             then
-                Blip.Remove($RayDestBlip)
-                $RayDestBlip = 0
+                Blip.Remove($HorticDestBlip)
+                $HorticDestBlip = 0
             end
             Flags = 0
             Text.Print('RAY3REG', 5000, 1)
@@ -807,20 +807,20 @@ while true
 
         if Player.LocateAnyMeans3D($player, -646.00, -432.00, 17.52, 3.5, 3.5, 3.0, False)
         then
-            if not $RayTargetBlip == 0
+            if not $HorticTargetBlip == 0
             then
-                Blip.Remove($RayTargetBlip)
-                $RayTargetBlip = 0
+                Blip.Remove($HorticTargetBlip)
+                $HorticTargetBlip = 0
             end
             if not MissionSphere == 0
             then
                 Sphere.Remove(MissionSphere)
                 MissionSphere = 0
             end
-            if not $RayDestBlip == 0
+            if not $HorticDestBlip == 0
             then
-                Blip.Remove($RayDestBlip)
-                $RayDestBlip = 0
+                Blip.Remove($HorticDestBlip)
+                $HorticDestBlip = 0
             end
             break
         end
@@ -828,18 +828,18 @@ while true
 end
 
 //----------------Stage 4: Pike Creek Bridgehead Outro & Completion----------------
-$RayStage = 4
+$HorticStage = 4
 Hud.ClearCounter($AsukaHPBar)
 Hud.ClearCounter($GrigoriHPBar)
-if not $RayAllyBlip1 == 0
+if not $HorticAllyBlip1 == 0
 then
-    Blip.Remove($RayAllyBlip1)
-    $RayAllyBlip1 = 0
+    Blip.Remove($HorticAllyBlip1)
+    $HorticAllyBlip1 = 0
 end
-if not $RayAllyBlip2 == 0
+if not $HorticAllyBlip2 == 0
 then
-    Blip.Remove($RayAllyBlip2)
-    $RayAllyBlip2 = 0
+    Blip.Remove($HorticAllyBlip2)
+    $HorticAllyBlip2 = 0
 end
 
 Player.SetControl($player, False)
@@ -1034,13 +1034,13 @@ wait 800
 
 //----------------Stage 5: Clear Any Remaining Heat & Reach Shoreside Safehouse----------------
 Player.SetControl($player, True)
-$RayStage = 5
+$HorticStage = 5
 Flags = 0
 
 if Player.IsWantedLevelGreater($player, 0)
 then
     Text.Print('RAY3HET', 5000, 1)
-    $RayDestBlip = Blip.AddSpriteForCoord(-1138.7, 34.7, 58.5, RadarSprite.Spray)
+    $HorticDestBlip = Blip.AddSpriteForCoord(-1138.7, 34.7, 58.5, RadarSprite.Spray)
     while Player.IsWantedLevelGreater($player, 0)
         wait 0
         if not Player.IsPlaying($player)
@@ -1048,15 +1048,15 @@ then
             jump @Hortic3_Fail
         end
     end
-    if not $RayDestBlip == 0
+    if not $HorticDestBlip == 0
     then
-        Blip.Remove($RayDestBlip)
-        $RayDestBlip = 0
+        Blip.Remove($HorticDestBlip)
+        $HorticDestBlip = 0
     end
 end
 
-$RayTargetBlip = Blip.AddForCoord(-380.67, 295.00, 61.92)
-Blip.ChangeColor($RayTargetBlip, BlipColor.Yellow)
+$HorticTargetBlip = Blip.AddForCoord(-380.67, 295.00, 61.92)
+Blip.ChangeColor($HorticTargetBlip, BlipColor.Yellow)
 MissionSphere = Sphere.Create(-380.67, 295.00, 61.92, 3.0)
 Text.Print('FINSHSV', 5000, 1)
 
@@ -1072,16 +1072,16 @@ while true
         if Flags == 0
         then
             Text.Print('RAY3HET', 4500, 1)
-            $RayDestBlip = Blip.AddSpriteForCoord(-1138.7, 34.7, 58.5, RadarSprite.Spray)
+            $HorticDestBlip = Blip.AddSpriteForCoord(-1138.7, 34.7, 58.5, RadarSprite.Spray)
             Flags = 1
         end
     else
         if Flags == 1
         then
-            if not $RayDestBlip == 0
+            if not $HorticDestBlip == 0
             then
-                Blip.Remove($RayDestBlip)
-                $RayDestBlip = 0
+                Blip.Remove($HorticDestBlip)
+                $HorticDestBlip = 0
             end
             Flags = 0
             Text.Print('FINSHSV', 5000, 1)
@@ -1094,20 +1094,20 @@ while true
     end
 end
 
-if not $RayTargetBlip == 0
+if not $HorticTargetBlip == 0
 then
-    Blip.Remove($RayTargetBlip)
-    $RayTargetBlip = 0
+    Blip.Remove($HorticTargetBlip)
+    $HorticTargetBlip = 0
 end
 if not MissionSphere == 0
 then
     Sphere.Remove(MissionSphere)
     MissionSphere = 0
 end
-if not $RayDestBlip == 0
+if not $HorticDestBlip == 0
 then
-    Blip.Remove($RayDestBlip)
-    $RayDestBlip = 0
+    Blip.Remove($HorticDestBlip)
+    $HorticDestBlip = 0
 end
 
 Game.SetMaxWantedLevel(6)
@@ -1117,12 +1117,12 @@ Audio.PlayMissionPassedTune(1)
 Player.AddScore($player, 75000)
 Stat.RegisterMissionPassed('MISJNAM')
 Mission.Finish()
-$RayMissionDone = 3
+$HorticMissionDone = 3
 $onmission = 0
 
 gosub @Hortic3_ReleaseModels
 Player.SetControl($player, True)
-$OnRayMission = 0
+$OnHorticMission = 0
 terminate_this_custom_script
 
 //----------------Fail Handlers & Cleanup----------------
@@ -1141,72 +1141,72 @@ Text.ClearPrints()
 
 :Hortic3_Fail_Body
 $onmission = 0
-$RayMissionDone = 2
+$HorticMissionDone = 2
 Camera.Shake(0)
 Hud.ClearCounter($AsukaHPBar)
 Hud.ClearCounter($GrigoriHPBar)
 
 // Re-lock Shoreside Vale if failure occurred after breaching the Lift Bridge barrier
-if $Ray3BarrierBlown == 1
+if $Hortic3BarrierBlown == 1
 then
     $BarrierCOM = 1
-    $Ray3BarrierBlown = 0
+    $Hortic3BarrierBlown = 0
 end
 
-if not $RayTargetBlip == 0
+if not $HorticTargetBlip == 0
 then
-    Blip.Remove($RayTargetBlip)
-    $RayTargetBlip = 0
+    Blip.Remove($HorticTargetBlip)
+    $HorticTargetBlip = 0
 end
-if not $RayDestBlip == 0
+if not $HorticDestBlip == 0
 then
-    Blip.Remove($RayDestBlip)
-    $RayDestBlip = 0
+    Blip.Remove($HorticDestBlip)
+    $HorticDestBlip = 0
 end
-if not $RayAllyBlip1 == 0
+if not $HorticAllyBlip1 == 0
 then
-    Blip.Remove($RayAllyBlip1)
-    $RayAllyBlip1 = 0
+    Blip.Remove($HorticAllyBlip1)
+    $HorticAllyBlip1 = 0
 end
-if not $RayAllyBlip2 == 0
+if not $HorticAllyBlip2 == 0
 then
-    Blip.Remove($RayAllyBlip2)
-    $RayAllyBlip2 = 0
+    Blip.Remove($HorticAllyBlip2)
+    $HorticAllyBlip2 = 0
 end
 if not MissionSphere == 0
 then
     Sphere.Remove(MissionSphere)
     MissionSphere = 0
 end
-if not $RayEnemyBlip1 == 0
+if not $HorticEnemyBlip1 == 0
 then
-    Blip.Remove($RayEnemyBlip1)
-    $RayEnemyBlip1 = 0
+    Blip.Remove($HorticEnemyBlip1)
+    $HorticEnemyBlip1 = 0
 end
-if not $RayEnemyBlip2 == 0
+if not $HorticEnemyBlip2 == 0
 then
-    Blip.Remove($RayEnemyBlip2)
-    $RayEnemyBlip2 = 0
+    Blip.Remove($HorticEnemyBlip2)
+    $HorticEnemyBlip2 = 0
 end
-if not $RayEnemyBlip3 == 0
+if not $HorticEnemyBlip3 == 0
 then
-    Blip.Remove($RayEnemyBlip3)
-    $RayEnemyBlip3 = 0
+    Blip.Remove($HorticEnemyBlip3)
+    $HorticEnemyBlip3 = 0
 end
-if not $RayEnemyBlip4 == 0
+if not $HorticEnemyBlip4 == 0
 then
-    Blip.Remove($RayEnemyBlip4)
-    $RayEnemyBlip4 = 0
+    Blip.Remove($HorticEnemyBlip4)
+    $HorticEnemyBlip4 = 0
 end
-if not $RayEnemyBlip5 == 0
+if not $HorticEnemyBlip5 == 0
 then
-    Blip.Remove($RayEnemyBlip5)
-    $RayEnemyBlip5 = 0
+    Blip.Remove($HorticEnemyBlip5)
+    $HorticEnemyBlip5 = 0
 end
-if not $RayEnemyBlip6 == 0
+if not $HorticEnemyBlip6 == 0
 then
-    Blip.Remove($RayEnemyBlip6)
-    $RayEnemyBlip6 = 0
+    Blip.Remove($HorticEnemyBlip6)
+    $HorticEnemyBlip6 = 0
 end
 
 Text.PrintBigString("Mission Failed!", 3000, TextStyle.Middle)
@@ -1286,7 +1286,7 @@ Hud.SwitchWidescreen(False)
 Camera.DoFade(1500, Fade.In)
 wait 1500
 Player.SetControl($player, True)
-$OnRayMission = 0
+$OnHorticMission = 0
 terminate_this_custom_script
 
 //----------------Ally Companion AI Subroutines----------------
@@ -1300,9 +1300,9 @@ Char.SetCurrentWeapon(Asuka, WeaponType.M16)
 Char.SetHeedThreats(Asuka, True)
 Char.SetObjNoObj(Asuka)
 Char.FollowPlayer(Asuka, $player)
-$RayAllyBlip1 = Blip.AddForChar(Asuka)
-Blip.ChangeColor($RayAllyBlip1, BlipColor.Green)
-Blip.ChangeDisplay($RayAllyBlip1, BlipDisplay.BlipOnly)
+$HorticAllyBlip1 = Blip.AddForChar(Asuka)
+Blip.ChangeColor($HorticAllyBlip1, BlipColor.Green)
+Blip.ChangeDisplay($HorticAllyBlip1, BlipDisplay.BlipOnly)
 
 Char.SetHealth(Grigori, 750)
 Char.SetAccuracy(Grigori, 75)
@@ -1313,9 +1313,9 @@ Char.SetCurrentWeapon(Grigori, WeaponType.Shotgun)
 Char.SetHeedThreats(Grigori, True)
 Char.SetObjNoObj(Grigori)
 Char.FollowPlayer(Grigori, $player)
-$RayAllyBlip2 = Blip.AddForChar(Grigori)
-Blip.ChangeColor($RayAllyBlip2, BlipColor.Green)
-Blip.ChangeDisplay($RayAllyBlip2, BlipDisplay.BlipOnly)
+$HorticAllyBlip2 = Blip.AddForChar(Grigori)
+Blip.ChangeColor($HorticAllyBlip2, BlipColor.Green)
+Blip.ChangeDisplay($HorticAllyBlip2, BlipDisplay.BlipOnly)
 return
 
 :Hortic3_TickAllies
@@ -1328,197 +1328,197 @@ then
     jump @Hortic3_Fail_Grigori
 end
 
-Char.GetHealth(Asuka, $RayTmpHP)
-$RayTmpHP *= 2
-$RayTmpHP /= 15
-if $RayTmpHP < 1
+Char.GetHealth(Asuka, $HorticTmpHP)
+$HorticTmpHP *= 2
+$HorticTmpHP /= 15
+if $HorticTmpHP < 1
 then
-    $RayTmpHP = 1
+    $HorticTmpHP = 1
 end
-if $RayTmpHP > 100
+if $HorticTmpHP > 100
 then
-    $RayTmpHP = 100
+    $HorticTmpHP = 100
 end
-$AsukaHPBar = $RayTmpHP
+$AsukaHPBar = $HorticTmpHP
 
-Char.GetHealth(Grigori, $RayTmpHP)
-$RayTmpHP *= 2
-$RayTmpHP /= 15
-if $RayTmpHP < 1
+Char.GetHealth(Grigori, $HorticTmpHP)
+$HorticTmpHP *= 2
+$HorticTmpHP /= 15
+if $HorticTmpHP < 1
 then
-    $RayTmpHP = 1
+    $HorticTmpHP = 1
 end
-if $RayTmpHP > 100
+if $HorticTmpHP > 100
 then
-    $RayTmpHP = 100
+    $HorticTmpHP = 100
 end
-$GrigoriHPBar = $RayTmpHP
+$GrigoriHPBar = $HorticTmpHP
 
-$Ray3PX, $Ray3PY, $Ray3PZ = Player.GetCoordinates($player)
+$Hortic3PX, $Hortic3PY, $Hortic3PZ = Player.GetCoordinates($player)
 
 if Char.IsInAnyCar($scplayer)
 then
-    Player.StoreCarIsInNoSave($player, $Ray3Car)
-    Car.GetMaximumNumberOfPassengers($Ray3Car, $Ray3MaxPass)
+    Player.StoreCarIsInNoSave($player, $Hortic3Car)
+    Car.GetMaximumNumberOfPassengers($Hortic3Car, $Hortic3MaxPass)
 
-    if Char.IsInCar(Asuka, $Ray3Car)
+    if Char.IsInCar(Asuka, $Hortic3Car)
     then
-        if not $RayAllyBlip1 == 0
+        if not $HorticAllyBlip1 == 0
         then
-            Blip.Remove($RayAllyBlip1)
-            $RayAllyBlip1 = 0
+            Blip.Remove($HorticAllyBlip1)
+            $HorticAllyBlip1 = 0
         end
     else
-        if $RayAllyBlip1 == 0
+        if $HorticAllyBlip1 == 0
         then
-            $RayAllyBlip1 = Blip.AddForChar(Asuka)
-            Blip.ChangeColor($RayAllyBlip1, BlipColor.Green)
-            Blip.ChangeDisplay($RayAllyBlip1, BlipDisplay.BlipOnly)
+            $HorticAllyBlip1 = Blip.AddForChar(Asuka)
+            Blip.ChangeColor($HorticAllyBlip1, BlipColor.Green)
+            Blip.ChangeDisplay($HorticAllyBlip1, BlipDisplay.BlipOnly)
         end
     end
 
-    if Char.IsInCar(Grigori, $Ray3Car)
+    if Char.IsInCar(Grigori, $Hortic3Car)
     then
-        if not $RayAllyBlip2 == 0
+        if not $HorticAllyBlip2 == 0
         then
-            Blip.Remove($RayAllyBlip2)
-            $RayAllyBlip2 = 0
+            Blip.Remove($HorticAllyBlip2)
+            $HorticAllyBlip2 = 0
         end
     else
-        if $RayAllyBlip2 == 0
+        if $HorticAllyBlip2 == 0
         then
-            $RayAllyBlip2 = Blip.AddForChar(Grigori)
-            Blip.ChangeColor($RayAllyBlip2, BlipColor.Green)
-            Blip.ChangeDisplay($RayAllyBlip2, BlipDisplay.BlipOnly)
+            $HorticAllyBlip2 = Blip.AddForChar(Grigori)
+            Blip.ChangeColor($HorticAllyBlip2, BlipColor.Green)
+            Blip.ChangeDisplay($HorticAllyBlip2, BlipDisplay.BlipOnly)
         end
     end
 
     if or
-        not $Ray3AllyMode == 1
-        not $Ray3Car == $Ray3LastCar
+        not $Hortic3AllyMode == 1
+        not $Hortic3Car == $Hortic3LastCar
     then
-        $Ray3CurTarget = 0
-        $Ray3AllyMode = 1
-        $Ray3LastCar = $Ray3Car
+        $Hortic3CurTarget = 0
+        $Hortic3AllyMode = 1
+        $Hortic3LastCar = $Hortic3Car
         TIMERB = 0
 
-        if $Ray3MaxPass < 2
+        if $Hortic3MaxPass < 2
         then
-            if $Ray3CarWarned == 0
+            if $Hortic3CarWarned == 0
             then
                 Text.Print('RAY3CAR', 4500, 1)
-                $Ray3CarWarned = 1
+                $Hortic3CarWarned = 1
             end
         else
-            $Ray3CarWarned = 0
-            if not Char.IsInCar(Asuka, $Ray3Car)
+            $Hortic3CarWarned = 0
+            if not Char.IsInCar(Asuka, $Hortic3Car)
             then
                 if Char.IsInAnyCar(Asuka)
                 then
-                    Char.StoreCarIsInNoSave(Asuka, $Ray3PassCnt)
-                    Char.SetObjLeaveCar(Asuka, $Ray3PassCnt)
+                    Char.StoreCarIsInNoSave(Asuka, $Hortic3PassCnt)
+                    Char.SetObjLeaveCar(Asuka, $Hortic3PassCnt)
                 else
                     Char.SetObjNoObj(Asuka)
                     Char.FollowPlayer(Asuka, $player)
-                    Char.SetObjEnterCarAsPassenger(Asuka, $Ray3Car)
+                    Char.SetObjEnterCarAsPassenger(Asuka, $Hortic3Car)
                 end
             end
-            if not Char.IsInCar(Grigori, $Ray3Car)
+            if not Char.IsInCar(Grigori, $Hortic3Car)
             then
                 if Char.IsInAnyCar(Grigori)
                 then
-                    Char.StoreCarIsInNoSave(Grigori, $Ray3PassCnt)
-                    Char.SetObjLeaveCar(Grigori, $Ray3PassCnt)
+                    Char.StoreCarIsInNoSave(Grigori, $Hortic3PassCnt)
+                    Char.SetObjLeaveCar(Grigori, $Hortic3PassCnt)
                 else
                     Char.SetObjNoObj(Grigori)
                     Char.FollowPlayer(Grigori, $player)
-                    Char.SetObjEnterCarAsPassenger(Grigori, $Ray3Car)
+                    Char.SetObjEnterCarAsPassenger(Grigori, $Hortic3Car)
                 end
             end
         end
     else
         if and
-            $Ray3MaxPass >= 2
+            $Hortic3MaxPass >= 2
             TIMERB > 2200
         then
             TIMERB = 0
-            $Ray3CarWarned = 0
-            if not Char.IsInCar(Asuka, $Ray3Car)
+            $Hortic3CarWarned = 0
+            if not Char.IsInCar(Asuka, $Hortic3Car)
             then
                 if Char.IsInAnyCar(Asuka)
                 then
-                    Char.StoreCarIsInNoSave(Asuka, $Ray3PassCnt)
-                    Char.SetObjLeaveCar(Asuka, $Ray3PassCnt)
+                    Char.StoreCarIsInNoSave(Asuka, $Hortic3PassCnt)
+                    Char.SetObjLeaveCar(Asuka, $Hortic3PassCnt)
                 else
-                    if not Char.LocateAnyMeans3D(Asuka, $Ray3PX, $Ray3PY, $Ray3PZ, 90.0, 90.0, 40.0, False)
+                    if not Char.LocateAnyMeans3D(Asuka, $Hortic3PX, $Hortic3PY, $Hortic3PZ, 90.0, 90.0, 40.0, False)
                     then
-                        $RayDropX = $Ray3PX
-                        $RayDropX += 1.4
-                        $RayDropY = $Ray3PY
-                        $RayDropY -= 2.0
-                        $RayDropZ = $Ray3PZ
-                        Char.SetCoordinates(Asuka, $RayDropX, $RayDropY, $RayDropZ)
+                        $HorticDropX = $Hortic3PX
+                        $HorticDropX += 1.4
+                        $HorticDropY = $Hortic3PY
+                        $HorticDropY -= 2.0
+                        $HorticDropZ = $Hortic3PZ
+                        Char.SetCoordinates(Asuka, $HorticDropX, $HorticDropY, $HorticDropZ)
                     end
-                    Car.GetNumberOfPassengers($Ray3Car, $Ray3PassCnt)
-                    if $Ray3PassCnt < $Ray3MaxPass
+                    Car.GetNumberOfPassengers($Hortic3Car, $Hortic3PassCnt)
+                    if $Hortic3PassCnt < $Hortic3MaxPass
                     then
                         Char.FollowPlayer(Asuka, $player)
-                        Char.SetObjEnterCarAsPassenger(Asuka, $Ray3Car)
+                        Char.SetObjEnterCarAsPassenger(Asuka, $Hortic3Car)
                     end
                 end
             end
-            if not Char.IsInCar(Grigori, $Ray3Car)
+            if not Char.IsInCar(Grigori, $Hortic3Car)
             then
                 if Char.IsInAnyCar(Grigori)
                 then
-                    Char.StoreCarIsInNoSave(Grigori, $Ray3PassCnt)
-                    Char.SetObjLeaveCar(Grigori, $Ray3PassCnt)
+                    Char.StoreCarIsInNoSave(Grigori, $Hortic3PassCnt)
+                    Char.SetObjLeaveCar(Grigori, $Hortic3PassCnt)
                 else
-                    if not Char.LocateAnyMeans3D(Grigori, $Ray3PX, $Ray3PY, $Ray3PZ, 90.0, 90.0, 40.0, False)
+                    if not Char.LocateAnyMeans3D(Grigori, $Hortic3PX, $Hortic3PY, $Hortic3PZ, 90.0, 90.0, 40.0, False)
                     then
-                        $RayDropX = $Ray3PX
-                        $RayDropX -= 1.4
-                        $RayDropY = $Ray3PY
-                        $RayDropY -= 2.0
-                        $RayDropZ = $Ray3PZ
-                        Char.SetCoordinates(Grigori, $RayDropX, $RayDropY, $RayDropZ)
+                        $HorticDropX = $Hortic3PX
+                        $HorticDropX -= 1.4
+                        $HorticDropY = $Hortic3PY
+                        $HorticDropY -= 2.0
+                        $HorticDropZ = $Hortic3PZ
+                        Char.SetCoordinates(Grigori, $HorticDropX, $HorticDropY, $HorticDropZ)
                     end
-                    Car.GetNumberOfPassengers($Ray3Car, $Ray3PassCnt)
-                    if $Ray3PassCnt < $Ray3MaxPass
+                    Car.GetNumberOfPassengers($Hortic3Car, $Hortic3PassCnt)
+                    if $Hortic3PassCnt < $Hortic3MaxPass
                     then
                         Char.FollowPlayer(Grigori, $player)
-                        Char.SetObjEnterCarAsPassenger(Grigori, $Ray3Car)
+                        Char.SetObjEnterCarAsPassenger(Grigori, $Hortic3Car)
                     end
                 end
             end
         end
     end
 else
-    if $RayAllyBlip1 == 0
+    if $HorticAllyBlip1 == 0
     then
-        $RayAllyBlip1 = Blip.AddForChar(Asuka)
-        Blip.ChangeColor($RayAllyBlip1, BlipColor.Green)
-        Blip.ChangeDisplay($RayAllyBlip1, BlipDisplay.BlipOnly)
+        $HorticAllyBlip1 = Blip.AddForChar(Asuka)
+        Blip.ChangeColor($HorticAllyBlip1, BlipColor.Green)
+        Blip.ChangeDisplay($HorticAllyBlip1, BlipDisplay.BlipOnly)
     end
-    if $RayAllyBlip2 == 0
+    if $HorticAllyBlip2 == 0
     then
-        $RayAllyBlip2 = Blip.AddForChar(Grigori)
-        Blip.ChangeColor($RayAllyBlip2, BlipColor.Green)
-        Blip.ChangeDisplay($RayAllyBlip2, BlipDisplay.BlipOnly)
+        $HorticAllyBlip2 = Blip.AddForChar(Grigori)
+        Blip.ChangeColor($HorticAllyBlip2, BlipColor.Green)
+        Blip.ChangeDisplay($HorticAllyBlip2, BlipDisplay.BlipOnly)
     end
 
-    if $Ray3AllyMode == 1
+    if $Hortic3AllyMode == 1
     then
-        $Ray3AllyMode = 0
-        $Ray3LastCar = 0
-        $Ray3CarWarned = 0
-        $Ray3CurTarget = 0
+        $Hortic3AllyMode = 0
+        $Hortic3LastCar = 0
+        $Hortic3CarWarned = 0
+        $Hortic3CurTarget = 0
         TIMERB = 1500
 
         if Char.IsInAnyCar(Asuka)
         then
-            Char.StoreCarIsInNoSave(Asuka, $Ray3Car)
-            Char.SetObjLeaveCar(Asuka, $Ray3Car)
+            Char.StoreCarIsInNoSave(Asuka, $Hortic3Car)
+            Char.SetObjLeaveCar(Asuka, $Hortic3Car)
         else
             Char.FollowPlayer(Asuka, $player)
             Char.SetHeedThreats(Asuka, True)
@@ -1526,8 +1526,8 @@ else
 
         if Char.IsInAnyCar(Grigori)
         then
-            Char.StoreCarIsInNoSave(Grigori, $Ray3Car)
-            Char.SetObjLeaveCar(Grigori, $Ray3Car)
+            Char.StoreCarIsInNoSave(Grigori, $Hortic3Car)
+            Char.SetObjLeaveCar(Grigori, $Hortic3Car)
         else
             Char.FollowPlayer(Grigori, $player)
             Char.SetHeedThreats(Grigori, True)
@@ -1537,14 +1537,14 @@ else
     // Regroup stranded on-foot allies if left > 95m behind
     if not Char.IsInAnyCar(Asuka)
     then
-        if not Char.LocateAnyMeans3D(Asuka, $Ray3PX, $Ray3PY, $Ray3PZ, 95.0, 95.0, 40.0, False)
+        if not Char.LocateAnyMeans3D(Asuka, $Hortic3PX, $Hortic3PY, $Hortic3PZ, 95.0, 95.0, 40.0, False)
         then
-            $RayDropX = $Ray3PX
-            $RayDropX += 1.4
-            $RayDropY = $Ray3PY
-            $RayDropY -= 1.5
-            $RayDropZ = $Ray3PZ
-            Char.SetCoordinates(Asuka, $RayDropX, $RayDropY, $RayDropZ)
+            $HorticDropX = $Hortic3PX
+            $HorticDropX += 1.4
+            $HorticDropY = $Hortic3PY
+            $HorticDropY -= 1.5
+            $HorticDropZ = $Hortic3PZ
+            Char.SetCoordinates(Asuka, $HorticDropX, $HorticDropY, $HorticDropZ)
             Char.SetObjNoObj(Asuka)
             Char.FollowPlayer(Asuka, $player)
             Char.SetHeedThreats(Asuka, True)
@@ -1552,14 +1552,14 @@ else
     end
     if not Char.IsInAnyCar(Grigori)
     then
-        if not Char.LocateAnyMeans3D(Grigori, $Ray3PX, $Ray3PY, $Ray3PZ, 95.0, 95.0, 40.0, False)
+        if not Char.LocateAnyMeans3D(Grigori, $Hortic3PX, $Hortic3PY, $Hortic3PZ, 95.0, 95.0, 40.0, False)
         then
-            $RayDropX = $Ray3PX
-            $RayDropX -= 1.4
-            $RayDropY = $Ray3PY
-            $RayDropY -= 1.5
-            $RayDropZ = $Ray3PZ
-            Char.SetCoordinates(Grigori, $RayDropX, $RayDropY, $RayDropZ)
+            $HorticDropX = $Hortic3PX
+            $HorticDropX -= 1.4
+            $HorticDropY = $Hortic3PY
+            $HorticDropY -= 1.5
+            $HorticDropZ = $Hortic3PZ
+            Char.SetCoordinates(Grigori, $HorticDropX, $HorticDropY, $HorticDropZ)
             Char.SetObjNoObj(Grigori)
             Char.FollowPlayer(Grigori, $player)
             Char.SetHeedThreats(Grigori, True)
@@ -1567,27 +1567,27 @@ else
     end
 
     // Validate current attack target
-    if not $Ray3CurTarget == 0
+    if not $Hortic3CurTarget == 0
     then
         gosub @Hortic3_ValidateTarget
     end
 
     if or
-        $Ray3CurTarget == 0
+        $Hortic3CurTarget == 0
         TIMERB > 1800
     then
-        if $Ray3CurTarget == 0
+        if $Hortic3CurTarget == 0
         then
             gosub @Hortic3_PickEnemyTarget
-            if not $Ray3CurTarget == 0
+            if not $Hortic3CurTarget == 0
             then
-                $Ray3AllyMode = 2
+                $Hortic3AllyMode = 2
                 TIMERB = 0
                 gosub @Hortic3_AttackCurTarget
             else
-                if $Ray3AllyMode == 2
+                if $Hortic3AllyMode == 2
                 then
-                    $Ray3AllyMode = 0
+                    $Hortic3AllyMode = 0
                     TIMERB = 0
                     Char.SetObjNoObj(Asuka)
                     Char.FollowPlayer(Asuka, $player)
@@ -1623,101 +1623,101 @@ end
 return
 
 :Hortic3_ValidateTarget
-if $Ray3CurTarget == 1
+if $Hortic3CurTarget == 1
 then
     if not E1 == 0
     then
         if Char.IsStillAlive(E1)
         then
-            if Char.LocateAnyMeans3D(E1, $Ray3PX, $Ray3PY, $Ray3PZ, 55.0, 55.0, 20.0, False)
+            if Char.LocateAnyMeans3D(E1, $Hortic3PX, $Hortic3PY, $Hortic3PZ, 55.0, 55.0, 20.0, False)
             then
                 return
             end
         end
     end
-    $Ray3CurTarget = 0
+    $Hortic3CurTarget = 0
     return
 end
-if $Ray3CurTarget == 2
+if $Hortic3CurTarget == 2
 then
     if not E2 == 0
     then
         if Char.IsStillAlive(E2)
         then
-            if Char.LocateAnyMeans3D(E2, $Ray3PX, $Ray3PY, $Ray3PZ, 55.0, 55.0, 20.0, False)
+            if Char.LocateAnyMeans3D(E2, $Hortic3PX, $Hortic3PY, $Hortic3PZ, 55.0, 55.0, 20.0, False)
             then
                 return
             end
         end
     end
-    $Ray3CurTarget = 0
+    $Hortic3CurTarget = 0
     return
 end
-if $Ray3CurTarget == 3
+if $Hortic3CurTarget == 3
 then
     if not E3 == 0
     then
         if Char.IsStillAlive(E3)
         then
-            if Char.LocateAnyMeans3D(E3, $Ray3PX, $Ray3PY, $Ray3PZ, 55.0, 55.0, 20.0, False)
+            if Char.LocateAnyMeans3D(E3, $Hortic3PX, $Hortic3PY, $Hortic3PZ, 55.0, 55.0, 20.0, False)
             then
                 return
             end
         end
     end
-    $Ray3CurTarget = 0
+    $Hortic3CurTarget = 0
     return
 end
-if $Ray3CurTarget == 4
+if $Hortic3CurTarget == 4
 then
     if not E4 == 0
     then
         if Char.IsStillAlive(E4)
         then
-            if Char.LocateAnyMeans3D(E4, $Ray3PX, $Ray3PY, $Ray3PZ, 55.0, 55.0, 20.0, False)
+            if Char.LocateAnyMeans3D(E4, $Hortic3PX, $Hortic3PY, $Hortic3PZ, 55.0, 55.0, 20.0, False)
             then
                 return
             end
         end
     end
-    $Ray3CurTarget = 0
+    $Hortic3CurTarget = 0
     return
 end
-if $Ray3CurTarget == 5
+if $Hortic3CurTarget == 5
 then
     if not E5 == 0
     then
         if Char.IsStillAlive(E5)
         then
-            if Char.LocateAnyMeans3D(E5, $Ray3PX, $Ray3PY, $Ray3PZ, 55.0, 55.0, 20.0, False)
+            if Char.LocateAnyMeans3D(E5, $Hortic3PX, $Hortic3PY, $Hortic3PZ, 55.0, 55.0, 20.0, False)
             then
                 return
             end
         end
     end
-    $Ray3CurTarget = 0
+    $Hortic3CurTarget = 0
     return
 end
-if $Ray3CurTarget == 6
+if $Hortic3CurTarget == 6
 then
     if not E6 == 0
     then
         if Char.IsStillAlive(E6)
         then
-            if Char.LocateAnyMeans3D(E6, $Ray3PX, $Ray3PY, $Ray3PZ, 55.0, 55.0, 20.0, False)
+            if Char.LocateAnyMeans3D(E6, $Hortic3PX, $Hortic3PY, $Hortic3PZ, 55.0, 55.0, 20.0, False)
             then
                 return
             end
         end
     end
-    $Ray3CurTarget = 0
+    $Hortic3CurTarget = 0
     return
 end
-$Ray3CurTarget = 0
+$Hortic3CurTarget = 0
 return
 
 :Hortic3_AttackCurTarget
-if $Ray3CurTarget == 1
+if $Hortic3CurTarget == 1
 then
     if not E1 == 0
     then
@@ -1735,7 +1735,7 @@ then
     end
     return
 end
-if $Ray3CurTarget == 2
+if $Hortic3CurTarget == 2
 then
     if not E2 == 0
     then
@@ -1753,7 +1753,7 @@ then
     end
     return
 end
-if $Ray3CurTarget == 3
+if $Hortic3CurTarget == 3
 then
     if not E3 == 0
     then
@@ -1771,7 +1771,7 @@ then
     end
     return
 end
-if $Ray3CurTarget == 4
+if $Hortic3CurTarget == 4
 then
     if not E4 == 0
     then
@@ -1789,7 +1789,7 @@ then
     end
     return
 end
-if $Ray3CurTarget == 5
+if $Hortic3CurTarget == 5
 then
     if not E5 == 0
     then
@@ -1807,7 +1807,7 @@ then
     end
     return
 end
-if $Ray3CurTarget == 6
+if $Hortic3CurTarget == 6
 then
     if not E6 == 0
     then
@@ -1828,14 +1828,14 @@ end
 return
 
 :Hortic3_PickEnemyTarget
-$Ray3CurTarget = 0
+$Hortic3CurTarget = 0
 if not E1 == 0
 then
     if Char.IsStillAlive(E1)
     then
-        if Char.LocateAnyMeans3D(E1, $Ray3PX, $Ray3PY, $Ray3PZ, 48.0, 48.0, 20.0, False)
+        if Char.LocateAnyMeans3D(E1, $Hortic3PX, $Hortic3PY, $Hortic3PZ, 48.0, 48.0, 20.0, False)
         then
-            $Ray3CurTarget = 1
+            $Hortic3CurTarget = 1
             return
         end
     end
@@ -1844,9 +1844,9 @@ if not E2 == 0
 then
     if Char.IsStillAlive(E2)
     then
-        if Char.LocateAnyMeans3D(E2, $Ray3PX, $Ray3PY, $Ray3PZ, 48.0, 48.0, 20.0, False)
+        if Char.LocateAnyMeans3D(E2, $Hortic3PX, $Hortic3PY, $Hortic3PZ, 48.0, 48.0, 20.0, False)
         then
-            $Ray3CurTarget = 2
+            $Hortic3CurTarget = 2
             return
         end
     end
@@ -1855,9 +1855,9 @@ if not E3 == 0
 then
     if Char.IsStillAlive(E3)
     then
-        if Char.LocateAnyMeans3D(E3, $Ray3PX, $Ray3PY, $Ray3PZ, 48.0, 48.0, 20.0, False)
+        if Char.LocateAnyMeans3D(E3, $Hortic3PX, $Hortic3PY, $Hortic3PZ, 48.0, 48.0, 20.0, False)
         then
-            $Ray3CurTarget = 3
+            $Hortic3CurTarget = 3
             return
         end
     end
@@ -1866,9 +1866,9 @@ if not E4 == 0
 then
     if Char.IsStillAlive(E4)
     then
-        if Char.LocateAnyMeans3D(E4, $Ray3PX, $Ray3PY, $Ray3PZ, 48.0, 48.0, 20.0, False)
+        if Char.LocateAnyMeans3D(E4, $Hortic3PX, $Hortic3PY, $Hortic3PZ, 48.0, 48.0, 20.0, False)
         then
-            $Ray3CurTarget = 4
+            $Hortic3CurTarget = 4
             return
         end
     end
@@ -1877,9 +1877,9 @@ if not E5 == 0
 then
     if Char.IsStillAlive(E5)
     then
-        if Char.LocateAnyMeans3D(E5, $Ray3PX, $Ray3PY, $Ray3PZ, 48.0, 48.0, 20.0, False)
+        if Char.LocateAnyMeans3D(E5, $Hortic3PX, $Hortic3PY, $Hortic3PZ, 48.0, 48.0, 20.0, False)
         then
-            $Ray3CurTarget = 5
+            $Hortic3CurTarget = 5
             return
         end
     end
@@ -1888,9 +1888,9 @@ if not E6 == 0
 then
     if Char.IsStillAlive(E6)
     then
-        if Char.LocateAnyMeans3D(E6, $Ray3PX, $Ray3PY, $Ray3PZ, 48.0, 48.0, 20.0, False)
+        if Char.LocateAnyMeans3D(E6, $Hortic3PX, $Hortic3PY, $Hortic3PZ, 48.0, 48.0, 20.0, False)
         then
-            $Ray3CurTarget = 6
+            $Hortic3CurTarget = 6
             return
         end
     end
@@ -2055,8 +2055,8 @@ then
     then
         Char.SetObjNoObj(E1)
         Char.SetObjKillCharAnyMeans(E1, $scplayer)
-        $RayEnemyBlip1 = Blip.AddForChar(E1)
-        Blip.ChangeColor($RayEnemyBlip1, BlipColor.Red)
+        $HorticEnemyBlip1 = Blip.AddForChar(E1)
+        Blip.ChangeColor($HorticEnemyBlip1, BlipColor.Red)
     else
         KillMask += 1
         Char.MarkAsNoLongerNeeded(E1)
@@ -2069,8 +2069,8 @@ then
     then
         Char.SetObjNoObj(E2)
         Char.SetObjKillCharAnyMeans(E2, $scplayer)
-        $RayEnemyBlip2 = Blip.AddForChar(E2)
-        Blip.ChangeColor($RayEnemyBlip2, BlipColor.Red)
+        $HorticEnemyBlip2 = Blip.AddForChar(E2)
+        Blip.ChangeColor($HorticEnemyBlip2, BlipColor.Red)
     else
         KillMask += 1
         Char.MarkAsNoLongerNeeded(E2)
@@ -2083,8 +2083,8 @@ then
     then
         Char.SetObjNoObj(E3)
         Char.SetObjKillCharAnyMeans(E3, $scplayer)
-        $RayEnemyBlip3 = Blip.AddForChar(E3)
-        Blip.ChangeColor($RayEnemyBlip3, BlipColor.Red)
+        $HorticEnemyBlip3 = Blip.AddForChar(E3)
+        Blip.ChangeColor($HorticEnemyBlip3, BlipColor.Red)
     else
         KillMask += 1
         Char.MarkAsNoLongerNeeded(E3)
@@ -2097,8 +2097,8 @@ then
     then
         Char.SetObjNoObj(E4)
         Char.SetObjKillCharAnyMeans(E4, $scplayer)
-        $RayEnemyBlip4 = Blip.AddForChar(E4)
-        Blip.ChangeColor($RayEnemyBlip4, BlipColor.Red)
+        $HorticEnemyBlip4 = Blip.AddForChar(E4)
+        Blip.ChangeColor($HorticEnemyBlip4, BlipColor.Red)
     else
         KillMask += 1
         Char.MarkAsNoLongerNeeded(E4)
@@ -2111,8 +2111,8 @@ then
     then
         Char.SetObjNoObj(E5)
         Char.SetObjKillCharAnyMeans(E5, $scplayer)
-        $RayEnemyBlip5 = Blip.AddForChar(E5)
-        Blip.ChangeColor($RayEnemyBlip5, BlipColor.Red)
+        $HorticEnemyBlip5 = Blip.AddForChar(E5)
+        Blip.ChangeColor($HorticEnemyBlip5, BlipColor.Red)
     else
         KillMask += 1
         Char.MarkAsNoLongerNeeded(E5)
@@ -2125,8 +2125,8 @@ then
     then
         Char.SetObjNoObj(E6)
         Char.SetObjKillCharAnyMeans(E6, $scplayer)
-        $RayEnemyBlip6 = Blip.AddForChar(E6)
-        Blip.ChangeColor($RayEnemyBlip6, BlipColor.Red)
+        $HorticEnemyBlip6 = Blip.AddForChar(E6)
+        Blip.ChangeColor($HorticEnemyBlip6, BlipColor.Red)
     else
         KillMask += 1
         Char.MarkAsNoLongerNeeded(E6)
@@ -2140,14 +2140,14 @@ if not E1 == 0
 then
     if not Char.IsStillAlive(E1)
     then
-        if not $RayEnemyBlip1 == 0
+        if not $HorticEnemyBlip1 == 0
         then
-            Blip.Remove($RayEnemyBlip1)
-            $RayEnemyBlip1 = 0
+            Blip.Remove($HorticEnemyBlip1)
+            $HorticEnemyBlip1 = 0
         end
-        if $Ray3CurTarget == 1
+        if $Hortic3CurTarget == 1
         then
-            $Ray3CurTarget = 0
+            $Hortic3CurTarget = 0
         end
         KillMask += 1
         Char.MarkAsNoLongerNeeded(E1)
@@ -2158,14 +2158,14 @@ if not E2 == 0
 then
     if not Char.IsStillAlive(E2)
     then
-        if not $RayEnemyBlip2 == 0
+        if not $HorticEnemyBlip2 == 0
         then
-            Blip.Remove($RayEnemyBlip2)
-            $RayEnemyBlip2 = 0
+            Blip.Remove($HorticEnemyBlip2)
+            $HorticEnemyBlip2 = 0
         end
-        if $Ray3CurTarget == 2
+        if $Hortic3CurTarget == 2
         then
-            $Ray3CurTarget = 0
+            $Hortic3CurTarget = 0
         end
         KillMask += 1
         Char.MarkAsNoLongerNeeded(E2)
@@ -2176,14 +2176,14 @@ if not E3 == 0
 then
     if not Char.IsStillAlive(E3)
     then
-        if not $RayEnemyBlip3 == 0
+        if not $HorticEnemyBlip3 == 0
         then
-            Blip.Remove($RayEnemyBlip3)
-            $RayEnemyBlip3 = 0
+            Blip.Remove($HorticEnemyBlip3)
+            $HorticEnemyBlip3 = 0
         end
-        if $Ray3CurTarget == 3
+        if $Hortic3CurTarget == 3
         then
-            $Ray3CurTarget = 0
+            $Hortic3CurTarget = 0
         end
         KillMask += 1
         Char.MarkAsNoLongerNeeded(E3)
@@ -2194,14 +2194,14 @@ if not E4 == 0
 then
     if not Char.IsStillAlive(E4)
     then
-        if not $RayEnemyBlip4 == 0
+        if not $HorticEnemyBlip4 == 0
         then
-            Blip.Remove($RayEnemyBlip4)
-            $RayEnemyBlip4 = 0
+            Blip.Remove($HorticEnemyBlip4)
+            $HorticEnemyBlip4 = 0
         end
-        if $Ray3CurTarget == 4
+        if $Hortic3CurTarget == 4
         then
-            $Ray3CurTarget = 0
+            $Hortic3CurTarget = 0
         end
         KillMask += 1
         Char.MarkAsNoLongerNeeded(E4)
@@ -2212,14 +2212,14 @@ if not E5 == 0
 then
     if not Char.IsStillAlive(E5)
     then
-        if not $RayEnemyBlip5 == 0
+        if not $HorticEnemyBlip5 == 0
         then
-            Blip.Remove($RayEnemyBlip5)
-            $RayEnemyBlip5 = 0
+            Blip.Remove($HorticEnemyBlip5)
+            $HorticEnemyBlip5 = 0
         end
-        if $Ray3CurTarget == 5
+        if $Hortic3CurTarget == 5
         then
-            $Ray3CurTarget = 0
+            $Hortic3CurTarget = 0
         end
         KillMask += 1
         Char.MarkAsNoLongerNeeded(E5)
@@ -2230,14 +2230,14 @@ if not E6 == 0
 then
     if not Char.IsStillAlive(E6)
     then
-        if not $RayEnemyBlip6 == 0
+        if not $HorticEnemyBlip6 == 0
         then
-            Blip.Remove($RayEnemyBlip6)
-            $RayEnemyBlip6 = 0
+            Blip.Remove($HorticEnemyBlip6)
+            $HorticEnemyBlip6 = 0
         end
-        if $Ray3CurTarget == 6
+        if $Hortic3CurTarget == 6
         then
-            $Ray3CurTarget = 0
+            $Hortic3CurTarget = 0
         end
         KillMask += 1
         Char.MarkAsNoLongerNeeded(E6)
@@ -2247,36 +2247,36 @@ end
 return
 
 :Hortic3_ReleaseEnemies
-$Ray3CurTarget = 0
-if not $RayEnemyBlip1 == 0
+$Hortic3CurTarget = 0
+if not $HorticEnemyBlip1 == 0
 then
-    Blip.Remove($RayEnemyBlip1)
-    $RayEnemyBlip1 = 0
+    Blip.Remove($HorticEnemyBlip1)
+    $HorticEnemyBlip1 = 0
 end
-if not $RayEnemyBlip2 == 0
+if not $HorticEnemyBlip2 == 0
 then
-    Blip.Remove($RayEnemyBlip2)
-    $RayEnemyBlip2 = 0
+    Blip.Remove($HorticEnemyBlip2)
+    $HorticEnemyBlip2 = 0
 end
-if not $RayEnemyBlip3 == 0
+if not $HorticEnemyBlip3 == 0
 then
-    Blip.Remove($RayEnemyBlip3)
-    $RayEnemyBlip3 = 0
+    Blip.Remove($HorticEnemyBlip3)
+    $HorticEnemyBlip3 = 0
 end
-if not $RayEnemyBlip4 == 0
+if not $HorticEnemyBlip4 == 0
 then
-    Blip.Remove($RayEnemyBlip4)
-    $RayEnemyBlip4 = 0
+    Blip.Remove($HorticEnemyBlip4)
+    $HorticEnemyBlip4 = 0
 end
-if not $RayEnemyBlip5 == 0
+if not $HorticEnemyBlip5 == 0
 then
-    Blip.Remove($RayEnemyBlip5)
-    $RayEnemyBlip5 = 0
+    Blip.Remove($HorticEnemyBlip5)
+    $HorticEnemyBlip5 = 0
 end
-if not $RayEnemyBlip6 == 0
+if not $HorticEnemyBlip6 == 0
 then
-    Blip.Remove($RayEnemyBlip6)
-    $RayEnemyBlip6 = 0
+    Blip.Remove($HorticEnemyBlip6)
+    $HorticEnemyBlip6 = 0
 end
 if not E1 == 0
 then

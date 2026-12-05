@@ -510,8 +510,8 @@ while true
                             Car.SetCruiseSpeed(ChaseCar1, 0.0)
                             Char.SetObjLeaveCar(Chaser1, ChaseCar1)
                         else
-                            Player.GetCoordinates($player, $RayDropX, $RayDropY, $RayDropZ)
-                            Car.GotoCoordinates(ChaseCar1, $RayDropX, $RayDropY, $RayDropZ)
+                            Player.GetCoordinates($player, $HorticDropX, $HorticDropY, $HorticDropZ)
+                            Car.GotoCoordinates(ChaseCar1, $HorticDropX, $HorticDropY, $HorticDropZ)
                         end
                     end
                 end
@@ -532,8 +532,8 @@ while true
                             Car.SetCruiseSpeed(ChaseCar2, 0.0)
                             Char.SetObjLeaveCar(Chaser2, ChaseCar2)
                         else
-                            Player.GetCoordinates($player, $RayDropX, $RayDropY, $RayDropZ)
-                            Car.GotoCoordinates(ChaseCar2, $RayDropX, $RayDropY, $RayDropZ)
+                            Player.GetCoordinates($player, $HorticDropX, $HorticDropY, $HorticDropZ)
+                            Car.GotoCoordinates(ChaseCar2, $HorticDropX, $HorticDropY, $HorticDropZ)
                         end
                     end
                 end
