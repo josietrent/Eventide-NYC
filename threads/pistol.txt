@@ -4,6 +4,17 @@
 
 {$INCLUDE ../utils/globals.txt}
 
+Alloc($MarieHornPrompted, 4950)
+Alloc($MarieTmpH, 4951)
+Alloc($MarieTmpX, 4952)
+Alloc($MarieTmpY, 4953)
+Alloc($MarieTmpZ, 4954)
+Alloc($MarieTmpPX, 4955)
+Alloc($MarieTmpPY, 4956)
+Alloc($MarieTmpPZ, 4957)
+Alloc($MarieTmpSin, 4958)
+Alloc($MarieTmpCos, 4959)
+
 //-------------Mission 1 (triggered by :Pistol)---------------
 :Marie
 script_name 'Marie'
@@ -11,6 +22,10 @@ script_name 'Marie'
 int FindMarie = 0
 int NeedsCar = 0
 int MarieGreeted = 0
+int MarieStage = 0
+float DestX = 933.66
+float DestY = -252.64
+float DestZ = 4.50
 Blip GunBlip = 0
 Blip Destination = 0
 Blip MarieBlip = 0
@@ -230,7 +245,7 @@ Text.Print('MEETUP', 4000, 0)
 NeedsCar = 0
 
 :NotAtApartment
-while not Player.LocateAnyMeans3D($player, 933.66, -252.64, 4.50, 1.0, 1.0, 1.0, True)
+while not Player.LocateAnyMeans3D($player, 933.66, -252.64, 4.50, 1.0, 1.0, 1.0, False)
     wait 0
     if
         Player.IsInAnyCar($player)
@@ -302,7 +317,7 @@ while not Player.LocateAnyMeans3D($player, 933.66, -252.64, 4.50, 1.0, 1.0, 1.0,
         Char.TurnToFacePlayer(Marie, $player)
         Char.SetWaitState(Marie, WaitState.PlayAnimTaxi, 3000)
         Player.StoreCarIsInNoSave($player, MyCar)
-        Text.Print('FOUNDMS', 3000, 0)
+        Text.PrintNow('FOUNDMS', 3000, 0)
         Blip.Remove(MarieBlip)
         Sphere.Remove(GunSphere)
         Blip.Remove(Destination)
@@ -312,7 +327,7 @@ end
 
 :CarHorn
 Player.SetControl($player, True)
-Text.Print('CARHORN', 3000, 0)
+$MarieHornPrompted = 0
 TIMERA = 0
 while true
     wait 0
@@ -329,19 +344,56 @@ while true
         if
             Pad.IsKeyPressed(KeyCode.LeftShift)
         then
+            Text.ClearPrints()
             Blip.Remove(MarieBlip)
             Char.SetWaitState(Marie, WaitState.False, 0)
             Char.SetObjGotoPlayerOnFoot(Marie, $player)
             wait 50
             break
         end
-    end
 
-    if
-        TIMERA >= 3000
-    then
-        Text.Print('CARHORN', 3000, 0)
-        TIMERA = 0
+        if or
+            $MarieHornPrompted == 0
+            TIMERA >= 3500
+        then
+            Char.GetHeading(Marie, $MarieTmpH)
+            Math.Sin($MarieTmpH, $MarieTmpSin)
+            Math.Cos($MarieTmpH, $MarieTmpCos)
+            Char.GetCoordinates(Marie, $MarieTmpX, $MarieTmpY, $MarieTmpZ)
+            Player.GetCoordinates($player, $MarieTmpPX, $MarieTmpPY, $MarieTmpPZ)
+            $MarieTmpPX -= $MarieTmpX
+            $MarieTmpPY -= $MarieTmpY
+            $MarieTmpSin *= -1.0
+            $MarieTmpSin *= $MarieTmpPX
+            $MarieTmpCos *= $MarieTmpPY
+            $MarieTmpSin += $MarieTmpCos
+
+            if and
+                Player.LocateAnyMeans3D($player, 933.66, -252.64, 4.50, 15.0, 15.0, 6.0, False)
+                Char.LocateAnyMeans3D(Marie, 933.66, -252.64, 4.50, 15.0, 15.0, 6.0, False)
+            then
+                Text.PrintNow('CARHORN', 3000, 0)
+                $MarieHornPrompted = 1
+                TIMERA = 0
+            else
+                if and
+                    $MarieTmpSin <= 0.0
+                    TIMERA >= 400
+                then
+                    Text.PrintNow('CARHORN', 3000, 0)
+                    $MarieHornPrompted = 1
+                    TIMERA = 0
+                else
+                    if
+                        TIMERA >= 3000
+                    then
+                        Text.PrintNow('CARHORN', 3000, 0)
+                        $MarieHornPrompted = 1
+                        TIMERA = 0
+                    end
+                end
+            end
+        end
     end
 end
 
@@ -509,9 +561,9 @@ while true
         if
             Player.IsInCar($player, MyCar)
         then
-            Destination = Blip.AddForCoord(1147.61, -95.21, 7.02)
+            Destination = Blip.AddForCoord(DestX, DestY, DestZ)
             Blip.ChangeColor(Destination, BlipColor.Yellow)
-            GunSphere = Sphere.Create(1147.61, -95.21, 7.02, 3.0)
+            GunSphere = Sphere.Create(DestX, DestY, DestZ, 3.0)
         end
         Player.SetControl($player, True)
         Camera.RestoreJumpcut()
@@ -519,9 +571,10 @@ while true
             MarieGreeted == 0
         then
             MarieGreeted = 1
-            Text.Print('MISSUG', 3000, 0) // Thanks for the lift, sugar!
-            wait 3000
-            Text.Print('MISGTWK', 5000, 0) // "Take her to work."
+            TIMERB = 0
+            Text.Print('MISSUG', 2000, 0) // Thanks for the lift, Toni!
+            Text.Print('MISPURS', 4000, 0) // Shit! I forgot my purse! Can we stop by my apartment real quick?
+            Text.Print('MISAPRT', 5000, 0) // Take her to her apartment.
         end
         jump @Arrived
     end
@@ -805,9 +858,9 @@ while true
         if
             Player.IsInCar($player, MyCar)
         then
-            Destination = Blip.AddForCoord(1147.61, -95.21, 7.02)
+            Destination = Blip.AddForCoord(DestX, DestY, DestZ)
             Blip.ChangeColor(Destination, BlipColor.Yellow)
-            GunSphere = Sphere.Create(1147.61, -95.21, 7.02, 3.0)
+            GunSphere = Sphere.Create(DestX, DestY, DestZ, 3.0)
         end
     end
 
@@ -829,16 +882,184 @@ while true
         then
             Blip.Remove(CarBlip)
             CarBlip = 0
-            Destination = Blip.AddForCoord(1147.61, -95.21, 7.02)
+            Destination = Blip.AddForCoord(DestX, DestY, DestZ)
             Blip.ChangeColor(Destination, BlipColor.Yellow)
-            GunSphere = Sphere.Create(1147.61, -95.21, 7.02, 3.0)
+            GunSphere = Sphere.Create(DestX, DestY, DestZ, 3.0)
         end
     end
 
+    // Stage 0: Stop by Marie's Apartment to pick up her purse
     if and
+        MarieStage == 0
+        TIMERB >= 4500
         Player.IsInCar($player, MyCar)
         Char.IsInCar(Marie, MyCar)
-        Player.LocateAnyMeans3D($player, 1147.61, -95.21, 7.02, 1.0, 1.0, 0.75, False)
+        Player.LocateAnyMeans3D($player, 933.66, -252.64, 4.50, 2.5, 2.5, 2.0, False)
+    then
+        Player.SetControl($player, False)
+        Blip.Remove(Destination)
+        Sphere.Remove(GunSphere)
+        Text.PrintNow('MISPUR2', 3000, 0)
+        Char.SetObjLeaveCar(Marie, MyCar)
+        while Char.IsInCar(Marie, MyCar)
+            wait 0
+            if
+                not Char.IsStillAlive(Marie)
+            then
+                jump @Marie_Fail
+            end
+            if
+                not Car.IsStillAlive(MyCar)
+            then
+                break
+            end
+            if or
+                Pad.IsKeyPressed(KeyCode.LeftShift)
+                Pad.IsKeyPressed(KeyCode.Space)
+                Pad.IsKeyPressed(KeyCode.F)
+            then
+                jump @Marie_Purse_Skip
+            end
+        end
+
+        Char.SetUsePednodeSeek(Marie, True)
+        Char.SetObjGotoCoordOnFoot(Marie, 940.5, -272.5)
+        Char.SetRunning(Marie, True)
+        TIMERA = 0
+        while not Char.LocateAnyMeans2D(Marie, 940.5, -272.5, 2.5, 2.5, False)
+            wait 0
+            if
+                not Char.IsStillAlive(Marie)
+            then
+                jump @Marie_Fail
+            end
+            if
+                TIMERA >= 4500
+            then
+                break
+            end
+            if or
+                Pad.IsKeyPressed(KeyCode.LeftShift)
+                Pad.IsKeyPressed(KeyCode.Space)
+                Pad.IsKeyPressed(KeyCode.F)
+            then
+                jump @Marie_Purse_Skip
+            end
+        end
+
+        Camera.SetFadingColor(40, 0, 70)
+        Camera.DoFade(500, Fade.Out)
+        TIMERA = 0
+        while TIMERA < 600
+            wait 0
+            if or
+                Pad.IsKeyPressed(KeyCode.LeftShift)
+                Pad.IsKeyPressed(KeyCode.Space)
+                Pad.IsKeyPressed(KeyCode.F)
+            then
+                jump @Marie_Purse_Skip
+            end
+        end
+
+        Char.SetCoordinates(Marie, 936.5, -261.0, 4.0)
+        wait 300
+        Camera.DoFade(500, Fade.In)
+        TIMERA = 0
+        while TIMERA < 500
+            wait 0
+            if or
+                Pad.IsKeyPressed(KeyCode.LeftShift)
+                Pad.IsKeyPressed(KeyCode.Space)
+                Pad.IsKeyPressed(KeyCode.F)
+            then
+                jump @Marie_Purse_Skip
+            end
+        end
+
+        Char.SetObjEnterCarAsPassenger(Marie, MyCar)
+        Char.SetRunning(Marie, True)
+        TIMERA = 0
+        while not Char.IsInCar(Marie, MyCar)
+            wait 0
+            if
+                not Char.IsStillAlive(Marie)
+            then
+                jump @Marie_Fail
+            end
+            if
+                not Car.IsStillAlive(MyCar)
+            then
+                break
+            end
+            if
+                TIMERA >= 7000
+            then
+                break
+            end
+            if or
+                Pad.IsKeyPressed(KeyCode.LeftShift)
+                Pad.IsKeyPressed(KeyCode.Space)
+                Pad.IsKeyPressed(KeyCode.F)
+            then
+                jump @Marie_Purse_Skip
+            end
+        end
+        jump @Marie_Purse_Done
+
+        :Marie_Purse_Skip
+        Text.ClearPrints()
+        if
+            not Char.IsStillAlive(Marie)
+        then
+            jump @Marie_Fail
+        end
+        Camera.SetFadingColor(40, 0, 70)
+        Camera.DoFade(500, Fade.In)
+        wait 250
+        if
+            not Char.IsInCar(Marie, MyCar)
+        then
+            if
+                not Char.LocateAnyMeansCar3D(Marie, MyCar, 8.0, 8.0, 4.0, False)
+            then
+                Char.SetCoordinates(Marie, 933.66, -255.65, 4.50)
+            end
+            if
+                Car.IsStillAlive(MyCar)
+            then
+                Char.SetObjEnterCarAsPassenger(Marie, MyCar)
+                Char.SetRunning(Marie, True)
+            end
+        end
+
+        :Marie_Purse_Done
+        MarieStage = 1
+        DestX = 1147.61
+        DestY = -95.21
+        DestZ = 7.02
+        Player.SetControl($player, True)
+        Camera.RestoreJumpcut()
+        Text.Print('MISPUR3', 3000, 0)
+        Text.Print('MISGTWK', 5000, 0) // "Take her to work."
+        if and
+            Car.IsStillAlive(MyCar)
+            Char.IsInCar(Marie, MyCar)
+            Player.IsInCar($player, MyCar)
+        then
+            Destination = Blip.AddForCoord(DestX, DestY, DestZ)
+            Blip.ChangeColor(Destination, BlipColor.Yellow)
+            GunSphere = Sphere.Create(DestX, DestY, DestZ, 3.0)
+        else
+            jump @CarMarie
+        end
+    end
+
+    // Stage 1: Drop Marie off at the Gas Station
+    if and
+        MarieStage == 1
+        Player.IsInCar($player, MyCar)
+        Char.IsInCar(Marie, MyCar)
+        Player.LocateAnyMeans3D($player, 1147.61, -95.21, 7.02, 2.0, 2.0, 1.5, False)
     then
         Player.SetControl($player, False)
         Blip.Remove(Destination)
