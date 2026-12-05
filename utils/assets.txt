@@ -37,7 +37,6 @@ $HEAL_IND3 = Pickup.Create(#HEALTH, PickupType.OnStreet, 903.60, -599.16, 17.35)
 $HEAL_IND4 = Pickup.Create(#HEALTH, PickupType.OnStreet, 1152.93, -527.67, 22.04)
 $HEAL_IND5 = Pickup.Create(#HEALTH, PickupType.OnStreet, 1482.20, -203.89, 55.59)
 $HEAL_IND6 = Pickup.Create(#BODYARMOUR, PickupType.OnStreet, 1464.47, -178.77, 55.77)
-$HEAL_IND7 = Pickup.Create(#HEALTH, PickupType.OnStreet, -48.68, 1816.14, 144.27)
 $HEAL_IND8 = Pickup.Create(#BODYARMOUR, PickupType.OnStreet, 933.82, -848.40, 14.87)
 $HEAL_IND9 = Pickup.Create(#BODYARMOUR, PickupType.OnStreet, 1289.77, -855.71, 15.02)
 
@@ -50,8 +49,6 @@ $HEAL_COM6 = Pickup.Create(#HEALTH, PickupType.OnStreet, 242.83, -1117.11, 21.11
 $HEAL_COM7 = Pickup.Create(#HEALTH, PickupType.OnStreet, 229.65, 16.58, 16.00)
 $HEAL_RES1 = Pickup.Create(#HEALTH, PickupType.OnStreet, -1242.60, -81.18, 59.24)
 $HEAL_RES2 = Pickup.Create(#HEALTH, PickupType.OnStreet, -1095.05, -1028.18, 3.48)
-
-$WangHealth = Pickup.Create(#HEALTH, PickupType.OnStreet, 1325.83, 1674.62, 131.81)
 
 // Shoreside Health & Body Armour
 5@ = Pickup.Create(#HEALTH, PickupType.OnStreet, -207.31, 289.96, 3.52)
@@ -74,6 +71,8 @@ $AK47Spawn = Pickup.CreateWithAmmo(#AK47, PickupType.OnStreet, 150, 85.13, -986.
 $AK47BlipCOM = 0
 $AK47RoofSpawn = Pickup.CreateWithAmmo(#AK47, PickupType.OnStreet, 150, 1019.40, -26.80, 20.35)
 $AK47RoofBlipIND = 0
+$GrenadeSpawnIND = Pickup.CreateWithAmmo(#GRENADE, PickupType.OnStreet, 10, 868.47, -663.92, 14.97)
+$GrenadeBlipIND = 0
 $GrenadeSpawnCOM = Pickup.CreateWithAmmo(#GRENADE, PickupType.OnStreet, 10, -301.48, -140.20, 1.15)
 $GrenadeBlipCOM = 0
 
