@@ -1229,28 +1229,29 @@ if (shouldRun(15, "cyrillic")) {
   say.done(`  Packaged modloader/${modName}/${basename(txdOutput)}`);
 }
 
-// Step 16: EmergencyRadio ASI Plugin (also hosts WLSU 88.5 - Liberty Campus)
-if (shouldRun(16, "emergencyradio")) {
-  say.heading("Step 16 (emergencyradio): Compiling EmergencyRadio.asi...");
-  const asiInput = join(cwd, "plugins", "EmergencyRadio", "EmergencyRadio.cpp");
-  const asiOutput = join(
-    cwd,
-    "plugins",
-    "EmergencyRadio",
-    "EmergencyRadio.asi",
-  );
+// Step 16: Radio ASI Plugin (Emergency radio + WLSU 88.5 + WTOK - Radio Tokyo)
+if (shouldRun(16, "radio")) {
+  say.heading("Step 16 (radio): Compiling Radio.asi...");
+  const asiInput = join(cwd, "plugins", "Radio", "Radio.cpp");
+  const asiOutput = join(cwd, "plugins", "Radio", "Radio.asi");
   await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
 
   await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
   say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
 
-  const wlsuAudioFiles = ["WLSU.mp3", "WLSU_static.wav"];
+  const radioAudioFiles = [
+    "WLSU.mp3",
+    "WLSU_static.wav",
+    "WTOK.mp3",
+    "static.wav",
+  ];
   const audioStagingDir = join(modStagingDir, "audio");
-  for (const fileName of wlsuAudioFiles) {
+  for (const fileName of radioAudioFiles) {
     const candidates = [
+      join(cwd, "audio", "EC", fileName),
       join(cwd, "audio", fileName),
-      join(cwd, "plugins", "EmergencyRadio", "audio", fileName),
-      join(cwd, "plugins", "EmergencyRadio", fileName),
+      join(cwd, "plugins", "Radio", "audio", fileName),
+      join(cwd, "plugins", "Radio", fileName),
     ];
     let srcPath: string | null = null;
     for (const candidate of candidates) {
