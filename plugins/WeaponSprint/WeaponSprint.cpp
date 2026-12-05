@@ -22,6 +22,9 @@ constexpr uintptr_t ADDR_VTABLE_PLAYER_PROCESS_CONTROL = 0x005FA520;
 constexpr uintptr_t ADDR_PLAYER_PROCESS_CONTROL = 0x004EFD90;
 constexpr uintptr_t ADDR_HOOK_ACCEL_LIMIT =
     0x004C7E30; // 6 bytes: fmul ds:[008E2CB4h]
+constexpr uintptr_t ADDR_HOOK_FALL_CHECK =
+    0x004CC131; // 6 bytes: fld dword ptr [ebx+80h]
+constexpr uintptr_t ADDR_COLLISION_LAND_OK = 0x004CC27B;
 constexpr uintptr_t ADDR_FIND_PLAYER_PED = 0x004A1150;
 constexpr uintptr_t ADDR_GET_ANIM_ASSOC = 0x004055C0;
 constexpr uintptr_t ADDR_TIME_STEP = 0x008E2CB4; // float CTimer::ms_fTimeStep
@@ -46,7 +49,9 @@ constexpr size_t OFF_ASSOC_BLEND_AMOUNT = 0x18; // float
 constexpr size_t OFF_ASSOC_BLEND_DELTA = 0x1C;  // float
 constexpr size_t OFF_ASSOC_SPEED = 0x24;        // float
 
-constexpr int32_t ANIM_STD_RUNFAST = 3;
+// Std animation group indices: 0 = walk, 1 = run, 2 = sprint (RUNFAST), 3 =
+// runstop, 4 = idle
+constexpr int32_t ANIM_STD_RUNFAST = 2;
 constexpr uint32_t PEDMOVE_SPRINT = 4;
 constexpr uint32_t PEDSTATE_DIE = 48;
 constexpr uint32_t PEDSTATE_DEAD = 49;
@@ -54,18 +59,28 @@ constexpr uint8_t WBSTATE_PLAYING = 0;
 
 constexpr uint8_t EXPECTED_ACCEL_LIMIT_BYTES[6] = {0xD8, 0x0D, 0xB4,
                                                    0x2C, 0x8E, 0x00};
+constexpr uint8_t EXPECTED_FALL_CHECK_BYTES[6] = {0xD9, 0x83, 0x80,
+                                                  0x00, 0x00, 0x00};
 
 // Exponential sprint tuning:
-// mult(t) = min(4.0, exp(RAMP_K * t)), reaching 4.0x in 2.0s of sprinting.
-// Animation playback rate is capped at 2.5x (~1.32s into the ramp).
+// Holds vanilla 1.0x sprint for RAMP_DELAY_S (2.5s), then ramps
+// mult(t) = min(4.0, exp(RAMP_K * (t - RAMP_DELAY_S))) over RAMP_DURATION_S
+// (3.0s), reaching 4.0x after 5.5s of sustained sprinting. Animation playback
+// rate is capped at 2.5x (~4.48s into the run).
 constexpr float MAX_SPEED_MULT = 4.0f;
 constexpr float MAX_ANIM_MULT = 2.5f;
-constexpr float RAMP_DURATION_S = 2.0f;
-constexpr float RAMP_DECAY_RATE = 4.0f;
+constexpr float RAMP_DELAY_S = 2.5f;
+constexpr float RAMP_DURATION_S = 3.0f;
+constexpr float MAX_SPRINT_TIME_S = RAMP_DELAY_S + RAMP_DURATION_S;
+constexpr float RAMP_DECAY_RATE = 5.0f;
 constexpr float AIR_DECAY_RATE = 0.5f;
 constexpr float MIN_SPRINT_INPUT = 0.25f;
 // Vanilla SPRINT_civi speed is ~9.456 m/s (0.1891 units per 50 Hz physics tick)
 constexpr float VANILLA_SPRINT_SPEED_PER_TICK = 9.4562f / 50.0f;
+// Suppress fall-slam damage & tripping on curbs/small hills while
+// boosted-sprinting unless downward velocity exceeds a ~10m vertical drop
+// (-0.40 units/tick).
+constexpr float SAFE_SPRINT_LANDING_VZ = -0.40f;
 
 using FindPlayerPedFn = void *(__cdecl *)();
 using GetAnimAssocFn = void *(__cdecl *)(void *clump, int32_t animId);
@@ -109,10 +124,11 @@ bool IsPedAliveOnFoot(const uint8_t *pedBytes) {
 }
 
 float ComputeSprintMult(float sprintTime) {
-  if (sprintTime <= 0.0f)
+  const float rampElapsed = sprintTime - RAMP_DELAY_S;
+  if (rampElapsed <= 0.0f)
     return 1.0f;
   const float k = std::log(MAX_SPEED_MULT) / RAMP_DURATION_S;
-  return std::min(MAX_SPEED_MULT, std::exp(k * sprintTime));
+  return std::min(MAX_SPEED_MULT, std::exp(k * rampElapsed));
 }
 
 void ResetSprintState(uint8_t *pedBytes) {
@@ -135,12 +151,67 @@ void ResetSprintState(uint8_t *pedBytes) {
   }
 }
 
+bool __stdcall ShouldSuppressSprintFall(void *ped) {
+  if (!ped || ped != GetPlayerPed())
+    return false;
+  const auto *pedBytes = reinterpret_cast<const uint8_t *>(ped);
+  if (!IsGamePlaying() || !IsPedAliveOnFoot(pedBytes))
+    return false;
+
+  const auto *vel =
+      reinterpret_cast<const float *>(pedBytes + OFF_PHYSICAL_MOVE_SPEED);
+  const float horizSq = vel[0] * vel[0] + vel[1] * vel[1];
+  constexpr float boostedCapSq = (VANILLA_SPRINT_SPEED_PER_TICK * 1.15f) *
+                                 (VANILLA_SPRINT_SPEED_PER_TICK * 1.15f);
+  if (g_speedMult <= 1.01f && horizSq <= boostedCapSq)
+    return false;
+
+  // GTA III's landing impact check sums (vx^2 + vy^2 + vz^2) and cubes/squares
+  // damage when vz >= -0.2f. Fast sprint speed makes stepping off small curbs
+  // or hills lethal; suppress fall-slam damage & tripping unless genuinely
+  // falling fast.
+  return vel[2] > SAFE_SPRINT_LANDING_VZ;
+}
+
+// Hook at 0x004CC131 (6 bytes: fld dword ptr [ebx+80h]) inside
+// CPed::ProcessEntityCollision. On entry FPU stack holds two 0.0f values
+// (from 0x004CC127/0x004CC129). Must preserve all non-scratch state cleanly.
+__declspec(naked) void Hook_SprintFallCheck() {
+  __asm {
+    fcompp
+    push eax
+    push ecx
+    push edx
+    push ebx
+    call ShouldSuppressSprintFall
+    test al, al
+    pop edx
+    pop ecx
+    pop eax
+    jz normal_fall_check
+    add esp, 4
+    push ADDR_COLLISION_LAND_OK
+    ret
+  normal_fall_check:
+    fldz
+    fldz
+    fld dword ptr [ebx + 0x80]
+    ret
+  }
+}
+
 // Hook at 0x004C7E30 (6 bytes: fmul dword ptr ds:[008E2CB4h])
 // ebx = CPed*, st(0) = ground acceleration step limit.
 // Must preserve all GPRs and leave net FPU stack depth unchanged.
+// Load ADDR_TIME_STEP as an immediate address rather than [ADDR_TIME_STEP],
+// because MSVC inline asm treats a constexpr symbol inside brackets as a
+// memory read from .rdata instead of dereferencing 0x008E2CB4.
 __declspec(naked) void Hook_ScaleAccelLimit() {
   __asm {
-    fmul dword ptr ds:[ADDR_TIME_STEP]
+    push eax
+    mov eax, ADDR_TIME_STEP
+    fmul dword ptr [eax]
+    pop eax
     cmp dword ptr [g_activeSprintPed], 0
     je accel_done
     cmp ebx, dword ptr [g_activeSprintPed]
@@ -242,7 +313,7 @@ void __fastcall Hook_PlayerProcessControl(void *ped, void * /*edx*/) {
 
   if (postMoveState == PEDMOVE_SPRINT && postInputSpeed > MIN_SPRINT_INPUT &&
       isStanding) {
-    g_sprintTime = std::min(RAMP_DURATION_S, g_sprintTime + dt);
+    g_sprintTime = std::min(MAX_SPRINT_TIME_S, g_sprintTime + dt);
   } else if (!isStanding && g_sprintTime > 0.0f) {
     // Preserve most of the ramp over brief curb hops or jumps
     g_sprintTime = std::max(0.0f, g_sprintTime - dt * AIR_DECAY_RATE);
@@ -319,6 +390,9 @@ void PatchWeaponSprint() {
     WriteCallNop(ADDR_HOOK_ACCEL_LIMIT,
                  reinterpret_cast<void *>(&Hook_ScaleAccelLimit), 6,
                  EXPECTED_ACCEL_LIMIT_BYTES);
+    WriteCallNop(ADDR_HOOK_FALL_CHECK,
+                 reinterpret_cast<void *>(&Hook_SprintFallCheck), 6,
+                 EXPECTED_FALL_CHECK_BYTES);
   }
 }
 
