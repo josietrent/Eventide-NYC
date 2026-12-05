@@ -132,6 +132,7 @@ constexpr int32_t GS_PLAYING_GAME = 9;
 constexpr int32_t MENUPAGE_SOUND_SETTINGS = 5;
 constexpr int32_t LEVEL_INDUSTRIAL = 1;
 constexpr int32_t LEVEL_COMMERCIAL = 2;
+constexpr int32_t LEVEL_SUBURBAN = 3;
 constexpr int32_t SMP_DONE = 2;
 
 constexpr uint8_t WBSTATE_WASTED = 1;
@@ -160,7 +161,7 @@ constexpr float WLSU_TX_X = 179.6f;
 constexpr float WLSU_TX_Y = -300.0f;
 
 // WTOK - Radio Tokyo transmitter coordinates (Chinatown / CHINA center:
-// X [745.4..1065.4], Y [-908.3..-463.7] in gta3.zon)
+// X [745.4..1065.4], Y [-908.3..-463.7] in gta3.zon), <= 5,000 W ERP
 constexpr float WTOK_TX_X = 905.4f;
 constexpr float WTOK_TX_Y = -686.0f;
 
@@ -271,15 +272,25 @@ MusicVoidFn g_origDisplayRadioStationName = nullptr;
 AutomobileCtorFn g_origAutomobileCtor = nullptr;
 AudioServiceFn g_origAudioService = nullptr;
 SampleTerminateFn g_origSampleTerminate = nullptr;
+PadChangeStationFn g_origPadChangeStation = nullptr;
+AudioPlayOneShotFn g_origAudioPlayOneShot = nullptr;
 
 void *g_lastPlayerVeh = nullptr;
 uint8_t g_currentStation = RADIO_OFF;
 bool g_emergencyStationApplied = false;
 bool g_wasWastedOrBusted = false;
 bool g_onMansionRoof = false;
+bool g_wtokEastStaunton = false;
+bool g_wtokLiftBridge = false;
 int32_t g_onFootRadioFade = 100;
 DWORD g_lastFadeTick = 0;
 int32_t g_pendingScrollSteps = 0;
+int32_t g_wheelDeltaAccum = 0;
+DWORD g_lastWheelTick = 0;
+bool g_inRadioCarActive = false;
+bool g_didNextCarTuning = false;
+bool g_inOrigServiceGameMode = false;
+bool g_suppressWheelEcho = false;
 int32_t g_wrappedRetuneBonus = 0;
 WNDPROC g_origWndProc = nullptr;
 HWND g_gameHwnd = nullptr;
@@ -298,6 +309,16 @@ const wchar_t kWtokLabel[] = L"WTOK - Radio Tokyo";
 
 inline bool IsCustomRadioStation(uint8_t station) {
   return station == WLSU_RADIO || station == WTOK_RADIO;
+}
+
+inline float Clamp01(float v) {
+  if (v < 0.0f) {
+    return 0.0f;
+  }
+  if (v > 1.0f) {
+    return 1.0f;
+  }
+  return v;
 }
 
 void WriteLog(const char *line) {
@@ -821,6 +842,17 @@ bool InstallDetour(uintptr_t addr, void *hookFn, FnPtr *outOrig) {
 
 void UpdateCustomRadioStreams();
 
+inline bool IsKeyboardRetuneDown() {
+  const bool focused = !g_gameHwnd || GetForegroundWindow() == g_gameHwnd;
+  return focused && ((GetAsyncKeyState('R') & 0x8000) != 0 ||
+                     (GetAsyncKeyState(VK_INSERT) & 0x8000) != 0);
+}
+
+inline bool IsWheelEchoWindowActive(DWORD now) {
+  return g_inRadioCarActive && g_lastWheelTick != 0 &&
+         (now - g_lastWheelTick) <= 150 && !IsKeyboardRetuneDown();
+}
+
 LRESULT CALLBACK SubclassWndProc(HWND hwnd, UINT uMsg, WPARAM wParam,
                                  LPARAM lParam) {
   WNDPROC origProc = g_origWndProc;
@@ -843,12 +875,24 @@ LRESULT CALLBACK SubclassWndProc(HWND hwnd, UINT uMsg, WPARAM wParam,
   }
 
   if (uMsg == WM_MOUSEWHEEL) {
-    const short delta = GET_WHEEL_DELTA_WPARAM(wParam);
-    if (delta > 0) {
-      g_pendingScrollSteps += 1;
-    } else if (delta < 0) {
-      g_pendingScrollSteps -= 1;
+    if (!g_shuttingDown && g_inRadioCarActive) {
+      const DWORD now = GetTickCount();
+      if (g_lastWheelTick == 0 || (now - g_lastWheelTick) > 500) {
+        g_wheelDeltaAccum = 0;
+      }
+      g_lastWheelTick = now;
+      g_wheelDeltaAccum += static_cast<int32_t>(GET_WHEEL_DELTA_WPARAM(wParam));
+      while (g_wheelDeltaAccum >= WHEEL_DELTA) {
+        g_pendingScrollSteps += 1;
+        g_wheelDeltaAccum -= WHEEL_DELTA;
+      }
+      while (g_wheelDeltaAccum <= -WHEEL_DELTA) {
+        g_pendingScrollSteps -= 1;
+        g_wheelDeltaAccum += WHEEL_DELTA;
+      }
+      return 0;
     }
+    g_wheelDeltaAccum = 0;
   } else if (!g_shuttingDown) {
     if (uMsg == WM_ACTIVATEAPP) {
       g_windowInactive = (wParam == FALSE);
@@ -966,13 +1010,7 @@ inline float GetEntityPosZ(const void *entity) {
                                           OFF_ENTITY_POS + 2 * sizeof(float));
 }
 
-bool IsPlayerOnMansionRoof() {
-  if (*reinterpret_cast<const int32_t *>(ADDR_COLLISION_IN_MEMORY) !=
-      LEVEL_INDUSTRIAL) {
-    g_onMansionRoof = false;
-    return false;
-  }
-
+const void *GetPlayerEntity() {
   auto findPlayerVeh =
       reinterpret_cast<FindPlayerVehicleFn>(ADDR_FIND_PLAYER_VEHICLE);
   auto findPlayerPed = reinterpret_cast<FindPlayerPedFn>(ADDR_FIND_PLAYER_PED);
@@ -980,6 +1018,17 @@ bool IsPlayerOnMansionRoof() {
   if (!entity) {
     entity = findPlayerPed();
   }
+  return entity;
+}
+
+bool IsPlayerOnMansionRoof() {
+  if (*reinterpret_cast<const int32_t *>(ADDR_COLLISION_IN_MEMORY) !=
+      LEVEL_INDUSTRIAL) {
+    g_onMansionRoof = false;
+    return false;
+  }
+
+  const void *entity = GetPlayerEntity();
   if (!entity) {
     g_onMansionRoof = false;
     return false;
@@ -1008,9 +1057,69 @@ bool IsWlsuAvailable() {
   return IsPlayerOnMansionRoof();
 }
 
+bool IsInWtokEastStauntonZone(float px, float py) {
+  // East Staunton waterfront / Newport corridor facing Chinatown across East
+  // River (Safehouse @ 513.55, -627.24; Callahan west ramp ROADBR2 @ X
+  // [444.8..614.9], Y [-958.3..-908.3]).
+  if (!g_wtokEastStaunton) {
+    g_wtokEastStaunton = (px >= 355.0f && py >= -1200.0f && py <= -260.0f);
+  } else {
+    g_wtokEastStaunton = (px >= 345.0f && py >= -1220.0f && py <= -240.0f);
+  }
+  return g_wtokEastStaunton;
+}
+
+bool IsOnLiftBridgeAfterLoop(float px, float py, float pz) {
+  // Straight Shoreside Lift Bridge deck west of the Staunton helix loop
+  // (helix_road4 ends westwards around X = -24.2, Z = 40; subbridge spans run
+  // X [-545..-20], Y [-645..-618], Z ~ 40..46+; bridgeroadsub01 drops at
+  // X = -580, Z = 32).
+  if (!g_wtokLiftBridge) {
+    g_wtokLiftBridge = (px <= -35.0f && px >= -575.0f && py >= -658.0f &&
+                        py <= -604.0f && pz >= 34.0f);
+  } else {
+    g_wtokLiftBridge = (px <= -26.0f && px >= -585.0f && py >= -662.0f &&
+                        py <= -600.0f && pz >= 32.5f);
+  }
+  return g_wtokLiftBridge;
+}
+
 bool IsWtokAvailable() {
-  return *reinterpret_cast<const int32_t *>(ADDR_COLLISION_IN_MEMORY) ==
-         LEVEL_INDUSTRIAL;
+  const int32_t coll =
+      *reinterpret_cast<const int32_t *>(ADDR_COLLISION_IN_MEMORY);
+  if (coll == LEVEL_INDUSTRIAL) {
+    g_wtokEastStaunton = false;
+    g_wtokLiftBridge = false;
+    return true;
+  }
+  if (coll == LEVEL_SUBURBAN) {
+    g_wtokEastStaunton = false;
+    const void *entity = GetPlayerEntity();
+    if (entity) {
+      IsOnLiftBridgeAfterLoop(GetEntityPosX(entity), GetEntityPosY(entity),
+                              GetEntityPosZ(entity));
+    } else {
+      g_wtokLiftBridge = false;
+    }
+    return true;
+  }
+  if (coll == LEVEL_COMMERCIAL) {
+    const void *entity = GetPlayerEntity();
+    if (!entity) {
+      g_wtokEastStaunton = false;
+      g_wtokLiftBridge = false;
+      return false;
+    }
+    const float px = GetEntityPosX(entity);
+    const float py = GetEntityPosY(entity);
+    const float pz = GetEntityPosZ(entity);
+    const bool eastStaunton = IsInWtokEastStauntonZone(px, py);
+    const bool liftBridge = IsOnLiftBridgeAfterLoop(px, py, pz);
+    return eastStaunton || liftBridge;
+  }
+  g_wtokEastStaunton = false;
+  g_wtokLiftBridge = false;
+  return false;
 }
 
 inline bool IsStationAvailable(uint8_t station, bool mp3Avail, bool wtokAvail,
@@ -1151,15 +1260,45 @@ uint8_t AdvanceRadioStation(uint8_t current, int32_t presses, bool mp3Avail,
   return list[nextIdx];
 }
 
+inline void PlayFrontendRadioChangeSound() {
+  auto playOneShot =
+      g_origAudioPlayOneShot
+          ? g_origAudioPlayOneShot
+          : reinterpret_cast<AudioPlayOneShotFn>(ADDR_AUDIO_PLAY_ONE_SHOT);
+  playOneShot(reinterpret_cast<void *>(ADDR_AUDIO_MANAGER), 0,
+              SOUND_FRONTEND_RADIO_CHANGE, 1.0f);
+}
+
 void TriggerRetuneBannerAndSound() {
   *reinterpret_cast<int32_t *>(ADDR_RETUNE_COUNTER) = 30;
   *reinterpret_cast<int32_t *>(ADDR_NUM_RETUNE_PRESSES) = 0;
   *reinterpret_cast<uint8_t *>(ADDR_DISPLAY_TIMER) = 60;
   *reinterpret_cast<const wchar_t **>(ADDR_CURRENT_STATION_PTR) = nullptr;
-  auto playOneShot =
-      reinterpret_cast<AudioPlayOneShotFn>(ADDR_AUDIO_PLAY_ONE_SHOT);
-  playOneShot(reinterpret_cast<void *>(ADDR_AUDIO_MANAGER), 0,
-              SOUND_FRONTEND_RADIO_CHANGE, 1.0f);
+  PlayFrontendRadioChangeSound();
+}
+
+bool __fastcall Hook_PadChangeStation(void *pad, uintptr_t) {
+  const bool orig =
+      g_origPadChangeStation ? g_origPadChangeStation(pad) : false;
+  if (!orig) {
+    return false;
+  }
+  if (IsWheelEchoWindowActive(GetTickCount())) {
+    return false;
+  }
+  return true;
+}
+
+void __fastcall Hook_AudioPlayOneShot(void *audioMgr, uintptr_t,
+                                      int32_t entityIndex, uint16_t sound,
+                                      float vol) {
+  if (g_inOrigServiceGameMode && g_suppressWheelEcho &&
+      sound == SOUND_FRONTEND_RADIO_CHANGE) {
+    return;
+  }
+  if (g_origAudioPlayOneShot) {
+    g_origAudioPlayOneShot(audioMgr, entityIndex, sound, vol);
+  }
 }
 
 bool __fastcall Hook_PlayerInCar(void *self, uintptr_t) {
@@ -1231,6 +1370,8 @@ uint8_t __fastcall Hook_GetCarTuning(void *self, uintptr_t) {
 }
 
 uint8_t __fastcall Hook_GetNextCarTuning(void *, uintptr_t) {
+  g_didNextCarTuning = true;
+
   auto findPlayerVeh =
       reinterpret_cast<FindPlayerVehicleFn>(ADDR_FIND_PLAYER_VEHICLE);
   void *veh = findPlayerVeh();
@@ -1248,9 +1389,15 @@ uint8_t __fastcall Hook_GetNextCarTuning(void *, uintptr_t) {
   const bool wlsuAvail = IsWlsuAvailable();
   const bool mp3Avail = IsMP3ChannelAvailable();
   if (totalPresses != 0) {
+    const uint8_t prev = station;
     station = AdvanceRadioStation(station, totalPresses, mp3Avail, wtokAvail,
                                   wlsuAvail);
     numRetunePresses = 0;
+    char msg[96] = {};
+    std::snprintf(msg, sizeof(msg), "GetNextCarTuning: %u -> %u (presses=%d)",
+                  static_cast<unsigned>(prev), static_cast<unsigned>(station),
+                  static_cast<int>(totalPresses));
+    WriteLog(msg);
   } else if (!IsStationAvailable(station, mp3Avail, wtokAvail, wlsuAvail)) {
     station = AdvanceRadioStation(station, 1, mp3Avail, wtokAvail, wlsuAvail);
   }
@@ -1541,6 +1688,31 @@ float ComputeUndergroundDepth(float x, float y, float z,
   return 0.0f;
 }
 
+void ApplyUndergroundFade(float px, float py, float pz,
+                          bool useStauntonTunnelSpline, float *outProgGain,
+                          float *outStaticGain) {
+  const float depth =
+      ComputeUndergroundDepth(px, py, pz, useStauntonTunnelSpline);
+  if (depth > 0.0f) {
+    if (depth < kTunnelKnee) {
+      const float u = depth / kTunnelKnee;
+      *outProgGain *= (1.0f - u) * (1.0f - 0.25f * u);
+      *outStaticGain += 0.85f * (1.0f - (1.0f - u) * (1.0f - u));
+      if (*outStaticGain > 1.0f) {
+        *outStaticGain = 1.0f;
+      }
+    } else {
+      const float u = (depth - kTunnelKnee) / (1.0f - kTunnelKnee);
+      float staticAtKnee = *outStaticGain + 0.85f;
+      if (staticAtKnee > 1.0f) {
+        staticAtKnee = 1.0f;
+      }
+      *outProgGain = 0.0f;
+      *outStaticGain = staticAtKnee * (1.0f - u);
+    }
+  }
+}
+
 void ComputeRadialSignalMix(float px, float py, float pz, float txX, float txY,
                             bool useStauntonTunnelSpline, float *outProgGain,
                             float *outStaticGain) {
@@ -1572,37 +1744,40 @@ void ComputeRadialSignalMix(float px, float py, float pz, float txX, float txY,
     *outStaticGain = 0.90f + 0.10f * t;
   }
 
-  const float depth =
-      ComputeUndergroundDepth(px, py, pz, useStauntonTunnelSpline);
-  if (depth > 0.0f) {
-    if (depth < kTunnelKnee) {
-      const float u = depth / kTunnelKnee;
-      *outProgGain *= (1.0f - u) * (1.0f - 0.25f * u);
-      *outStaticGain += 0.85f * (1.0f - (1.0f - u) * (1.0f - u));
-      if (*outStaticGain > 1.0f) {
-        *outStaticGain = 1.0f;
-      }
-    } else {
-      const float u = (depth - kTunnelKnee) / (1.0f - kTunnelKnee);
-      float staticAtKnee = *outStaticGain + 0.85f;
-      if (staticAtKnee > 1.0f) {
-        staticAtKnee = 1.0f;
-      }
-      *outProgGain = 0.0f;
-      *outStaticGain = staticAtKnee * (1.0f - u);
-    }
+  ApplyUndergroundFade(px, py, pz, useStauntonTunnelSpline, outProgGain,
+                       outStaticGain);
+}
+
+void ComputeWtokRadialMix(float px, float py, float *outProgGain,
+                          float *outStaticGain) {
+  const float dx = px - WTOK_TX_X;
+  const float dy = py - WTOK_TX_Y;
+  const float dist = std::sqrt(dx * dx + dy * dy);
+
+  if (dist <= 220.0f) {
+    *outProgGain = 1.0f;
+    *outStaticGain = 0.0f;
+  } else if (dist <= 520.0f) {
+    const float t = (dist - 220.0f) / 300.0f;
+    *outProgGain = 1.0f - 0.14f * t;
+    *outStaticGain = 0.28f * t;
+  } else if (dist <= 950.0f) {
+    const float t = (dist - 520.0f) / 430.0f;
+    *outProgGain = 0.86f - 0.26f * t;
+    *outStaticGain = 0.28f + 0.30f * t;
+  } else if (dist <= 1350.0f) {
+    const float t = (dist - 950.0f) / 400.0f;
+    *outProgGain = 0.60f - 0.36f * t;
+    *outStaticGain = 0.58f + 0.32f * t;
+  } else {
+    const float t = Clamp01((dist - 1350.0f) / 200.0f);
+    *outProgGain = 0.24f * (1.0f - t);
+    *outStaticGain = 0.90f + 0.10f * t;
   }
 }
 
 void ComputeWlsuSignalMix(float *outProgGain, float *outStaticGain) {
-  auto findPlayerVeh =
-      reinterpret_cast<FindPlayerVehicleFn>(ADDR_FIND_PLAYER_VEHICLE);
-  auto findPlayerPed = reinterpret_cast<FindPlayerPedFn>(ADDR_FIND_PLAYER_PED);
-
-  void *entity = findPlayerVeh();
-  if (!entity) {
-    entity = findPlayerPed();
-  }
+  const void *entity = GetPlayerEntity();
   if (!entity) {
     *outProgGain = 1.0f;
     *outStaticGain = 0.0f;
@@ -1618,12 +1793,7 @@ void ComputeWlsuSignalMix(float *outProgGain, float *outStaticGain) {
       IsPlayerOnMansionRoof()) {
     // Elevated line-of-sight fringe pickup from Salvatore's Mansion Roof
     // (~1.3 km across the river from the Liberty Campus rooftop antenna).
-    float elev = (pz - 59.5f) / 12.0f;
-    if (elev < 0.0f) {
-      elev = 0.0f;
-    } else if (elev > 1.0f) {
-      elev = 1.0f;
-    }
+    const float elev = Clamp01((pz - 59.5f) / 12.0f);
     *outProgGain = 0.19f + 0.09f * elev;
     *outStaticGain = 0.88f - 0.10f * elev;
     return;
@@ -1634,14 +1804,7 @@ void ComputeWlsuSignalMix(float *outProgGain, float *outStaticGain) {
 }
 
 void ComputeWtokSignalMix(float *outProgGain, float *outStaticGain) {
-  auto findPlayerVeh =
-      reinterpret_cast<FindPlayerVehicleFn>(ADDR_FIND_PLAYER_VEHICLE);
-  auto findPlayerPed = reinterpret_cast<FindPlayerPedFn>(ADDR_FIND_PLAYER_PED);
-
-  void *entity = findPlayerVeh();
-  if (!entity) {
-    entity = findPlayerPed();
-  }
+  const void *entity = GetPlayerEntity();
   if (!entity) {
     *outProgGain = 1.0f;
     *outStaticGain = 0.0f;
@@ -1651,9 +1814,64 @@ void ComputeWtokSignalMix(float *outProgGain, float *outStaticGain) {
   const float px = GetEntityPosX(entity);
   const float py = GetEntityPosY(entity);
   const float pz = GetEntityPosZ(entity);
+  const int32_t coll =
+      *reinterpret_cast<const int32_t *>(ADDR_COLLISION_IN_MEMORY);
 
-  ComputeRadialSignalMix(px, py, pz, WTOK_TX_X, WTOK_TX_Y, false, outProgGain,
-                         outStaticGain);
+  if (coll == LEVEL_INDUSTRIAL) {
+    ComputeWtokRadialMix(px, py, outProgGain, outStaticGain);
+    ApplyUndergroundFade(px, py, pz, false, outProgGain, outStaticGain);
+    return;
+  }
+
+  if (coll == LEVEL_COMMERCIAL) {
+    if (IsOnLiftBridgeAfterLoop(px, py, pz)) {
+      // Elevated line-of-sight above Staunton skyline once clear of the west
+      // loop onto the Lift Bridge span (~40-46+ m deck elevation).
+      const float elev = Clamp01((pz - 34.0f) / 14.0f);
+      *outProgGain = 0.58f + 0.22f * elev;
+      *outStaticGain = 0.42f - 0.20f * elev;
+      return;
+    }
+
+    // Open-water pickup on East Staunton (Newport / Safehouse ~396 m from
+    // Chinatown TX), rolling off into heavy static behind downtown Staunton's
+    // skyscraper shadow west of X = 435.
+    ComputeWtokRadialMix(px, py, outProgGain, outStaticGain);
+    const float shadow = Clamp01((435.0f - px) / 90.0f);
+    *outProgGain *= (1.0f - 0.85f * shadow);
+    *outStaticGain = *outStaticGain + (0.95f - *outStaticGain) * shadow;
+    ApplyUndergroundFade(px, py, pz, false, outProgGain, outStaticGain);
+    return;
+  }
+
+  if (coll == LEVEL_SUBURBAN) {
+    // Shoreside Vale terrain/waterfront blocks ground-level LOS, so static
+    // clears proportionally with player altitude Z (Airport/waterfront Z~10m
+    // -> Pike Creek Z~22m -> Cedar Grove/Dam hills Z~55-82m).
+    const float zNorm = Clamp01((pz - 8.0f) / 72.0f);
+    const float zProg = 0.18f + 0.70f * zNorm;
+    const float zStatic = 0.90f - 0.74f * zNorm;
+
+    const float elev = Clamp01((pz - 34.0f) / 14.0f);
+    const float bridgeProg = 0.58f + 0.22f * elev;
+    const float bridgeStatic = 0.42f - 0.20f * elev;
+
+    float bridgeW = 0.0f;
+    if (IsOnLiftBridgeAfterLoop(px, py, pz)) {
+      bridgeW = 1.0f;
+    } else if (px >= -605.0f && px < -575.0f && py >= -662.0f &&
+               py <= -560.0f && pz >= 24.0f) {
+      bridgeW = Clamp01((px - (-605.0f)) / 30.0f);
+    }
+
+    *outProgGain = zProg + (bridgeProg - zProg) * bridgeW;
+    *outStaticGain = zStatic + (bridgeStatic - zStatic) * bridgeW;
+    ApplyUndergroundFade(px, py, pz, false, outProgGain, outStaticGain);
+    return;
+  }
+
+  ComputeWtokRadialMix(px, py, outProgGain, outStaticGain);
+  ApplyUndergroundFade(px, py, pz, false, outProgGain, outStaticGain);
 }
 
 void ServiceActiveStation(CustomStationState &st, DWORD now,
@@ -1969,6 +2187,7 @@ void __fastcall Hook_ServiceGameMode(void *self, uintptr_t) {
   if (wastedOrBusted) {
     g_wasWastedOrBusted = true;
     g_pendingScrollSteps = 0;
+    g_wheelDeltaAccum = 0;
     *reinterpret_cast<uint8_t *>(ADDR_DISPLAY_TIMER) = 0;
     *reinterpret_cast<const wchar_t **>(ADDR_CURRENT_STATION_PTR) = nullptr;
   } else if (g_wasWastedOrBusted) {
@@ -1978,6 +2197,8 @@ void __fastcall Hook_ServiceGameMode(void *self, uintptr_t) {
     g_onFootRadioFade = 100;
     g_lastFadeTick = 0;
     g_pendingScrollSteps = 0;
+    g_wheelDeltaAccum = 0;
+    g_lastWheelTick = 0;
     g_wrappedRetuneBonus = 0;
     *reinterpret_cast<uint8_t *>(ADDR_DISPLAY_TIMER) = 0;
     *reinterpret_cast<const wchar_t **>(ADDR_CURRENT_STATION_PTR) = nullptr;
@@ -1988,9 +2209,32 @@ void __fastcall Hook_ServiceGameMode(void *self, uintptr_t) {
       reinterpret_cast<FindPlayerVehicleFn>(ADDR_FIND_PLAYER_VEHICLE);
   void *veh = findPlayerVeh();
   const bool inCar = Hook_PlayerInCar(self, 0);
+  const bool inCityBus = IsPlayerInCityBus();
   const bool wtokAvail = IsWtokAvailable();
   const bool wlsuAvail = IsWlsuAvailable();
   const bool mp3Avail = IsMP3ChannelAvailable();
+
+  const bool paused =
+      (*reinterpret_cast<const uint8_t *>(ADDR_USER_PAUSE) != 0) ||
+      (*reinterpret_cast<const uint8_t *>(ADDR_CODE_PAUSE) != 0) ||
+      (*reinterpret_cast<const uint8_t *>(ADDR_MENU_ACTIVE) != 0);
+  const bool wideScreen = *reinterpret_cast<const uint8_t *>(
+                              ADDR_THE_CAMERA + OFF_CAM_WIDESCREEN) != 0;
+  auto padGet = reinterpret_cast<PadGetFn>(ADDR_PAD_GET_PAD);
+  void *pad = padGet(0);
+  const bool controlsDisabled =
+      !pad ||
+      (*reinterpret_cast<const uint8_t *>(reinterpret_cast<uintptr_t>(pad) +
+                                          OFF_PAD_DISABLE_CONTROLS) != 0);
+  const bool inGame =
+      *reinterpret_cast<const int32_t *>(ADDR_GAME_STATE) == GS_PLAYING_GAME;
+
+  g_inRadioCarActive = inGame && !wastedOrBusted && !paused && !wideScreen &&
+                       !controlsDisabled && inCar && veh && !inCityBus;
+  if (!g_inRadioCarActive) {
+    g_pendingScrollSteps = 0;
+    g_wheelDeltaAccum = 0;
+  }
 
   if (inCar && veh) {
     g_onFootRadioFade = 100;
@@ -2044,7 +2288,7 @@ void __fastcall Hook_ServiceGameMode(void *self, uintptr_t) {
       TriggerRetuneBannerAndSound();
     }
 
-    if (g_pendingScrollSteps != 0) {
+    if (g_inRadioCarActive && g_pendingScrollSteps != 0) {
       const int32_t stationCount =
           11 + (mp3Avail ? 1 : 0) + (wtokAvail ? 1 : 0) + (wlsuAvail ? 1 : 0);
 
@@ -2062,10 +2306,14 @@ void __fastcall Hook_ServiceGameMode(void *self, uintptr_t) {
             *reinterpret_cast<int32_t *>(ADDR_NUM_RETUNE_PRESSES);
         presses = (presses + forwardSteps) % stationCount;
         *reinterpret_cast<int32_t *>(ADDR_RETUNE_COUNTER) = 30;
-        auto playOneShot =
-            reinterpret_cast<AudioPlayOneShotFn>(ADDR_AUDIO_PLAY_ONE_SHOT);
-        playOneShot(reinterpret_cast<void *>(ADDR_AUDIO_MANAGER), 0,
-                    SOUND_FRONTEND_RADIO_CHANGE, 1.0f);
+        PlayFrontendRadioChangeSound();
+        char msg[96] = {};
+        std::snprintf(msg, sizeof(msg),
+                      "Scroll step %+d -> forward=%d presses=%d (count=%d)",
+                      static_cast<int>(g_pendingScrollSteps),
+                      static_cast<int>(forwardSteps), static_cast<int>(presses),
+                      static_cast<int>(stationCount));
+        WriteLog(msg);
       }
       g_pendingScrollSteps = 0;
     }
@@ -2075,8 +2323,8 @@ void __fastcall Hook_ServiceGameMode(void *self, uintptr_t) {
 
     // Discard any mouse wheel steps on foot so weapon cycling is never hijacked
     g_pendingScrollSteps = 0;
+    g_wheelDeltaAccum = 0;
 
-    const bool inCityBus = IsPlayerInCityBus();
     if (inCityBus) {
       *reinterpret_cast<int32_t *>(ADDR_RETUNE_COUNTER) = 0;
       *reinterpret_cast<int32_t *>(ADDR_NUM_RETUNE_PRESSES) = 0;
@@ -2093,28 +2341,15 @@ void __fastcall Hook_ServiceGameMode(void *self, uintptr_t) {
     }
 
     static bool s_wasRKeyDown = false;
-    const bool focused = !g_gameHwnd || GetForegroundWindow() == g_gameHwnd;
-    const bool rKeyDown =
-        focused && ((GetAsyncKeyState('R') & 0x8000) != 0 ||
-                    (GetAsyncKeyState(VK_INSERT) & 0x8000) != 0);
+    const bool rKeyDown = IsKeyboardRetuneDown();
     const bool rJustDown = rKeyDown && !s_wasRKeyDown;
     s_wasRKeyDown = rKeyDown;
 
-    auto padGet = reinterpret_cast<PadGetFn>(ADDR_PAD_GET_PAD);
     auto padChangeStation =
-        reinterpret_cast<PadChangeStationFn>(ADDR_PAD_CHANGE_STATION);
-    void *pad = padGet(0);
+        g_origPadChangeStation
+            ? g_origPadChangeStation
+            : reinterpret_cast<PadChangeStationFn>(ADDR_PAD_CHANGE_STATION);
     const bool padRetune = !inCityBus && pad && padChangeStation(pad);
-
-    const bool paused =
-        (*reinterpret_cast<const uint8_t *>(ADDR_USER_PAUSE) != 0) ||
-        (*reinterpret_cast<const uint8_t *>(ADDR_CODE_PAUSE) != 0);
-    const bool wideScreen = *reinterpret_cast<const uint8_t *>(
-                                ADDR_THE_CAMERA + OFF_CAM_WIDESCREEN) != 0;
-    const bool controlsDisabled =
-        !pad ||
-        (*reinterpret_cast<const uint8_t *>(reinterpret_cast<uintptr_t>(pad) +
-                                            OFF_PAD_DISABLE_CONTROLS) != 0);
 
     const bool retuneTriggered = !inCityBus && !paused && !wideScreen &&
                                  !controlsDisabled && !wastedOrBusted &&
@@ -2127,26 +2362,35 @@ void __fastcall Hook_ServiceGameMode(void *self, uintptr_t) {
     }
   }
 
-  // Shield >11 presses (e.g. 12+ when scrolling down with 13-14 stations) from
-  // gta3.exe's hardcoded `if (numRetunePresses > 11) numRetunePresses -= 11;`
+  // Shield >1 presses (e.g. 2..13 when tuning or scrolling down) from
+  // gta3.exe's hardcoded station-count wraparound inside ServiceGameMode().
   int32_t &presses = *reinterpret_cast<int32_t *>(ADDR_NUM_RETUNE_PRESSES);
-  if (presses > 11) {
+  if (presses > 1) {
     g_wrappedRetuneBonus = presses - 1;
     presses = 1;
   } else {
     g_wrappedRetuneBonus = 0;
   }
 
+  const int32_t pressesBeforeOrig = presses;
+  g_didNextCarTuning = false;
+  g_suppressWheelEcho = IsWheelEchoWindowActive(GetTickCount());
+  g_inOrigServiceGameMode = true;
   g_origServiceGameMode(self);
+  g_inOrigServiceGameMode = false;
 
-  if (g_wrappedRetuneBonus != 0) {
-    if (presses != 0) {
+  if (!g_didNextCarTuning) {
+    if (g_suppressWheelEcho && presses != pressesBeforeOrig) {
+      presses = pressesBeforeOrig;
+    }
+    if (g_wrappedRetuneBonus != 0) {
       const int32_t stationCount =
           11 + (mp3Avail ? 1 : 0) + (wtokAvail ? 1 : 0) + (wlsuAvail ? 1 : 0);
       presses = (presses + g_wrappedRetuneBonus) % stationCount;
     }
-    g_wrappedRetuneBonus = 0;
   }
+  g_suppressWheelEcho = false;
+  g_wrappedRetuneBonus = 0;
 
   static uint8_t s_lastCustomStation = RADIO_OFF;
   const uint8_t curCustom =
@@ -2194,9 +2438,17 @@ void __fastcall Hook_ResetMusicAfterReload(void *self, uintptr_t) {
   g_emergencyStationApplied = false;
   g_wasWastedOrBusted = false;
   g_onMansionRoof = false;
+  g_wtokEastStaunton = false;
+  g_wtokLiftBridge = false;
   g_onFootRadioFade = 100;
   g_lastFadeTick = 0;
   g_pendingScrollSteps = 0;
+  g_wheelDeltaAccum = 0;
+  g_lastWheelTick = 0;
+  g_inRadioCarActive = false;
+  g_didNextCarTuning = false;
+  g_inOrigServiceGameMode = false;
+  g_suppressWheelEcho = false;
   g_wrappedRetuneBonus = 0;
   *reinterpret_cast<const wchar_t **>(ADDR_CURRENT_STATION_PTR) = nullptr;
   g_origResetMusicAfterReload(self);
@@ -2235,6 +2487,10 @@ void InstallDeferredHooks() {
                       &g_origAudioService);
   ok &= InstallDetour(ADDR_SAMPLE_TERMINATE, &Hook_SampleTerminate,
                       &g_origSampleTerminate);
+  ok &= InstallDetour(ADDR_PAD_CHANGE_STATION, &Hook_PadChangeStation,
+                      &g_origPadChangeStation);
+  ok &= InstallDetour(ADDR_AUDIO_PLAY_ONE_SHOT, &Hook_AudioPlayOneShot,
+                      &g_origAudioPlayOneShot);
 
   WriteLog(ok ? "Radio hooks installed OK" : "Radio hooks partial/failed");
 }
