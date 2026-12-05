@@ -140,3 +140,4 @@ Design plan for Act 3 following the Act 2 Staunton finale ([`threads/hortic3.txt
 - Build and register the custom **Bakery Pony** DFF/TXD variant (`data/default.ide` & `scripts/build.ts`) and implement the CLEO Bread Delivery side-mission thread.
 - Place the remaining `10` Hidden Packages across Shoreside Vale to reach the `100` package ceiling (`PACKAGE_COUNT = 100`).
 - Set `$ENDGAME = 1` (slot `4990`) at the conclusion of the Act 3 finale mission so post-story `TrafficLaw.asi` enforcement activates automatically.
+- **Future Northern Shoreside Map Expansion:** Open up part of the grassy terrain north of Shoreside Vale toward the northern map edge (smaller scope than a full Upstate map, just making a modest section drivable), open the blocked-off Cedar Grove tunnel entrance to connect it, and lower Ghost Town down to ground level.
