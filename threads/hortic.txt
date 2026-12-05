@@ -43,20 +43,20 @@ while true
     if or
         $BarrierIND == 1
         $StauntonContactsCreated < 2
-        $RayMissionDone >= 3
-        $OnRayMission == 1
+        $HorticMissionDone >= 3
+        $OnHorticMission == 1
     then
-        if $RayMissionDone >= 3
+        if $HorticMissionDone >= 3
         then
-            if not $RayBlip == 0
+            if not $HorticBlip == 0
             then
-                Blip.Remove($RayBlip)
-                $RayBlip = 0
+                Blip.Remove($HorticBlip)
+                $HorticBlip = 0
             end
-            if not $RaySphere == 0
+            if not $HorticSphere == 0
             then
-                Sphere.Remove($RaySphere)
-                $RaySphere = 0
+                Sphere.Remove($HorticSphere)
+                $HorticSphere = 0
             end
         end
         if not SprayBlip == 0
@@ -69,21 +69,21 @@ while true
     end
 
     // Gate H3 ("Bridge Breaker") until Asuka (A4) and Father Grigori (C4) chains are also finished
-    if $RayMissionDone == 2
+    if $HorticMissionDone == 2
     then
         if or
             $AsukaMissionDone < 4
             $CultMissionDone < 4
         then
-            if not $RayBlip == 0
+            if not $HorticBlip == 0
             then
-                Blip.Remove($RayBlip)
-                $RayBlip = 0
+                Blip.Remove($HorticBlip)
+                $HorticBlip = 0
             end
-            if not $RaySphere == 0
+            if not $HorticSphere == 0
             then
-                Sphere.Remove($RaySphere)
-                $RaySphere = 0
+                Sphere.Remove($HorticSphere)
+                $HorticSphere = 0
             end
             if not SprayBlip == 0
             then
@@ -96,13 +96,13 @@ while true
     end
 
     // Restore Hortic contact point if unlocked or coming back from a completed / failed attempt
-    if $RayBlip == 0
+    if $HorticBlip == 0
     then
-        $RayBlip = Blip.AddSpriteForContactPoint(151.72, -757.56, 29.18, RadarSprite.Kenji)
+        $HorticBlip = Blip.AddSpriteForContactPoint(151.72, -757.56, 29.18, RadarSprite.Kenji)
     end
-    if $RaySphere == 0
+    if $HorticSphere == 0
     then
-        $RaySphere = Sphere.Create(151.72, -757.56, 29.18, 1.5)
+        $HorticSphere = Sphere.Create(151.72, -757.56, 29.18, 1.5)
     end
 
     if Camera.GetFadingStatus()
@@ -112,12 +112,12 @@ while true
 
     // One-time unlock announcement once H2, A4, and C4 are all done
     if and
-        $RayMissionDone == 2
-        $Ray3UnlockShown == 0
+        $HorticMissionDone == 2
+        $Hortic3UnlockShown == 0
         $onmission == 0
     then
         Text.Print('RAY3RDY', 5500, 1)
-        $Ray3UnlockShown = 1
+        $Hortic3UnlockShown = 1
     end
 
     // Wanted heat check at City Hall steps (Newport Pay 'n' Spray sprite)
@@ -152,15 +152,15 @@ while true
         not Player.IsWantedLevelGreater($player, 0)
         Player.LocateOnFoot3D($player, 151.72, -757.56, 29.18, 1.5, 1.5, 2.0, False)
     then
-        if not $RayBlip == 0
+        if not $HorticBlip == 0
         then
-            Blip.Remove($RayBlip)
-            $RayBlip = 0
+            Blip.Remove($HorticBlip)
+            $HorticBlip = 0
         end
-        if not $RaySphere == 0
+        if not $HorticSphere == 0
         then
-            Sphere.Remove($RaySphere)
-            $RaySphere = 0
+            Sphere.Remove($HorticSphere)
+            $HorticSphere = 0
         end
         if not SprayBlip == 0
         then
@@ -170,11 +170,11 @@ while true
         SprayActive = 0
 
         Player.SetControl($player, False)
-        if $RayMissionDone == 0
+        if $HorticMissionDone == 0
         then
             Text.PrintBigString("Council Audit", 5000, TextStyle.BottomRight)
         else
-            if $RayMissionDone == 1
+            if $HorticMissionDone == 1
             then
                 Text.PrintBigString("Ward Lockdown", 5000, TextStyle.BottomRight)
             else
@@ -184,12 +184,12 @@ while true
         Camera.SetFadingColor(40, 0, 70)
         Camera.DoFade(1500, Fade.Out)
         wait 1500
-        $OnRayMission = 1
-        if $RayMissionDone == 0
+        $OnHorticMission = 1
+        if $HorticMissionDone == 0
         then
             stream_custom_script "hortic1.cm"
         else
-            if $RayMissionDone == 1
+            if $HorticMissionDone == 1
             then
                 stream_custom_script "hortic2.cm"
             else
@@ -197,7 +197,7 @@ while true
             end
         end
 
-        while $OnRayMission == 1
+        while $OnHorticMission == 1
             wait 250
         end
 
