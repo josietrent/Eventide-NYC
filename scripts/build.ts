@@ -1174,10 +1174,13 @@ if (shouldRun(14, "weaponsprint")) {
   say.heading("Step 14 (weaponsprint): Compiling WeaponSprint.asi...");
   const asiInput = join(cwd, "plugins", "WeaponSprint", "WeaponSprint.cpp");
   const asiOutput = join(cwd, "plugins", "WeaponSprint", "WeaponSprint.asi");
+  const iniInput = join(cwd, "plugins", "WeaponSprint", "WeaponSprint.ini");
   await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
 
   await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  await Deno.copyFile(iniInput, join(modStagingDir, basename(iniInput)));
   say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+  say.done(`  Packaged modloader/${modName}/${basename(iniInput)}`);
 }
 
 // Step 15: CyrillicText ASI Plugin & Caveat-Bold Atlas TXD
