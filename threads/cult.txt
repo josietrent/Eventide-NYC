@@ -1,4 +1,4 @@
-// Act 2 Father Grigori / Cathedral Cult contact manager at Bedford Point Cathedral
+// Act 2 Father Ignatius / Cathedral Cult contact manager at Bedford Point Cathedral
 {$CLEO .cs}
 {$USE CLEO}
 {$INCLUDE ../utils/globals.txt}
@@ -78,7 +78,7 @@ while true
         continue
     end
 
-    // Spawn or restore Father Grigori contact point at Bedford Point Cathedral alcove
+    // Spawn or restore Father Ignatius contact point at Bedford Point Cathedral alcove
     if $CultBlip == 0
     then
         $CultBlip = Blip.AddSpriteForContactPoint(11.54, -1105.86, 26.36, RadarSprite.Love)

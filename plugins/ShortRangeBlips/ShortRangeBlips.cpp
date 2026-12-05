@@ -488,7 +488,7 @@ void DrawNoodleShopBlip() {
 
 void __cdecl Hook_CoordDrawRadarSprite(uint32_t spriteId, float x, float y,
                                        uint32_t alpha) {
-  // Keep RadarSprite.Love intact for Father Grigori in Act 2 (cult.cs) while
+  // Keep RadarSprite.Love intact for Father Ignatius in Act 2 (cult.cs) while
   // rendering Mission 0's PunkNoodles blip with the custom noodle bowl sprite.
   if (spriteId == SPRITE_LOVE && g_drawNoodleShop && !IsIntroPassed()) {
     EnsureNoodleSpriteLoaded();

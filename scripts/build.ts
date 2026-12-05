@@ -22,7 +22,7 @@ import { buildTxdFromPngDir } from "./build-ped-txds.ts";
 import { buildBusBlipTxd } from "./build-bus-blip-txd.ts";
 import { buildNoodleBlipTxd } from "./build-noodle-blip-txd.ts";
 import { buildHorticSkin } from "./build-hortic-skin.ts";
-import { buildGrigoriSkin } from "./build-grigori-skin.ts";
+import { buildIgnatiusSkin } from "./build-ignatius-skin.ts";
 import { buildPentorSkin } from "./build-pentor-skin.ts";
 import { buildSpeedSigns } from "./build-speed-signs.ts";
 import { buildCliffAccess } from "./build-cliff-access.ts";
@@ -1036,10 +1036,10 @@ if (shouldRun(10, "hortic")) {
   }
 }
 
-// Step 10i: Father Grigori / Cathedral Cult Contact Thread
+// Step 10i: Father Ignatius / Cathedral Cult Contact Thread
 if (shouldRun(10, "cult")) {
   const cultInput = join(cwd, "threads", "cult.txt");
-  const cultOutput = join(cwd, "threads", "cult.cs");
+  const cultOutput = join(cwd, "threads", "cult.cm");
   if (await allExist([cultInput])) {
     say.heading("Step 10i (cult): Compiling Cult thread...");
     await compileIfChanged(cultInput, cultOutput);
@@ -1585,22 +1585,22 @@ if (shouldRun(20, "models")) {
     say.pass(`Built Hortic (ray.dff ${dffBytes}B, ray128.png, ray256.png)`);
   }
 
-  const grigoriGenScript = join(cwd, "scripts", "build-grigori-skin.ts");
-  const grigoriHeadPng = join(modelsSrcRoot, "miguel", "miguel128.png");
-  const grigoriBodyPng = join(modelsSrcRoot, "miguel", "miguel256.png");
-  const grigoriHash = await sha256(await Deno.readFile(grigoriGenScript));
+  const ignatiusGenScript = join(cwd, "scripts", "build-ignatius-skin.ts");
+  const ignatiusHeadPng = join(modelsSrcRoot, "miguel", "miguel128.png");
+  const ignatiusBodyPng = join(modelsSrcRoot, "miguel", "miguel256.png");
+  const ignatiusHash = await sha256(await Deno.readFile(ignatiusGenScript));
   if (
     forceArg ||
-    !(await allExist([grigoriHeadPng, grigoriBodyPng])) ||
-    hashCache[grigoriHeadPng] !== grigoriHash
+    !(await allExist([ignatiusHeadPng, ignatiusBodyPng])) ||
+    hashCache[ignatiusHeadPng] !== ignatiusHash
   ) {
     if (!step20HeadingPrinted) {
       say.heading("Step 20 (models): Building & packaging model overrides...");
       step20HeadingPrinted = true;
     }
-    await buildGrigoriSkin(cwd);
-    await saveHash(grigoriHeadPng, grigoriHash);
-    say.pass("Built Father Grigori textures (miguel128.png, miguel256.png)");
+    await buildIgnatiusSkin(cwd);
+    await saveHash(ignatiusHeadPng, ignatiusHash);
+    say.pass("Built Father Ignatius textures (miguel128.png, miguel256.png)");
   }
 
   const pentorGenScript = join(cwd, "scripts", "build-pentor-skin.ts");

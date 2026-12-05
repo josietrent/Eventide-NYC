@@ -6,7 +6,7 @@
 {$INCLUDE ../utils/act2_globals.txt}
 
 var
-    $GrigoriHPBar: int
+    $IgnatiusHPBar: int
 end
 
 //-------------Act 2 Mission C4 (triggered by cult.cs): "Choir of Ash"---------------
@@ -14,7 +14,7 @@ end
 script_name 'Cult4'
 
 // Strict <= 15 locals (0@..14@) so TIMERA (16@) / TIMERB (17@) never collide
-Char Grigori = 0
+Char Ignatius = 0
 Char E1 = 0
 Char E2 = 0
 Char E3 = 0
@@ -33,7 +33,7 @@ $OnCultMission = 1
 $CultMissionDone = 3
 $CultStage = 0
 $CultCounter = 12
-$GrigoriHPBar = 100
+$IgnatiusHPBar = 100
 $CultWeatherActive = 0
 $CultBlip = 0
 $CultBlip1 = 0
@@ -87,18 +87,18 @@ wait 0
 Hud.SwitchWidescreen(True)
 Player.SetControl($player, False)
 World.ClearArea(25.00, -1125.00, 25.15, 14.0, True)
-Grigori = Char.Create(PedType.Special, #SPECIAL01, 22.50, -1125.00, 25.12)
-Char.SetObjNoObj(Grigori)
-Char.SetHeading(Grigori, 270.0)
+Ignatius = Char.Create(PedType.Special, #SPECIAL01, 22.50, -1125.00, 25.12)
+Char.SetObjNoObj(Ignatius)
+Char.SetHeading(Ignatius, 270.0)
 Player.SetCoordinates($player, 26.00, -1125.00, 25.12)
 Player.SetHeading($player, 90.0)
 wait 0
-Char.SetHeading(Grigori, 270.0)
-Char.SetObjWaitOnFoot(Grigori)
-Char.TurnToFacePlayer(Grigori, $player)
+Char.SetHeading(Ignatius, 270.0)
+Char.SetObjWaitOnFoot(Ignatius)
+Char.TurnToFacePlayer(Ignatius, $player)
 
 Camera.SetFixedPosition(29.50, -1121.00, 26.80, 0.0, 0.0, 0.0)
-Camera.PointAtChar(Grigori, CameraMode.Fixed, SwitchType.JumpCut)
+Camera.PointAtChar(Ignatius, CameraMode.Fixed, SwitchType.JumpCut)
 Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(1200, Fade.In)
 
@@ -209,7 +209,7 @@ Weather.ForceNow(WeatherType.Foggy)
 $CultWeatherActive = 1
 play_audio_stream_1channel "audio/EC/miasma.wav", False, 1.0
 
-// Position Zoey & arm Grigori shoulder-to-shoulder on open Cathedral east front plaza
+// Position Zoey & arm Ignatius shoulder-to-shoulder on open Cathedral east front plaza
 Player.SetCoordinates($player, 27.50, -1125.00, 25.13)
 Player.SetHeading($player, 270.0)
 Player.AddArmour($player, 100)
@@ -221,15 +221,15 @@ Player.SetCurrentWeapon($player, WeaponType.M16)
 HealPick = Pickup.Create(#HEALTH, PickupType.Once, 22.00, -1128.00, 25.50)
 ArmorPick = Pickup.Create(#BODYARMOUR, PickupType.Once, 27.50, -1130.00, 25.50)
 
-Char.SetCoordinates(Grigori, 24.00, -1125.00, 25.12)
-Char.SetHeading(Grigori, 270.0)
-Char.SetHealth(Grigori, 500)
-Char.SetAccuracy(Grigori, 70)
-Char.SetProofs(Grigori, False, True, True, False, False)
-Char.GiveWeapon(Grigori, WeaponType.Shotgun, 999)
-Char.SetCurrentWeapon(Grigori, WeaponType.Shotgun)
-Char.SetObjNoObj(Grigori)
-Char.FollowChar(Grigori, $scplayer)
+Char.SetCoordinates(Ignatius, 24.00, -1125.00, 25.12)
+Char.SetHeading(Ignatius, 270.0)
+Char.SetHealth(Ignatius, 500)
+Char.SetAccuracy(Ignatius, 70)
+Char.SetProofs(Ignatius, False, True, True, False, False)
+Char.GiveWeapon(Ignatius, WeaponType.Shotgun, 999)
+Char.SetCurrentWeapon(Ignatius, WeaponType.Shotgun)
+Char.SetObjNoObj(Ignatius)
+Char.FollowChar(Ignatius, $scplayer)
 
 // Wave 1 spawns at East Cathedral Plaza
 World.ClearArea(34.00, -1105.00, 25.05, 16.0, True)
@@ -245,9 +245,9 @@ Camera.DoFade(600, Fade.In)
 wait 600
 Player.SetControl($player, True)
 
-$GrigoriHPBar = 100
+$IgnatiusHPBar = 100
 $CultCounter = 12
-Hud.DisplayCounterWithString($GrigoriHPBar, CounterDisplay.Bar, 'GRIGOHP')
+Hud.DisplayCounterWithString($IgnatiusHPBar, CounterDisplay.Bar, 'IGNATHP')
 Hud.DisplayCounterWithString($CultCounter, CounterDisplay.Number, 'CL4CNT')
 
 //----------------Wave 1: First Assault at Cathedral Plaza----------------
@@ -262,11 +262,11 @@ while KillMask < 4
     then
         jump @Cult4_Fail
     end
-    if not Char.IsStillAlive(Grigori)
+    if not Char.IsStillAlive(Ignatius)
     then
-        jump @Cult4_Fail_Grigori
+        jump @Cult4_Fail_Ignatius
     end
-    gosub @Cult4_UpdateGrigoriBar
+    gosub @Cult4_UpdateIgnatiusBar
     gosub @Cult4_PollWaveKills
 end
 gosub @Cult4_ReleaseWave
@@ -293,11 +293,11 @@ while KillMask < 4
     then
         jump @Cult4_Fail
     end
-    if not Char.IsStillAlive(Grigori)
+    if not Char.IsStillAlive(Ignatius)
     then
-        jump @Cult4_Fail_Grigori
+        jump @Cult4_Fail_Ignatius
     end
-    gosub @Cult4_UpdateGrigoriBar
+    gosub @Cult4_UpdateIgnatiusBar
     gosub @Cult4_PollWaveKills
 end
 gosub @Cult4_ReleaseWave
@@ -325,16 +325,16 @@ while KillMask < 4
     then
         jump @Cult4_Fail
     end
-    if not Char.IsStillAlive(Grigori)
+    if not Char.IsStillAlive(Ignatius)
     then
-        jump @Cult4_Fail_Grigori
+        jump @Cult4_Fail_Ignatius
     end
-    gosub @Cult4_UpdateGrigoriBar
+    gosub @Cult4_UpdateIgnatiusBar
     gosub @Cult4_PollWaveKills
 end
 gosub @Cult4_ReleaseWave
 
-Hud.ClearCounter($GrigoriHPBar)
+Hud.ClearCounter($IgnatiusHPBar)
 Hud.ClearCounter($CultCounter)
 
 if not HealPick == 0
@@ -373,18 +373,18 @@ then
 end
 
 World.ClearArea(25.00, -1125.00, 25.15, 14.0, True)
-Char.SetObjNoObj(Grigori)
-Char.SetCoordinates(Grigori, 22.50, -1125.00, 25.12)
-Char.SetHeading(Grigori, 270.0)
+Char.SetObjNoObj(Ignatius)
+Char.SetCoordinates(Ignatius, 22.50, -1125.00, 25.12)
+Char.SetHeading(Ignatius, 270.0)
 Player.SetCoordinates($player, 26.00, -1125.00, 25.12)
 Player.SetHeading($player, 90.0)
 wait 0
-Char.SetHeading(Grigori, 270.0)
-Char.SetObjWaitOnFoot(Grigori)
-Char.TurnToFacePlayer(Grigori, $player)
+Char.SetHeading(Ignatius, 270.0)
+Char.SetObjWaitOnFoot(Ignatius)
+Char.TurnToFacePlayer(Ignatius, $player)
 
 Camera.SetFixedPosition(29.50, -1121.00, 26.80, 0.0, 0.0, 0.0)
-Camera.PointAtChar(Grigori, CameraMode.Fixed, SwitchType.JumpCut)
+Camera.PointAtChar(Ignatius, CameraMode.Fixed, SwitchType.JumpCut)
 Camera.DoFade(1000, Fade.In)
 
 Flags = 0
@@ -469,10 +469,10 @@ Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(800, Fade.Out)
 wait 800
 
-if not Grigori == 0
+if not Ignatius == 0
 then
-    Char.RemoveElegantly(Grigori)
-    Grigori = 0
+    Char.RemoveElegantly(Ignatius)
+    Ignatius = 0
 end
 Streaming.UnloadSpecialCharacter(1)
 
@@ -497,7 +497,7 @@ $OnCultMission = 0
 terminate_this_custom_script
 
 //----------------Fail Handlers & Cleanup----------------
-:Cult4_Fail_Grigori
+:Cult4_Fail_Ignatius
 Text.ClearPrints()
 Text.Print('CL4FGRI', 4500, 1)
 jump @Cult4_Fail_Body
@@ -508,7 +508,7 @@ Text.ClearPrints()
 :Cult4_Fail_Body
 $onmission = 0
 $CultMissionDone = 3
-Hud.ClearCounter($GrigoriHPBar)
+Hud.ClearCounter($IgnatiusHPBar)
 Hud.ClearCounter($CultCounter)
 if $CultWeatherActive == 1
 then
@@ -557,10 +557,10 @@ Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(1500, Fade.Out)
 wait 1500
 
-if not Grigori == 0
+if not Ignatius == 0
 then
-    Char.Delete(Grigori)
-    Grigori = 0
+    Char.Delete(Ignatius)
+    Ignatius = 0
 end
 if not E1 == 0
 then
@@ -599,8 +599,8 @@ $OnCultMission = 0
 terminate_this_custom_script
 
 //----------------Subroutines----------------
-:Cult4_UpdateGrigoriBar
-Char.GetHealth(Grigori, TmpHP)
+:Cult4_UpdateIgnatiusBar
+Char.GetHealth(Ignatius, TmpHP)
 TmpHP /= 5
 if TmpHP < 1
 then
@@ -610,7 +610,7 @@ if TmpHP > 100
 then
     TmpHP = 100
 end
-$GrigoriHPBar = TmpHP
+$IgnatiusHPBar = TmpHP
 return
 
 :Cult4_ArmWave1

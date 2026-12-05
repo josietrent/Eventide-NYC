@@ -7,7 +7,7 @@
 
 var
     $AsukaHPBar: int
-    $GrigoriHPBar: int
+    $IgnatiusHPBar: int
     $HorticTmpHP: int
     $Hortic3CurTarget: int
     $Hortic3MaxPass: int
@@ -29,7 +29,7 @@ script_name 'Hortic3'
 // Strict <= 15 locals (0@..14@) so TIMERA (16@) / TIMERB (17@) never collide
 Char Hortic = 0
 Char Asuka = 0
-Char Grigori = 0
+Char Ignatius = 0
 Car SupportCar = 0
 Car V1 = 0
 Car V2 = 0
@@ -58,7 +58,7 @@ $HorticEnemyBlip4 = 0
 $HorticEnemyBlip5 = 0
 $HorticEnemyBlip6 = 0
 $AsukaHPBar = 100
-$GrigoriHPBar = 100
+$IgnatiusHPBar = 100
 $Hortic3AllyMode = 0
 $Hortic3LastCar = 0
 $Hortic3CarWarned = 0
@@ -126,25 +126,25 @@ Player.SetControl($player, False)
 World.ClearArea(150.70, -757.56, 28.14, 12.0, True)
 Hortic = Char.Create(PedType.Special, #SPECIAL01, 152.20, -757.56, 28.14)
 Asuka = Char.Create(PedType.Special, #SPECIAL02, 151.60, -755.70, 28.14)
-Grigori = Char.Create(PedType.Special, #SPECIAL03, 151.60, -759.40, 28.14)
+Ignatius = Char.Create(PedType.Special, #SPECIAL03, 151.60, -759.40, 28.14)
 Char.SetObjNoObj(Hortic)
 Char.SetObjNoObj(Asuka)
-Char.SetObjNoObj(Grigori)
+Char.SetObjNoObj(Ignatius)
 Char.SetHeading(Hortic, 90.0)
 Char.SetHeading(Asuka, 90.0)
-Char.SetHeading(Grigori, 90.0)
+Char.SetHeading(Ignatius, 90.0)
 Player.SetCoordinates($player, 149.20, -757.56, 28.14)
 Player.SetHeading($player, 270.0)
 wait 0
 Char.SetHeading(Hortic, 90.0)
 Char.SetHeading(Asuka, 90.0)
-Char.SetHeading(Grigori, 90.0)
+Char.SetHeading(Ignatius, 90.0)
 Char.SetObjWaitOnFoot(Hortic)
 Char.SetObjWaitOnFoot(Asuka)
-Char.SetObjWaitOnFoot(Grigori)
+Char.SetObjWaitOnFoot(Ignatius)
 Char.TurnToFacePlayer(Hortic, $player)
 Char.TurnToFacePlayer(Asuka, $player)
-Char.TurnToFacePlayer(Grigori, $player)
+Char.TurnToFacePlayer(Ignatius, $player)
 
 Camera.SetFixedPosition(146.80, -754.20, 29.75, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(151.60, -757.56, 29.10, SwitchType.JumpCut)
@@ -259,7 +259,7 @@ then
 end
 Streaming.UnloadSpecialCharacter(1)
 
-// Position Zoey, Asuka, and Father Grigori together on City Hall west sidewalk beside the Patriot
+// Position Zoey, Asuka, and Father Ignatius together on City Hall west sidewalk beside the Patriot
 World.ClearArea(135.00, -761.00, 25.15, 10.0, True)
 Player.SetCoordinates($player, 134.50, -761.00, 25.15)
 Player.SetHeading($player, 135.0)
@@ -270,16 +270,16 @@ Char.GiveWeapon($scplayer, WeaponType.Grenade, 8)
 Player.SetCurrentWeapon($player, WeaponType.M16)
 
 Char.SetCoordinates(Asuka, 137.50, -758.50, 25.15)
-Char.SetCoordinates(Grigori, 137.50, -763.50, 25.15)
+Char.SetCoordinates(Ignatius, 137.50, -763.50, 25.15)
 Char.SetObjNoObj(Asuka)
-Char.SetObjNoObj(Grigori)
+Char.SetObjNoObj(Ignatius)
 Char.SetHeading(Asuka, 135.0)
-Char.SetHeading(Grigori, 135.0)
+Char.SetHeading(Ignatius, 135.0)
 wait 0
 Char.SetHeading(Asuka, 135.0)
-Char.SetHeading(Grigori, 135.0)
+Char.SetHeading(Ignatius, 135.0)
 Char.SetObjWaitOnFoot(Asuka)
-Char.SetObjWaitOnFoot(Grigori)
+Char.SetObjWaitOnFoot(Ignatius)
 gosub @Hortic3_InitAllies
 
 Camera.RestoreJumpcut()
@@ -289,9 +289,9 @@ wait 600
 Player.SetControl($player, True)
 
 $AsukaHPBar = 100
-$GrigoriHPBar = 100
+$IgnatiusHPBar = 100
 Hud.DisplayCounterWithString($AsukaHPBar, CounterDisplay.Bar, 'ASUKAHP')
-Hud.DisplayCounterWithString($GrigoriHPBar, CounterDisplay.Bar, 'GRIGOHP')
+Hud.DisplayCounterWithString($IgnatiusHPBar, CounterDisplay.Bar, 'IGNATHP')
 
 //----------------Stage 1: Belleville Park SW Dry Meadow (40.00, -692.00, 24.93)----------------
 $HorticStage = 1
@@ -535,21 +535,21 @@ then
 else
     Char.SetCoordinates(Asuka, -102.00, -620.20, 42.10)
 end
-if Char.IsInAnyCar(Grigori)
+if Char.IsInAnyCar(Ignatius)
 then
-    Char.WarpFromCarToCoord(Grigori, -102.00, -622.80, 42.10)
+    Char.WarpFromCarToCoord(Ignatius, -102.00, -622.80, 42.10)
 else
-    Char.SetCoordinates(Grigori, -102.00, -622.80, 42.10)
+    Char.SetCoordinates(Ignatius, -102.00, -622.80, 42.10)
 end
 Char.SetObjNoObj(Asuka)
-Char.SetObjNoObj(Grigori)
+Char.SetObjNoObj(Ignatius)
 Char.SetHeading(Asuka, 90.0)
-Char.SetHeading(Grigori, 90.0)
+Char.SetHeading(Ignatius, 90.0)
 wait 0
 Char.SetHeading(Asuka, 90.0)
-Char.SetHeading(Grigori, 90.0)
+Char.SetHeading(Ignatius, 90.0)
 Char.SetObjWaitOnFoot(Asuka)
-Char.SetObjWaitOnFoot(Grigori)
+Char.SetObjWaitOnFoot(Ignatius)
 
 Camera.SetFixedPosition(-98.00, -619.50, 44.20, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(-132.00, -624.00, 43.80, SwitchType.JumpCut)
@@ -640,20 +640,20 @@ Car.SetProofs(SupportCar, True, False, False, False, False)
 Player.SetCoordinates($player, -104.00, -621.50, 42.15)
 Player.SetHeading($player, 90.0)
 Char.SetCoordinates(Asuka, -103.00, -620.00, 42.12)
-Char.SetCoordinates(Grigori, -103.00, -623.00, 42.12)
+Char.SetCoordinates(Ignatius, -103.00, -623.00, 42.12)
 Char.SetObjNoObj(Asuka)
-Char.SetObjNoObj(Grigori)
+Char.SetObjNoObj(Ignatius)
 Char.SetHeading(Asuka, 90.0)
-Char.SetHeading(Grigori, 90.0)
+Char.SetHeading(Ignatius, 90.0)
 wait 0
 Char.SetHeading(Asuka, 90.0)
-Char.SetHeading(Grigori, 90.0)
+Char.SetHeading(Ignatius, 90.0)
 Char.SetObjWaitOnFoot(Asuka)
-Char.SetObjWaitOnFoot(Grigori)
+Char.SetObjWaitOnFoot(Ignatius)
 Char.SetHeedThreats(Asuka, True)
-Char.SetHeedThreats(Grigori, True)
+Char.SetHeedThreats(Ignatius, True)
 Char.FollowPlayer(Asuka, $player)
-Char.FollowPlayer(Grigori, $player)
+Char.FollowPlayer(Ignatius, $player)
 $Hortic3AllyMode = 0
 $Hortic3LastCar = 0
 $Hortic3CarWarned = 0
@@ -830,7 +830,7 @@ end
 //----------------Stage 4: Pike Creek Bridgehead Outro & Completion----------------
 $HorticStage = 4
 Hud.ClearCounter($AsukaHPBar)
-Hud.ClearCounter($GrigoriHPBar)
+Hud.ClearCounter($IgnatiusHPBar)
 if not $HorticAllyBlip1 == 0
 then
     Blip.Remove($HorticAllyBlip1)
@@ -853,10 +853,10 @@ then
     Char.Delete(Asuka)
     Asuka = 0
 end
-if not Grigori == 0
+if not Ignatius == 0
 then
-    Char.Delete(Grigori)
-    Grigori = 0
+    Char.Delete(Ignatius)
+    Ignatius = 0
 end
 
 if Char.IsInAnyCar($scplayer)
@@ -880,19 +880,19 @@ end
 
 World.ClearArea(-646.50, -432.00, 17.52, 18.0, True)
 Asuka = Char.Create(PedType.Special, #SPECIAL02, -645.50, -430.50, 17.52)
-Grigori = Char.Create(PedType.Special, #SPECIAL03, -645.50, -433.50, 17.52)
+Ignatius = Char.Create(PedType.Special, #SPECIAL03, -645.50, -433.50, 17.52)
 Char.SetObjNoObj(Asuka)
-Char.SetObjNoObj(Grigori)
+Char.SetObjNoObj(Ignatius)
 Char.SetHeading(Asuka, 90.0)
-Char.SetHeading(Grigori, 90.0)
+Char.SetHeading(Ignatius, 90.0)
 Player.SetHeading($player, 270.0)
 wait 0
 Char.SetHeading(Asuka, 90.0)
-Char.SetHeading(Grigori, 90.0)
+Char.SetHeading(Ignatius, 90.0)
 Char.SetObjWaitOnFoot(Asuka)
-Char.SetObjWaitOnFoot(Grigori)
+Char.SetObjWaitOnFoot(Ignatius)
 Char.TurnToFacePlayer(Asuka, $player)
-Char.TurnToFacePlayer(Grigori, $player)
+Char.TurnToFacePlayer(Ignatius, $player)
 
 Camera.SetFixedPosition(-651.20, -435.20, 19.00, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(-646.00, -432.00, 18.40, SwitchType.JumpCut)
@@ -1004,10 +1004,10 @@ then
     Char.RemoveElegantly(Asuka)
     Asuka = 0
 end
-if not Grigori == 0
+if not Ignatius == 0
 then
-    Char.RemoveElegantly(Grigori)
-    Grigori = 0
+    Char.RemoveElegantly(Ignatius)
+    Ignatius = 0
 end
 if not SupportCar == 0
 then
@@ -1131,7 +1131,7 @@ Text.ClearPrints()
 Text.Print('RAY3FAS', 4500, 1)
 jump @Hortic3_Fail_Body
 
-:Hortic3_Fail_Grigori
+:Hortic3_Fail_Ignatius
 Text.ClearPrints()
 Text.Print('RAY3FGR', 4500, 1)
 jump @Hortic3_Fail_Body
@@ -1144,7 +1144,7 @@ $onmission = 0
 $HorticMissionDone = 2
 Camera.Shake(0)
 Hud.ClearCounter($AsukaHPBar)
-Hud.ClearCounter($GrigoriHPBar)
+Hud.ClearCounter($IgnatiusHPBar)
 
 // Re-lock Shoreside Vale if failure occurred after breaching the Lift Bridge barrier
 if $Hortic3BarrierBlown == 1
@@ -1225,10 +1225,10 @@ then
     Char.Delete(Asuka)
     Asuka = 0
 end
-if not Grigori == 0
+if not Ignatius == 0
 then
-    Char.Delete(Grigori)
-    Grigori = 0
+    Char.Delete(Ignatius)
+    Ignatius = 0
 end
 if not E1 == 0
 then
@@ -1304,16 +1304,16 @@ $HorticAllyBlip1 = Blip.AddForChar(Asuka)
 Blip.ChangeColor($HorticAllyBlip1, BlipColor.Green)
 Blip.ChangeDisplay($HorticAllyBlip1, BlipDisplay.BlipOnly)
 
-Char.SetHealth(Grigori, 750)
-Char.SetAccuracy(Grigori, 75)
-Char.SetProofs(Grigori, False, True, True, False, False)
-Char.SetRunning(Grigori, True)
-Char.GiveWeapon(Grigori, WeaponType.Shotgun, 9999)
-Char.SetCurrentWeapon(Grigori, WeaponType.Shotgun)
-Char.SetHeedThreats(Grigori, True)
-Char.SetObjNoObj(Grigori)
-Char.FollowPlayer(Grigori, $player)
-$HorticAllyBlip2 = Blip.AddForChar(Grigori)
+Char.SetHealth(Ignatius, 750)
+Char.SetAccuracy(Ignatius, 75)
+Char.SetProofs(Ignatius, False, True, True, False, False)
+Char.SetRunning(Ignatius, True)
+Char.GiveWeapon(Ignatius, WeaponType.Shotgun, 9999)
+Char.SetCurrentWeapon(Ignatius, WeaponType.Shotgun)
+Char.SetHeedThreats(Ignatius, True)
+Char.SetObjNoObj(Ignatius)
+Char.FollowPlayer(Ignatius, $player)
+$HorticAllyBlip2 = Blip.AddForChar(Ignatius)
 Blip.ChangeColor($HorticAllyBlip2, BlipColor.Green)
 Blip.ChangeDisplay($HorticAllyBlip2, BlipDisplay.BlipOnly)
 return
@@ -1323,9 +1323,9 @@ if not Char.IsStillAlive(Asuka)
 then
     jump @Hortic3_Fail_Asuka
 end
-if not Char.IsStillAlive(Grigori)
+if not Char.IsStillAlive(Ignatius)
 then
-    jump @Hortic3_Fail_Grigori
+    jump @Hortic3_Fail_Ignatius
 end
 
 Char.GetHealth(Asuka, $HorticTmpHP)
@@ -1341,7 +1341,7 @@ then
 end
 $AsukaHPBar = $HorticTmpHP
 
-Char.GetHealth(Grigori, $HorticTmpHP)
+Char.GetHealth(Ignatius, $HorticTmpHP)
 $HorticTmpHP *= 2
 $HorticTmpHP /= 15
 if $HorticTmpHP < 1
@@ -1352,7 +1352,7 @@ if $HorticTmpHP > 100
 then
     $HorticTmpHP = 100
 end
-$GrigoriHPBar = $HorticTmpHP
+$IgnatiusHPBar = $HorticTmpHP
 
 $Hortic3PX, $Hortic3PY, $Hortic3PZ = Player.GetCoordinates($player)
 
@@ -1377,7 +1377,7 @@ then
         end
     end
 
-    if Char.IsInCar(Grigori, $Hortic3Car)
+    if Char.IsInCar(Ignatius, $Hortic3Car)
     then
         if not $HorticAllyBlip2 == 0
         then
@@ -1387,7 +1387,7 @@ then
     else
         if $HorticAllyBlip2 == 0
         then
-            $HorticAllyBlip2 = Blip.AddForChar(Grigori)
+            $HorticAllyBlip2 = Blip.AddForChar(Ignatius)
             Blip.ChangeColor($HorticAllyBlip2, BlipColor.Green)
             Blip.ChangeDisplay($HorticAllyBlip2, BlipDisplay.BlipOnly)
         end
@@ -1423,16 +1423,16 @@ then
                     Char.SetObjEnterCarAsPassenger(Asuka, $Hortic3Car)
                 end
             end
-            if not Char.IsInCar(Grigori, $Hortic3Car)
+            if not Char.IsInCar(Ignatius, $Hortic3Car)
             then
-                if Char.IsInAnyCar(Grigori)
+                if Char.IsInAnyCar(Ignatius)
                 then
-                    Char.StoreCarIsInNoSave(Grigori, $Hortic3PassCnt)
-                    Char.SetObjLeaveCar(Grigori, $Hortic3PassCnt)
+                    Char.StoreCarIsInNoSave(Ignatius, $Hortic3PassCnt)
+                    Char.SetObjLeaveCar(Ignatius, $Hortic3PassCnt)
                 else
-                    Char.SetObjNoObj(Grigori)
-                    Char.FollowPlayer(Grigori, $player)
-                    Char.SetObjEnterCarAsPassenger(Grigori, $Hortic3Car)
+                    Char.SetObjNoObj(Ignatius)
+                    Char.FollowPlayer(Ignatius, $player)
+                    Char.SetObjEnterCarAsPassenger(Ignatius, $Hortic3Car)
                 end
             end
         end
@@ -1467,27 +1467,27 @@ then
                     end
                 end
             end
-            if not Char.IsInCar(Grigori, $Hortic3Car)
+            if not Char.IsInCar(Ignatius, $Hortic3Car)
             then
-                if Char.IsInAnyCar(Grigori)
+                if Char.IsInAnyCar(Ignatius)
                 then
-                    Char.StoreCarIsInNoSave(Grigori, $Hortic3PassCnt)
-                    Char.SetObjLeaveCar(Grigori, $Hortic3PassCnt)
+                    Char.StoreCarIsInNoSave(Ignatius, $Hortic3PassCnt)
+                    Char.SetObjLeaveCar(Ignatius, $Hortic3PassCnt)
                 else
-                    if not Char.LocateAnyMeans3D(Grigori, $Hortic3PX, $Hortic3PY, $Hortic3PZ, 90.0, 90.0, 40.0, False)
+                    if not Char.LocateAnyMeans3D(Ignatius, $Hortic3PX, $Hortic3PY, $Hortic3PZ, 90.0, 90.0, 40.0, False)
                     then
                         $HorticDropX = $Hortic3PX
                         $HorticDropX -= 1.4
                         $HorticDropY = $Hortic3PY
                         $HorticDropY -= 2.0
                         $HorticDropZ = $Hortic3PZ
-                        Char.SetCoordinates(Grigori, $HorticDropX, $HorticDropY, $HorticDropZ)
+                        Char.SetCoordinates(Ignatius, $HorticDropX, $HorticDropY, $HorticDropZ)
                     end
                     Car.GetNumberOfPassengers($Hortic3Car, $Hortic3PassCnt)
                     if $Hortic3PassCnt < $Hortic3MaxPass
                     then
-                        Char.FollowPlayer(Grigori, $player)
-                        Char.SetObjEnterCarAsPassenger(Grigori, $Hortic3Car)
+                        Char.FollowPlayer(Ignatius, $player)
+                        Char.SetObjEnterCarAsPassenger(Ignatius, $Hortic3Car)
                     end
                 end
             end
@@ -1502,7 +1502,7 @@ else
     end
     if $HorticAllyBlip2 == 0
     then
-        $HorticAllyBlip2 = Blip.AddForChar(Grigori)
+        $HorticAllyBlip2 = Blip.AddForChar(Ignatius)
         Blip.ChangeColor($HorticAllyBlip2, BlipColor.Green)
         Blip.ChangeDisplay($HorticAllyBlip2, BlipDisplay.BlipOnly)
     end
@@ -1524,13 +1524,13 @@ else
             Char.SetHeedThreats(Asuka, True)
         end
 
-        if Char.IsInAnyCar(Grigori)
+        if Char.IsInAnyCar(Ignatius)
         then
-            Char.StoreCarIsInNoSave(Grigori, $Hortic3Car)
-            Char.SetObjLeaveCar(Grigori, $Hortic3Car)
+            Char.StoreCarIsInNoSave(Ignatius, $Hortic3Car)
+            Char.SetObjLeaveCar(Ignatius, $Hortic3Car)
         else
-            Char.FollowPlayer(Grigori, $player)
-            Char.SetHeedThreats(Grigori, True)
+            Char.FollowPlayer(Ignatius, $player)
+            Char.SetHeedThreats(Ignatius, True)
         end
     end
 
@@ -1550,19 +1550,19 @@ else
             Char.SetHeedThreats(Asuka, True)
         end
     end
-    if not Char.IsInAnyCar(Grigori)
+    if not Char.IsInAnyCar(Ignatius)
     then
-        if not Char.LocateAnyMeans3D(Grigori, $Hortic3PX, $Hortic3PY, $Hortic3PZ, 95.0, 95.0, 40.0, False)
+        if not Char.LocateAnyMeans3D(Ignatius, $Hortic3PX, $Hortic3PY, $Hortic3PZ, 95.0, 95.0, 40.0, False)
         then
             $HorticDropX = $Hortic3PX
             $HorticDropX -= 1.4
             $HorticDropY = $Hortic3PY
             $HorticDropY -= 1.5
             $HorticDropZ = $Hortic3PZ
-            Char.SetCoordinates(Grigori, $HorticDropX, $HorticDropY, $HorticDropZ)
-            Char.SetObjNoObj(Grigori)
-            Char.FollowPlayer(Grigori, $player)
-            Char.SetHeedThreats(Grigori, True)
+            Char.SetCoordinates(Ignatius, $HorticDropX, $HorticDropY, $HorticDropZ)
+            Char.SetObjNoObj(Ignatius)
+            Char.FollowPlayer(Ignatius, $player)
+            Char.SetHeedThreats(Ignatius, True)
         end
     end
 
@@ -1592,9 +1592,9 @@ else
                     Char.SetObjNoObj(Asuka)
                     Char.FollowPlayer(Asuka, $player)
                     Char.SetHeedThreats(Asuka, True)
-                    Char.SetObjNoObj(Grigori)
-                    Char.FollowPlayer(Grigori, $player)
-                    Char.SetHeedThreats(Grigori, True)
+                    Char.SetObjNoObj(Ignatius)
+                    Char.FollowPlayer(Ignatius, $player)
+                    Char.SetHeedThreats(Ignatius, True)
                 else
                     if not Char.IsInAnyCar(Asuka)
                     then
@@ -1604,12 +1604,12 @@ else
                             Char.SetHeedThreats(Asuka, True)
                         end
                     end
-                    if not Char.IsInAnyCar(Grigori)
+                    if not Char.IsInAnyCar(Ignatius)
                     then
-                        if not Char.IsInPlayersGroup(Grigori, $player)
+                        if not Char.IsInPlayersGroup(Ignatius, $player)
                         then
-                            Char.FollowPlayer(Grigori, $player)
-                            Char.SetHeedThreats(Grigori, True)
+                            Char.FollowPlayer(Ignatius, $player)
+                            Char.SetHeedThreats(Ignatius, True)
                         end
                     end
                 end
@@ -1727,9 +1727,9 @@ then
             then
                 Char.SetObjKillCharOnFoot(Asuka, E1)
             end
-            if not Char.IsInAnyCar(Grigori)
+            if not Char.IsInAnyCar(Ignatius)
             then
-                Char.SetObjKillCharOnFoot(Grigori, E1)
+                Char.SetObjKillCharOnFoot(Ignatius, E1)
             end
         end
     end
@@ -1745,9 +1745,9 @@ then
             then
                 Char.SetObjKillCharOnFoot(Asuka, E2)
             end
-            if not Char.IsInAnyCar(Grigori)
+            if not Char.IsInAnyCar(Ignatius)
             then
-                Char.SetObjKillCharOnFoot(Grigori, E2)
+                Char.SetObjKillCharOnFoot(Ignatius, E2)
             end
         end
     end
@@ -1763,9 +1763,9 @@ then
             then
                 Char.SetObjKillCharOnFoot(Asuka, E3)
             end
-            if not Char.IsInAnyCar(Grigori)
+            if not Char.IsInAnyCar(Ignatius)
             then
-                Char.SetObjKillCharOnFoot(Grigori, E3)
+                Char.SetObjKillCharOnFoot(Ignatius, E3)
             end
         end
     end
@@ -1781,9 +1781,9 @@ then
             then
                 Char.SetObjKillCharOnFoot(Asuka, E4)
             end
-            if not Char.IsInAnyCar(Grigori)
+            if not Char.IsInAnyCar(Ignatius)
             then
-                Char.SetObjKillCharOnFoot(Grigori, E4)
+                Char.SetObjKillCharOnFoot(Ignatius, E4)
             end
         end
     end
@@ -1799,9 +1799,9 @@ then
             then
                 Char.SetObjKillCharOnFoot(Asuka, E5)
             end
-            if not Char.IsInAnyCar(Grigori)
+            if not Char.IsInAnyCar(Ignatius)
             then
-                Char.SetObjKillCharOnFoot(Grigori, E5)
+                Char.SetObjKillCharOnFoot(Ignatius, E5)
             end
         end
     end
@@ -1817,9 +1817,9 @@ then
             then
                 Char.SetObjKillCharOnFoot(Asuka, E6)
             end
-            if not Char.IsInAnyCar(Grigori)
+            if not Char.IsInAnyCar(Ignatius)
             then
-                Char.SetObjKillCharOnFoot(Grigori, E6)
+                Char.SetObjKillCharOnFoot(Ignatius, E6)
             end
         end
     end

@@ -1,7 +1,7 @@
 /**
- * build-grigori-skin.ts
+ * build-ignatius-skin.ts
  *
- * Generates custom 256x256 RGBA source textures for Father Grigori (`miguel` special slot)
+ * Generates custom 256x256 RGBA source textures for Father Ignatius (`miguel` special slot)
  * from vanilla `miguel.txd` inside `$GTA3/models/gta3.img`:
  *   - `data/models/src/miguel/miguel128.png`: Gaunt ascetic face, silver-grey hair & beard, ice-blue iris
  *   - `data/models/src/miguel/miguel256.png`: Soot-black cassock overcoat, crisp white Roman collar,
@@ -370,7 +370,7 @@ function buildBodyTexture(src256: RgbaImg): RgbaImg {
   return img;
 }
 
-export async function buildGrigoriSkin(rootDir: string): Promise<void> {
+export async function buildIgnatiusSkin(rootDir: string): Promise<void> {
   const envTxt = await Deno.readTextFile(join(rootDir, ".env"));
   const gta3Match = envTxt.match(/^\s*GTA3\s*=\s*(.+?)\s*$/m);
   if (!gta3Match) {
@@ -403,6 +403,6 @@ export async function buildGrigoriSkin(rootDir: string): Promise<void> {
 }
 
 if (import.meta.main) {
-  await buildGrigoriSkin(Deno.cwd());
-  console.log("Generated Father Grigori textures in data/models/src/miguel/");
+  await buildIgnatiusSkin(Deno.cwd());
+  console.log("Generated Father Ignatius textures in data/models/src/miguel/");
 }

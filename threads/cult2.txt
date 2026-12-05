@@ -10,7 +10,7 @@
 script_name 'Cult2'
 
 // Strict <= 15 locals (0@..14@) so TIMERA (16@) / TIMERB (17@) never collide
-Char Grigori = 0
+Char Ignatius = 0
 Car SupportCar = 0
 Car Van1 = 0
 Car Van2 = 0
@@ -87,18 +87,18 @@ Car.SetHeading(SupportCar, 0.0)
 Hud.SwitchWidescreen(True)
 Player.SetControl($player, False)
 World.ClearArea(25.00, -1125.00, 25.15, 14.0, True)
-Grigori = Char.Create(PedType.Special, #SPECIAL01, 22.50, -1125.00, 25.12)
-Char.SetObjNoObj(Grigori)
-Char.SetHeading(Grigori, 270.0)
+Ignatius = Char.Create(PedType.Special, #SPECIAL01, 22.50, -1125.00, 25.12)
+Char.SetObjNoObj(Ignatius)
+Char.SetHeading(Ignatius, 270.0)
 Player.SetCoordinates($player, 26.00, -1125.00, 25.12)
 Player.SetHeading($player, 90.0)
 wait 0
-Char.SetHeading(Grigori, 270.0)
-Char.SetObjWaitOnFoot(Grigori)
-Char.TurnToFacePlayer(Grigori, $player)
+Char.SetHeading(Ignatius, 270.0)
+Char.SetObjWaitOnFoot(Ignatius)
+Char.TurnToFacePlayer(Ignatius, $player)
 
 Camera.SetFixedPosition(29.50, -1121.00, 26.80, 0.0, 0.0, 0.0)
-Camera.PointAtChar(Grigori, CameraMode.Fixed, SwitchType.JumpCut)
+Camera.PointAtChar(Ignatius, CameraMode.Fixed, SwitchType.JumpCut)
 Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(1200, Fade.In)
 
@@ -203,10 +203,10 @@ Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(600, Fade.Out)
 wait 600
 
-if not Grigori == 0
+if not Ignatius == 0
 then
-    Char.RemoveElegantly(Grigori)
-    Grigori = 0
+    Char.RemoveElegantly(Ignatius)
+    Ignatius = 0
 end
 Streaming.UnloadSpecialCharacter(1)
 
@@ -637,18 +637,18 @@ while not Streaming.HasSpecialCharacterLoaded(1)
 end
 
 World.ClearArea(25.00, -1125.00, 25.15, 14.0, True)
-Grigori = Char.Create(PedType.Special, #SPECIAL01, 22.50, -1125.00, 25.12)
-Char.SetObjNoObj(Grigori)
-Char.SetHeading(Grigori, 270.0)
+Ignatius = Char.Create(PedType.Special, #SPECIAL01, 22.50, -1125.00, 25.12)
+Char.SetObjNoObj(Ignatius)
+Char.SetHeading(Ignatius, 270.0)
 Player.SetCoordinates($player, 26.00, -1125.00, 25.12)
 Player.SetHeading($player, 90.0)
 wait 0
-Char.SetHeading(Grigori, 270.0)
-Char.SetObjWaitOnFoot(Grigori)
-Char.TurnToFacePlayer(Grigori, $player)
+Char.SetHeading(Ignatius, 270.0)
+Char.SetObjWaitOnFoot(Ignatius)
+Char.TurnToFacePlayer(Ignatius, $player)
 
 Camera.SetFixedPosition(29.50, -1121.00, 26.80, 0.0, 0.0, 0.0)
-Camera.PointAtChar(Grigori, CameraMode.Fixed, SwitchType.JumpCut)
+Camera.PointAtChar(Ignatius, CameraMode.Fixed, SwitchType.JumpCut)
 Camera.DoFade(1000, Fade.In)
 
 Flags = 0
@@ -733,10 +733,10 @@ Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(800, Fade.Out)
 wait 800
 
-if not Grigori == 0
+if not Ignatius == 0
 then
-    Char.RemoveElegantly(Grigori)
-    Grigori = 0
+    Char.RemoveElegantly(Ignatius)
+    Ignatius = 0
 end
 Streaming.UnloadSpecialCharacter(1)
 
@@ -816,10 +816,10 @@ Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(1500, Fade.Out)
 wait 1500
 
-if not Grigori == 0
+if not Ignatius == 0
 then
-    Char.Delete(Grigori)
-    Grigori = 0
+    Char.Delete(Ignatius)
+    Ignatius = 0
 end
 if not D1 == 0
 then
