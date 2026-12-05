@@ -173,8 +173,8 @@ while true
             then
                 $AsukaBlip = Blip.AddSpriteForContactPoint(245.59, -1207.57, 26.67, RadarSprite.Asuka)
                 $AsukaSphere = Sphere.Create(245.59, -1207.57, 26.67, 1.5)
-                $RayBlip = Blip.AddSpriteForContactPoint(151.72, -757.56, 29.18, RadarSprite.Kenji)
-                $RaySphere = Sphere.Create(151.72, -757.56, 29.18, 1.5)
+                $HorticBlip = Blip.AddSpriteForContactPoint(151.72, -757.56, 29.18, RadarSprite.Kenji)
+                $HorticSphere = Sphere.Create(151.72, -757.56, 29.18, 1.5)
                 $StauntonContactsCreated = 2
             else
                 if $StauntonContactsCreated == 1
