@@ -320,6 +320,10 @@ while true
             then
                 $AK47RoofBlipIND = Blip.AddSpriteForCoord(1019.40, -26.80, 20.35, RadarSprite.Weapon)
             end
+            if $GrenadeBlipIND == 0
+            then
+                $GrenadeBlipIND = Blip.AddSpriteForCoord(868.47, -663.92, 14.97, RadarSprite.Weapon)
+            end
         else
             if not $PistolBlipIND == 0
             then
@@ -345,6 +349,11 @@ while true
             then
                 Blip.Remove($AK47RoofBlipIND)
                 $AK47RoofBlipIND = 0
+            end
+            if not $GrenadeBlipIND == 0
+            then
+                Blip.Remove($GrenadeBlipIND)
+                $GrenadeBlipIND = 0
             end
         end
 
