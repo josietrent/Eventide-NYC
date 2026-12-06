@@ -496,7 +496,7 @@ if
     $CarMissionDone == 1
 then
     start_new_script @SaveP
-    start_new_script @Pistol
+    start_new_script @Marie
     terminate_this_script
 else
     $OnCarMission = 0
@@ -507,14 +507,14 @@ else
 end
 
 /// Trigger mission 1: "Finding Your Bearings..."
-:Pistol
-script_name 'Pistol'
+:Marie
+script_name 'Marie'
 wait 500
 Text.Print('JUNKYRD', 5000, 0)
 $MissionTriggerBlip = Blip.AddSpriteForContactPoint(1120.63, 27.91, 2.12, RadarSprite.Joey)
 $MissionTriggerSphere = Sphere.Create(1120.63, 27.91, 2.12, 3.0)
 
-:Pistol_Loop
+:Marie_Loop
 while $OnGunMission == 0
     wait 250
     if or
@@ -565,7 +565,7 @@ while $OnGunMission == 0
         Camera.DoFade(1500, Fade.Out)
         wait 1500
         $OnGunMission = 1
-        stream_custom_script "pistol.cm"
+        stream_custom_script "marie.cm"
         break
     end
 end
@@ -583,7 +583,7 @@ then
     terminate_this_script
 else
     $OnGunMission = 0
-    goto @Pistol
+    goto @Marie
 end
 
 /// Trigger mission 2: "Meddling in Her Affairs..."
