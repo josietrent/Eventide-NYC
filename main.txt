@@ -63,6 +63,8 @@ script_name 'MAIN'
 var
     0@: int
     1@: int
+    2@: int
+    3@: int
 end
 
 // Load Portland
@@ -114,8 +116,7 @@ LoadGameAssets()
 World.SwapNearestBuildingModel(1027.25, -933.75, 15.0, 50.0, #LOD_LAND014, #INDHELIX_BARRIER)
 World.SetVisibilityOfClosestObjectOfType(1027.25, -933.75, 15.0, 50.0, #INDHELIX_BARRIER, True)
 
-// All done! Run 3-shot skippable Cold Open before handing control to the player
-play_audio_stream_1channel "audio/EC/miasma.wav", True, 1.0
+// All done! Run 4-shot skippable Cold Open synced to audio/EC/Intro.mp3 (88.01 s) via wall-clock RsTimer()
 Player.SetControl($player, False)
 Player.SetNeverGetsTired($player, True)
 Hud.SwitchWidescreen(True)
@@ -135,59 +136,207 @@ while true
 end
 
 1@ = 0
-
-// Shot 1: Callahan Bridge & #INDHELIX_BARRIER pan
 Streaming.LoadScene(1010.0, -933.0, 20.0)
 Camera.SetFixedPosition(1072.0, -952.0, 24.5, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(1015.0, -933.0, 16.5, SwitchType.JumpCut)
 Camera.SetFadingColor(40, 0, 70)
-Camera.DoFade(1000, Fade.In)
-0@ = 1000
-gosub @ColdOpen_Wait
+play_audio_stream_1channel "audio/EC/Intro.mp3", False, 1.0
+Memory.CallFunctionReturn(0x584890, 0, 0, 2@)
+Camera.DoFade(1200, Fade.In)
+
+// Shot 1 (0.0s - 23.4s): Callahan Bridge & #INDHELIX_BARRIER slow glide
+0@ = 800
+gosub @ColdOpen_WaitUntil
 if 1@ == 0
 then
-    Camera.SetInterpolationParameters(0.0, 6000)
+    Text.Print('INTD01', 1900, 1) // "You need to rest."
+    Camera.SetInterpolationParameters(0.0, 22000)
     Camera.SetFixedPosition(835.0, -952.0, 48.0, 0.0, 0.0, 0.0)
     Camera.PointAtPoint(600.0, -932.0, 38.0, SwitchType.Interpolation)
-    0@ = 6500
-    gosub @ColdOpen_Wait
 end
 
-// Shot 2: Aerial pan across Portland, well above and clear of Hidden Packages
+0@ = 3800
+gosub @ColdOpen_WaitUntil
 if 1@ == 0
 then
-    Streaming.LoadScene(900.0, -560.0, 30.0)
-    Camera.SetFixedPosition(860.0, -780.0, 74.0, 0.0, 0.0, 0.0)
-    Camera.PointAtPoint(980.0, -540.0, 25.0, SwitchType.JumpCut)
-    0@ = 300
-    gosub @ColdOpen_Wait
-end
-if 1@ == 0
-then
-    Camera.SetInterpolationParameters(0.0, 6000)
-    Camera.SetFixedPosition(990.0, -320.0, 68.0, 0.0, 0.0, 0.0)
-    Camera.PointAtPoint(1160.0, -240.0, 24.0, SwitchType.Interpolation)
-    0@ = 6500
-    gosub @ColdOpen_Wait
+    Text.Print('INTD02', 2400, 1) // "Oh... I'll go home and take a nap."
 end
 
-// Shot 3: Pan to Portland Beach, glide up in front of Player, then Fade Out -> RestoreJumpcut -> Fade In
+0@ = 6600
+gosub @ColdOpen_WaitUntil
+if 1@ == 0
+then
+    Text.Print('INTD03', 4000, 1) // "No, no. You need to go somewhere where you can get a genuine rest."
+end
+
+0@ = 10900
+gosub @ColdOpen_WaitUntil
+if 1@ == 0
+then
+    Text.Print('INTD04', 2600, 1) // "Sleep... ha ha."
+end
+
+0@ = 13700
+gosub @ColdOpen_WaitUntil
+if 1@ == 0
+then
+    Text.Print('INTD05', 1500, 1) // "You're very lucky."
+end
+
+0@ = 15300
+gosub @ColdOpen_WaitUntil
+if 1@ == 0
+then
+    Text.Print('INTD06', 4800, 1) // "Best place in the world for someone like you is less than a half an hour."
+end
+
+0@ = 20200
+gosub @ColdOpen_WaitUntil
+if 1@ == 0
+then
+    Text.Print('INTD07', 2600, 1) // "You don't mean Claymoore?"
+end
+
+// Shot 2 (23.4s - 48.0s): Chinatown -> Trenton -> Red Light high aerial pan
+0@ = 23400
+gosub @ColdOpen_WaitUntil
+if 1@ == 0
+then
+    Streaming.LoadScene(920.0, -640.0, 30.0)
+    Camera.SetFixedPosition(850.0, -820.0, 78.0, 0.0, 0.0, 0.0)
+    Camera.PointAtPoint(970.0, -610.0, 24.0, SwitchType.JumpCut)
+end
+
+0@ = 23600
+gosub @ColdOpen_WaitUntil
+if 1@ == 0
+then
+    Camera.SetInterpolationParameters(0.0, 24200)
+    Camera.SetFixedPosition(945.0, -450.0, 72.0, 0.0, 0.0, 0.0)
+    Camera.PointAtPoint(1080.0, -340.0, 22.0, SwitchType.Interpolation)
+end
+
+0@ = 23800
+gosub @ColdOpen_WaitUntil
+if 1@ == 0
+then
+    Text.Print('INTD08', 6000, 1) // "Four days ago, you chased a bottle of aspirin with a bottle of vodka."
+end
+
+0@ = 34000
+gosub @ColdOpen_WaitUntil
+if 1@ == 0
+then
+    Text.Print('INTD09', 2000, 1) // "I had a headache."
+end
+
+0@ = 36300
+gosub @ColdOpen_WaitUntil
+if 1@ == 0
+then
+    Text.Print('INTD10', 2000, 1) // "Your father is a friend."
+end
+
+0@ = 38500
+gosub @ColdOpen_WaitUntil
+if 1@ == 0
+then
+    Text.Print('INTD11', 4800, 1) // "He asked me to see you, even though I don't do this anymore."
+end
+
+// Shot 3 (48.0s - 66.8s): St. Mark's & Harwood / WKWS roof drift
+0@ = 48000
+gosub @ColdOpen_WaitUntil
+if 1@ == 0
+then
+    Streaming.LoadScene(1010.0, -160.0, 28.0)
+    Camera.SetFixedPosition(1090.0, -280.0, 66.0, 0.0, 0.0, 0.0)
+    Camera.PointAtPoint(1010.0, -60.0, 20.0, SwitchType.JumpCut)
+end
+
+0@ = 48300
+gosub @ColdOpen_WaitUntil
+if 1@ == 0
+then
+    Camera.SetInterpolationParameters(0.0, 18300)
+    Camera.SetFixedPosition(995.0, -120.0, 54.0, 0.0, 0.0, 0.0)
+    Camera.PointAtPoint(1160.0, -200.0, 22.0, SwitchType.Interpolation)
+end
+
+0@ = 49600
+gosub @ColdOpen_WaitUntil
+if 1@ == 0
+then
+    Text.Print('INTD12', 2800, 1) // "You're hurting everyone around you."
+end
+
+0@ = 54100
+gosub @ColdOpen_WaitUntil
+if 1@ == 0
+then
+    Text.Print('INTD13', 4400, 1) // "Claymoore is a... a top-notch place."
+end
+
+0@ = 58800
+gosub @ColdOpen_WaitUntil
+if 1@ == 0
+then
+    Text.Print('INTD14', 2700, 1) // "A lot of people go there."
+end
+
+0@ = 62700
+gosub @ColdOpen_WaitUntil
+if 1@ == 0
+then
+    Text.Print('INTD15', 4100, 1) // "Even writers... like you."
+end
+
+// Shot 4 (66.8s - 88.0s): Portland Beach descent & narrator bridge
+0@ = 66800
+gosub @ColdOpen_WaitUntil
 if 1@ == 0
 then
     Streaming.LoadScene(935.0, -240.0, 5.0)
     Camera.SetFixedPosition(972.0, -206.0, 22.0, 0.0, 0.0, 0.0)
     Camera.PointAtPoint(934.0, -245.0, 5.2, SwitchType.JumpCut)
-    0@ = 300
-    gosub @ColdOpen_Wait
 end
+
+0@ = 67000
+gosub @ColdOpen_WaitUntil
 if 1@ == 0
 then
-    Camera.SetInterpolationParameters(0.0, 5500)
+    Text.Print('INTN01', 5400, 1)
+    Camera.SetInterpolationParameters(0.0, 20500)
     Camera.SetFixedPosition(937.48, -251.44, 5.55, 0.0, 0.0, 0.0)
     Camera.PointAtPoint(933.66, -252.64, 5.15, SwitchType.Interpolation)
-    0@ = 6200
-    gosub @ColdOpen_Wait
 end
+
+0@ = 72600
+gosub @ColdOpen_WaitUntil
+if 1@ == 0
+then
+    Text.Print('INTN02', 5600, 1)
+end
+
+0@ = 78400
+gosub @ColdOpen_WaitUntil
+if 1@ == 0
+then
+    Text.Print('INTN03', 5000, 1)
+end
+
+0@ = 83600
+gosub @ColdOpen_WaitUntil
+if 1@ == 0
+then
+    Text.Print('INTN04', 4200, 1)
+end
+
+0@ = 88000
+gosub @ColdOpen_WaitUntil
+
+stop_audio_stream_1channel
+Text.ClearPrints()
 
 Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(800, Fade.Out)
@@ -237,9 +386,18 @@ $MissionTriggerBlip = Blip.AddForCoord(774.45, -880.88, 14.74)
 $MissionTriggerSphere = Sphere.Create(774.45, -880.88, 14.74, 3.0)
 return
 
-:ColdOpen_Wait
-TIMERA = 0
-while TIMERA < 0@
+:ColdOpen_WaitUntil
+while true
+    if 1@ == 1
+    then
+        return
+    end
+    Memory.CallFunctionReturn(0x584890, 0, 0, 3@)
+    3@ -= 2@
+    if 3@ >= 0@
+    then
+        return
+    end
     wait 0
     if or
         Pad.IsKeyPressed(KeyCode.Space)
