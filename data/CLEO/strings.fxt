@@ -90,15 +90,17 @@ MISGTWK	Take her to work.
 MISPURS	Shit! I forgot my purse! Can we stop by my apartment real quick?
 MISPUR2	Wait here, I'll be right back.
 MISPUR3	Got it! Thanks, Toni -- now let's head to the Gas Station.
-MISPEN  You should go talk to Pentor.
-MISPEN1 Pentor? What the hell is he doing here?
-MISPEN2 Beats me, Ton'. Same tight-lipped routine -- acting like he runs the block.
-MISPEN3 Have you heard from Hortic at all?
-MISPEN4 No. I haven't seen him romaing about since we left The Eventide.
-MISPEN5 Regardless, I'll bet you can convince Pentor.
-MISPEN6 I heard him mention he likes to go to ~b~Marco's Bistro~w~ for ingredients though. It's right around the corner.
-MISPEN7 You should be able to find him this time of day. You know how much of a Night Owl he is.
-MISPEN8 Don't I ever...
+MISPN  You should go talk to Pentor.
+MISPN1 Pentor? What the hell is he doing here?
+MISPN2 Beats me, Ton'. Same tight-lipped routine -- acting like he runs the block.
+MISPN3 Have you heard from Hortic at all?
+MISPN4 No. I haven't seen him romaing about since we left The Eventide.
+MISPN5 I have no idea why Zoey thinks Meran is going to take this place over.
+MISPN6 I still think we don't have a damn thing to worry about, but she hasn't led us wrong yet, so I'll give her the benefit of the doubt.
+MISPN7 Regardless, I'll bet you can convince Pentor to help us.
+MISPN8 I heard him mention he likes to go to ~b~Marco's Bistro~w~ for ingredients though. It's right around the corner.
+MISPN9 You should be able to find him there this time of day. You know how much of a Night Owl he is.
+MISP10 Don't I ever...
 MISMONY I know you're a little strapped on cash, so take some of my pocket change.
 MISPASS Mission Passed! $~1~
 MISRIDE Thanks for the ride to work, babe!
@@ -445,7 +447,7 @@ INTD02	Oh... I'll go home and take a nap.
 INTD03	No, no. You need to go somewhere where you can get a genuine rest.
 INTD04	Sleep... ha ha.
 INTD05	You're very lucky.
-INTD06	Best place in the world for someone like you is less than a half an hour.
+INTD06	The best place in the world for someone like you is less than a half an hour from here.
 INTD07	You don't mean Claymoore?
 INTD08	Four days ago, you chased a bottle of aspirin with a bottle of vodka.
 INTD09	I had a headache.
@@ -455,7 +457,7 @@ INTD12	You're hurting everyone around you.
 INTD13	Claymoore is a... a top-notch place.
 INTD14	A lot of people go there.
 INTD15	Even writers... like you.
-INTN01	Claymoore. Four walls of Upstate concrete -- and strangers deciding what a genuine rest looks like.
-INTN02	Only I never made it upstate. Four days later, I'm bruised on cold Portland sand, tasting ash and copper.
+INTN01	Four padded walls Upstate -- and strangers with hypodermic needles and sleeping pills deciding what a genuine rest looks like.
+INTN02	No one could ever build a cage I couldn't squeeze my way out of.
 INTN03	The bridge west is sealed behind glowing concrete. Every block smells like burnt sap.
-INTN04	If this is a coma, nobody's waking me up. Better move before this city finishes what the vodka didn't.
+INTN04	I'd better get a move on before an abomination from that Cursed Forest comes sniffing around.
