@@ -44,7 +44,9 @@ constexpr uintptr_t ADDR_DISPLAY_TIMER = 0x650BA1;
 // Miles Sound System (Mss32.dll v6.1a) RVAs & GTA III IAT pointers
 constexpr uintptr_t RVA_MSS_MIXER_3D_CALL = 0x12378;
 constexpr uintptr_t RVA_MSS_SS_MERGE = 0x127C0;
+constexpr uintptr_t RVA_MSS_STREAM_VOLUME = 0x1E200;
 constexpr uintptr_t RVA_MSS_MIXER_MERGE = 0x3D27D;
+constexpr size_t OFF_HSTREAM_SAMPLE = 0x0C; // HSTREAM->samp (HSAMPLE) in v6.1a
 
 constexpr uintptr_t IAT_AIL_OPEN_STREAM = 0x61D5C8;
 constexpr uintptr_t IAT_AIL_STREAM_MS_POSITION = 0x61D5CC;
@@ -381,7 +383,7 @@ struct DspTargetParams {
   uint32_t enabled = 0;
   float lpfCutoffHz = 0.0f; // <= 0 disables LPF
   float hpfCutoffHz = 0.0f; // <= 0 disables HPF
-  float peakDb = 0.0f;      // Portable speaker mid presence around 1650 Hz
+  float peakDb = 0.0f;      // Portable speaker mid presence around 1850 Hz
   float monoMix = 0.0f;     // 0.0 = stereo, 1.0 = mono (0.5 * (L + R))
   uint32_t sampleRate = 44100;
 };
@@ -395,6 +397,7 @@ struct DspRuntimeState {
   double curPeakDb = 0.0;
   double curMonoMix = 0.0;
   BiquadState hpf;
+  BiquadState hpf2;
   BiquadState peak;
   BiquadState lpf;
 
@@ -407,9 +410,11 @@ struct DspRuntimeState {
     curPeakDb = 0.0;
     curMonoMix = 0.0;
     hpf.ResetMemory();
+    hpf2.ResetMemory();
     peak.ResetMemory();
     lpf.ResetMemory();
     hpf.SetIdentity();
+    hpf2.SetIdentity();
     peak.SetIdentity();
     lpf.SetIdentity();
   }
@@ -433,6 +438,25 @@ volatile bool g_shuttingDown = false;
 volatile LONG g_mixerHookActive = 0;
 volatile LONG g_dspAppliedMask = 0;
 LONG g_loggedDspMask = 0;
+volatile LONG g_ssMergeCallCount = 0;
+volatile LONG g_mix3dCallCount = 0;
+volatile LONG g_mixerMergeCallCount = 0;
+volatile LONG g_ssMergeMatchSource = 0;
+LONG g_loggedSsMatchSource = 0;
+bool g_loggedActiveSlotOnce = false;
+bool g_loggedSampleHandleMissing = false;
+int g_dspMissDiagCount = 0;
+DWORD g_lastDspDiagTick = 0;
+volatile uint32_t g_lastMissedDirectSample = 0;
+volatile uint32_t g_lastMissedLeftVal = 0;
+volatile uint32_t g_lastMissedRightVal = 0;
+volatile uint32_t g_lastMissedTlsSample = 0;
+volatile uint32_t g_lastMissedOp = 0;
+volatile uint32_t g_lastSsEax = 0;
+volatile uint32_t g_lastSsEcx = 0;
+volatile uint32_t g_lastSsEdx = 0;
+volatile uint32_t g_lastSsEsi = 0;
+volatile uint32_t g_lastSsArg1 = 0;
 DWORD g_mixerTlsIdx = TLS_OUT_OF_INDEXES;
 bool g_windowInactive = false;
 bool g_focusLost = false;
@@ -457,6 +481,7 @@ void *g_origSsMergeTramp = nullptr;
 
 AilStreamSampleHandleFn g_fnStreamSampleHandle = nullptr;
 AilDigitalConfigFn g_fnDigitalConfig = nullptr;
+bool g_useStreamStructSampleOffset = false;
 
 void *g_lastPlayerVeh = nullptr;
 uint8_t g_currentStation = RADIO_OFF;
@@ -662,16 +687,31 @@ void EnsureAudioPathsResolved(DWORD now) {
 }
 
 void EnsureMssHelpersResolved() {
-  if (g_fnStreamSampleHandle && g_fnDigitalConfig) {
+  if ((g_fnStreamSampleHandle || g_useStreamStructSampleOffset) &&
+      g_fnDigitalConfig) {
     return;
   }
   HMODULE mss = GetModuleHandleA("Mss32.dll");
   if (!mss) {
     return;
   }
-  if (!g_fnStreamSampleHandle) {
+  if (!g_fnStreamSampleHandle && !g_useStreamStructSampleOffset) {
     g_fnStreamSampleHandle = reinterpret_cast<AilStreamSampleHandleFn>(
         GetProcAddress(mss, "_AIL_stream_sample_handle@4"));
+    if (!g_fnStreamSampleHandle) {
+      const uint8_t *p = reinterpret_cast<const uint8_t *>(
+          reinterpret_cast<uintptr_t>(mss) + RVA_MSS_STREAM_VOLUME);
+      if (p[0] == 0x8B && p[1] == 0x44 && p[2] == 0x24 && p[3] == 0x04 &&
+          p[4] == 0x85 && p[5] == 0xC0 && p[6] == 0x74 && p[7] == 0x0C &&
+          p[8] == 0x8B && p[9] == 0x40 && p[10] == OFF_HSTREAM_SAMPLE &&
+          p[11] == 0x50) {
+        g_useStreamStructSampleOffset = true;
+        WriteLog("Resolved HSTREAM->HSAMPLE at +0x0C (Mss32.dll v6.1a)");
+      } else if (!g_loggedSampleHandleMissing) {
+        g_loggedSampleHandleMissing = true;
+        WriteLog("GetProcAddress(_AIL_stream_sample_handle@4) FAILED");
+      }
+    }
   }
   if (!g_fnDigitalConfig) {
     g_fnDigitalConfig = reinterpret_cast<AilDigitalConfigFn>(
@@ -754,9 +794,18 @@ inline void AilSetStreamVolume(uint32_t stream, int32_t volume) {
 }
 
 inline uint32_t AilStreamSampleHandle(uint32_t stream) {
+  if (!stream) {
+    return 0;
+  }
   EnsureMssHelpersResolved();
-  return (g_fnStreamSampleHandle && stream) ? g_fnStreamSampleHandle(stream)
-                                            : 0;
+  if (g_fnStreamSampleHandle) {
+    return g_fnStreamSampleHandle(stream);
+  }
+  if (g_useStreamStructSampleOffset) {
+    return *reinterpret_cast<const uint32_t *>(static_cast<uintptr_t>(stream) +
+                                               OFF_HSTREAM_SAMPLE);
+  }
+  return 0;
 }
 
 uint32_t QueryDigitalSampleRate() {
@@ -885,12 +934,46 @@ void UpdateCustomRadioStreams();
 #include "RadioDsp.hpp"
 #include "RadioHooks.hpp"
 
+__declspec(noinline) void __stdcall
+CaptureSsMergeSample(uint32_t regEax, uint32_t regEcx, uint32_t regEdx,
+                     uint32_t regEsi, uint32_t stackArg1) {
+  InterlockedIncrement(&g_ssMergeCallCount);
+  int matchSource = 0;
+  const uint32_t matched = MatchActiveDspCandidate(
+      regEcx, regEax, regEdx, regEsi, stackArg1, &matchSource);
+  if (matched != 0) {
+    SetCurrentMixSample(matched);
+    if (matchSource != 0) {
+      g_ssMergeMatchSource = matchSource;
+    }
+    return;
+  }
+  if (g_dspAppliedMask == 0 && !g_shuttingDown) {
+    g_lastSsEax = regEax;
+    g_lastSsEcx = regEcx;
+    g_lastSsEdx = regEdx;
+    g_lastSsEsi = regEsi;
+    g_lastSsArg1 = stackArg1;
+  }
+  SetCurrentMixSample(regEcx);
+}
+
+__declspec(noinline) void __stdcall SetCurrentMixSample3d(uint32_t hSample) {
+  InterlockedIncrement(&g_mix3dCallCount);
+  SetCurrentMixSample(hSample);
+}
+
 __declspec(naked) void Hook_SsMergeNaked() {
   __asm {
     pushfd
     pushad
+    mov edi, [esp + 40]
+    push edi
+    push esi
+    push edx
     push ecx
-    call SetCurrentMixSample
+    push eax
+    call CaptureSsMergeSample
     popad
     popfd
     jmp dword ptr [g_origSsMergeTramp]
@@ -902,7 +985,7 @@ __declspec(naked) void Hook_Mix3dCallSiteNaked() {
     pushfd
     pushad
     push esi
-    call SetCurrentMixSample
+    call SetCurrentMixSample3d
     popad
     popfd
     jmp dword ptr [esi + 0x220]
@@ -1897,6 +1980,11 @@ void __fastcall Hook_ResetMusicAfterReload(void *self, uintptr_t) {
   g_lastAppliedHeadVol = -1;
   g_dspAppliedMask = 0;
   g_loggedDspMask = 0;
+  g_ssMergeMatchSource = 0;
+  g_loggedSsMatchSource = 0;
+  g_loggedActiveSlotOnce = false;
+  g_dspMissDiagCount = 0;
+  g_lastDspDiagTick = 0;
   *reinterpret_cast<const wchar_t **>(ADDR_CURRENT_STATION_PTR) = nullptr;
   g_origResetMusicAfterReload(self);
 }

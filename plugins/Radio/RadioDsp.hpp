@@ -43,6 +43,31 @@ FindActiveDspSlot(uint32_t hSample, DspTargetParams *outSnap, int *outIndex) {
   return nullptr;
 }
 
+inline uint32_t MatchActiveDspCandidate(uint32_t cand1, uint32_t cand2,
+                                        uint32_t cand3, uint32_t cand4,
+                                        uint32_t cand5, int *outSource) {
+  const uint32_t cands[5] = {cand1, cand2, cand3, cand4, cand5};
+  for (int i = 0; i < DSP_SLOT_COUNT; ++i) {
+    DspTargetParams snap;
+    if (!ReadDspSlotSnapshot(g_dspSlots[i], &snap) || snap.enabled == 0 ||
+        snap.hSample == 0) {
+      continue;
+    }
+    for (int k = 0; k < 5; ++k) {
+      if (cands[k] == snap.hSample) {
+        if (outSource) {
+          *outSource = k + 1;
+        }
+        return cands[k];
+      }
+    }
+  }
+  if (outSource) {
+    *outSource = 0;
+  }
+  return 0;
+}
+
 inline void ComputeProgramDspParams(uint32_t hSample, uint32_t sampleRate,
                                     float progGain, float staticGain,
                                     bool onFoot, DspTargetParams *out) {
@@ -65,13 +90,13 @@ inline void ComputeProgramDspParams(uint32_t hSample, uint32_t sampleRate,
   }
 
   if (onFoot) {
-    constexpr float kPortableLpfHz = 4200.0f;
-    p.hpfCutoffHz = 500.0f;
-    p.peakDb = 4.5f;
+    constexpr float kPortableLpfHz = 5600.0f;
+    p.hpfCutoffHz = 850.0f;
+    p.peakDb = 7.5f;
     p.lpfCutoffHz = (signalLpfHz > 0.0f && signalLpfHz < kPortableLpfHz)
                         ? signalLpfHz
                         : kPortableLpfHz;
-    p.monoMix = (signalMono > 0.95f) ? signalMono : 0.95f;
+    p.monoMix = 1.0f;
     p.enabled = (hSample != 0) ? 1u : 0u;
   } else {
     p.hpfCutoffHz = 0.0f;
@@ -98,10 +123,10 @@ inline void ComputeStaticDspParams(uint32_t hSample, uint32_t sampleRate,
       (deg > 0.15f) ? Clamp01((deg - 0.15f) / 0.55f) * 0.65f : 0.0f;
 
   if (onFoot) {
-    p.hpfCutoffHz = 500.0f;
-    p.peakDb = 3.5f;
-    p.lpfCutoffHz = 4600.0f;
-    p.monoMix = (signalMono > 0.95f) ? signalMono : 0.95f;
+    p.hpfCutoffHz = 850.0f;
+    p.peakDb = 5.0f;
+    p.lpfCutoffHz = 6000.0f;
+    p.monoMix = 1.0f;
     p.enabled = (hSample != 0) ? 1u : 0u;
   } else {
     p.hpfCutoffHz = 0.0f;
@@ -147,12 +172,14 @@ inline void UpdateBiquadsIfNeeded(DspRuntimeState &rt,
 
   if (rt.curHpfHz > 5.0) {
     rt.hpf.SetHighPass(sr, rt.curHpfHz);
+    rt.hpf2.SetHighPass(sr, rt.curHpfHz);
   } else {
     rt.hpf.SetIdentity();
+    rt.hpf2.SetIdentity();
   }
 
   if (std::fabs(rt.curPeakDb) >= 0.05) {
-    rt.peak.SetPeaking(sr, 1650.0, 1.1, rt.curPeakDb);
+    rt.peak.SetPeaking(sr, 1850.0, 1.25, rt.curPeakDb);
   } else {
     rt.peak.SetIdentity();
   }
@@ -196,6 +223,8 @@ inline void ProcessDspBlock(DspRuntimeState &rt, const DspTargetParams &target,
 
         l = rt.hpf.ProcessL(l);
         r = rt.hpf.ProcessR(r);
+        l = rt.hpf2.ProcessL(l);
+        r = rt.hpf2.ProcessR(r);
         l = rt.peak.ProcessL(l);
         r = rt.peak.ProcessR(r);
         l = rt.lpf.ProcessL(l);
@@ -226,6 +255,7 @@ inline void ProcessDspBlock(DspRuntimeState &rt, const DspTargetParams &target,
         const size_t idx = pos + i;
         double m = static_cast<double>(samples[idx]);
         m = rt.hpf.ProcessL(m);
+        m = rt.hpf2.ProcessL(m);
         m = rt.peak.ProcessL(m);
         m = rt.lpf.ProcessL(m);
         if (m > 2147483647.0) {
@@ -252,6 +282,8 @@ void __stdcall Hook_MixerMerge(const void **srcPtr, uint32_t *srcFract,
     ~ScopedMixerRef() { InterlockedDecrement(&g_mixerHookActive); }
   } ref;
 
+  InterlockedIncrement(&g_mixerMergeCallCount);
+
   MixerMergeFn orig = g_origMixerMerge;
   if (!orig) {
     return;
@@ -270,23 +302,31 @@ void __stdcall Hook_MixerMerge(const void **srcPtr, uint32_t *srcFract,
   DspTargetParams snap{};
   int slotIdx = -1;
   DspChannelSlot *slot = nullptr;
+  uint32_t directSample = 0;
 
   if (leftVal && rightVal &&
       (reinterpret_cast<uintptr_t>(rightVal) -
        reinterpret_cast<uintptr_t>(leftVal)) == 4u) {
-    const uint32_t directSample =
+    directSample =
         static_cast<uint32_t>(reinterpret_cast<uintptr_t>(leftVal) - 0x38u);
     slot = FindActiveDspSlot(directSample, &snap, &slotIdx);
   }
 
-  if (!slot) {
-    const uint32_t tlsSample = GetCurrentMixSample();
-    if (tlsSample != 0) {
-      slot = FindActiveDspSlot(tlsSample, &snap, &slotIdx);
-    }
+  const uint32_t tlsSample = GetCurrentMixSample();
+  if (!slot && tlsSample != 0) {
+    slot = FindActiveDspSlot(tlsSample, &snap, &slotIdx);
   }
 
   if (!slot || !snap.enabled) {
+    if (g_dspAppliedMask == 0 && !g_shuttingDown) {
+      g_lastMissedDirectSample = directSample;
+      g_lastMissedLeftVal =
+          static_cast<uint32_t>(reinterpret_cast<uintptr_t>(leftVal));
+      g_lastMissedRightVal =
+          static_cast<uint32_t>(reinterpret_cast<uintptr_t>(rightVal));
+      g_lastMissedTlsSample = tlsSample;
+      g_lastMissedOp = operation;
+    }
     orig(srcPtr, srcFract, srcEnd, destPtr, destEnd, leftVal, rightVal,
          playbackRatio, scaleLeft, scaleRight, operation, reverb);
     return;

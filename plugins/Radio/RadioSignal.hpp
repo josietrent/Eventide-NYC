@@ -726,5 +726,66 @@ void UpdateCustomRadioStreams() {
     g_loggedDspMask = mask;
   }
 
+  const LONG ssMatch = g_ssMergeMatchSource;
+  if (ssMatch != 0 && ssMatch != g_loggedSsMatchSource) {
+    char msg[96] = {};
+    std::snprintf(msg, sizeof(msg),
+                  "SS_merge matched active HSAMPLE via source=%ld", ssMatch);
+    WriteLog(msg);
+    g_loggedSsMatchSource = ssMatch;
+  }
+
+  uint32_t activeSlotSample = 0;
+  int activeSlotIdx = -1;
+  const DspTargetParams *activeCandidates[DSP_SLOT_COUNT] = {
+      &wlsuProgDsp, &wlsuStatDsp, &wtokProgDsp,
+      &wtokStatDsp, &headStatDsp, &nativeDsp};
+  for (int i = 0; i < DSP_SLOT_COUNT; ++i) {
+    if (activeCandidates[i]->enabled != 0) {
+      activeSlotIdx = i;
+      activeSlotSample = activeCandidates[i]->hSample;
+      break;
+    }
+  }
+
+  if (activeSlotSample != 0 && !g_loggedActiveSlotOnce) {
+    g_loggedActiveSlotOnce = true;
+    char msg[160] = {};
+    std::snprintf(msg, sizeof(msg),
+                  "DSP slot[%d] active: hSample=0x%08X sr=%u onFoot=%d "
+                  "fnSampleHandle=0x%08X",
+                  activeSlotIdx, static_cast<unsigned>(activeSlotSample),
+                  static_cast<unsigned>(sampleRate), portableOnFoot ? 1 : 0,
+                  static_cast<unsigned>(
+                      reinterpret_cast<uintptr_t>(g_fnStreamSampleHandle)));
+    WriteLog(msg);
+  }
+
+  if (activeSlotSample != 0 && mask == 0 && g_dspMissDiagCount < 3 &&
+      (g_lastDspDiagTick == 0 || (now - g_lastDspDiagTick) >= 2000)) {
+    g_lastDspDiagTick = now;
+    ++g_dspMissDiagCount;
+    char msg[320] = {};
+    std::snprintf(
+        msg, sizeof(msg),
+        "DSP miss[%d]: slot[%d]=0x%08X ssCalls=%ld mix3dCalls=%ld "
+        "mixCalls=%ld tls=0x%08X direct=0x%08X left=0x%08X right=0x%08X "
+        "op=0x%X ss=[eax=0x%08X ecx=0x%08X edx=0x%08X esi=0x%08X arg1=0x%08X]",
+        g_dspMissDiagCount, activeSlotIdx,
+        static_cast<unsigned>(activeSlotSample),
+        static_cast<long>(g_ssMergeCallCount),
+        static_cast<long>(g_mix3dCallCount),
+        static_cast<long>(g_mixerMergeCallCount),
+        static_cast<unsigned>(g_lastMissedTlsSample),
+        static_cast<unsigned>(g_lastMissedDirectSample),
+        static_cast<unsigned>(g_lastMissedLeftVal),
+        static_cast<unsigned>(g_lastMissedRightVal),
+        static_cast<unsigned>(g_lastMissedOp),
+        static_cast<unsigned>(g_lastSsEax), static_cast<unsigned>(g_lastSsEcx),
+        static_cast<unsigned>(g_lastSsEdx), static_cast<unsigned>(g_lastSsEsi),
+        static_cast<unsigned>(g_lastSsArg1));
+    WriteLog(msg);
+  }
+
   LeaveCriticalSection(&g_radioLock);
 }
