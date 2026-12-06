@@ -531,7 +531,7 @@ void UpdateCustomRadioStreams() {
   if (!IsMilesReady()) {
     ResetStationStreamHandles(g_wlsuState, true);
     ResetStationStreamHandles(g_wtokState, true);
-    ResetStationStreamHandles(g_headStaticState, true);
+    ResetStationStreamHandles(g_headState, true);
     ResetAllDspSlots();
     LeaveCriticalSection(&g_radioLock);
     return;
@@ -566,11 +566,13 @@ void UpdateCustomRadioStreams() {
   const uint8_t playingNative = MusicU8(
       reinterpret_cast<void *>(ADDR_MUSIC_MANAGER), OFF_MUSIC_PLAYING_TRACK);
   const bool headSelected = (g_currentStation == HEAD_RADIO);
+  const bool headCustomActive = IsCustomHeadActive();
   const bool headNativePlaying = (playingNative == HEAD_RADIO);
 
   float headProgGain = 1.0f;
   float headStaticGain = 0.0f;
-  if (inGame && !inBus && (headSelected || headNativePlaying)) {
+  if (inGame && !inBus &&
+      (headSelected || (!headCustomActive && headNativePlaying))) {
     if (headSelected) {
       ComputeHeadRadioSignalMix(&headProgGain, &headStaticGain);
       g_headProgGain = headProgGain;
@@ -586,8 +588,10 @@ void UpdateCustomRadioStreams() {
     g_lastAppliedHeadVol = -1;
   }
 
-  const bool wantHeadStatic =
-      inGame && !inBus && headSelected && (headStaticGain > 0.005f);
+  const bool wantHeadCustom =
+      inGame && !inBus && headSelected && headCustomActive;
+  const bool wantHeadStatic = inGame && !inBus && headSelected &&
+                              !headCustomActive && (headStaticGain > 0.005f);
 
   if (!wantWlsu) {
     CloseStationStreams(g_wlsuState, true);
@@ -595,8 +599,12 @@ void UpdateCustomRadioStreams() {
   if (!wantWtok) {
     CloseStationStreams(g_wtokState, true);
   }
-  if (!wantHeadStatic) {
-    CloseStationStreams(g_headStaticState, false);
+  if (headCustomActive) {
+    if (!wantHeadCustom) {
+      CloseStationStreams(g_headState, true);
+    }
+  } else if (!wantHeadStatic) {
+    CloseStationStreams(g_headState, false);
   }
 
   uint8_t musicVol = *reinterpret_cast<const uint8_t *>(ADDR_SAMPLE_MUSIC_VOL);
@@ -615,7 +623,7 @@ void UpdateCustomRadioStreams() {
     envScale *= 0.25f;
   }
 
-  if (wantWlsu || wantWtok || wantHeadStatic) {
+  if (wantWlsu || wantWtok || wantHeadCustom || wantHeadStatic) {
     EnsureAudioPathsResolved(now);
   }
 
@@ -635,13 +643,16 @@ void UpdateCustomRadioStreams() {
                          wtokProgGain, wtokStaticGain);
   }
 
-  if (wantHeadStatic) {
-    ServiceStaticOnlyStream(g_headStaticState, now, paused, musicVol, envScale,
+  if (wantHeadCustom) {
+    ServiceActiveStation(g_headState, now, 7u, paused, musicVol, envScale,
+                         headProgGain, headStaticGain * 0.78f);
+  } else if (wantHeadStatic) {
+    ServiceStaticOnlyStream(g_headState, now, paused, musicVol, envScale,
                             headStaticGain * 0.78f);
   }
 
-  if (inGame && !inBus && !paused && headSelected && headNativePlaying &&
-      g_origSetStreamedVolume != nullptr) {
+  if (inGame && !inBus && !paused && headSelected && !headCustomActive &&
+      headNativePlaying && g_origSetStreamedVolume != nullptr) {
     int32_t scaled = static_cast<int32_t>(
         static_cast<float>(g_lastNativeCh0Vol) * g_headProgGain + 0.5f);
     if (scaled < 0) {
@@ -694,23 +705,38 @@ void UpdateCustomRadioStreams() {
   PublishDspSlot(DSP_WTOK_PROG, wtokProgDsp);
   PublishDspSlot(DSP_WTOK_STATIC, wtokStatDsp);
 
+  DspTargetParams headProgDsp{};
   DspTargetParams headStatDsp{};
-  if (wantHeadStatic && g_headStaticState.staticStream != 0) {
-    ComputeStaticDspParams(
-        AilStreamSampleHandle(g_headStaticState.staticStream), sampleRate,
-        headProgGain, headStaticGain, portableOnFoot, &headStatDsp);
+  if (wantHeadCustom) {
+    if (g_headState.stream != 0) {
+      ComputeProgramDspParams(AilStreamSampleHandle(g_headState.stream),
+                              sampleRate, headProgGain, headStaticGain,
+                              portableOnFoot, &headProgDsp);
+    }
+    if (g_headState.staticStream != 0) {
+      ComputeStaticDspParams(AilStreamSampleHandle(g_headState.staticStream),
+                             sampleRate, headProgGain, headStaticGain,
+                             portableOnFoot, &headStatDsp);
+    }
+  } else if (wantHeadStatic && g_headState.staticStream != 0) {
+    ComputeStaticDspParams(AilStreamSampleHandle(g_headState.staticStream),
+                           sampleRate, headProgGain, headStaticGain,
+                           portableOnFoot, &headStatDsp);
   }
+  PublishDspSlot(DSP_HEAD_PROG, headProgDsp);
   PublishDspSlot(DSP_HEAD_STATIC, headStatDsp);
 
   DspTargetParams nativeDsp{};
   if (inGame && !inBus && playingNative <= POLICE_RADIO &&
-      (headNativePlaying || portableOnFoot)) {
+      ((!headCustomActive && headNativePlaying) || portableOnFoot)) {
     const uint32_t nativeStream =
         *reinterpret_cast<const uint32_t *>(ADDR_SAMPLE_STREAM_HANDLES);
     const uint32_t nativeSample = AilStreamSampleHandle(nativeStream);
     if (nativeSample != 0) {
-      const float sigProg = headNativePlaying ? headProgGain : 1.0f;
-      const float sigStatic = headNativePlaying ? headStaticGain : 0.0f;
+      const float sigProg =
+          (!headCustomActive && headNativePlaying) ? headProgGain : 1.0f;
+      const float sigStatic =
+          (!headCustomActive && headNativePlaying) ? headStaticGain : 0.0f;
       ComputeProgramDspParams(nativeSample, sampleRate, sigProg, sigStatic,
                               portableOnFoot, &nativeDsp);
     }
@@ -738,8 +764,8 @@ void UpdateCustomRadioStreams() {
   uint32_t activeSlotSample = 0;
   int activeSlotIdx = -1;
   const DspTargetParams *activeCandidates[DSP_SLOT_COUNT] = {
-      &wlsuProgDsp, &wlsuStatDsp, &wtokProgDsp,
-      &wtokStatDsp, &headStatDsp, &nativeDsp};
+      &wlsuProgDsp, &wlsuStatDsp, &wtokProgDsp, &wtokStatDsp,
+      &headProgDsp, &headStatDsp, &nativeDsp};
   for (int i = 0; i < DSP_SLOT_COUNT; ++i) {
     if (activeCandidates[i]->enabled != 0) {
       activeSlotIdx = i;

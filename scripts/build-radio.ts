@@ -559,7 +559,7 @@ function normalizeForMatch(text: string): string {
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(
-      /[\\/_|.,:;!?'"`~()\[\]{}<>+*=&#@^$%。、「」『』【】・〜～-]+/g,
+      /[\\/_|.,:;!?'\"`~()\[\]{}<>+*=&#@^$%。、「」『』【】・〜～-]+/g,
       " ",
     )
     .replace(/\s+/g, " ")
@@ -674,13 +674,21 @@ function scoreCandidate(
       ? hyphenParts.map((p) => tokenize(p)).filter((ts) => ts.length > 0)
       : [tokenize(track.title)];
 
-  let bestTitleRatio = 0;
+  const rawStem = basename(filePath, ext);
+  const baseStemNorm = normalizeForMatch(rawStem);
+  const tailSeg = rawStem.split(/\s+[-–—]\s+/).pop() ?? rawStem;
+  const tailStemNorm = normalizeForMatch(tailSeg);
+
+  let bestBaseTitleRatio = 0;
+  let bestPathTitleRatio = 0;
   for (const tokens of titleTokenSets) {
     if (tokens.length === 0) continue;
-    const hits = tokens.filter((t) => normalizedPath.includes(t)).length;
-    bestTitleRatio = Math.max(bestTitleRatio, hits / tokens.length);
+    const stemHits = tokens.filter((t) => baseStemNorm.includes(t)).length;
+    bestBaseTitleRatio = Math.max(bestBaseTitleRatio, stemHits / tokens.length);
+    const pathHits = tokens.filter((t) => normalizedPath.includes(t)).length;
+    bestPathTitleRatio = Math.max(bestPathTitleRatio, pathHits / tokens.length);
   }
-  if (bestTitleRatio < 0.5) return null;
+  if (bestPathTitleRatio < 0.5) return null;
 
   const artistTokens = tokenizeSignificant(
     track.artist.split(/\s*(?:feat\.?|ft\.?)\s*/i)[0],
@@ -730,10 +738,13 @@ function scoreCandidate(
     qualityScore = 15;
   }
 
-  const baseNorm = normalizeForMatch(basename(filePath));
   const baseTitleMatch = titleTokenSets.some(
-    (ts) => ts.length > 0 && ts.every((t) => baseNorm.includes(t)),
+    (ts) => ts.length > 0 && ts.every((t) => baseStemNorm.includes(t)),
   );
+  const tailTitleMatch = titleTokenSets.some(
+    (ts) => ts.length > 0 && ts.every((t) => tailStemNorm.includes(t)),
+  );
+  const folderOnlyPenalty = bestBaseTitleRatio < 0.5 ? -120 : 0;
 
   const slotScore = result.slots
     ? 50
@@ -742,9 +753,12 @@ function scoreCandidate(
   const livePenalty = isLive && !hasKeywordWord(titleNorm, "live") ? -90 : 0;
 
   const score =
-    Math.round(bestTitleRatio * 70) +
+    Math.round(bestBaseTitleRatio * 95) +
+    Math.round(bestPathTitleRatio * 20) +
     Math.round(artistRatio * 55) +
-    (baseTitleMatch ? 20 : 0) +
+    (baseTitleMatch ? 35 : 0) +
+    (tailTitleMatch ? 25 : 0) +
+    folderOnlyPenalty +
     durationScore +
     qualityScore +
     slotScore +

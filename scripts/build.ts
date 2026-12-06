@@ -28,6 +28,7 @@ import { buildSpeedSigns } from "./build-speed-signs.ts";
 import { buildCliffAccess } from "./build-cliff-access.ts";
 import { buildHudTxd } from "./build-hud-txd.ts";
 import { buildAmmunationBarricades } from "./build-ammunation-barricades.ts";
+import { buildWkwsAssets, WKWS_BILLBOARD_TXDS } from "./build-wkws-assets.ts";
 
 // Bisection / filtering arguments
 const args = Deno.args;
@@ -1053,19 +1054,19 @@ if (shouldRun(10, "cult")) {
 
 // Step 10j: Shoreside Vale Safehouse Thread
 if (shouldRun(10, "savesh")) {
-  const saveShInput = join(cwd, "threads", "savesh.txt");
-  const saveShOutput = join(cwd, "threads", "savesh.cs");
-  if (await allExist([saveShInput])) {
+  const saveStInput = join(cwd, "threads", "savesh.txt");
+  const saveStOutput = join(cwd, "threads", "savesh.cs");
+  if (await allExist([saveStInput])) {
     say.heading("Step 10j (savesh): Compiling Shoreside safehouse thread...");
-    await compileIfChanged(saveShInput, saveShOutput);
+    await compileIfChanged(saveStInput, saveStOutput);
 
     const cleoStagingDir = join(modStagingDir, "CLEO");
     await ensureDir(cleoStagingDir);
     await Deno.copyFile(
-      saveShOutput,
-      join(cleoStagingDir, basename(saveShOutput)),
+      saveStOutput,
+      join(cleoStagingDir, basename(saveStOutput)),
     );
-    say.done(`  Packaged modloader/${modName}/CLEO/${basename(saveShOutput)}`);
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(saveStOutput)}`);
   }
 }
 
@@ -1229,17 +1230,28 @@ if (shouldRun(15, "cyrillic")) {
   say.done(`  Packaged modloader/${modName}/${basename(txdOutput)}`);
 }
 
-// Step 16: Radio ASI Plugin (Emergency radio + WLSU 88.5 + WTOK - Radio Tokyo)
+// Step 16: Radio ASI Plugin (WKWS 94.8 + WLSU 88.5 + WTOK - Radio Tokyo)
 if (shouldRun(16, "radio")) {
   say.heading("Step 16 (radio): Compiling Radio.asi...");
   const asiInput = join(cwd, "plugins", "Radio", "Radio.cpp");
   const asiOutput = join(cwd, "plugins", "Radio", "Radio.asi");
-  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+  await compileAsiIfChanged(
+    asiInput,
+    asiOutput,
+    join(stagingDir, "obj"),
+    ["user32.lib"],
+    [
+      join(cwd, "plugins", "Radio", "RadioDsp.hpp"),
+      join(cwd, "plugins", "Radio", "RadioHooks.hpp"),
+      join(cwd, "plugins", "Radio", "RadioSignal.hpp"),
+    ],
+  );
 
   await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
   say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
 
   const radioAudioFiles = [
+    "WKWS.mp3",
     "WLSU.mp3",
     "WLSU_static.wav",
     "WTOK.mp3",
@@ -1562,7 +1574,7 @@ if (shouldRun(19, "handling")) {
   }
 }
 
-// Step 20: Custom Models, Ped Skin TXDs & Collision Archives (models/gta3.img, models/coll & models/hud.txd)
+// Step 20: Custom Models, Ped Skin TXDs & Collision Archives (models/gta3.img, models/coll, models/hud.txd & models/frontend.txd)
 if (shouldRun(20, "models")) {
   const modelsSrcRoot = join(cwd, "data", "models", "src");
   const modelsImgDir = join(cwd, "data", "models", "gta3.img");
@@ -1636,6 +1648,44 @@ if (shouldRun(20, "models")) {
     const { bytes } = await buildHudTxd(cwd);
     await saveHash(hudTxdOut, hudHash);
     say.pass(`Built hud.txd (${bytes}B, Hortic radar H sprite)`);
+  }
+
+  const wkwsScript = join(cwd, "scripts", "build-wkws-assets.ts");
+  const wkwsAssetInputs = [
+    wkwsScript,
+    join(cwd, "plugins", "Radio", "assets", "wkws_studio_sign_raw.jpg"),
+    join(cwd, "plugins", "Radio", "assets", "wkws_menu_icon_raw.jpg"),
+    join(cwd, "plugins", "Radio", "assets", "wkws_billboard_placeholder.png"),
+  ];
+  const frontendTxdOut = join(cwd, "data", "models", "frontend.txd");
+  const wkwsOutputs = [
+    frontendTxdOut,
+    join(modelsImgDir, "indradio.txd"),
+    ...WKWS_BILLBOARD_TXDS.map((name) => join(modelsImgDir, name)),
+  ];
+  const wkwsHash = await sha256(
+    (
+      await Promise.all(
+        wkwsAssetInputs.map(
+          async (p) => `${p}\n${await sha256(await Deno.readFile(p))}`,
+        ),
+      )
+    ).join("\n"),
+  );
+  if (
+    forceArg ||
+    !(await allExist(wkwsOutputs)) ||
+    hashCache[wkwsScript] !== wkwsHash
+  ) {
+    if (!step20HeadingPrinted) {
+      say.heading("Step 20 (models): Building & packaging model overrides...");
+      step20HeadingPrinted = true;
+    }
+    await buildWkwsAssets(cwd);
+    await saveHash(wkwsScript, wkwsHash);
+    say.pass(
+      "Built WKWS 94.8 signage & menu logo TXDs (frontend.txd, indradio.txd, 6 billboard TXDs)",
+    );
   }
 
   const srcModelDirs: string[] = [];
@@ -1765,6 +1815,22 @@ if (shouldRun(20, "models")) {
     say.done(`  Packaged modloader/${modName}/models/hud.txd`);
   } else if (await allExist([hudTxdOut])) {
     say.skip("  Skipped asset: hud.txd");
+  }
+
+  if (
+    (await allExist([frontendTxdOut])) &&
+    shouldPackageAsset("frontend", "txd")
+  ) {
+    if (!step20HeadingPrinted) {
+      say.heading("Step 20 (models): Packaging model overrides...");
+      step20HeadingPrinted = true;
+    }
+    const modelsStagingDir = join(modStagingDir, "models");
+    await ensureDir(modelsStagingDir);
+    await Deno.copyFile(frontendTxdOut, join(modelsStagingDir, "frontend.txd"));
+    say.done(`  Packaged modloader/${modName}/models/frontend.txd`);
+  } else if (await allExist([frontendTxdOut])) {
+    say.skip("  Skipped asset: frontend.txd");
   }
 }
 

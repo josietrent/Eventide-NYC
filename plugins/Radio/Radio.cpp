@@ -164,8 +164,8 @@ constexpr int16_t FONT_HEADING = 2;
 // 18:39 into GAME.wav (in milliseconds)
 constexpr int32_t EMERGENCY_GAME_FM_POS_MS = (18 * 60 + 39) * 1000;
 
-// Head Radio studio / broadcast tower in northern Portland (ind_newradio on
-// REDLIGH / HARWOOD border in industNW.ipl)
+// WKWS / Head Radio studio / broadcast tower in northern Portland (ind_newradio
+// on REDLIGH / HARWOOD border in industNW.ipl)
 constexpr float HEAD_TX_X = 1010.29f;
 constexpr float HEAD_TX_Y = -48.0967f;
 
@@ -373,9 +373,10 @@ enum DspSlotIndex {
   DSP_WLSU_STATIC = 1,
   DSP_WTOK_PROG = 2,
   DSP_WTOK_STATIC = 3,
-  DSP_HEAD_STATIC = 4,
-  DSP_NATIVE_CH0 = 5,
-  DSP_SLOT_COUNT = 6,
+  DSP_HEAD_PROG = 4,
+  DSP_HEAD_STATIC = 5,
+  DSP_NATIVE_CH0 = 6,
+  DSP_SLOT_COUNT = 7,
 };
 
 struct DspTargetParams {
@@ -518,7 +519,7 @@ int32_t g_lastAppliedHeadVol = -1;
 
 CustomStationState g_wlsuState = {"WLSU"};
 CustomStationState g_wtokState = {"WTOK"};
-CustomStationState g_headStaticState = {"HEAD"};
+CustomStationState g_headState = {"HEAD"};
 DspChannelSlot g_dspSlots[DSP_SLOT_COUNT] = {};
 
 const wchar_t kPoliceScannerLabel[] = L"Police Scanner";
@@ -528,6 +529,13 @@ const wchar_t kWtokLabel[] = L"WTOK - Radio Tokyo";
 
 inline bool IsCustomRadioStation(uint8_t station) {
   return station == WLSU_RADIO || station == WTOK_RADIO;
+}
+
+inline bool IsCustomHeadActive() { return !g_headState.progPath.empty(); }
+
+inline bool UsesCustomStream(uint8_t station) {
+  return IsCustomRadioStation(station) ||
+         (station == HEAD_RADIO && IsCustomHeadActive());
 }
 
 inline float Clamp01(float v) {
@@ -635,7 +643,8 @@ void EnsureAudioPathsResolved(DWORD now) {
       !g_wlsuState.progPath.empty() && !g_wlsuState.staticPath.empty();
   const bool wtokReady =
       !g_wtokState.progPath.empty() && !g_wtokState.staticPath.empty();
-  const bool headReady = !g_headStaticState.staticPath.empty();
+  const bool headReady =
+      !g_headState.progPath.empty() && !g_headState.staticPath.empty();
   if (wlsuReady && wtokReady && headReady) {
     return;
   }
@@ -677,10 +686,20 @@ void EnsureAudioPathsResolved(DWORD now) {
     }
   }
 
-  if (g_headStaticState.staticPath.empty()) {
-    g_headStaticState.staticPath = ResolveAudioAsset("static.wav");
-    if (!g_headStaticState.staticPath.empty()) {
-      std::string msg = "Resolved HEAD static: " + g_headStaticState.staticPath;
+  if (g_headState.progPath.empty()) {
+    g_headState.progPath = ResolveAudioAsset("WKWS.mp3");
+    if (g_headState.progPath.empty()) {
+      g_headState.progPath = ResolveAudioAsset("HEAD.mp3");
+    }
+    if (!g_headState.progPath.empty()) {
+      std::string msg = "Resolved HEAD program: " + g_headState.progPath;
+      WriteLog(msg.c_str());
+    }
+  }
+  if (g_headState.staticPath.empty()) {
+    g_headState.staticPath = ResolveAudioAsset("static.wav");
+    if (!g_headState.staticPath.empty()) {
+      std::string msg = "Resolved HEAD static: " + g_headState.staticPath;
       WriteLog(msg.c_str());
     }
   }
@@ -911,7 +930,7 @@ void CloseStationStreams(CustomStationState &st, bool savePosition) {
 void CloseAllCustomStreams(bool savePosition) {
   CloseStationStreams(g_wlsuState, savePosition);
   CloseStationStreams(g_wtokState, savePosition);
-  CloseStationStreams(g_headStaticState, false);
+  CloseStationStreams(g_headState, savePosition ? IsCustomHeadActive() : false);
 }
 
 __declspec(noinline) void __stdcall SetCurrentMixSample(uint32_t hSample) {
@@ -1360,14 +1379,17 @@ uint8_t __fastcall Hook_GetCarTuning(void *self, uintptr_t) {
     return orig;
   }
   uint8_t &station = VehRadioStation(veh);
-  if (IsCustomRadioStation(station)) {
-    const bool wtokAvail = IsWtokAvailable();
-    const bool wlsuAvail = IsWlsuAvailable();
-    const bool mp3Avail = IsMP3ChannelAvailable();
-    if (!IsStationAvailable(station, mp3Avail, wtokAvail, wlsuAvail)) {
-      station = AdvanceRadioStation(station, 1, mp3Avail, wtokAvail, wlsuAvail);
-      g_currentStation = station;
-      return IsCustomRadioStation(station) ? RADIO_OFF : station;
+  if (UsesCustomStream(station)) {
+    if (IsCustomRadioStation(station)) {
+      const bool wtokAvail = IsWtokAvailable();
+      const bool wlsuAvail = IsWlsuAvailable();
+      const bool mp3Avail = IsMP3ChannelAvailable();
+      if (!IsStationAvailable(station, mp3Avail, wtokAvail, wlsuAvail)) {
+        station =
+            AdvanceRadioStation(station, 1, mp3Avail, wtokAvail, wlsuAvail);
+        g_currentStation = station;
+        return UsesCustomStream(station) ? RADIO_OFF : station;
+      }
     }
     return RADIO_OFF;
   }
@@ -1656,7 +1678,7 @@ void __fastcall Hook_ServiceAmbience(void *self, uintptr_t) {
     return;
   }
 
-  if (IsCustomRadioStation(g_currentStation)) {
+  if (UsesCustomStream(g_currentStation)) {
     MusicU8(self, OFF_MUSIC_NEXT_TRACK) = RADIO_OFF;
     auto serviceTrack = reinterpret_cast<MusicBoolFn>(ADDR_MUSIC_SERVICE_TRACK);
     serviceTrack(self);
@@ -1772,9 +1794,8 @@ void __fastcall Hook_ServiceGameMode(void *self, uintptr_t) {
           g_currentStation = AdvanceRadioStation(g_currentStation, 1, mp3Avail,
                                                  wtokAvail, wlsuAvail);
         }
-        const uint8_t nativeTrack = IsCustomRadioStation(g_currentStation)
-                                        ? RADIO_OFF
-                                        : g_currentStation;
+        const uint8_t nativeTrack =
+            UsesCustomStream(g_currentStation) ? RADIO_OFF : g_currentStation;
         VehRadioStation(veh) = g_currentStation;
         MusicU8(self, OFF_MUSIC_NEXT_TRACK) = nativeTrack;
         MusicU8(self, OFF_MUSIC_PLAYING_TRACK) = nativeTrack;
@@ -1794,7 +1815,7 @@ void __fastcall Hook_ServiceGameMode(void *self, uintptr_t) {
                                              wtokAvail, wlsuAvail);
       VehRadioStation(veh) = g_currentStation;
       MusicU8(self, OFF_MUSIC_NEXT_TRACK) =
-          IsCustomRadioStation(g_currentStation) ? RADIO_OFF : g_currentStation;
+          UsesCustomStream(g_currentStation) ? RADIO_OFF : g_currentStation;
       TriggerRetuneBannerAndSound();
     }
 
@@ -1912,17 +1933,22 @@ void __fastcall Hook_ServiceGameMode(void *self, uintptr_t) {
 
   static uint8_t s_lastCustomStation = RADIO_OFF;
   const uint8_t curCustom =
-      IsCustomRadioStation(g_currentStation) ? g_currentStation : RADIO_OFF;
+      UsesCustomStream(g_currentStation) ? g_currentStation : RADIO_OFF;
   if (curCustom != s_lastCustomStation) {
     char msg[96] = {};
-    if (curCustom == WLSU_RADIO) {
+    if (curCustom == HEAD_RADIO) {
+      std::snprintf(msg, sizeof(msg), "Station state -> HEAD_RADIO / WKWS (0)");
+    } else if (curCustom == WLSU_RADIO) {
       std::snprintf(msg, sizeof(msg), "Station state -> WLSU_RADIO (13)");
     } else if (curCustom == WTOK_RADIO) {
       std::snprintf(msg, sizeof(msg), "Station state -> WTOK_RADIO (14)");
     } else {
+      const char *prevName =
+          s_lastCustomStation == WTOK_RADIO
+              ? "WTOK"
+              : (s_lastCustomStation == WLSU_RADIO ? "WLSU" : "HEAD");
       std::snprintf(msg, sizeof(msg), "Station state -> %u (left %s)",
-                    static_cast<unsigned>(g_currentStation),
-                    s_lastCustomStation == WTOK_RADIO ? "WTOK" : "WLSU");
+                    static_cast<unsigned>(g_currentStation), prevName);
     }
     s_lastCustomStation = curCustom;
     WriteLog(msg);
@@ -1997,6 +2023,7 @@ void InstallDeferredHooks() {
 
   InstallWindowHook();
   EnsureMssHelpersResolved();
+  EnsureAudioPathsResolved(GetTickCount());
 
   bool ok = true;
   ok &= InstallDetour(ADDR_AUTOMOBILE_CTOR, &Hook_AutomobileCtor,

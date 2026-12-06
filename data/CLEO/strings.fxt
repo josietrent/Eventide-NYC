@@ -23,6 +23,7 @@ HEAT	Lose the ~r~heat!
 INCAR	Get back in the car!
 INSTAL	Get in the car.
 JUNKYRD	Drive to the Junkyard.
+FEA_FM0	WKWS 94.8
 FEA_FM5	KPSA 109.1
 FINHIDE Find a place to stay for the night.
 FINSHSV	Find a place to lay low.
@@ -32,6 +33,7 @@ FINDPIS	Find a pistol.
 FOUNDMS	There she is!
 FUCKOFF Get the hell out of here and don't come back until you're not busy, prick.
 FYBCLOK	Come back before dawn.
+HEAD	WKWS 94.8
 HIDEOUT	Get back to your hideout.
 GETOUT  Leave this area at once!
 GOGAS	Go to the ~y~Gas Station.
@@ -148,7 +150,7 @@ TOMMY2  A Cheetah is now in stock at Tommy's!
 TRYTRY  Try again, yo!
 TURRET	Look around using the Mouse to aim the turret. Press the ~k~~PED_FIREWEAPON~ ~w~ to activate the cannon.
 UPSIDE  You rolled the royce! Run for it!
-VAGRANT	Shit! That's right, Marie isn't here right now, so the store is still closed. Godsdammit!
+VAGRANT	Shit! That's right, Marie isn't here now, so the store is still closed. Godsdammit!
 VAGRONT	I guess I'll have to wait here... Like some dirty, loitering vagrant.
 VEHHEAL Vehicle Health:
 WANTED	You have a ~r~Wanted Level!~w~ The police are looking for you!
