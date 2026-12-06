@@ -174,10 +174,10 @@ constexpr float HEAD_TX_Y = -48.0967f;
 constexpr float WLSU_TX_X = 179.6f;
 constexpr float WLSU_TX_Y = -300.0f;
 
-// WTOK - Radio Tokyo transmitter coordinates (Chinatown / CHINA center:
-// X [745.4..1065.4], Y [-908.3..-463.7] in gta3.zon), <= 5,000 W ERP
-constexpr float WTOK_TX_X = 905.4f;
-constexpr float WTOK_TX_Y = -686.0f;
+// WTOK - Radio Tokyo transmitter coordinates (Chinatown rooftop antenna atop
+// 827, newbuildind in industSW.ipl), <= 5,000 W ERP
+constexpr float WTOK_TX_X = 1031.92f;
+constexpr float WTOK_TX_Y = -552.36f;
 
 constexpr double kPi = 3.14159265358979323846;
 
