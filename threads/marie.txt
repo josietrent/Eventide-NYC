@@ -1089,7 +1089,7 @@ while true
                 jump @Marie_Dropoff_Skip
             end
         end
-        Text.Print('MISLUI', 4000, 0)
+        Text.Print('MISPEN', 4000, 0)
         TIMERA = 0
         while TIMERA < 4000
             wait 0
