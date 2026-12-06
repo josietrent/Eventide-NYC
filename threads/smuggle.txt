@@ -9,13 +9,13 @@
 script_name 'Smuggle'
 
 Char Luigi = 0
-Char Smuggler = 0
-Car SmugglerCar = 0
+Char Hortic = 0
+Car HorticCar = 0
 Blip StashBlip = 0
-Blip SmugglerBlip = 0
+Blip HorticBlip = 0
 Blip SprayShopBlip = 0
 Pickup StashPickup = 0
-Sphere SmugglerSphere = 0
+Sphere HorticSphere = 0
 int SprayShopActive = 0
 int HasPackage = 0
 
@@ -25,7 +25,6 @@ $SmuggleMissionDone = 0
 wait 100
 
 Streaming.RequestModel(#PEREN)
-Streaming.RequestModel(#B_MAN1)
 Streaming.LoadSpecialCharacter(1, 'LUIGI')
 wait 500
 Streaming.LoadAllModelsNow()
@@ -35,7 +34,6 @@ while true
     wait 0
     if and
         Streaming.HasModelLoaded(#PEREN)
-        Streaming.HasModelLoaded(#B_MAN1)
         Streaming.HasSpecialCharacterLoaded(1)
     then
         break
@@ -46,7 +44,7 @@ Hud.SwitchWidescreen(True)
 wait 1000
 Player.SetControl($player, False)
 
-// Create Louie at Marco's Bistro
+// Create Pentor at Marco's Bistro
 World.ClearArea(1219.74, -313.32, 29.95, 6.0, True)
 Luigi = Char.Create(PedType.Special, #SPECIAL01, 1219.74, -313.32, 29.95)
 Char.SetObjNoObj(Luigi)
@@ -66,7 +64,7 @@ Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(1500, Fade.In)
 wait 1500
 
-// Louie Dialogue Sequence with skip check
+// Pentor Dialogue Sequence with skip check
 Text.Print('SMUG1', 4000, 1)
 TIMERA = 0
 while TIMERA < 4000
@@ -125,7 +123,7 @@ Camera.RestoreJumpcut()
 Hud.SwitchWidescreen(False)
 Player.SetControl($player, True)
 
-// Remove Louie elegantly
+// Remove Pentor elegantly
 if not Luigi == 0
 then
     Char.RemoveElegantly(Luigi)
@@ -157,22 +155,34 @@ while HasPackage == 0
     end
 end
 
-// Stage 2: Deliver to Smuggler near Harwood / Porter Tunnel edge (900.0, -45.0, 5.5)
-World.ClearArea(900.0, -45.0, 5.5, 10.0, True)
-SmugglerCar = Car.Create(#PEREN, 896.0, -45.0, 5.5)
-Car.SetHeading(SmugglerCar, 270.0)
-Smuggler = Char.Create(PedType.CivMale, #B_MAN1, 900.0, -45.0, 5.5)
-Char.SetHeading(Smuggler, 90.0)
-Char.SetObjWaitOnFoot(Smuggler)
+// Stage 2: Deliver to Hortic near Harwood / Porter Tunnel edge (900.0, -45.0, 5.5)
+Streaming.LoadSpecialCharacter(1, 'RAY')
+while not Streaming.HasSpecialCharacterLoaded(1)
+    wait 0
+    if not Player.IsPlaying($player)
+    then
+        jump @Smuggle_Fail
+    end
+end
 
-SmugglerBlip = Blip.AddForCoord(904.38, -42.95, 7.47)
-SmugglerSphere = Sphere.Create(904.38, -42.95, 7.47, 2.5)
+World.ClearArea(900.0, -45.0, 5.5, 10.0, True)
+HorticCar = Car.Create(#PEREN, 896.0, -45.0, 5.5)
+Car.SetHeading(HorticCar, 270.0)
+Hortic = Char.Create(PedType.Special, #SPECIAL01, 900.0, -45.0, 5.5)
+Char.SetObjNoObj(Hortic)
+Char.SetHeading(Hortic, 290.0)
+wait 0
+Char.SetHeading(Hortic, 290.0)
+Char.SetObjWaitOnFoot(Hortic)
+
+HorticBlip = Blip.AddForCoord(904.38, -42.95, 7.47)
+HorticSphere = Sphere.Create(904.38, -42.95, 7.47, 2.5)
 
 while true
     wait 250
     if or
         not Player.IsPlaying($player)
-        not Char.IsStillAlive(Smuggler)
+        not Char.IsStillAlive(Hortic)
     then
         jump @Smuggle_Fail
     end
@@ -194,7 +204,7 @@ while true
         end
     end
 
-    // Check if player has heat near smuggler
+    // Check if player has heat near Hortic
     if Player.LocateAnyMeans3D($player, 904.38, -42.95, 7.47, 25.0, 25.0, 10.0, False)
     then
         if Player.IsWantedLevelGreater($player, 0)
@@ -214,15 +224,15 @@ while true
         end
     end
 
-    // Meet smuggler on foot or in car when NOT wanted
+    // Meet Hortic on foot or in car when NOT wanted
     if and
         not Player.IsWantedLevelGreater($player, 0)
         Player.LocateAnyMeans3D($player, 904.38, -42.95, 7.47, 2.5, 2.5, 3.0, False)
     then
-        Blip.Remove(SmugglerBlip)
-        SmugglerBlip = 0
-        Sphere.Remove(SmugglerSphere)
-        SmugglerSphere = 0
+        Blip.Remove(HorticBlip)
+        HorticBlip = 0
+        Sphere.Remove(HorticSphere)
+        HorticSphere = 0
         if SprayShopActive == 1
         then
             Blip.Remove(SprayShopBlip)
@@ -235,8 +245,14 @@ end
 :Smuggle_MeetCutscene
 Player.SetControl($player, False)
 Hud.SwitchWidescreen(True)
+Char.SetObjNoObj(Hortic)
+Char.SetHeading(Hortic, 290.0)
+wait 0
+Char.SetHeading(Hortic, 290.0)
+Char.SetObjWaitOnFoot(Hortic)
+Char.TurnToFacePlayer(Hortic, $player)
 Camera.SetFixedPosition(905.0, -43.0, 7.0, 0.0, 0.0, 0.0)
-Camera.PointAtChar(Smuggler, CameraMode.FollowPed, SwitchType.JumpCut)
+Camera.PointAtChar(Hortic, CameraMode.FollowPed, SwitchType.JumpCut)
 wait 1000
 
 // Sudden barrier flare / eerie weather flicker
@@ -255,7 +271,7 @@ Text.Print('SMUGA', 3500, 1)
 wait 3500
 
 Text.Print('SMUGB', 3500, 1)
-Char.SetObjFleeOnFootTillSafe(Smuggler)
+Char.SetObjFleeOnFootTillSafe(Hortic)
 wait 2000
 
 Camera.RestoreJumpcut()
@@ -282,18 +298,18 @@ end
 $onmission = 0
 
 // Cleanup
-if not Smuggler == 0
+if not Hortic == 0
 then
-    Char.RemoveElegantly(Smuggler)
-    Smuggler = 0
+    Char.RemoveElegantly(Hortic)
+    Hortic = 0
 end
-if not SmugglerCar == 0
+if not HorticCar == 0
 then
-    Car.MarkAsNoLongerNeeded(SmugglerCar)
-    SmugglerCar = 0
+    Car.MarkAsNoLongerNeeded(HorticCar)
+    HorticCar = 0
 end
+Streaming.UnloadSpecialCharacter(1)
 Streaming.MarkModelAsNoLongerNeeded(#PEREN)
-Streaming.MarkModelAsNoLongerNeeded(#B_MAN1)
 Player.SetControl($player, True)
 $OnSmuggleMission = 0
 terminate_this_custom_script
@@ -311,14 +327,14 @@ if not StashBlip == 0
 then
     Blip.Remove(StashBlip)
 end
-if not SmugglerBlip == 0
+if not HorticBlip == 0
 then
-    Blip.Remove(SmugglerBlip)
+    Blip.Remove(HorticBlip)
 end
-if not SmugglerSphere == 0
+if not HorticSphere == 0
 then
-    Sphere.Remove(SmugglerSphere)
-    SmugglerSphere = 0
+    Sphere.Remove(HorticSphere)
+    HorticSphere = 0
 end
 if not SprayShopBlip == 0
 then
@@ -334,19 +350,18 @@ then
     Char.Delete(Luigi)
     Luigi = 0
 end
-if not Smuggler == 0
+if not Hortic == 0
 then
-    Char.Delete(Smuggler)
-    Smuggler = 0
+    Char.Delete(Hortic)
+    Hortic = 0
 end
-if not SmugglerCar == 0
+if not HorticCar == 0
 then
-    Car.Delete(SmugglerCar)
-    SmugglerCar = 0
+    Car.Delete(HorticCar)
+    HorticCar = 0
 end
 Streaming.UnloadSpecialCharacter(1)
 Streaming.MarkModelAsNoLongerNeeded(#PEREN)
-Streaming.MarkModelAsNoLongerNeeded(#B_MAN1)
 Camera.RestoreJumpcut()
 Hud.SwitchWidescreen(False)
 Camera.DoFade(1500, Fade.In)
