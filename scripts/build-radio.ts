@@ -8,7 +8,7 @@
 //   deno task radio "https://music.youtube.com/playlist?list=PLLYZhT6hgrFE"
 //   deno task radio "https://music.youtube.com/playlist?list=PLLYZhT6hgrFE" --dry-run
 //   deno task radio "https://music.youtube.com/playlist?list=PLLYZhT6hgrFE" --skip-download --out=dist/radio/WTOK.mp3
-//   deno task radio --from-dir=.cache/radio/PLLYZhT6hgrFE/raw --out=dist/radio/WTOK.mp3
+//   deno task radio --from-dir=D:/EventideRadioCache/PLLYZhT6hgrFE/raw --out=dist/radio/WTOK.mp3
 
 import { ensureDir } from "@std/fs";
 import { basename, dirname, extname, join, resolve } from "@std/path";
@@ -133,7 +133,7 @@ Usage:
 
 Options:
   --out=<path>              Output MP3 file (default: dist/radio/<playlist-slug>.mp3)
-  --cache=<dir>             Working cache directory (default: .cache/radio/<playlist-id>)
+  --cache=<dir>             Working cache directory (default: D:\\EventideRadioCache\\<playlist-id> when D: exists, else .cache/radio/<playlist-id>)
   --from-dir=<dir>          Skip YouTube/Soulseek and stitch local audio files from <dir>
   --ffmpeg=<path>           Path to ffmpeg.exe (overrides FFMPEG env var / PATH)
   --port=<number>           Soulseek incoming listen port (overrides SLSK_PORT env var)
@@ -291,6 +291,43 @@ function resolveSiblingFfprobe(ffmpegBin: string): string | null {
     return ffmpegBin.slice(0, -6) + "ffprobe";
   }
   return "ffprobe";
+}
+
+async function resolveDefaultCacheRoot(key: string): Promise<string> {
+  if (Deno.build.os === "windows") {
+    try {
+      const st = await Deno.stat("D:\\");
+      if (st.isDirectory) {
+        return join("D:\\EventideRadioCache", key);
+      }
+    } catch {
+      // D: drive unavailable; fall back to local repo cache
+    }
+  }
+  return resolve(join(".cache", "radio", key));
+}
+
+async function checkCDriveSpaceAndWarn(stage: string): Promise<void> {
+  if (Deno.build.os !== "windows") return;
+  try {
+    const res = await runCommandCapture("powershell", [
+      "-NoProfile",
+      "-Command",
+      "[int64](Get-PSDrive C).Free",
+    ]);
+    if (!res.ok) return;
+    const freeBytes = Number(res.stdout.trim());
+    if (Number.isFinite(freeBytes)) {
+      const freeGb = freeBytes / (1024 * 1024 * 1024);
+      if (freeGb < 2.0) {
+        say.warn(
+          `LOW DISK SPACE ON C: (${freeGb.toFixed(2)} GB free during ${stage}; threshold is 2.00 GB). Free space on C: before keeping more output files.`,
+        );
+      }
+    }
+  } catch {
+    // Best-effort check only
+  }
 }
 
 function sanitizeFileName(input: string, maxLen = 70): string {
@@ -559,7 +596,7 @@ function normalizeForMatch(text: string): string {
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(
-      /[\\/_|.,:;!?'\"`~()\[\]{}<>+*=&#@^$%。、「」『』【】・〜～-]+/g,
+      /[\\/_|.,:;!?'"`~()\[\]{}<>+*=&#@^$%。、「」『』【】・〜～-]+/g,
       " ",
     )
     .replace(/\s+/g, " ")
@@ -587,7 +624,7 @@ function buildSearchQueries(track: PlaylistTrack): string[] {
   const queries: string[] = [];
   const add = (q: string) => {
     const cleaned = q
-      .replace(/[()[\]{}"'!?。、・〜～]/g, " ")
+      .replace(/[()\[\]{}"'!?。、・〜～]/g, " ")
       .replace(/\s+/g, " ")
       .trim();
     if (cleaned && !queries.includes(cleaned)) {
@@ -1232,9 +1269,10 @@ async function encodeCbrMp3(
   wavPath: string,
   outMp3Path: string,
   bitrateKbps: number,
+  tempWorkDir: string,
 ): Promise<void> {
-  await ensureDir(dirname(outMp3Path));
-  const tmpMp3 = `${outMp3Path}.tmp.mp3`;
+  await ensureDir(tempWorkDir);
+  const tmpMp3 = join(tempWorkDir, `${basename(outMp3Path)}.tmp.mp3`);
   const res = await runCommandCapture(ffmpegBin, [
     "-hide_banner",
     "-nostdin",
@@ -1260,7 +1298,10 @@ async function encodeCbrMp3(
     await Deno.remove(tmpMp3).catch(() => {});
     throw new Error(`MP3 encode failed:\n${res.stderr}`);
   }
-  await Deno.rename(tmpMp3, outMp3Path);
+  await checkCDriveSpaceAndWarn("moving compiled MP3");
+  await ensureDir(dirname(outMp3Path));
+  await Deno.copyFile(tmpMp3, outMp3Path);
+  await Deno.remove(tmpMp3).catch(() => {});
 }
 
 // ============================================================================
@@ -1281,6 +1322,7 @@ async function collectLocalAudioFiles(dir: string): Promise<string[]> {
 
 async function main(): Promise<void> {
   const opts = parseCliArgs(Deno.args);
+  await checkCDriveSpaceAndWarn("startup");
 
   let rawFiles: string[] = [];
   let cacheRoot: string;
@@ -1297,7 +1339,7 @@ async function main(): Promise<void> {
     }
     cacheRoot = opts.cacheDir
       ? resolve(opts.cacheDir)
-      : resolve(join(".cache", "radio", slugify(basename(absDir))));
+      : await resolveDefaultCacheRoot(slugify(basename(absDir)));
     defaultOutPath = resolve(
       join("dist", "radio", `${slugify(basename(absDir))}.mp3`),
     );
@@ -1306,7 +1348,7 @@ async function main(): Promise<void> {
     const playlistId = extractPlaylistId(opts.playlist!);
     cacheRoot = opts.cacheDir
       ? resolve(opts.cacheDir)
-      : resolve(join(".cache", "radio", playlistId));
+      : await resolveDefaultCacheRoot(playlistId);
     const rawDir = join(cacheRoot, "raw");
     await ensureDir(rawDir);
 
@@ -1517,7 +1559,13 @@ async function main(): Promise<void> {
   say.heading(
     `5. Encoding strict ${opts.bitrateKbps} kbps CBR MP3 -> ${outMp3}...`,
   );
-  await encodeCbrMp3(opts.ffmpeg, stitchedWav, outMp3, opts.bitrateKbps);
+  await encodeCbrMp3(
+    opts.ffmpeg,
+    stitchedWav,
+    outMp3,
+    opts.bitrateKbps,
+    mergeDir,
+  );
 
   const outStat = await Deno.stat(outMp3);
   const finalDuration = await probeAudioDuration(
