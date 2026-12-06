@@ -11,13 +11,13 @@ CALHAN	The Callahan Bridge is closed due to construction.
 CALHAN2	For an alternate route to Staunton Island, please use the Porter Tunnel in Harwood.
 CARDIE	The vehicle has been destroyed!
 CARHORN	Honk the horn to get her attention.
-CORHELP	You can press the ~y~Backslash~s~ key to show your current coordinates!
+CORHELP	You can press the ~y~Backslash~w~ key to show your current coordinates!
 DEBHEAL	Deadbeat Health:
-DRIVE   Press the ~k~~VEHICLE_ENTER_EXIT~ ~s~key to enter or exit a vehicle.
-DRIVE2  Press the ~k~~VEHICLE_ACCELERATE~ ~s~key to drive forwards.
-DRIVE3  Press the ~k~~VEHICLE_BRAKE~ ~s~key to apply the brakes. The vehicle will reverse when stopped.
+DRIVE   Press the ~k~~VEHICLE_ENTER_EXIT~ ~w~key to enter or exit a vehicle.
+DRIVE2  Press the ~k~~VEHICLE_ACCELERATE~ ~w~key to drive forwards.
+DRIVE3  Press the ~k~~VEHICLE_BRAKE~ ~w~key to apply the brakes. The vehicle will reverse when stopped.
 DRIVE4	Press the A or D Keys to steer.
-DRIVE5  Your vehicle's ~b~speed~s~ is indicated in the bottom right.
+DRIVE5  Your vehicle's ~b~speed~w~ is indicated in the bottom right.
 DRUNK	Wow... She's so drunk she can't even find her way home!
 HEAT	Lose the ~r~heat!
 INCAR	Get back in the car!
@@ -33,6 +33,7 @@ FINDPIS	Find a pistol.
 FOUNDMS	There she is!
 FUCKOFF Get the hell out of here and don't come back until you're not busy, prick.
 FYBCLOK	Come back before dawn.
+GAM_FM	KPSA 109.1
 HEAD	WKWS 94.8
 HIDEOUT	Get back to your hideout.
 GETOUT  Leave this area at once!
@@ -47,7 +48,7 @@ LIQUOR	It looks like she's been raiding her mother's liquor cabinet.
 LIQUOR2	She's taking her sweet-ass time walking to her apartment.
 LIQUOR3	Maybe you can help her out...
 LOADED  Game loaded!
-LODKEY  Press the ~y~L Key~s~ to load the game.
+LODKEY  Press the ~y~L Key~w~ to load the game.
 LODGAME Please wait...
 LODCARS Loading Cars...
 LODPACK Loading Packages...
@@ -59,7 +60,7 @@ LOUHOME	Take Louie home.
 NICEONE Nice one!
 MARKER  Drive into the Marker.
 MARKERW Walk into the marker to advance.
-MEETUP	Meet up with ~b~Marie~s~ and take her to her ~y~apartment.
+MEETUP	Meet up with ~b~Marie~w~ and take her to her ~y~apartment~w~.
 MEETHER Pick up your girl from her apartment.
 MIS0NAM Nowhere Like Home...
 MIS1NAM Finding Your Bearings...
@@ -81,7 +82,7 @@ MISGNAM	False Relics
 MISHNAM	Heretic Congregation
 MISINAM	Choir of Ash
 MISJNAM	Bridge Breaker
-MISAPRT	Take her to her ~y~apartment~s~.
+MISAPRT	Take her to her ~y~apartment~w~.
 MISDEAD	Marie's dead!
 MISFAIL	You fucked up!
 MISFIND Find Marie!
@@ -89,10 +90,15 @@ MISGTWK	Take her to work.
 MISPURS	Shit! I forgot my purse! Can we stop by my apartment real quick?
 MISPUR2	Wait here, I'll be right back.
 MISPUR3	Got it! Thanks, Toni -- now let's head to the Gas Station.
-MISLUI  You should go talk to my boss, Louie.
-MISLUI2 I'll bet you can convince him to shorten my hours so we can see each other more.
-MISLUI3 I hear he likes to go to ~b~Marco's Bistro~s~ for breakfast. It's right around the corner.
-MISLUI4 You should be able to find him there this time of day.
+MISPEN  You should go talk to Pentor.
+MISPEN1 Pentor? What the hell is he doing here?
+MISPEN2 Beats me, Ton'. Same tight-lipped routine -- acting like he runs the block.
+MISPEN3 Have you heard from Hortic at all?
+MISPEN4 No. I haven't seen him romaing about since we left The Eventide.
+MISPEN5 Regardless, I'll bet you can convince Pentor.
+MISPEN6 I heard him mention he likes to go to ~b~Marco's Bistro~w~ for ingredients though. It's right around the corner.
+MISPEN7 You should be able to find him this time of day. You know how much of a Night Owl he is.
+MISPEN8 Don't I ever...
 MISMONY I know you're a little strapped on cash, so take some of my pocket change.
 MISPASS Mission Passed! $~1~
 MISRIDE Thanks for the ride to work, babe!
@@ -120,8 +126,8 @@ PACK66	Grenades have been delivered to your safehouse!
 PACK80	An M16 has been delivered to your safehouse!
 PACK90	A Rocket Launcher has been delivered to your safehouse!
 PACKALL	Nice! That's all the packages!
-PACK_ST	You cannot proceed in the ~y~Package Hunt~s~ until you unlock Staunton Island.
-PACK_SH	You cannot proceed in the ~y~Package Hunt~s~ until you unlock Shoreside Vale.
+PACK_ST	You cannot proceed in the ~y~Package Hunt~w~ until you unlock Staunton Island.
+PACK_SH	You cannot proceed in the ~y~Package Hunt~w~ until you unlock Shoreside Vale.
 PACKDON Package Tracking has become obsolete. You can keep tapping, but nothing interesting is going to happen.
 PACKON  Package Tracking System Enabled! Disable with the ~y~ O Key.
 PACKON1	The Package Tracking System is already on, ~r~dumbass!
@@ -129,16 +135,15 @@ PACKOFF Package Tracking System Disabled! Press the ~y~ P Key~w~ to re-enable it
 PACKREW	Here's a bonus! $10000
 PAKTUT1	You have found a ~y~Hidden Package!
 PAKTUT2	Collect 5 more for a special reward!
-PAKTUT3	A ~y~Package Tracking System~s~ is available. Pressing the ~y~ P Key~w~ will turn it on.
-PAKTUT4 Pressing the ~y~Comma~s~ or ~y~Period~s~ keys will change the currently tracked package.
-PISTOL  Get a ~b~Pistol~s~ from the parking lot behind ~b~AMCo.~s~
+PAKTUT3	A ~y~Package Tracking System~w~ is available. Pressing the ~y~ P Key~w~ will turn it on.
+PAKTUT4 Pressing the ~y~Comma~w~ or ~y~Period~w~ keys will change the currently tracked package.
+PISTOL  Get a ~b~Pistol~w~ from the parking lot behind ~b~AMCo.~w~
 RADIO1	Press the ~k~~VEHICLE_CHANGE_RADIO_STATION~ key to change radio stations.
 RADIO2  You can change the radio station at any time by pressing the ~k~~VEHICLE_CHANGE_RADIO_STATION~ key.
-RADIOH	You have access to a portable radio. Press ~y~R~s~ or ~y~Insert~s~ on foot to change stations.
-REWARD	You've unlocked a new weapon!
+RADIOH	You have access to a portable radio. Press ~y~R~w~ or ~y~Insert~w~ on foot to change stations.
 SAVE_1  This abandoned house will serve as a nice hideout.
 SAVE_2  For now, at least...
-SAVE_3  Walking into this ~b~sphere~s~ behind the bar will save the game.
+SAVE_3  Walking into this ~b~sphere~w~ behind the bar will save the game.
 SAVE_4  When saving the game, you will lose any wanted level you may have, and time will advance by six hours.
 STARVE  Jesus, I'm starving!
 SEVEN	Go to ~b~Sex Club 7~w~ in the ~y~Red Light District~w~.
@@ -163,22 +168,24 @@ LANDSTK	Canyonero
 MARHEAL Marie's Health:
 SMUG1	The cops are crawling all over Saint Mark's, but business doesn't stop.
 SMUG2	I got a crate of high-grade contraband bound for Staunton Island.
-SMUG3	The bridge is blocked, but a smuggler's meeting us near Harwood.
+SMUG3	The bridge is blocked, but Hortic's meeting us near Harwood to slip the load across.
 SMUG4	Grab the package from my stash around the corner.
 SMUG5	Pick up the ~b~contraband~w~.
-SMUG6	Lose the ~r~cops~s~ before you meet the smuggler!
-SMUG7	Deliver the contraband to the ~y~smuggler~s~.
-SMUG8	The smuggler won't talk to you with the cops on your ass! Lose the ~r~heat!~w~
+SMUG6	Lose the ~r~cops~w~ before you meet ~y~Hortic~w~!
+SMUG7	Deliver the contraband to ~y~Hortic~w~.
+SMUG8	~y~Hortic~w~ won't talk to you with the cops on your ass! Lose the ~r~heat!~w~
 SMUG9	You brought the cops! This deal is off!
 SMUGA	What the fuck was that?! Is the barrier flaring up?
 SMUGB	There's no way in hell I'm crossing today. The deal's off!
 SMUGC	The contraband was lost!
+STAT0A	Heya Hortic. Where have you been hiding?
+STAT0B	Never you mind that, young lady.
 STAT1	Toni! Shit's gone sideways and now we've got a serious situation.
 STAT2	Marie is frozen stiff out in the open near the Trenton supply yard.
 STAT3	She isn't responding to any stimuli and seems to be catatonic. She's just standing there still as a statue!
 STAT4	To make matters worse, some thugs caught wind of it. We need to get to her before they do!
 STAT5	Reach ~b~Marie~w~ before the attackers take her!
-STAT6	Defend ~b~Marie~s~ from the attackers!
+STAT6	Defend ~b~Marie~w~ from the attackers!
 STAT7	She's locked up stiff as stone. Pull a vehicle close to haul her in.
 STAT9	You haul her dead weight into the passenger seat...
 STATA	Take her ~y~home~w~.
@@ -197,7 +204,7 @@ SAP8	I've just received word that some of Meran's crows have been sniffing aroun
 SAP9	Collect three ~g~Sap caches~w~ along Portland's coast before dawn!
 SAP10	Sap cache recovered.
 SAP11	Sap cache recovered.
-SAP12	Something in the fog just shifted... Return to ~y~Hortic~s~ in Harwood!
+SAP12	Something in the fog just shifted... Return to ~y~Hortic~w~ in Harwood!
 SAP13	Dawn broke before you could collect enough Sap!
 SAPA	You got all of them? Thank the Gods! I felt that flare-up from here.
 SAPB	Hopefully, this will be enough to wake Toni.
@@ -207,12 +214,12 @@ ASH1	Reinhardt just torched Chinatown!
 ASH2	Nobody around here's lifting a finger, and the smoke is starting to draw police attention.
 ASH3	Find a ~b~Firetruck~w~ and extinguish the flames before the block burns.
 ASH4	Once Chinatown's clear, locate Reinhardt and make him talk. We need answers before we attempt to strike the barrier.
-ASH5	Grab the ~b~Firetruck~s~ from Harwood Fire Station and douse the fires in ~y~Chinatown~w~!
+ASH5	Grab the ~b~Firetruck~w~ from Harwood Fire Station and douse the fires in ~y~Chinatown~w~!
 ASH6	Use the water cannon to extinguish all three fires in ~y~Chinatown~w~!
 ASH7	Fire extinguished!
 ASH8	Fire extinguished!
 ASH9	That's all of them! Reinhardt's holed up near ~y~Portland Harbor~w~!
-ASHA	Defeat Reinhardt's crew and beat ~g~him~s~ down. Don't kill him!
+ASHA	Defeat Reinhardt's crew and beat ~g~him~w~ down. Don't kill him!
 ASHB	Alright, alright! Call off the beating!
 ASHC	Meran paid us to keep Portland burning while he locks down the rest of the city!
 ASHD	You'll never make it past the barricade!
@@ -433,3 +440,22 @@ RAY3OT3	Take the vault cut, patch up, and keep that rifle oiled. Whatever cages 
 RAY3OT4	Until Meran strikes, my parish watch stays across this river, Zoey. Call when you march on his citadel.
 RAY3FAS	Asuka was killed during the bridge assault!
 RAY3FGR	Father Ignatius was killed during the bridge assault!
+INTD01	You need to rest.
+INTD02	Oh... I'll go home and take a nap.
+INTD03	No, no. You need to go somewhere where you can get a genuine rest.
+INTD04	Sleep... ha ha.
+INTD05	You're very lucky.
+INTD06	Best place in the world for someone like you is less than a half an hour.
+INTD07	You don't mean Claymoore?
+INTD08	Four days ago, you chased a bottle of aspirin with a bottle of vodka.
+INTD09	I had a headache.
+INTD10	Your father is a friend.
+INTD11	He asked me to see you, even though I don't do this anymore.
+INTD12	You're hurting everyone around you.
+INTD13	Claymoore is a... a top-notch place.
+INTD14	A lot of people go there.
+INTD15	Even writers... like you.
+INTN01	Claymoore. Four walls of Upstate concrete -- and strangers deciding what a genuine rest looks like.
+INTN02	Only I never made it upstate. Four days later, I'm bruised on cold Portland sand, tasting ash and copper.
+INTN03	The bridge west is sealed behind glowing concrete. Every block smells like burnt sap.
+INTN04	If this is a coma, nobody's waking me up. Better move before this city finishes what the vodka didn't.
