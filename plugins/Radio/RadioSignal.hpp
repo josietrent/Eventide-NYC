@@ -1,0 +1,730 @@
+#pragma once
+
+// Spatial/underground signal propagation models and custom + native DSP
+// stream servicing for Head Radio, WLSU 88.5, WTOK, and the portable radio.
+
+constexpr float kTunnelKnee = 0.85f;
+
+inline float ComputeUndergroundDepth(float x, float y, float z,
+                                     bool useStauntonTunnelSpline) {
+  if (useStauntonTunnelSpline && z <= 10.5f) {
+    struct TunnelPt {
+      float x;
+      float y;
+      float zDeck;
+    };
+    static constexpr TunnelPt kPts[] = {
+        {289.15f, 13.18f, 8.18f},     // P0: tunl_2_cus1 north portal opening
+        {377.30f, -166.21f, -21.03f}, // P1: bottom of straight ramp
+        {404.47f, -201.84f, -21.03f}, // P2: tunl_2_bend #1 apex
+        {443.10f, -224.40f, -21.03f}, // P3: tunl_2_bend #1 east exit
+        {530.88f, -219.05f, -21.03f}, // P4: tunl_2_bend #3 west entry
+        {566.46f, -191.92f, -21.03f}, // P5: tunl_2_bend #3 apex
+        {589.02f, -153.29f, -21.03f}, // P6: tunl_2 south end
+        {585.58f, 16.10f, -21.03f},   // P7: tunl_2_cus3 north end
+        {576.78f, 59.98f, -21.03f},   // P8: tunl_2_bend #2 apex
+        {551.91f, 97.21f, -21.03f},   // P9: tunl_t2 south stem
+        {541.21f, 108.08f, -21.03f},  // P10: tunl_t2 T-junction center
+    };
+    constexpr int kNumPts = static_cast<int>(sizeof(kPts) / sizeof(kPts[0]));
+    constexpr float kHalfWidth = 22.0f;
+    constexpr float kRampEndS = 715.0f;
+    constexpr float kCutoffS = 738.0f;
+
+    float bestDistSq = kHalfWidth * kHalfWidth;
+    float bestS = 0.0f;
+    bool inCorridor = false;
+
+    float cumS = 0.0f;
+    for (int i = 0; i < kNumPts - 1; ++i) {
+      const float x0 = kPts[i].x;
+      const float y0 = kPts[i].y;
+      const float z0 = kPts[i].zDeck;
+      const float sx = kPts[i + 1].x - x0;
+      const float sy = kPts[i + 1].y - y0;
+      const float lenSq = sx * sx + sy * sy;
+      const float segLen = std::sqrt(lenSq);
+
+      float t = ((x - x0) * sx + (y - y0) * sy) / lenSq;
+      if (t < 0.0f) {
+        t = 0.0f;
+      } else if (t > 1.0f) {
+        t = 1.0f;
+      }
+
+      const float px = x0 + t * sx;
+      const float py = y0 + t * sy;
+      const float pzDeck = z0 + t * (kPts[i + 1].zDeck - z0);
+      const float dx = x - px;
+      const float dy = y - py;
+      const float dSq = dx * dx + dy * dy;
+
+      if (dSq <= bestDistSq && z >= pzDeck - 2.5f && z <= pzDeck + 4.5f) {
+        bestDistSq = dSq;
+        bestS = cumS + t * segLen;
+        inCorridor = true;
+      }
+
+      cumS += segLen;
+    }
+
+    if (inCorridor) {
+      if (bestS <= 0.0f) {
+        return 0.0f;
+      }
+      if (bestS < kRampEndS) {
+        return kTunnelKnee * (bestS / kRampEndS);
+      }
+      if (bestS < kCutoffS) {
+        return kTunnelKnee + (1.0f - kTunnelKnee) *
+                                 ((bestS - kRampEndS) / (kCutoffS - kRampEndS));
+      }
+      return 1.0f;
+    }
+  }
+
+  if (z < -2.5f) {
+    float d = (-2.5f - z) / 8.0f;
+    if (d < 0.0f) {
+      d = 0.0f;
+    } else if (d > 1.0f) {
+      d = 1.0f;
+    }
+    return d;
+  }
+
+  return 0.0f;
+}
+
+inline void ApplyUndergroundFade(float px, float py, float pz,
+                                 bool useStauntonTunnelSpline,
+                                 float *outProgGain, float *outStaticGain) {
+  const float depth =
+      ComputeUndergroundDepth(px, py, pz, useStauntonTunnelSpline);
+  if (depth > 0.0f) {
+    if (depth < kTunnelKnee) {
+      const float u = depth / kTunnelKnee;
+      *outProgGain *= (1.0f - u) * (1.0f - 0.25f * u);
+      *outStaticGain += 0.85f * (1.0f - (1.0f - u) * (1.0f - u));
+      if (*outStaticGain > 1.0f) {
+        *outStaticGain = 1.0f;
+      }
+    } else {
+      const float u = (depth - kTunnelKnee) / (1.0f - kTunnelKnee);
+      float staticAtKnee = *outStaticGain + 0.85f;
+      if (staticAtKnee > 1.0f) {
+        staticAtKnee = 1.0f;
+      }
+      *outProgGain = 0.0f;
+      *outStaticGain = staticAtKnee * (1.0f - u);
+    }
+  }
+}
+
+inline void ComputeHeadRadioSignalMix(float *outProgGain,
+                                      float *outStaticGain) {
+  const void *entity = GetPlayerEntity();
+  if (!entity) {
+    *outProgGain = 1.0f;
+    *outStaticGain = 0.0f;
+    return;
+  }
+
+  const float px = GetEntityPosX(entity);
+  const float py = GetEntityPosY(entity);
+  const float pz = GetEntityPosZ(entity);
+  const float dx = px - HEAD_TX_X;
+  const float dy = py - HEAD_TX_Y;
+  const float dist = std::sqrt(dx * dx + dy * dy);
+
+  const float elev = Clamp01((pz - 22.0f) / 45.0f);
+  const float effDist = dist * (1.0f - 0.14f * elev);
+
+  if (effDist <= 550.0f) {
+    *outProgGain = 1.0f;
+    *outStaticGain = 0.0f;
+  } else if (effDist <= 950.0f) {
+    const float t = (effDist - 550.0f) / 400.0f;
+    *outProgGain = 1.0f - 0.12f * t;
+    *outStaticGain = 0.18f * t;
+  } else if (effDist <= 1450.0f) {
+    const float t = (effDist - 950.0f) / 500.0f;
+    *outProgGain = 0.88f - 0.22f * t;
+    *outStaticGain = 0.18f + 0.26f * t;
+  } else if (effDist <= 1950.0f) {
+    const float t = (effDist - 1450.0f) / 500.0f;
+    *outProgGain = 0.66f - 0.26f * t;
+    *outStaticGain = 0.44f + 0.28f * t;
+  } else {
+    const float t = Clamp01((effDist - 1950.0f) / 600.0f);
+    *outProgGain = 0.40f - 0.16f * t;
+    *outStaticGain = 0.72f + 0.16f * t;
+  }
+
+  ApplyUndergroundFade(px, py, pz, true, outProgGain, outStaticGain);
+}
+
+inline void ComputeRadialSignalMix(float px, float py, float pz, float txX,
+                                   float txY, bool useStauntonTunnelSpline,
+                                   float *outProgGain, float *outStaticGain) {
+  const float dx = px - txX;
+  const float dy = py - txY;
+  const float dist = std::sqrt(dx * dx + dy * dy);
+
+  if (dist <= 150.0f) {
+    *outProgGain = 1.0f;
+    *outStaticGain = 0.0f;
+  } else if (dist <= 350.0f) {
+    const float t = (dist - 150.0f) / 200.0f;
+    *outProgGain = 1.0f - 0.12f * t;
+    *outStaticGain = 0.30f * t;
+  } else if (dist <= 700.0f) {
+    const float t = (dist - 350.0f) / 350.0f;
+    *outProgGain = 0.88f - 0.22f * t;
+    *outStaticGain = 0.30f + 0.28f * t;
+  } else if (dist <= 1150.0f) {
+    const float t = (dist - 700.0f) / 450.0f;
+    *outProgGain = 0.66f - 0.38f * t;
+    *outStaticGain = 0.58f + 0.32f * t;
+  } else {
+    float t = (dist - 1150.0f) / 200.0f;
+    if (t > 1.0f) {
+      t = 1.0f;
+    }
+    *outProgGain = 0.28f * (1.0f - t);
+    *outStaticGain = 0.90f + 0.10f * t;
+  }
+
+  ApplyUndergroundFade(px, py, pz, useStauntonTunnelSpline, outProgGain,
+                       outStaticGain);
+}
+
+inline void ComputeWtokRadialMix(float px, float py, float *outProgGain,
+                                 float *outStaticGain) {
+  const float dx = px - WTOK_TX_X;
+  const float dy = py - WTOK_TX_Y;
+  const float dist = std::sqrt(dx * dx + dy * dy);
+
+  if (dist <= 220.0f) {
+    *outProgGain = 1.0f;
+    *outStaticGain = 0.0f;
+  } else if (dist <= 520.0f) {
+    const float t = (dist - 220.0f) / 300.0f;
+    *outProgGain = 1.0f - 0.14f * t;
+    *outStaticGain = 0.28f * t;
+  } else if (dist <= 950.0f) {
+    const float t = (dist - 520.0f) / 430.0f;
+    *outProgGain = 0.86f - 0.26f * t;
+    *outStaticGain = 0.28f + 0.30f * t;
+  } else if (dist <= 1350.0f) {
+    const float t = (dist - 950.0f) / 400.0f;
+    *outProgGain = 0.60f - 0.36f * t;
+    *outStaticGain = 0.58f + 0.32f * t;
+  } else {
+    const float t = Clamp01((dist - 1350.0f) / 200.0f);
+    *outProgGain = 0.24f * (1.0f - t);
+    *outStaticGain = 0.90f + 0.10f * t;
+  }
+}
+
+inline void ComputeWlsuSignalMix(float *outProgGain, float *outStaticGain) {
+  const void *entity = GetPlayerEntity();
+  if (!entity) {
+    *outProgGain = 1.0f;
+    *outStaticGain = 0.0f;
+    return;
+  }
+
+  const float px = GetEntityPosX(entity);
+  const float py = GetEntityPosY(entity);
+  const float pz = GetEntityPosZ(entity);
+
+  if (*reinterpret_cast<const int32_t *>(ADDR_COLLISION_IN_MEMORY) !=
+          LEVEL_COMMERCIAL &&
+      IsPlayerOnMansionRoof()) {
+    const float elev = Clamp01((pz - 59.5f) / 12.0f);
+    *outProgGain = 0.19f + 0.09f * elev;
+    *outStaticGain = 0.88f - 0.10f * elev;
+    return;
+  }
+
+  ComputeRadialSignalMix(px, py, pz, WLSU_TX_X, WLSU_TX_Y, true, outProgGain,
+                         outStaticGain);
+}
+
+inline void ComputeWtokSignalMix(float *outProgGain, float *outStaticGain) {
+  const void *entity = GetPlayerEntity();
+  if (!entity) {
+    *outProgGain = 1.0f;
+    *outStaticGain = 0.0f;
+    return;
+  }
+
+  const float px = GetEntityPosX(entity);
+  const float py = GetEntityPosY(entity);
+  const float pz = GetEntityPosZ(entity);
+  const int32_t coll =
+      *reinterpret_cast<const int32_t *>(ADDR_COLLISION_IN_MEMORY);
+
+  if (coll == LEVEL_INDUSTRIAL) {
+    ComputeWtokRadialMix(px, py, outProgGain, outStaticGain);
+    ApplyUndergroundFade(px, py, pz, false, outProgGain, outStaticGain);
+    return;
+  }
+
+  if (coll == LEVEL_COMMERCIAL) {
+    if (IsOnLiftBridgeAfterLoop(px, py, pz)) {
+      const float elev = Clamp01((pz - 34.0f) / 14.0f);
+      *outProgGain = 0.58f + 0.22f * elev;
+      *outStaticGain = 0.42f - 0.20f * elev;
+      return;
+    }
+
+    ComputeWtokRadialMix(px, py, outProgGain, outStaticGain);
+    const float shadow = Clamp01((435.0f - px) / 90.0f);
+    *outProgGain *= (1.0f - 0.85f * shadow);
+    *outStaticGain = *outStaticGain + (0.95f - *outStaticGain) * shadow;
+    ApplyUndergroundFade(px, py, pz, false, outProgGain, outStaticGain);
+    return;
+  }
+
+  if (coll == LEVEL_SUBURBAN) {
+    const float zNorm = Clamp01((pz - 8.0f) / 72.0f);
+    const float zProg = 0.18f + 0.70f * zNorm;
+    const float zStatic = 0.90f - 0.74f * zNorm;
+
+    const float elev = Clamp01((pz - 34.0f) / 14.0f);
+    const float bridgeProg = 0.58f + 0.22f * elev;
+    const float bridgeStatic = 0.42f - 0.20f * elev;
+
+    float bridgeW = 0.0f;
+    if (IsOnLiftBridgeAfterLoop(px, py, pz)) {
+      bridgeW = 1.0f;
+    } else if (px >= -605.0f && px < -575.0f && py >= -662.0f &&
+               py <= -560.0f && pz >= 24.0f) {
+      bridgeW = Clamp01((px - (-605.0f)) / 30.0f);
+    }
+
+    *outProgGain = zProg + (bridgeProg - zProg) * bridgeW;
+    *outStaticGain = zStatic + (bridgeStatic - zStatic) * bridgeW;
+    ApplyUndergroundFade(px, py, pz, false, outProgGain, outStaticGain);
+    return;
+  }
+
+  ComputeWtokRadialMix(px, py, outProgGain, outStaticGain);
+  ApplyUndergroundFade(px, py, pz, false, outProgGain, outStaticGain);
+}
+
+inline void ServiceStaticOnlyStream(CustomStationState &st, DWORD now,
+                                    bool paused, uint8_t musicVol,
+                                    float envScale, float staticGain) {
+  const uint32_t digDriver =
+      *reinterpret_cast<const uint32_t *>(ADDR_DIG_DRIVER);
+
+  if (st.staticStream == 0 && !st.staticPath.empty() &&
+      now >= st.staticRetryTick) {
+    const uint32_t s = AilOpenStream(digDriver, st.staticPath.c_str());
+    if (s != 0) {
+      AilSetStreamLoopCount(s, 0);
+      AilSetStreamVolume(s, 0);
+      AilStartStream(s);
+      AilPauseStream(s, paused ? 1 : 0);
+      AilServiceStream(s, 0);
+      st.staticStream = s;
+      st.lastStaticVol = 0;
+      st.paused = paused;
+      std::string msg = std::string("Started ") + st.tag + " static stream";
+      WriteLog(msg.c_str());
+    } else {
+      st.staticRetryTick = now + 1000;
+      std::string err =
+          std::string(st.tag) + " static open FAILED: " + GetAilLastError();
+      WriteLog(err.c_str());
+    }
+  }
+
+  if (paused) {
+    if (!st.paused) {
+      if (st.staticStream != 0) {
+        AilSetStreamVolume(st.staticStream, 0);
+        AilPauseStream(st.staticStream, 1);
+        st.lastStaticVol = 0;
+      }
+      st.paused = true;
+    }
+    return;
+  }
+
+  if (st.paused) {
+    if (st.staticStream != 0) {
+      AilPauseStream(st.staticStream, 0);
+    }
+    st.paused = false;
+  }
+
+  if (st.staticStream != 0 && AilStreamStatus(st.staticStream) == SMP_DONE) {
+    AilSetStreamMsPosition(st.staticStream, 0);
+    AilStartStream(st.staticStream);
+  }
+
+  int32_t staticVol = static_cast<int32_t>(
+      static_cast<float>(musicVol) * staticGain * envScale + 0.5f);
+  if (staticVol < 0) {
+    staticVol = 0;
+  }
+  if (staticVol > 127) {
+    staticVol = 127;
+  }
+
+  if (st.staticStream != 0) {
+    AilServiceStream(st.staticStream, 0);
+    if (staticVol != st.lastStaticVol) {
+      AilSetStreamVolume(st.staticStream, staticVol);
+      st.lastStaticVol = staticVol;
+    }
+  }
+}
+
+inline void ServiceActiveStation(CustomStationState &st, DWORD now,
+                                 uint64_t seedMultiplier, bool paused,
+                                 uint8_t musicVol, float envScale,
+                                 float progGain, float staticGain) {
+  const uint32_t digDriver =
+      *reinterpret_cast<const uint32_t *>(ADDR_DIG_DRIVER);
+
+  if (st.stream == 0 && !st.progPath.empty() && now >= st.progRetryTick) {
+    const uint32_t s = AilOpenStream(digDriver, st.progPath.c_str());
+    if (s != 0) {
+      AilSetStreamLoopCount(s, 0);
+      int32_t totalMs = 0;
+      int32_t curMs = 0;
+      AilStreamMsPosition(s, &totalMs, &curMs);
+      if (totalMs > 0) {
+        st.totalMs = totalMs;
+        int32_t startMs = 0;
+        if (st.hasSavedPos) {
+          const uint64_t elapsed = g_radioActivePlayMs - st.anchorPlayMs;
+          startMs = static_cast<int32_t>(
+              (static_cast<uint64_t>(st.savedPosMs) + elapsed) %
+              static_cast<uint64_t>(totalMs));
+        } else {
+          startMs = static_cast<int32_t>(
+              (static_cast<uint64_t>(now) * seedMultiplier) %
+              static_cast<uint64_t>(totalMs));
+        }
+        AilSetStreamMsPosition(s, startMs);
+      }
+      AilSetStreamVolume(s, 0);
+      AilStartStream(s);
+      AilPauseStream(s, paused ? 1 : 0);
+      AilServiceStream(s, 0);
+      st.stream = s;
+      st.lastProgVol = 0;
+      st.paused = paused;
+      std::string msg = std::string("Started ") + st.tag + " program stream";
+      WriteLog(msg.c_str());
+    } else {
+      st.progRetryTick = now + 1000;
+      std::string err =
+          std::string(st.tag) + " program open FAILED: " + GetAilLastError();
+      WriteLog(err.c_str());
+    }
+  }
+
+  if (st.staticStream == 0 && !st.staticPath.empty() &&
+      now >= st.staticRetryTick) {
+    const uint32_t s = AilOpenStream(digDriver, st.staticPath.c_str());
+    if (s != 0) {
+      AilSetStreamLoopCount(s, 0);
+      AilSetStreamVolume(s, 0);
+      AilStartStream(s);
+      AilPauseStream(s, paused ? 1 : 0);
+      AilServiceStream(s, 0);
+      st.staticStream = s;
+      st.lastStaticVol = 0;
+      std::string msg = std::string("Started ") + st.tag + " static stream";
+      WriteLog(msg.c_str());
+    } else {
+      st.staticRetryTick = now + 1000;
+      std::string err =
+          std::string(st.tag) + " static open FAILED: " + GetAilLastError();
+      WriteLog(err.c_str());
+    }
+  }
+
+  if (paused) {
+    if (!st.paused) {
+      if (st.stream != 0) {
+        AilSetStreamVolume(st.stream, 0);
+        AilPauseStream(st.stream, 1);
+        st.lastProgVol = 0;
+      }
+      if (st.staticStream != 0) {
+        AilSetStreamVolume(st.staticStream, 0);
+        AilPauseStream(st.staticStream, 1);
+        st.lastStaticVol = 0;
+      }
+      st.paused = true;
+    }
+    return;
+  }
+
+  if (st.paused) {
+    if (st.stream != 0) {
+      AilPauseStream(st.stream, 0);
+    }
+    if (st.staticStream != 0) {
+      AilPauseStream(st.staticStream, 0);
+    }
+    st.paused = false;
+  }
+
+  if (st.stream != 0 && AilStreamStatus(st.stream) == SMP_DONE) {
+    AilSetStreamMsPosition(st.stream, 0);
+    AilStartStream(st.stream);
+  }
+  if (st.staticStream != 0 && AilStreamStatus(st.staticStream) == SMP_DONE) {
+    AilSetStreamMsPosition(st.staticStream, 0);
+    AilStartStream(st.staticStream);
+  }
+
+  int32_t progVol = static_cast<int32_t>(
+      static_cast<float>(musicVol) * progGain * envScale + 0.5f);
+  int32_t staticVol = static_cast<int32_t>(
+      static_cast<float>(musicVol) * staticGain * envScale + 0.5f);
+  if (progVol < 0)
+    progVol = 0;
+  if (progVol > 127)
+    progVol = 127;
+  if (staticVol < 0)
+    staticVol = 0;
+  if (staticVol > 127)
+    staticVol = 127;
+
+  if (st.stream != 0) {
+    AilServiceStream(st.stream, 0);
+    if (progVol != st.lastProgVol) {
+      AilSetStreamVolume(st.stream, progVol);
+      st.lastProgVol = progVol;
+    }
+  }
+  if (st.staticStream != 0) {
+    AilServiceStream(st.staticStream, 0);
+    if (staticVol != st.lastStaticVol) {
+      AilSetStreamVolume(st.staticStream, staticVol);
+      st.lastStaticVol = staticVol;
+    }
+  }
+}
+
+void UpdateCustomRadioStreams() {
+  if (!g_radioLockInit || g_shuttingDown) {
+    return;
+  }
+  EnterCriticalSection(&g_radioLock);
+
+  if (g_shuttingDown) {
+    LeaveCriticalSection(&g_radioLock);
+    return;
+  }
+
+  if (!IsMilesReady()) {
+    ResetStationStreamHandles(g_wlsuState, true);
+    ResetStationStreamHandles(g_wtokState, true);
+    ResetStationStreamHandles(g_headStaticState, true);
+    ResetAllDspSlots();
+    LeaveCriticalSection(&g_radioLock);
+    return;
+  }
+
+  const DWORD now = GetTickCount();
+  uint32_t dt =
+      (g_radioLastServiceTick != 0) ? (now - g_radioLastServiceTick) : 0;
+  if (dt > 250) {
+    dt = 250;
+  }
+  g_radioLastServiceTick = now;
+
+  const bool paused = IsRadioPausedByGameState();
+  if (!paused &&
+      *reinterpret_cast<const int32_t *>(ADDR_GAME_STATE) == GS_PLAYING_GAME) {
+    g_radioActivePlayMs += dt;
+  }
+
+  const bool inGame =
+      *reinterpret_cast<const int32_t *>(ADDR_GAME_STATE) == GS_PLAYING_GAME;
+  const bool inBus = IsPlayerInCityBus();
+  const bool inCar =
+      Hook_PlayerInCar(reinterpret_cast<void *>(ADDR_MUSIC_MANAGER), 0);
+  const bool portableOnFoot = inGame && !inBus && !inCar;
+
+  const bool wantWlsu =
+      inGame && !inBus && (g_currentStation == WLSU_RADIO) && IsWlsuAvailable();
+  const bool wantWtok =
+      inGame && !inBus && (g_currentStation == WTOK_RADIO) && IsWtokAvailable();
+
+  const uint8_t playingNative = MusicU8(
+      reinterpret_cast<void *>(ADDR_MUSIC_MANAGER), OFF_MUSIC_PLAYING_TRACK);
+  const bool headSelected = (g_currentStation == HEAD_RADIO);
+  const bool headNativePlaying = (playingNative == HEAD_RADIO);
+
+  float headProgGain = 1.0f;
+  float headStaticGain = 0.0f;
+  if (inGame && !inBus && (headSelected || headNativePlaying)) {
+    if (headSelected) {
+      ComputeHeadRadioSignalMix(&headProgGain, &headStaticGain);
+      g_headProgGain = headProgGain;
+      g_headStaticGain = headStaticGain;
+    } else {
+      headProgGain = g_headProgGain;
+      headStaticGain = 0.0f;
+      g_headStaticGain = 0.0f;
+    }
+  } else {
+    g_headProgGain = 1.0f;
+    g_headStaticGain = 0.0f;
+    g_lastAppliedHeadVol = -1;
+  }
+
+  const bool wantHeadStatic =
+      inGame && !inBus && headSelected && (headStaticGain > 0.005f);
+
+  if (!wantWlsu) {
+    CloseStationStreams(g_wlsuState, true);
+  }
+  if (!wantWtok) {
+    CloseStationStreams(g_wtokState, true);
+  }
+  if (!wantHeadStatic) {
+    CloseStationStreams(g_headStaticState, false);
+  }
+
+  uint8_t musicVol = *reinterpret_cast<const uint8_t *>(ADDR_SAMPLE_MUSIC_VOL);
+  if (musicVol > 127) {
+    musicVol = 127;
+  }
+
+  const bool wideScreen = (*reinterpret_cast<const uint8_t *>(
+                               ADDR_THE_CAMERA + OFF_CAM_WIDESCREEN) != 0) &&
+                          !IsPlayerWastedOrBusted();
+  float envScale = wideScreen ? 0.0f : 1.0f;
+  if (!inCar) {
+    envScale *= (static_cast<float>(g_onFootRadioFade) / 100.0f);
+  }
+  if (*reinterpret_cast<const int32_t *>(ADDR_RETUNE_COUNTER) > 0) {
+    envScale *= 0.25f;
+  }
+
+  if (wantWlsu || wantWtok || wantHeadStatic) {
+    EnsureAudioPathsResolved(now);
+  }
+
+  float wlsuProgGain = 1.0f;
+  float wlsuStaticGain = 0.0f;
+  if (wantWlsu) {
+    ComputeWlsuSignalMix(&wlsuProgGain, &wlsuStaticGain);
+    ServiceActiveStation(g_wlsuState, now, 17u, paused, musicVol, envScale,
+                         wlsuProgGain, wlsuStaticGain);
+  }
+
+  float wtokProgGain = 1.0f;
+  float wtokStaticGain = 0.0f;
+  if (wantWtok) {
+    ComputeWtokSignalMix(&wtokProgGain, &wtokStaticGain);
+    ServiceActiveStation(g_wtokState, now, 29u, paused, musicVol, envScale,
+                         wtokProgGain, wtokStaticGain);
+  }
+
+  if (wantHeadStatic) {
+    ServiceStaticOnlyStream(g_headStaticState, now, paused, musicVol, envScale,
+                            headStaticGain * 0.78f);
+  }
+
+  if (inGame && !inBus && !paused && headSelected && headNativePlaying &&
+      g_origSetStreamedVolume != nullptr) {
+    int32_t scaled = static_cast<int32_t>(
+        static_cast<float>(g_lastNativeCh0Vol) * g_headProgGain + 0.5f);
+    if (scaled < 0) {
+      scaled = 0;
+    }
+    if (scaled > 127) {
+      scaled = 127;
+    }
+    if (scaled != g_lastAppliedHeadVol) {
+      g_lastAppliedHeadVol = scaled;
+      g_origSetStreamedVolume(reinterpret_cast<void *>(ADDR_SAMPLE_MANAGER),
+                              static_cast<uint8_t>(scaled), g_lastNativeCh0Pan,
+                              0, 0);
+    }
+  }
+
+  const uint32_t sampleRate = QueryDigitalSampleRate();
+
+  DspTargetParams wlsuProgDsp{};
+  DspTargetParams wlsuStatDsp{};
+  if (wantWlsu) {
+    if (g_wlsuState.stream != 0) {
+      ComputeProgramDspParams(AilStreamSampleHandle(g_wlsuState.stream),
+                              sampleRate, wlsuProgGain, wlsuStaticGain,
+                              portableOnFoot, &wlsuProgDsp);
+    }
+    if (g_wlsuState.staticStream != 0) {
+      ComputeStaticDspParams(AilStreamSampleHandle(g_wlsuState.staticStream),
+                             sampleRate, wlsuProgGain, wlsuStaticGain,
+                             portableOnFoot, &wlsuStatDsp);
+    }
+  }
+  PublishDspSlot(DSP_WLSU_PROG, wlsuProgDsp);
+  PublishDspSlot(DSP_WLSU_STATIC, wlsuStatDsp);
+
+  DspTargetParams wtokProgDsp{};
+  DspTargetParams wtokStatDsp{};
+  if (wantWtok) {
+    if (g_wtokState.stream != 0) {
+      ComputeProgramDspParams(AilStreamSampleHandle(g_wtokState.stream),
+                              sampleRate, wtokProgGain, wtokStaticGain,
+                              portableOnFoot, &wtokProgDsp);
+    }
+    if (g_wtokState.staticStream != 0) {
+      ComputeStaticDspParams(AilStreamSampleHandle(g_wtokState.staticStream),
+                             sampleRate, wtokProgGain, wtokStaticGain,
+                             portableOnFoot, &wtokStatDsp);
+    }
+  }
+  PublishDspSlot(DSP_WTOK_PROG, wtokProgDsp);
+  PublishDspSlot(DSP_WTOK_STATIC, wtokStatDsp);
+
+  DspTargetParams headStatDsp{};
+  if (wantHeadStatic && g_headStaticState.staticStream != 0) {
+    ComputeStaticDspParams(
+        AilStreamSampleHandle(g_headStaticState.staticStream), sampleRate,
+        headProgGain, headStaticGain, portableOnFoot, &headStatDsp);
+  }
+  PublishDspSlot(DSP_HEAD_STATIC, headStatDsp);
+
+  DspTargetParams nativeDsp{};
+  if (inGame && !inBus && playingNative <= POLICE_RADIO &&
+      (headNativePlaying || portableOnFoot)) {
+    const uint32_t nativeStream =
+        *reinterpret_cast<const uint32_t *>(ADDR_SAMPLE_STREAM_HANDLES);
+    const uint32_t nativeSample = AilStreamSampleHandle(nativeStream);
+    if (nativeSample != 0) {
+      const float sigProg = headNativePlaying ? headProgGain : 1.0f;
+      const float sigStatic = headNativePlaying ? headStaticGain : 0.0f;
+      ComputeProgramDspParams(nativeSample, sampleRate, sigProg, sigStatic,
+                              portableOnFoot, &nativeDsp);
+    }
+  }
+  PublishDspSlot(DSP_NATIVE_CH0, nativeDsp);
+
+  const LONG mask = g_dspAppliedMask;
+  if ((mask & ~g_loggedDspMask) != 0) {
+    char msg[96] = {};
+    std::snprintf(msg, sizeof(msg), "MIXER_merge DSP matched slot mask: 0x%02X",
+                  static_cast<unsigned>(mask));
+    WriteLog(msg);
+    g_loggedDspMask = mask;
+  }
+
+  LeaveCriticalSection(&g_radioLock);
+}
