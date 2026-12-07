@@ -216,8 +216,9 @@ Player.SetControl($player, True)
 $AsukaStage = 1
 Flags = 0
 RouteNode = 1
-World.ClearArea(306.60, -1306.00, 25.10, 8.0, True)
-Van = Car.Create(#PONY, 306.60, -1306.00, 25.10)
+World.ClearArea(306.60, -1306.00, 25.20, 10.0, True)
+World.ClearArea(306.60, -1285.00, 25.20, 22.0, True)
+Van = Car.Create(#PONY, 306.60, -1306.00, 25.20)
 Car.SetHeading(Van, 0.0)
 Car.LockDoors(Van, CarLock.Unlocked)
 
@@ -226,10 +227,10 @@ Char.GiveWeapon(Driver, WeaponType.Pistol, 120)
 Char.SetCurrentWeapon(Driver, WeaponType.Pistol)
 Char.SetAccuracy(Driver, 45)
 
-Car.SetChangeLane(Van, True)
+Car.SetChangeLane(Van, False)
 Car.SetDrivingStyle(Van, DrivingMode.AvoidCars)
-Car.SetCruiseSpeed(Van, 22.0)
-Car.GotoCoordinates(Van, 306.60, -1041.43, 25.10)
+Car.SetCruiseSpeed(Van, 17.5)
+Car.GotoCoordinates(Van, 306.60, -1041.43, 25.15)
 
 TargetBlip = Blip.AddForCar(Van)
 Blip.ChangeColor(TargetBlip, BlipColor.Red)
@@ -291,28 +292,28 @@ while true
     // Waypoint chain along northbound Torrington Ave East -> Broadway -> City Hall
     if and
         RouteNode == 1
-        Car.Locate3D(Van, 306.60, -1041.43, 25.10, 12.0, 12.0, 6.0, False)
+        Car.Locate3D(Van, 306.60, -1041.43, 25.15, 12.0, 12.0, 6.0, False)
     then
-        Car.GotoCoordinates(Van, 41.81, -1041.43, 25.10)
+        Car.GotoCoordinates(Van, 41.81, -1041.43, 25.15)
         RouteNode = 2
     end
     if and
         RouteNode == 2
-        Car.Locate3D(Van, 41.81, -1041.43, 25.10, 12.0, 12.0, 6.0, False)
+        Car.Locate3D(Van, 41.81, -1041.43, 25.15, 12.0, 12.0, 6.0, False)
     then
-        Car.GotoCoordinates(Van, 41.81, -931.43, 25.10)
+        Car.GotoCoordinates(Van, 41.81, -931.43, 25.15)
         RouteNode = 3
     end
     if and
         RouteNode == 3
-        Car.Locate3D(Van, 41.81, -931.43, 25.10, 12.0, 12.0, 6.0, False)
+        Car.Locate3D(Van, 41.81, -931.43, 25.15, 12.0, 12.0, 6.0, False)
     then
-        Car.GotoCoordinates(Van, 121.81, -931.43, 25.10)
+        Car.GotoCoordinates(Van, 121.81, -931.43, 25.15)
         RouteNode = 4
     end
     if and
         RouteNode == 4
-        Car.Locate3D(Van, 121.81, -931.43, 25.10, 12.0, 12.0, 6.0, False)
+        Car.Locate3D(Van, 121.81, -931.43, 25.15, 12.0, 12.0, 6.0, False)
     then
         Car.GotoCoordinates(Van, 121.81, -757.56, 25.10)
         RouteNode = 5
@@ -455,10 +456,11 @@ $AsukaStage = 2
 Flags = 0
 RouteNode = 1
 
-// Clear Belleville West NB lane (-63.18, -941.43, 24.75 — clear of X=-72.7 divider island)
-World.ClearArea(-63.18, -941.43, 24.75, 8.0, True)
-Van = Car.Create(#RUMPO, -63.18, -941.43, 24.75)
-Car.SetHeading(Van, 0.0)
+// Spawn in Aspatria SB lane (rd_Road2A20 centered at X=106.814, road surface Z=15.13)
+World.ClearArea(103.16, -211.30, 15.20, 10.0, True)
+World.ClearArea(103.16, -235.00, 15.20, 18.0, True)
+Van = Car.Create(#RUMPO, 103.16, -211.30, 15.20)
+Car.SetHeading(Van, 180.0)
 Car.LockDoors(Van, CarLock.Unlocked)
 
 Driver = Char.CreateInsideCar(Van, PedType.CivMale, #B_MAN1)
@@ -471,10 +473,10 @@ Char.GiveWeapon(Escort, WeaponType.Uzi, 200)
 Char.SetCurrentWeapon(Escort, WeaponType.Uzi)
 Char.SetAccuracy(Escort, 45)
 
-Car.SetChangeLane(Van, True)
+Car.SetChangeLane(Van, False)
 Car.SetDrivingStyle(Van, DrivingMode.AvoidCars)
-Car.SetCruiseSpeed(Van, 24.0)
-Car.GotoCoordinates(Van, -63.18, -691.33, 25.10)
+Car.SetCruiseSpeed(Van, 21.0)
+Car.GotoCoordinates(Van, 103.16, -403.00, 15.20)
 
 TargetBlip = Blip.AddForCar(Van)
 Blip.ChangeColor(TargetBlip, BlipColor.Red)
@@ -532,19 +534,41 @@ while true
         TIMERA = 0
     end
 
+    // Waypoint chain: Aspatria SB -> Belleville Hill East -> Belleville Park East -> City Hall
     if and
         RouteNode == 1
-        Car.Locate3D(Van, -63.18, -691.33, 25.10, 12.0, 12.0, 6.0, False)
+        Car.Locate3D(Van, 103.16, -403.00, 15.20, 12.0, 12.0, 6.0, False)
     then
-        Car.GotoCoordinates(Van, 121.81, -696.43, 25.10)
+        Car.GotoCoordinates(Van, 164.30, -403.90, 20.20)
         RouteNode = 2
     end
     if and
         RouteNode == 2
-        Car.Locate3D(Van, 121.81, -696.43, 25.10, 12.0, 12.0, 6.0, False)
+        Car.Locate3D(Van, 164.30, -403.90, 20.20, 12.0, 12.0, 6.0, False)
+    then
+        Car.GotoCoordinates(Van, 247.50, -401.40, 25.15)
+        RouteNode = 3
+    end
+    if and
+        RouteNode == 3
+        Car.Locate3D(Van, 247.50, -401.40, 25.15, 12.0, 12.0, 6.0, False)
+    then
+        Car.GotoCoordinates(Van, 247.50, -696.40, 25.15)
+        RouteNode = 4
+    end
+    if and
+        RouteNode == 4
+        Car.Locate3D(Van, 247.50, -696.40, 25.15, 12.0, 12.0, 6.0, False)
+    then
+        Car.GotoCoordinates(Van, 121.81, -696.43, 25.15)
+        RouteNode = 5
+    end
+    if and
+        RouteNode == 5
+        Car.Locate3D(Van, 121.81, -696.43, 25.15, 12.0, 12.0, 6.0, False)
     then
         Car.GotoCoordinates(Van, 121.81, -757.56, 25.10)
-        RouteNode = 3
+        RouteNode = 6
     end
 end
 
