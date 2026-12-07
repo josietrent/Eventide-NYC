@@ -1,8 +1,9 @@
 # Environment Variables
 .env
 
-# Artifacts
+# Artifacts & Caches
 dist/
+.cache/
 main.scm
 *.obj
 *.exp
@@ -11,3 +12,9 @@ main.scm
 
 # Node.js
 node_modules/
+scripts/build-speed-signs.ts
+scripts/build-pentor-skin.ts
+scripts/build-noodle-blip-txd.ts
+scripts/build-cliff-access.ts
+scripts/build-hud-txd.ts
+tools/ffmpeg.exe
