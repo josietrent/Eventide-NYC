@@ -9,7 +9,7 @@ Canonical appearance descriptions, folklore references, and GTA III `.dff` / `.t
 In Act 1 (Portland), the player controls **Toni**. Blowing the Callahan Barrier at the end of Mission 9 ([`threads/bleed.txt`](../threads/bleed.txt)) represents freeing Toni from her coma, transitioning the player perspective to **Zoey** for Act 2 (Staunton Island) onward.
 
 - **In-Engine Swap Mechanism (`0352` / `0353`):** GTA III supports swapping the player's `.dff` + `.txd` model at runtime via `Char.Undress($scplayer, '<MODEL>')` -> `Streaming.LoadAllModelsNow()` -> `Char.Dress($scplayer)` (already used in [`main.txt`](../main.txt#L89-L90)), backed by `$ZoeyActive` (`utils/act2_globals.txt`) so save reloads and Act 2 missions use Zoey's model automatically.
-- **Generator Scripts:** Custom meshes and textures for **Toni**, **Zoey**, and **Asuka** are built by [`scripts/build-character-skins.ts`](../scripts/build-character-skins.ts), **Hortic** is built by [`scripts/build-hortic-skin.ts`](../scripts/build-hortic-skin.ts), and **Reinhardt** is built by [`scripts/build-reinhardt-skin.ts`](../scripts/build-reinhardt-skin.ts) (invoked automatically by Step 20 of [`scripts/build.ts`](../scripts/build.ts)), compiled into `.txd`s, and packaged into `dist/Drag-N-Drop.zip`.
+- **Generator Scripts:** Custom meshes and textures for **Toni**, **Zoey**, and **Asuka** are built by [`scripts/build-character-skins.ts`](../scripts/build-character-skins.ts), **Marie** is built by [`scripts/build-marie-skin.ts`](../scripts/build-marie-skin.ts), **Hortic** is built by [`scripts/build-hortic-skin.ts`](../scripts/build-hortic-skin.ts), and **Reinhardt** is built by [`scripts/build-reinhardt-skin.ts`](../scripts/build-reinhardt-skin.ts) (invoked automatically by Step 20 of [`scripts/build.ts`](../scripts/build.ts)), compiled into `.txd`s, and packaged into `dist/Drag-N-Drop.zip`.
 
 ### Toni _(Active in Portland — Act 1 Player Slot: `player`)_
 
@@ -34,10 +34,10 @@ Currently on the playing field in Portland: **Toni** (above), **Marie**, **Pento
 
 ### Marie _(Active in Portland — `#SPECIAL02` / Mission 2 & 6: `misty`)_
 
-- **Description:** Walked out of her wardrobe wearing a light pink floor-length dress. The short sleeves were slightly puffy, with what looked like a crinoline beneath her skirt. The hem had black lace trim and brushed the floor.
-- **GTA III Mapping (`misty.dff` / `misty.txd`, or `maria.dff` base):**
-  - **TXD Reskin:** Light pink dress fabric with puffy-sleeve shading and black lace hem trim.
-  - **`.dff` Note:** Vanilla `misty.dff` wears a mini-skirt; swapping base `.dff` to a longer-skirt female `.dff` gives a longer skirt immediately, and a custom `.dff` pass is needed for a true floor-length crinoline bell silhouette.
+- **Description (_Book One_):** Walked out of her wardrobe wearing a light pink floor-length dress with slightly puffy short sleeves, pleated skirt over a crinoline bell silhouette, and black lace trim brushing the floor, paired with low black strapped heels, blue irises, and lip gloss.
+- **GTA III Mapping (`misty.dff` / `misty.txd` via [`scripts/build-marie-skin.ts`](../scripts/build-marie-skin.ts) — Implemented):**
+  - **`.dff` Mesh (`misty.dff`):** Sculpted **36-sided × 13-ring pleated crinoline bell skirt** attached seamlessly to `Swaist` (`Z = +0.115m` down to floor-brushing `Z = -0.980m` with 10 vertical gown pleats & inner hem liner, soles grounded at `-0.995m`), 20-sided sculpted **princess puffy short sleeves** + bare upper arms on `supperarml`/`supperarmr`, fitted bodice UV remapping over `storso` & `Smid` (removing bare midriff), slightly slimmed legs inside the crinoline, and clean non-overlapping body UVs across `pros_xmisty` (including `sfootl`/`sfootr`).
+  - **TXD (`misty.txd` — `misty128.png` + `pros_xmisty.png`):** 256×256 RGBA textures with warm honey-golden blonde hair & golden-brown eyebrows, sky-blue irises, natural clean eyelid makeup (purple eyeshadow removed), soft rose-pink lip gloss, pearl-and-rose-gold stud earrings, fitted light pink satin bodice with black lace neckline trim, pleated pink crinoline gown with black lace floor hem, puffy short sleeves with black lace cuffs, and low black strapped heels.
 
 ### Pentor, an Elf _(Active in Portland — Replaces Louie / `#SPECIAL01`: `luigi`)_
 
@@ -86,5 +86,5 @@ Currently on the playing field in Portland: **Toni** (above), **Marie**, **Pento
 
 ## 4. Implementation Status
 
-1. **Completed:** `player.dff`/`player.txd` (**Toni**), `maria.dff`/`maria.txd` (**Zoey**), `asuka.dff`/`asuka.txd` (**Asuka**), `luigi.dff`/`luigi.txd` (**Pentor**), `gang05.dff`/`gang05.txd` (**Reinhardt**), and `ray.dff`/`ray.txd` (**Hortic**) packaged via `data/models/` and [`scripts/build.ts`](../scripts/build.ts) Step 20.
-2. **Remaining Priority Reskins:** **Marie** (`misty`) in Portland, followed by **King Meran** (`frankie`).
+1. **Completed:** `player.dff`/`player.txd` (**Toni**), `maria.dff`/`maria.txd` (**Zoey**), `asuka.dff`/`asuka.txd` (**Asuka**), `misty.dff`/`misty.txd` (**Marie**), `luigi.dff`/`luigi.txd` (**Pentor**), `gang05.dff`/`gang05.txd` (**Reinhardt**), and `ray.dff`/`ray.txd` (**Hortic**) packaged via `data/models/` and [`scripts/build.ts`](../scripts/build.ts) Step 20.
+2. **Remaining Priority Reskins:** **King Meran** (`frankie`).

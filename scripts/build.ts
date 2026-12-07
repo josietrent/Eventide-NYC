@@ -25,6 +25,7 @@ import { buildHorticSkin } from "./build-hortic-skin.ts";
 import { buildIgnatiusSkin } from "./build-ignatius-skin.ts";
 import { buildPentorSkin } from "./build-pentor-skin.ts";
 import { buildReinhardtSkin } from "./build-reinhardt-skin.ts";
+import { buildMarieSkin } from "./build-marie-skin.ts";
 import { buildSpeedSigns } from "./build-speed-signs.ts";
 import { buildCliffAccess } from "./build-cliff-access.ts";
 import { buildHudTxd } from "./build-hud-txd.ts";
@@ -1644,8 +1645,8 @@ if (shouldRun(20, "models")) {
   }
 
   const ignatiusGenScript = join(cwd, "scripts", "build-ignatius-skin.ts");
-  const ignatiusHeadPng = join(modelsSrcRoot, "miguel", "miguel128.png");
-  const ignatiusBodyPng = join(modelsSrcRoot, "miguel", "miguel256.png");
+  const ignatiusHeadPng = join(modelsSrcRoot, "iggy", "miguel128.png");
+  const ignatiusBodyPng = join(modelsSrcRoot, "iggy", "miguel256.png");
   const ignatiusHash = await sha256(await Deno.readFile(ignatiusGenScript));
   if (
     forceArg ||
@@ -1695,6 +1696,27 @@ if (shouldRun(20, "models")) {
     await saveHash(reinhardtDffOut, reinhardtHash);
     say.pass(
       `Built Reinhardt (gang05.dff ${dffBytes}B, h=${height.toFixed(2)}m, chico.png)`,
+    );
+  }
+
+  const marieGenScript = join(cwd, "scripts", "build-marie-skin.ts");
+  const marieDffOut = join(modelsImgDir, "misty.dff");
+  const marieHeadPngOut = join(modelsSrcRoot, "misty", "misty128.png");
+  const marieBodyPngOut = join(modelsSrcRoot, "misty", "pros_xmisty.png");
+  const marieHash = await sha256(await Deno.readFile(marieGenScript));
+  if (
+    forceArg ||
+    !(await allExist([marieDffOut, marieHeadPngOut, marieBodyPngOut])) ||
+    hashCache[marieDffOut] !== marieHash
+  ) {
+    if (!step20HeadingPrinted) {
+      say.heading("Step 20 (models): Building & packaging model overrides...");
+      step20HeadingPrinted = true;
+    }
+    const { dffBytes, height } = await buildMarieSkin(cwd);
+    await saveHash(marieDffOut, marieHash);
+    say.pass(
+      `Built Marie (misty.dff ${dffBytes}B, h=${height.toFixed(2)}m, misty128.png, pros_xmisty.png)`,
     );
   }
 
