@@ -587,6 +587,8 @@ while true
             Sphere.Remove(DestSphere)
             DestSphere = 0
         end
+        Camera.DoFade(1000, Fade.In)
+        wait 1000
         Player.ClearWantedLevel($player)
         Char.SetObjLeaveCar(Pentor, Cheetah)
         Text.PrintBigString("Mission Passed!", 5000, TextStyle.Middle)
