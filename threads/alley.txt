@@ -576,24 +576,40 @@ while true
         Char.IsInCar(Pentor, Cheetah)
         Player.LocateAnyMeans3D($player, 1214.89, -327.47, 26.07, 3.0, 3.0, 3.0, False)
     then
+        Player.SetControl($player, False)
+        Camera.SetFadingColor(40, 0, 70)
         Camera.DoFade(1000, Fade.Out)
         wait 1000
-        Blip.Remove($PentorBlip)
-        Sphere.Remove($PentorSphere)
-        Blip.Remove(Destination)
-        Destination = 0
+        if not Destination == 0
+        then
+            Blip.Remove(Destination)
+            Destination = 0
+        end
         if not DestSphere == 0
         then
             Sphere.Remove(DestSphere)
             DestSphere = 0
         end
+        if not Pentor == 0
+        then
+            Char.Delete(Pentor)
+            Pentor = 0
+        end
+        if not Cheetah == 0
+        then
+            Car.MarkAsNoLongerNeeded(Cheetah)
+            Cheetah = 0
+        end
+        World.ClearArea(1335.96, -462.10, 49.76, 10.0, True)
+        World.ClearArea(1214.89, -327.47, 26.07, 10.0, True)
+        Player.ClearWantedLevel($player)
+        Streaming.UnloadSpecialCharacter(1)
+        Streaming.MarkModelAsNoLongerNeeded(#CHEETAH)
         Camera.DoFade(1000, Fade.In)
         wait 1000
-        Player.ClearWantedLevel($player)
-        Char.SetObjLeaveCar(Pentor, Cheetah)
+        Player.SetControl($player, True)
         Text.PrintBigString("Mission Passed!", 5000, TextStyle.Middle)
         Audio.PlayMissionPassedTune(1)
-        Blip.Remove($PentorBlip)
         Stat.RegisterMissionPassed('MIS2NAM')
         Mission.Finish()
         $AlleyMissionDone = 1
@@ -618,11 +634,7 @@ while true
 end
 
 :Alley_Pass
-$PentorBlip = Blip.AddSpriteForContactPoint(1214.89, -327.47, 26.07, RadarSprite.Luigi)
 Pager.AddMessage('TOMMY2', 140, 2, 0)
-World.ClearArea(1335.96, -462.10, 49.76, 10.0, True)
-Streaming.UnloadSpecialCharacter(1)
-Streaming.MarkModelAsNoLongerNeeded(#CHEETAH)
 $OnAlleyMission = 0
 terminate_this_custom_script
 

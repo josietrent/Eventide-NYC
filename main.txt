@@ -605,7 +605,11 @@ while $OnAlleyMission == 0
         $onmission == 0
         Player.LocateOnFoot3D($player, 1329.72, -465.71, 49.76, 1.5, 1.5, 2.0, False)
     then
-        Blip.Remove($PentorBlip)
+        if not $PentorBlip == 0
+        then
+            Blip.Remove($PentorBlip)
+            $PentorBlip = 0
+        end
         if not $PentorSphere == 0
         then
             Sphere.Remove($PentorSphere)
@@ -632,16 +636,18 @@ end
 
 while $OnAlleyMission == 1
     wait 250
+end
 
-    if
-        $AlleyMissionDone == 1
-    then
-        start_new_script @Affairs
-        terminate_this_script
-    else
-        $OnAlleyMission = 0
-        goto @Stairs_Loop
-    end
+if
+    $AlleyMissionDone == 1
+then
+    $PentorBlip = Blip.AddSpriteForContactPoint(1214.89, -327.47, 26.07, RadarSprite.Luigi)
+    start_new_script @Affairs
+    terminate_this_script
+else
+    $OnAlleyMission = 0
+    $PentorBlip = Blip.AddSpriteForContactPoint(1329.72, -465.71, 49.76, RadarSprite.Luigi)
+    goto @Stairs_Loop
 end
 
 /// Trigger mission 3: "Pest Removal Ain't Easy..."

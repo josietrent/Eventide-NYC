@@ -1457,7 +1457,7 @@ while not Player.LocateAnyMeans3D($player, 1419.15, -194.40, 49.74, 1.0, 1.0, 1.
         Blip.Remove($SprayShopRES)
         Blip.Remove($SprayShopIND)
         Streaming.UnloadSpecialCharacter(1)
-        $LuigiBlip = Blip.AddSpriteForContactPoint(1329.72, -465.71, 49.76, RadarSprite.Luigi)
+        $PentorBlip = Blip.AddSpriteForContactPoint(1329.72, -465.71, 49.76, RadarSprite.Luigi)
         Camera.DoFade(1500, Fade.In)
         wait 1500
         $SafeAndSound = 1
