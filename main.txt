@@ -244,7 +244,7 @@ then
     Text.Print('INTD11', 4800, 1) // "He asked me to see you, even though I don't do this anymore."
 end
 
-// Shot 3 (48.0s - 66.8s): St. Mark's & Harwood / WKWS roof drift
+// Shot 3 (48.0s - 67.55s): St. Mark's & Harwood / WKWS roof drift
 0@ = 48000
 gosub @ColdOpen_WaitUntil
 if 1@ == 0
@@ -258,7 +258,7 @@ end
 gosub @ColdOpen_WaitUntil
 if 1@ == 0
 then
-    Camera.SetInterpolationParameters(0.0, 18300)
+    Camera.SetInterpolationParameters(0.0, 19050)
     Camera.SetFixedPosition(995.0, -120.0, 54.0, 0.0, 0.0, 0.0)
     Camera.PointAtPoint(1160.0, -200.0, 22.0, SwitchType.Interpolation)
 end
@@ -288,11 +288,11 @@ end
 gosub @ColdOpen_WaitUntil
 if 1@ == 0
 then
-    Text.Print('INTD15', 4100, 1) // "Even writers... like you."
+    Text.Print('INTD15', 4850, 1) // "Even writers... like you."
 end
 
-// Shot 4 (66.8s - 88.0s): Portland Beach descent & narrator bridge
-0@ = 66800
+// Shot 4 (67.55s - 88.0s): Portland Beach descent & narrator bridge
+0@ = 67550
 gosub @ColdOpen_WaitUntil
 if 1@ == 0
 then
@@ -301,12 +301,12 @@ then
     Camera.PointAtPoint(934.0, -245.0, 5.2, SwitchType.JumpCut)
 end
 
-0@ = 67000
+0@ = 67750
 gosub @ColdOpen_WaitUntil
 if 1@ == 0
 then
-    Text.Print('INTN01', 5400, 1)
-    Camera.SetInterpolationParameters(0.0, 20500)
+    Text.Print('INTN01', 4650, 1)
+    Camera.SetInterpolationParameters(0.0, 19750)
     Camera.SetFixedPosition(937.48, -251.44, 5.55, 0.0, 0.0, 0.0)
     Camera.PointAtPoint(933.66, -252.64, 5.15, SwitchType.Interpolation)
 end
