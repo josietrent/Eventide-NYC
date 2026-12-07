@@ -74,6 +74,10 @@ if $ShotgunSiloSpawn == 0
 then
     $ShotgunSiloSpawn = Pickup.CreateWithAmmo(#SHOTGUN, PickupType.OnStreet, 48, 1514.21, -856.59, 27.41)
 end
+if $GrenadeSpawnIND2 == 0
+then
+    $GrenadeSpawnIND2 = Pickup.CreateWithAmmo(#GRENADE, PickupType.OnStreet, 10, 1209.56, -315.61, 29.96)
+end
 if $LinerunDocksCreated < 2
 then
     if $LinerunDocksCreated == 1
@@ -324,6 +328,10 @@ while true
             then
                 $GrenadeBlipIND = Blip.AddSpriteForCoord(868.47, -663.92, 14.97, RadarSprite.Weapon)
             end
+            if $GrenadeBlipIND2 == 0
+            then
+                $GrenadeBlipIND2 = Blip.AddSpriteForCoord(1209.56, -315.61, 29.96, RadarSprite.Weapon)
+            end
         else
             if not $PistolBlipIND == 0
             then
@@ -354,6 +362,11 @@ while true
             then
                 Blip.Remove($GrenadeBlipIND)
                 $GrenadeBlipIND = 0
+            end
+            if not $GrenadeBlipIND2 == 0
+            then
+                Blip.Remove($GrenadeBlipIND2)
+                $GrenadeBlipIND2 = 0
             end
         end
 

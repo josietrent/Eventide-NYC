@@ -73,6 +73,8 @@ $AK47RoofSpawn = Pickup.CreateWithAmmo(#AK47, PickupType.OnStreet, 150, 1019.40,
 $AK47RoofBlipIND = 0
 $GrenadeSpawnIND = Pickup.CreateWithAmmo(#GRENADE, PickupType.OnStreet, 10, 868.47, -663.92, 14.97)
 $GrenadeBlipIND = 0
+$GrenadeSpawnIND2 = Pickup.CreateWithAmmo(#GRENADE, PickupType.OnStreet, 10, 1209.56, -315.61, 29.96)
+$GrenadeBlipIND2 = 0
 $GrenadeSpawnCOM = Pickup.CreateWithAmmo(#GRENADE, PickupType.OnStreet, 10, -301.48, -140.20, 1.15)
 $GrenadeBlipCOM = 0
 
