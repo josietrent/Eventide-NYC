@@ -13,6 +13,7 @@ Car Cheetah = 0
 Blip CarBlip = 0
 Blip Destination = 0
 Blip SprayBlip = 0
+Sphere DestSphere = 0
 int InVehTimer = 0
 int CheetahHealth = 1000
 int LastValidHealth = 1000
@@ -149,9 +150,12 @@ end
 Char.SetHeading(Pentor, 140.9)
 Player.SetHeading($player, 320.9)
 wait 0
-Text.PrintString("I've never seen you around before. You're new to the city, ain't ya?", 5000)
+Char.SetHeading(Pentor, 140.9)
+Char.SetObjWaitOnFoot(Pentor)
+Char.TurnToFacePlayer(Pentor, $player)
+Text.PrintString("Of all the faces I expected to see haunting Saint Mark's at this hour...", 4500)
 TIMERA = 0
-while TIMERA < 5000
+while TIMERA < 4500
     wait 0
     if or
         Pad.IsKeyPressed(KeyCode.LeftShift)
@@ -162,19 +166,7 @@ while TIMERA < 5000
     end
 end
 Camera.PointAtChar($scplayer, CameraMode.Fixed, SwitchType.JumpCut)
-TIMERA = 0
-while TIMERA < 3500
-    wait 0
-    if or
-        Pad.IsKeyPressed(KeyCode.LeftShift)
-        Pad.IsKeyPressed(KeyCode.Space)
-        Pad.IsKeyPressed(KeyCode.F)
-    then
-        jump @Alley_Briefing_Skip
-    end
-end
-Camera.PointAtChar(Pentor, CameraMode.Fixed, SwitchType.JumpCut)
-Text.PrintString("You don't talk much. What, did a cat cut out your tongue?", 4000)
+Text.PrintString("Said the elf lurking around an Italian Bistro.", 4000)
 TIMERA = 0
 while TIMERA < 4000
     wait 0
@@ -186,9 +178,10 @@ while TIMERA < 4000
         jump @Alley_Briefing_Skip
     end
 end
-Text.PrintString("That's a nice piece you've got there.", 3500)
+Camera.PointAtChar(Pentor, CameraMode.Fixed, SwitchType.JumpCut)
+Text.PrintString("Watch it. At least this kitchen has running water.", 4000)
 TIMERA = 0
-while TIMERA < 3500
+while TIMERA < 4000
     wait 0
     if or
         Pad.IsKeyPressed(KeyCode.LeftShift)
@@ -198,9 +191,21 @@ while TIMERA < 3500
         jump @Alley_Briefing_Skip
     end
 end
-Text.PrintString("I'm curious... Do you know how to use it?", 4000)
+Text.PrintString("Wait -- when did you start carrying a nine-millimeter?", 4000)
 TIMERA = 0
-while TIMERA < 3500
+while TIMERA < 4000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+    then
+        jump @Alley_Briefing_Skip
+    end
+end
+Text.PrintString("Please tell me you actually know where the safety is.", 4000)
+TIMERA = 0
+while TIMERA < 4000
     wait 0
     if or
         Pad.IsKeyPressed(KeyCode.LeftShift)
@@ -212,8 +217,9 @@ while TIMERA < 3500
 end
 Camera.PointAtPlayer($player, CameraMode.Fixed, SwitchType.JumpCut)
 Char.PlayAnimation($scplayer, AnimGroup.Man, 45, 4.0)
+Text.PrintString("Loaded, safety off. Anything else you want inspected?", 2500)
 TIMERA = 0
-while TIMERA < 1000
+while TIMERA < 2500
     wait 0
     if or
         Pad.IsKeyPressed(KeyCode.LeftShift)
@@ -224,10 +230,10 @@ while TIMERA < 1000
     end
 end
 Camera.PointAtChar(Pentor, CameraMode.Fixed, SwitchType.JumpCut)
-Text.PrintString("Woah there, now! Take it easy, kid! I was just bustin' your balls!", 5000)
-Char.SetWaitState(Pentor, WaitState.PlayAnimHandsUp, 2000)
+Text.PrintString("Whoa -- easy, trigger-happy! Keep that pointed at the street!", 3500)
+Char.SetWaitState(Pentor, WaitState.PlayAnimHandsUp, 2500)
 TIMERA = 0
-while TIMERA < 2000
+while TIMERA < 3500
     wait 0
     if or
         Pad.IsKeyPressed(KeyCode.LeftShift)
@@ -240,9 +246,11 @@ end
 Char.SetObjNoObj($scplayer)
 Char.SetHeading(Pentor, 140.9)
 Player.SetHeading($player, 320.9)
-Text.PrintString("I can see clearly that you do, but do you know your way around town?", 6000)
+Char.SetObjWaitOnFoot(Pentor)
+Char.TurnToFacePlayer(Pentor, $player)
+Text.PrintString("Look, nobody's crossing to Staunton anyway -- not until someone figures out what sealed Callahan.", 5500)
 TIMERA = 0
-while TIMERA < 6000
+while TIMERA < 5500
     wait 0
     if or
         Pad.IsKeyPressed(KeyCode.LeftShift)
@@ -252,7 +260,7 @@ while TIMERA < 6000
         jump @Alley_Briefing_Skip
     end
 end
-Text.PrintString("Come with me! I'll show you around.", 4000)
+Text.PrintString("Take the wheel. I'll show you the mess myself.", 4000)
 Char.SetObjGotoCoordOnFoot(Pentor, 1336.43, -466.82)
 Char.SetRunning(Pentor, True)
 TIMERA = 0
@@ -342,7 +350,7 @@ while true
     then
         CarBlip = Blip.AddForCar(Cheetah)
         Player.SetControl($player, True)
-        Text.PrintString("Get into Louie's car.", 5000)
+        Text.PrintString("Get into Pentor's car.", 5000)
         break
     end
 end
@@ -371,6 +379,10 @@ while true
         end
         Destination = Blip.AddForCoord(1041.88, -923.84, 14.82)
         Blip.ChangeColor(Destination, BlipColor.Yellow)
+        if DestSphere == 0
+        then
+            DestSphere = Sphere.Create(1041.88, -923.84, 14.82, 3.0)
+        end
         break
     end
 end
@@ -394,18 +406,23 @@ while true
         NeedsSpray == 0
         Player.IsInCar($player, Cheetah)
         Char.IsInCar(Pentor, Cheetah)
-        Player.LocateAnyMeans3D($player, 1041.88, -923.84, 14.82, 3.0, 3.0, 3.0, True)
+        Player.LocateAnyMeans3D($player, 1041.88, -923.84, 14.82, 3.0, 3.0, 3.0, False)
     then
         Blip.Remove(Destination)
         Destination = 0
+        if not DestSphere == 0
+        then
+            Sphere.Remove(DestSphere)
+            DestSphere = 0
+        end
         Player.SetControl($player, False)
         Sound.AddOneOffSound(1041.88, -923.84, 14.82, ScriptSound.SoundPartMissionComplete)
         Hud.SwitchWidescreen(True)
         Camera.SetFixedPosition(1036.03, -918.96, 14.82, 0.0, 0.0, 0.0)
         Camera.PointAtPoint(1026.0, -927.5, 16.0, SwitchType.JumpCut)
-        Text.PrintString("Callahan Bridge is closed, but we don't know why.", 4500)
+        Text.PrintString("We know Meran sealed off Portland from the rest of the city. What we don't know is why.", 5000)
         TIMERA = 0
-        while TIMERA < 4500
+        while TIMERA < 5000
             wait 0
             if or
                 not Player.IsPlaying($player)
@@ -423,7 +440,7 @@ while true
             end
         end
 
-        Text.PrintString("My sources inside the police department say not even the cops know.", 5000)
+        Text.PrintString("Right, because a glowing barricade across four lanes really screams routine roadwork.", 5000)
         TIMERA = 0
         while TIMERA < 5000
             wait 0
@@ -465,7 +482,7 @@ while true
 
         Camera.SetFixedPosition(178.0, -931.5, 28.5, 0.0, 0.0, 0.0)
         Camera.PointAtPoint(205.0, -931.5, 26.5, SwitchType.JumpCut)
-        Text.PrintString("Something about an outbreak. I think that's a load of horse shit.", 5000)
+        Text.PrintString("The papers are calling it a quarantine. Either way, Staunton's cut off till someone breaks through.", 5000)
         TIMERA = 0
         while TIMERA < 5000
             wait 0
@@ -485,7 +502,7 @@ while true
             end
         end
 
-        Text.PrintString("Then again, whatever the reason is, it's been good for business.", 5000)
+        Text.PrintString("Well, staring at the closed sign won't melt it. Back to Saint Mark's, chef?", 5000)
         TIMERA = 0
         while TIMERA < 5000
             wait 0
@@ -514,6 +531,10 @@ while true
         Text.Print('LOUHOME', 5000, 1)
         Destination = Blip.AddForCoord(1214.89, -327.47, 26.07)
         Blip.ChangeColor(Destination, BlipColor.Yellow)
+        if DestSphere == 0
+        then
+            DestSphere = Sphere.Create(1214.89, -327.47, 26.07, 3.0)
+        end
         Player.SetControl($player, True)
         break
     end
@@ -553,84 +574,16 @@ while true
         NeedsSpray == 0
         Player.IsInCar($player, Cheetah)
         Char.IsInCar(Pentor, Cheetah)
-        Player.LocateAnyMeans3D($player, 1214.89, -327.47, 26.07, 3.0, 3.0, 3.0, True)
+        Player.LocateAnyMeans3D($player, 1214.89, -327.47, 26.07, 3.0, 3.0, 3.0, False)
     then
         Blip.Remove(Destination)
         Destination = 0
-        Player.SetControl($player, False)
-        Hud.SwitchWidescreen(True)
-        Camera.SetFadingColor(40, 0, 70)
-        Camera.DoFade(1500, Fade.Out)
-        TIMERA = 0
-        while TIMERA < 1500
-            wait 0
-            if or
-                Pad.IsKeyPressed(KeyCode.LeftShift)
-                Pad.IsKeyPressed(KeyCode.Space)
-                Pad.IsKeyPressed(KeyCode.F)
-            then
-                jump @Alley_Outro_Skip
-            end
-        end
-        Player.ClearWantedLevel($player)
-        Camera.DoFade(1500, Fade.In)
-        TIMERA = 0
-        while TIMERA < 1500
-            wait 0
-            if or
-                Pad.IsKeyPressed(KeyCode.LeftShift)
-                Pad.IsKeyPressed(KeyCode.Space)
-                Pad.IsKeyPressed(KeyCode.F)
-            then
-                jump @Alley_Outro_Skip
-            end
-        end
-        Text.PrintString("Not bad. You're good at following directions, and you seem pretty handy.", 5000)
-        TIMERA = 0
-        while TIMERA < 5000
-            wait 0
-            if or
-                Pad.IsKeyPressed(KeyCode.LeftShift)
-                Pad.IsKeyPressed(KeyCode.Space)
-                Pad.IsKeyPressed(KeyCode.F)
-            then
-                jump @Alley_Outro_Skip
-            end
-        end
-        Text.PrintString("Meet me back here later. I might have some work for you.", 6000)
-        TIMERA = 0
-        while TIMERA < 6000
-            wait 0
-            if or
-                Pad.IsKeyPressed(KeyCode.LeftShift)
-                Pad.IsKeyPressed(KeyCode.Space)
-                Pad.IsKeyPressed(KeyCode.F)
-            then
-                jump @Alley_Outro_Skip
-            end
-        end
-        Camera.DoFade(1500, Fade.Out)
-        wait 1500
-
-        :Alley_Outro_Skip
-        Text.ClearPrints()
-        Camera.RestoreJumpcut()
-        if
-            Streaming.HasModelLoaded(#UZI)
+        if not DestSphere == 0
         then
-            Char.GiveWeapon(Pentor, WeaponType.Uzi, 500)
-        else
-            Streaming.RequestModel(#UZI)
-            wait 500
-            Streaming.LoadAllModelsNow()
-            wait 0
-            Char.GiveWeapon(Pentor, WeaponType.Uzi, 500)
+            Sphere.Remove(DestSphere)
+            DestSphere = 0
         end
-        Hud.SwitchWidescreen(False)
         Player.ClearWantedLevel($player)
-        Camera.SetFadingColor(40, 0, 70)
-        Camera.DoFade(1500, Fade.In)
-        wait 1500
         Char.SetObjLeaveCar(Pentor, Cheetah)
         Text.PrintBigString("Mission Passed!", 5000, TextStyle.Middle)
         Audio.PlayMissionPassedTune(1)
@@ -639,11 +592,6 @@ while true
         Mission.Finish()
         $AlleyMissionDone = 1
         $onmission = 0
-        wait 2000
-        Text.PrintString("Now beat it, kid!", 5000)
-        Player.SetControl($player, True)
-        Char.SetObjDestroyCar(Pentor, Cheetah)
-        wait 1000
         break
     end
 
@@ -691,7 +639,6 @@ end
 World.ClearArea(1335.96, -462.10, 49.76, 10.0, True)
 Streaming.UnloadSpecialCharacter(1)
 Streaming.MarkModelAsNoLongerNeeded(#CHEETAH)
-Streaming.MarkModelAsNoLongerNeeded(#UZI)
 $OnAlleyMission = 0
 terminate_this_custom_script
 
@@ -755,6 +702,11 @@ then
         Blip.Remove(Destination)
         Destination = 0
     end
+    if not DestSphere == 0
+    then
+        Sphere.Remove(DestSphere)
+        DestSphere = 0
+    end
     SprayBlip = Blip.AddSpriteForCoord(924.0, -361.0, 10.0, RadarSprite.Spray)
     Text.PrintString("Get this vehicle resprayed before you wreck it!", 5000)
     return
@@ -778,19 +730,27 @@ then
         if not Player.IsInCar($player, Cheetah)
         then
             CarBlip = Blip.AddForCar(Cheetah)
-            Text.PrintString("Get into Louie's car.", 5000)
+            Text.PrintString("Get into Pentor's car.", 5000)
         end
     end
     if MissionStage == 1
     then
         Destination = Blip.AddForCoord(1041.88, -923.84, 14.82)
         Blip.ChangeColor(Destination, BlipColor.Yellow)
+        if DestSphere == 0
+        then
+            DestSphere = Sphere.Create(1041.88, -923.84, 14.82, 3.0)
+        end
         Text.PrintString("Drive me to Callahan Bridge.", 5000)
     end
     if MissionStage == 2
     then
         Destination = Blip.AddForCoord(1214.89, -327.47, 26.07)
         Blip.ChangeColor(Destination, BlipColor.Yellow)
+        if DestSphere == 0
+        then
+            DestSphere = Sphere.Create(1214.89, -327.47, 26.07, 3.0)
+        end
         Text.Print('LOUHOME', 5000, 1)
     end
     return
@@ -819,6 +779,11 @@ if not Destination == 0
 then
     Blip.Remove(Destination)
     Destination = 0
+end
+if not DestSphere == 0
+then
+    Sphere.Remove(DestSphere)
+    DestSphere = 0
 end
 if not SprayBlip == 0
 then
@@ -864,7 +829,6 @@ World.ClearArea(1344.11, -448.69, 49.79, 6.0, True)
 World.ClearArea(1329.52, -452.97, 54.48, 6.0, True)
 Streaming.UnloadSpecialCharacter(1)
 Streaming.MarkModelAsNoLongerNeeded(#CHEETAH)
-Streaming.MarkModelAsNoLongerNeeded(#UZI)
 Camera.RestoreJumpcut()
 Hud.SwitchWidescreen(False)
 wait 500
