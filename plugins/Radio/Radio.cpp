@@ -23,12 +23,13 @@ constexpr uintptr_t ADDR_SAMPLE_STREAM_HANDLES =
 constexpr uintptr_t ADDR_DIG_DRIVER = 0x8F1A24; // HDIGDRIVER
 constexpr uintptr_t ADDR_THE_TEXT = 0x941520;
 constexpr uintptr_t ADDR_THE_CAMERA = 0x6FACF8;
-constexpr uintptr_t ADDR_GAME_STATE = 0x8F5838;         // int32_t (9 = game)
-constexpr uintptr_t ADDR_MENU_ACTIVE = 0x8F5AE9;        // uint8_t
-constexpr uintptr_t ADDR_ACTIVATE_SAVE_MENU = 0x8F5E2B; // uint8_t
-constexpr uintptr_t ADDR_MENU_SCREEN = 0x8F5F20;        // int32_t
-constexpr uintptr_t ADDR_USER_PAUSE = 0x95CD7C;         // uint8_t
-constexpr uintptr_t ADDR_CODE_PAUSE = 0x95CDB1;         // uint8_t
+constexpr uintptr_t ADDR_GAME_STATE = 0x8F5838;          // int32_t (9 = game)
+constexpr uintptr_t ADDR_MENU_ACTIVE = 0x8F5AE9;         // uint8_t
+constexpr uintptr_t ADDR_ACTIVATE_SAVE_MENU = 0x8F5E2B;  // uint8_t
+constexpr uintptr_t ADDR_MENU_SCREEN = 0x8F5F20;         // int32_t
+constexpr uintptr_t ADDR_PREFS_RADIO_STATION = 0x95CDA4; // int8_t
+constexpr uintptr_t ADDR_USER_PAUSE = 0x95CD7C;          // uint8_t
+constexpr uintptr_t ADDR_CODE_PAUSE = 0x95CDB1;          // uint8_t
 constexpr uintptr_t ADDR_REPLAY_MODE = 0x95CD5B;
 constexpr uintptr_t ADDR_RS_MAX_WIDTH = 0x8F436C;
 constexpr uintptr_t ADDR_RS_MAX_HEIGHT = 0x8F4370;
@@ -66,7 +67,9 @@ constexpr uintptr_t ADDR_TEXT_GET = 0x52C5A0;
 constexpr uintptr_t ADDR_AUTOMOBILE_CTOR = 0x52C6B0;
 constexpr uintptr_t ADDR_SAMPLE_IS_MP3_AVAILABLE = 0x566490;
 constexpr uintptr_t ADDR_SAMPLE_TERMINATE = 0x566DC0;
+constexpr uintptr_t ADDR_SAMPLE_STOP_STREAMED_FILE = 0x5680E0;
 constexpr uintptr_t ADDR_SAMPLE_SET_STREAMED_VOL = 0x5681D0;
+constexpr uintptr_t ADDR_SAMPLE_IS_STREAM_PLAYING = 0x568290;
 constexpr uintptr_t ADDR_AUDIO_SERVICE = 0x57AA60;
 
 constexpr uintptr_t ADDR_FONT_PRINT_STRING = 0x500F50;
@@ -83,10 +86,13 @@ constexpr uintptr_t ADDR_FONT_SET_FONT_STYLE = 0x501DB0;
 constexpr uintptr_t ADDR_MUSIC_RESET_AFTER_RELOAD = 0x57CF30;
 constexpr uintptr_t ADDR_MUSIC_INITIALISE = 0x57CF70;
 constexpr uintptr_t ADDR_MUSIC_SET_RADIO_BY_SCRIPT = 0x57D180;
+constexpr uintptr_t ADDR_MUSIC_SERVICE_FRONTEND_MODE = 0x57D530;
 constexpr uintptr_t ADDR_MUSIC_SERVICE_GAME_MODE = 0x57D690;
 constexpr uintptr_t ADDR_MUSIC_SERVICE_AMBIENCE = 0x57DCB0;
 constexpr uintptr_t ADDR_MUSIC_SERVICE_VOLUME = 0x57E100;
 constexpr uintptr_t ADDR_MUSIC_SERVICE_TRACK = 0x57E130;
+constexpr uintptr_t ADDR_MUSIC_PLAY_FRONTEND_TRACK = 0x57E2E0;
+constexpr uintptr_t ADDR_MUSIC_STOP_FRONTEND_TRACK = 0x57E3D0;
 constexpr uintptr_t ADDR_MUSIC_PLAYER_IN_CAR = 0x57E4B0;
 constexpr uintptr_t ADDR_MUSIC_GET_CAR_TUNING = 0x57E530;
 constexpr uintptr_t ADDR_MUSIC_GET_NEXT_CAR_TUNING = 0x57E5A0;
@@ -103,6 +109,7 @@ constexpr size_t SIZEOF_PLAYER_INFO = 0x13C;
 constexpr size_t OFF_PLAYERINFO_WB_STATE =
     0xD8; // uint8_t (0=playing, 1=wasted, 2=busted)
 
+constexpr size_t OFF_MUSIC_MODE = 0x02;
 constexpr size_t OFF_MUSIC_NEXT_TRACK = 0x03;
 constexpr size_t OFF_MUSIC_PLAYING_TRACK = 0x04;
 constexpr size_t OFF_MUSIC_PREV_PLAYER_IN_CAR = 0x09;
@@ -136,6 +143,7 @@ constexpr uint8_t STREAMED_SOUND_CITY_AMBIENT = 11;
 constexpr uint8_t STREAMED_SOUND_WATER_AMBIENT = 12;
 constexpr uint8_t WLSU_RADIO = 13;
 constexpr uint8_t WTOK_RADIO = 14;
+constexpr uint8_t MUSIC_NO_TRACK = 0xC5;
 
 constexpr int32_t GS_PLAYING_GAME = 9;
 constexpr int32_t MENUPAGE_SOUND_SETTINGS = 5;
@@ -191,6 +199,8 @@ struct CRGBA {
 using MusicBoolFn = bool(__thiscall *)(void *self);
 using MusicVoidFn = void(__thiscall *)(void *self);
 using MusicUint8Fn = uint8_t(__thiscall *)(void *self);
+using MusicPlayFrontEndTrackFn = void(__thiscall *)(void *self, uint8_t track,
+                                                    uint8_t normalFlag);
 using MusicUsesPoliceRadioFn = bool(__thiscall *)(void *self, void *veh);
 using MusicSetRadioByScriptFn = void(__thiscall *)(void *self, uint8_t station,
                                                    int32_t pos);
@@ -199,6 +209,9 @@ using AutomobileCtorFn = void *(__thiscall *)(void *self, int32_t modelIndex,
 using AudioServiceFn = void(__thiscall *)(void *self);
 using SampleTerminateFn = void(__thiscall *)(void *self);
 using SampleIsMP3AvailFn = bool(__thiscall *)(void *self);
+using SampleStopStreamedFileFn = void(__thiscall *)(void *self,
+                                                    uint8_t channel);
+using SampleIsStreamPlayingFn = bool(__thiscall *)(void *self, uint8_t channel);
 using SampleSetStreamedVolFn = void(__thiscall *)(void *self, uint8_t vol,
                                                   uint8_t pan,
                                                   uint8_t isAmbience,
@@ -464,13 +477,18 @@ bool g_focusLost = false;
 
 MusicBoolFn g_origInitialise = nullptr;
 MusicVoidFn g_origResetMusicAfterReload = nullptr;
+MusicVoidFn g_origServiceFrontEndMode = nullptr;
 MusicVoidFn g_origServiceGameMode = nullptr;
 MusicVoidFn g_origServiceAmbience = nullptr;
+MusicBoolFn g_origServiceTrack = nullptr;
+MusicPlayFrontEndTrackFn g_origPlayFrontEndTrack = nullptr;
+MusicVoidFn g_origStopFrontEndTrack = nullptr;
 MusicBoolFn g_origPlayerInCar = nullptr;
 MusicUint8Fn g_origGetCarTuning = nullptr;
 MusicUint8Fn g_origGetNextCarTuning = nullptr;
 MusicUsesPoliceRadioFn g_origUsesPoliceRadio = nullptr;
 MusicVoidFn g_origDisplayRadioStationName = nullptr;
+TextGetFn g_origTextGet = nullptr;
 AutomobileCtorFn g_origAutomobileCtor = nullptr;
 AudioServiceFn g_origAudioService = nullptr;
 SampleTerminateFn g_origSampleTerminate = nullptr;
@@ -504,6 +522,7 @@ bool g_suppressCarEntryClick = false;
 DWORD g_carEntrySuppressUntilTick = 0;
 int32_t g_pressesAtOrigEntry = 0;
 int32_t g_wrappedRetuneBonus = 0;
+bool g_frontendCustomHeadActive = false;
 WNDPROC g_origWndProc = nullptr;
 HWND g_gameHwnd = nullptr;
 
@@ -522,6 +541,8 @@ CustomStationState g_wtokState = {"WTOK"};
 CustomStationState g_headState = {"HEAD"};
 DspChannelSlot g_dspSlots[DSP_SLOT_COUNT] = {};
 
+const wchar_t kWkwsLabel[] = L"WKWS 94.8";
+const wchar_t kKpsaLabel[] = L"KPSA 109.1";
 const wchar_t kPoliceScannerLabel[] = L"Police Scanner";
 const wchar_t kRadioOffLabel[] = L"Radio Off";
 const wchar_t kWlsuLabel[] = L"WLSU 88.5";
@@ -859,6 +880,22 @@ const char *GetAilLastError() {
 bool IsMilesReady() {
   return (*reinterpret_cast<const uint8_t *>(ADDR_SAMPLE_INIT) != 0) &&
          (*reinterpret_cast<const uint32_t *>(ADDR_DIG_DRIVER) != 0);
+}
+
+void StopNativeStreamChannel0() {
+  void *sampleMgr = reinterpret_cast<void *>(ADDR_SAMPLE_MANAGER);
+  auto isStreamPlaying =
+      reinterpret_cast<SampleIsStreamPlayingFn>(ADDR_SAMPLE_IS_STREAM_PLAYING);
+  if (isStreamPlaying(sampleMgr, 0)) {
+    auto setStreamedVol = g_origSetStreamedVolume
+                              ? g_origSetStreamedVolume
+                              : reinterpret_cast<SampleSetStreamedVolFn>(
+                                    ADDR_SAMPLE_SET_STREAMED_VOL);
+    setStreamedVol(sampleMgr, 0, 63, 0, 0);
+    auto stopStreamed = reinterpret_cast<SampleStopStreamedFileFn>(
+        ADDR_SAMPLE_STOP_STREAMED_FILE);
+    stopStreamed(sampleMgr, 0);
+  }
 }
 
 void PublishDspSlot(DspSlotIndex idx, const DspTargetParams &params) {
@@ -1213,6 +1250,19 @@ inline uint8_t &VehRadioStation(void *veh) {
                                       OFF_VEH_RADIO_STATION);
 }
 
+const wchar_t *__fastcall Hook_TextGet(void *self, uintptr_t, const char *key) {
+  if (key != nullptr) {
+    if (IsCustomHeadActive() &&
+        (std::strcmp(key, "FEA_FM0") == 0 || std::strcmp(key, "HEAD") == 0)) {
+      return kWkwsLabel;
+    }
+    if (std::strcmp(key, "FEA_FM5") == 0 || std::strcmp(key, "GAM_FM") == 0) {
+      return kKpsaLabel;
+    }
+  }
+  return g_origTextGet ? g_origTextGet(self, key) : nullptr;
+}
+
 void *__fastcall Hook_AutomobileCtor(void *self, uintptr_t, int32_t modelIndex,
                                      uint8_t createdBy) {
   void *ret = g_origAutomobileCtor(self, modelIndex, createdBy);
@@ -1388,10 +1438,9 @@ uint8_t __fastcall Hook_GetCarTuning(void *self, uintptr_t) {
         station =
             AdvanceRadioStation(station, 1, mp3Avail, wtokAvail, wlsuAvail);
         g_currentStation = station;
-        return UsesCustomStream(station) ? RADIO_OFF : station;
       }
     }
-    return RADIO_OFF;
+    return station;
   }
   return orig;
 }
@@ -1588,9 +1637,6 @@ bool IsCutsceneActive() {
 }
 
 bool IsRadioPausedByGameState() {
-  if (*reinterpret_cast<const int32_t *>(ADDR_GAME_STATE) != GS_PLAYING_GAME) {
-    return true;
-  }
   const bool fgLost =
       (g_gameHwnd != nullptr) && (GetForegroundWindow() != g_gameHwnd);
   if (g_windowInactive || g_focusLost || fgLost) {
@@ -1611,10 +1657,88 @@ bool IsRadioPausedByGameState() {
   if (menuActive != 0 && menuScreen == MENUPAGE_SOUND_SETTINGS) {
     return false;
   }
+  if (*reinterpret_cast<const int32_t *>(ADDR_GAME_STATE) != GS_PLAYING_GAME) {
+    return true;
+  }
   return (userPause != 0) || (menuActive != 0);
 }
 
 #include "RadioSignal.hpp"
+
+void __fastcall Hook_PlayFrontEndTrack(void *self, uintptr_t, uint8_t track,
+                                       uint8_t normalFlag) {
+  if (track == HEAD_RADIO && IsCustomHeadActive()) {
+    if (g_origStopFrontEndTrack) {
+      g_origStopFrontEndTrack(self);
+    }
+    MusicU8(self, OFF_MUSIC_PLAYING_TRACK) = RADIO_OFF;
+    MusicU8(self, OFF_MUSIC_NEXT_TRACK) = MUSIC_NO_TRACK;
+    *reinterpret_cast<int32_t *>(ADDR_RETUNE_COUNTER) = 0;
+    *reinterpret_cast<int32_t *>(ADDR_NUM_RETUNE_PRESSES) = 0;
+    g_frontendCustomHeadActive = true;
+    return;
+  }
+
+  g_frontendCustomHeadActive = false;
+  if (g_origPlayFrontEndTrack) {
+    g_origPlayFrontEndTrack(self, track, normalFlag);
+  }
+}
+
+void __fastcall Hook_StopFrontEndTrack(void *self, uintptr_t) {
+  g_frontendCustomHeadActive = false;
+  if (g_origStopFrontEndTrack) {
+    g_origStopFrontEndTrack(self);
+  }
+}
+
+void __fastcall Hook_ServiceFrontEndMode(void *self, uintptr_t) {
+  InstallWindowHook();
+
+  const uint8_t menuActive =
+      *reinterpret_cast<const uint8_t *>(ADDR_MENU_ACTIVE);
+  const int32_t menuScreen =
+      *reinterpret_cast<const int32_t *>(ADDR_MENU_SCREEN);
+  const int8_t prefsStation =
+      *reinterpret_cast<const int8_t *>(ADDR_PREFS_RADIO_STATION);
+  const bool inSoundSettings =
+      (menuActive != 0) && (menuScreen == MENUPAGE_SOUND_SETTINGS);
+  if (!inSoundSettings || prefsStation != HEAD_RADIO) {
+    g_frontendCustomHeadActive = false;
+  }
+
+  if (IsCustomHeadActive() &&
+      MusicU8(self, OFF_MUSIC_NEXT_TRACK) == HEAD_RADIO) {
+    if (inSoundSettings && prefsStation == HEAD_RADIO) {
+      g_frontendCustomHeadActive = true;
+    }
+    if (g_origStopFrontEndTrack) {
+      g_origStopFrontEndTrack(self);
+    }
+    MusicU8(self, OFF_MUSIC_PLAYING_TRACK) = RADIO_OFF;
+    MusicU8(self, OFF_MUSIC_NEXT_TRACK) = MUSIC_NO_TRACK;
+  }
+
+  if (g_origServiceFrontEndMode) {
+    g_origServiceFrontEndMode(self);
+  }
+}
+
+bool __fastcall Hook_ServiceTrack(void *self, uintptr_t) {
+  if (IsCustomHeadActive() &&
+      MusicU8(self, OFF_MUSIC_NEXT_TRACK) == HEAD_RADIO) {
+    StopNativeStreamChannel0();
+    const uint8_t musicMode = MusicU8(self, OFF_MUSIC_MODE);
+    if (musicMode == 0) {
+      MusicU8(self, OFF_MUSIC_PLAYING_TRACK) = RADIO_OFF;
+      MusicU8(self, OFF_MUSIC_NEXT_TRACK) = MUSIC_NO_TRACK;
+    } else {
+      MusicU8(self, OFF_MUSIC_PLAYING_TRACK) = HEAD_RADIO;
+    }
+    return true;
+  }
+  return g_origServiceTrack ? g_origServiceTrack(self) : false;
+}
 
 void __fastcall Hook_ServiceAmbience(void *self, uintptr_t) {
   if (IsPlayerInCityBus()) {
@@ -1680,11 +1804,8 @@ void __fastcall Hook_ServiceAmbience(void *self, uintptr_t) {
 
   if (UsesCustomStream(g_currentStation)) {
     MusicU8(self, OFF_MUSIC_NEXT_TRACK) = RADIO_OFF;
-    auto serviceTrack = reinterpret_cast<MusicBoolFn>(ADDR_MUSIC_SERVICE_TRACK);
-    serviceTrack(self);
-    auto setStreamedVol =
-        reinterpret_cast<SampleSetStreamedVolFn>(ADDR_SAMPLE_SET_STREAMED_VOL);
-    setStreamedVol(reinterpret_cast<void *>(ADDR_SAMPLE_MANAGER), 0, 63, 0, 0);
+    MusicU8(self, OFF_MUSIC_PLAYING_TRACK) = RADIO_OFF;
+    StopNativeStreamChannel0();
     return;
   }
 
@@ -1814,8 +1935,7 @@ void __fastcall Hook_ServiceGameMode(void *self, uintptr_t) {
       g_currentStation = AdvanceRadioStation(g_currentStation, 1, mp3Avail,
                                              wtokAvail, wlsuAvail);
       VehRadioStation(veh) = g_currentStation;
-      MusicU8(self, OFF_MUSIC_NEXT_TRACK) =
-          UsesCustomStream(g_currentStation) ? RADIO_OFF : g_currentStation;
+      MusicU8(self, OFF_MUSIC_NEXT_TRACK) = g_currentStation;
       TriggerRetuneBannerAndSound();
     }
 
@@ -1956,6 +2076,7 @@ void __fastcall Hook_ServiceGameMode(void *self, uintptr_t) {
 }
 
 void __fastcall Hook_AudioService(void *self, uintptr_t) {
+  InstallWindowHook();
   g_origAudioService(self);
   if (!g_shuttingDown) {
     UpdateCustomRadioStreams();
@@ -1999,6 +2120,7 @@ void __fastcall Hook_ResetMusicAfterReload(void *self, uintptr_t) {
   g_carEntrySuppressUntilTick = 0;
   g_pressesAtOrigEntry = 0;
   g_wrappedRetuneBonus = 0;
+  g_frontendCustomHeadActive = false;
   g_headProgGain = 1.0f;
   g_headStaticGain = 0.0f;
   g_lastNativeCh0Vol = 100;
@@ -2026,15 +2148,24 @@ void InstallDeferredHooks() {
   EnsureAudioPathsResolved(GetTickCount());
 
   bool ok = true;
+  ok &= InstallDetour(ADDR_TEXT_GET, &Hook_TextGet, &g_origTextGet);
   ok &= InstallDetour(ADDR_AUTOMOBILE_CTOR, &Hook_AutomobileCtor,
                       &g_origAutomobileCtor);
   ok &=
       InstallDetour(ADDR_MUSIC_RESET_AFTER_RELOAD, &Hook_ResetMusicAfterReload,
                     &g_origResetMusicAfterReload);
+  ok &= InstallDetour(ADDR_MUSIC_SERVICE_FRONTEND_MODE,
+                      &Hook_ServiceFrontEndMode, &g_origServiceFrontEndMode);
   ok &= InstallDetour(ADDR_MUSIC_SERVICE_GAME_MODE, &Hook_ServiceGameMode,
                       &g_origServiceGameMode);
   ok &= InstallDetour(ADDR_MUSIC_SERVICE_AMBIENCE, &Hook_ServiceAmbience,
                       &g_origServiceAmbience);
+  ok &= InstallDetour(ADDR_MUSIC_SERVICE_TRACK, &Hook_ServiceTrack,
+                      &g_origServiceTrack);
+  ok &= InstallDetour(ADDR_MUSIC_PLAY_FRONTEND_TRACK, &Hook_PlayFrontEndTrack,
+                      &g_origPlayFrontEndTrack);
+  ok &= InstallDetour(ADDR_MUSIC_STOP_FRONTEND_TRACK, &Hook_StopFrontEndTrack,
+                      &g_origStopFrontEndTrack);
   ok &= InstallDetour(ADDR_MUSIC_PLAYER_IN_CAR, &Hook_PlayerInCar,
                       &g_origPlayerInCar);
   ok &= InstallDetour(ADDR_MUSIC_GET_CAR_TUNING, &Hook_GetCarTuning,

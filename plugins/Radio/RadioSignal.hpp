@@ -545,6 +545,18 @@ void UpdateCustomRadioStreams() {
   }
   g_radioLastServiceTick = now;
 
+  const uint8_t menuActive =
+      *reinterpret_cast<const uint8_t *>(ADDR_MENU_ACTIVE);
+  const int32_t menuScreen =
+      *reinterpret_cast<const int32_t *>(ADDR_MENU_SCREEN);
+  const int8_t prefsRadio =
+      *reinterpret_cast<const int8_t *>(ADDR_PREFS_RADIO_STATION);
+  const bool inSoundSettings =
+      (menuActive != 0) && (menuScreen == MENUPAGE_SOUND_SETTINGS);
+  if (!inSoundSettings) {
+    g_frontendCustomHeadActive = false;
+  }
+
   const bool paused = IsRadioPausedByGameState();
   if (!paused &&
       *reinterpret_cast<const int32_t *>(ADDR_GAME_STATE) == GS_PLAYING_GAME) {
@@ -558,21 +570,29 @@ void UpdateCustomRadioStreams() {
       Hook_PlayerInCar(reinterpret_cast<void *>(ADDR_MUSIC_MANAGER), 0);
   const bool portableOnFoot = inGame && !inBus && !inCar;
 
-  const bool wantWlsu =
-      inGame && !inBus && (g_currentStation == WLSU_RADIO) && IsWlsuAvailable();
-  const bool wantWtok =
-      inGame && !inBus && (g_currentStation == WTOK_RADIO) && IsWtokAvailable();
+  const bool wantWlsu = inGame && !inSoundSettings && !inBus &&
+                        (g_currentStation == WLSU_RADIO) && IsWlsuAvailable();
+  const bool wantWtok = inGame && !inSoundSettings && !inBus &&
+                        (g_currentStation == WTOK_RADIO) && IsWtokAvailable();
 
   const uint8_t playingNative = MusicU8(
       reinterpret_cast<void *>(ADDR_MUSIC_MANAGER), OFF_MUSIC_PLAYING_TRACK);
   const bool headSelected = (g_currentStation == HEAD_RADIO);
   const bool headCustomActive = IsCustomHeadActive();
   const bool headNativePlaying = (playingNative == HEAD_RADIO);
+  const bool frontendHeadPreview =
+      inSoundSettings && g_frontendCustomHeadActive &&
+      (prefsRadio == HEAD_RADIO) && headCustomActive;
 
   float headProgGain = 1.0f;
   float headStaticGain = 0.0f;
-  if (inGame && !inBus &&
-      (headSelected || (!headCustomActive && headNativePlaying))) {
+  if (frontendHeadPreview) {
+    headProgGain = 1.0f;
+    headStaticGain = 0.0f;
+    g_headProgGain = 1.0f;
+    g_headStaticGain = 0.0f;
+  } else if (inGame && !inSoundSettings && !inBus &&
+             (headSelected || (!headCustomActive && headNativePlaying))) {
     if (headSelected) {
       ComputeHeadRadioSignalMix(&headProgGain, &headStaticGain);
       g_headProgGain = headProgGain;
@@ -589,9 +609,11 @@ void UpdateCustomRadioStreams() {
   }
 
   const bool wantHeadCustom =
-      inGame && !inBus && headSelected && headCustomActive;
-  const bool wantHeadStatic = inGame && !inBus && headSelected &&
-                              !headCustomActive && (headStaticGain > 0.005f);
+      frontendHeadPreview || (inGame && !inSoundSettings && !inBus &&
+                              headSelected && headCustomActive);
+  const bool wantHeadStatic = inGame && !inSoundSettings && !inBus &&
+                              headSelected && !headCustomActive &&
+                              (headStaticGain > 0.005f);
 
   if (!wantWlsu) {
     CloseStationStreams(g_wlsuState, true);
@@ -615,12 +637,15 @@ void UpdateCustomRadioStreams() {
   const bool wideScreen = (*reinterpret_cast<const uint8_t *>(
                                ADDR_THE_CAMERA + OFF_CAM_WIDESCREEN) != 0) &&
                           !IsPlayerWastedOrBusted();
-  float envScale = wideScreen ? 0.0f : 1.0f;
-  if (!inCar) {
-    envScale *= (static_cast<float>(g_onFootRadioFade) / 100.0f);
-  }
-  if (*reinterpret_cast<const int32_t *>(ADDR_RETUNE_COUNTER) > 0) {
-    envScale *= 0.25f;
+  float envScale = 1.0f;
+  if (!frontendHeadPreview) {
+    envScale = wideScreen ? 0.0f : 1.0f;
+    if (!inCar) {
+      envScale *= (static_cast<float>(g_onFootRadioFade) / 100.0f);
+    }
+    if (*reinterpret_cast<const int32_t *>(ADDR_RETUNE_COUNTER) > 0) {
+      envScale *= 0.25f;
+    }
   }
 
   if (wantWlsu || wantWtok || wantHeadCustom || wantHeadStatic) {
@@ -651,8 +676,9 @@ void UpdateCustomRadioStreams() {
                             headStaticGain * 0.78f);
   }
 
-  if (inGame && !inBus && !paused && headSelected && !headCustomActive &&
-      headNativePlaying && g_origSetStreamedVolume != nullptr) {
+  if (inGame && !inSoundSettings && !inBus && !paused && headSelected &&
+      !headCustomActive && headNativePlaying &&
+      g_origSetStreamedVolume != nullptr) {
     int32_t scaled = static_cast<int32_t>(
         static_cast<float>(g_lastNativeCh0Vol) * g_headProgGain + 0.5f);
     if (scaled < 0) {
@@ -705,29 +731,30 @@ void UpdateCustomRadioStreams() {
   PublishDspSlot(DSP_WTOK_PROG, wtokProgDsp);
   PublishDspSlot(DSP_WTOK_STATIC, wtokStatDsp);
 
+  const bool headDspOnFoot = portableOnFoot && !frontendHeadPreview;
   DspTargetParams headProgDsp{};
   DspTargetParams headStatDsp{};
   if (wantHeadCustom) {
     if (g_headState.stream != 0) {
       ComputeProgramDspParams(AilStreamSampleHandle(g_headState.stream),
                               sampleRate, headProgGain, headStaticGain,
-                              portableOnFoot, &headProgDsp);
+                              headDspOnFoot, &headProgDsp);
     }
     if (g_headState.staticStream != 0) {
       ComputeStaticDspParams(AilStreamSampleHandle(g_headState.staticStream),
                              sampleRate, headProgGain, headStaticGain,
-                             portableOnFoot, &headStatDsp);
+                             headDspOnFoot, &headStatDsp);
     }
   } else if (wantHeadStatic && g_headState.staticStream != 0) {
     ComputeStaticDspParams(AilStreamSampleHandle(g_headState.staticStream),
                            sampleRate, headProgGain, headStaticGain,
-                           portableOnFoot, &headStatDsp);
+                           headDspOnFoot, &headStatDsp);
   }
   PublishDspSlot(DSP_HEAD_PROG, headProgDsp);
   PublishDspSlot(DSP_HEAD_STATIC, headStatDsp);
 
   DspTargetParams nativeDsp{};
-  if (inGame && !inBus && playingNative <= POLICE_RADIO &&
+  if (inGame && !inSoundSettings && !inBus && playingNative <= POLICE_RADIO &&
       ((!headCustomActive && headNativePlaying) || portableOnFoot)) {
     const uint32_t nativeStream =
         *reinterpret_cast<const uint32_t *>(ADDR_SAMPLE_STREAM_HANDLES);
