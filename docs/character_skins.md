@@ -9,7 +9,7 @@ Canonical appearance descriptions, folklore references, and GTA III `.dff` / `.t
 In Act 1 (Portland), the player controls **Toni**. Blowing the Callahan Barrier at the end of Mission 9 ([`threads/bleed.txt`](../threads/bleed.txt)) represents freeing Toni from her coma, transitioning the player perspective to **Zoey** for Act 2 (Staunton Island) onward.
 
 - **In-Engine Swap Mechanism (`0352` / `0353`):** GTA III supports swapping the player's `.dff` + `.txd` model at runtime via `Char.Undress($scplayer, '<MODEL>')` -> `Streaming.LoadAllModelsNow()` -> `Char.Dress($scplayer)` (already used in [`main.txt`](../main.txt#L89-L90)), backed by `$ZoeyActive` (`utils/act2_globals.txt`) so save reloads and Act 2 missions use Zoey's model automatically.
-- **Generator Scripts:** Custom meshes and textures for **Toni**, **Zoey**, and **Asuka** are built by [`scripts/build-character-skins.ts`](../scripts/build-character-skins.ts), and **Hortic** is built by [`scripts/build-hortic-skin.ts`](../scripts/build-hortic-skin.ts) (invoked automatically by Step 20 of [`scripts/build.ts`](../scripts/build.ts)), compiled into `.txd`s, and packaged into `dist/Drag-N-Drop.zip`.
+- **Generator Scripts:** Custom meshes and textures for **Toni**, **Zoey**, and **Asuka** are built by [`scripts/build-character-skins.ts`](../scripts/build-character-skins.ts), **Hortic** is built by [`scripts/build-hortic-skin.ts`](../scripts/build-hortic-skin.ts), and **Reinhardt** is built by [`scripts/build-reinhardt-skin.ts`](../scripts/build-reinhardt-skin.ts) (invoked automatically by Step 20 of [`scripts/build.ts`](../scripts/build.ts)), compiled into `.txd`s, and packaged into `dist/Drag-N-Drop.zip`.
 
 ### Toni _(Active in Portland — Act 1 Player Slot: `player`)_
 
@@ -52,10 +52,10 @@ Currently on the playing field in Portland: **Toni** (above), **Marie**, **Pento
   - **Stature & Build:** Short, stocky, and thickset weathered old goblin/elf with a heavily built frame and immense supernatural strength.
   - **Face & Hair:** Large, glowing fiery-red eyes, prominent razor-sharp teeth, and long grisly grey hair streaming over his shoulders; thin, sinewy hands tipped with sharp talon-like nails.
   - **The Cap:** Signature **crimson / blood-soaked cap or cowl** on his head (traditionally stained in victims' blood along the Borders).
-  - **Clothing & Footwear:** Faded, tattered dark coat/tunic over rugged Border garments and heavy **iron-shod / iron-tipped boots** (which belie his impossible speed). Classic accounts also place a pikestaff in his left hand.
-- **GTA III Mapping (`gang05.dff` / `gang05.txd` — `chico` texture):**
-  - **TXD Reskin:** Blood-stained crimson red cap/bandana, fiery glowing red eyes, scarred/grizzled face with sharp grin & grey hair/whiskers, weathered tattered dark jacket (`D` gang logo removed/replaced with worn leather/cloth), and heavy dark iron-shod boots.
-  - **`.dff` Note:** Vanilla `#GANG05` already wears a red cap/bandana and dark jacket, making it a strong immediate TXD match; an optional `.dff` pass can make him shorter/stockier with grisly shoulder-length hair and iron boot caps.
+  - **Clothing & Footwear:** Faded, tattered dark coat/tunic over rugged Border garments and heavy **iron-shod / iron-tipped boots** (which belie his impossible speed). Classic accounts also place a pikestaff in his left hand (note: in [`threads/ashes.txt`](../threads/ashes.txt) he wields a `WeaponType.BaseballBat`, keeping hands clear).
+- **GTA III Mapping (`gang05.dff` / `gang05.txd` via [`scripts/build-reinhardt-skin.ts`](../scripts/build-reinhardt-skin.ts) — Implemented):**
+  - **`.dff` Mesh (`gang05.dff`):** Short, stocky Redcap proportions (`BODY_LEN = 0.77`, `BODY_GIRTH = 0.93`, `HEAD_SCALE = 0.88`, height reduced from `1.755m` to `1.370m` / ~4'6" with `Swaist` adjusted so soles stay grounded at `Z = -0.995m`), barrel-chested `storso`/`Smid` bulk, pointed goblin ears jutting under the cap, six sculpted coarse grisly grey hair locks streaming down over collar & shoulders on `Shead`, and chunkier iron-shod toe silhouettes on `sfootl`/`sfootr`.
+  - **TXD (`gang05.txd` / `chico.png`):** Blood-soaked crimson cap/bandana (white paisley removed), large glowing fiery-red eyes with dark pupil slit, furrowed grisly brow, cheek scar, razor-sharp toothy grin, gnarled goblin skin & grey whiskers (gold earring removed), tattered charcoal Border coat (`D` gang crown removed), dark Border trousers, sinewy talon-nailed hands, and riveted gunmetal iron-tipped boots.
 
 ---
 
@@ -79,12 +79,12 @@ Currently on the playing field in Portland: **Toni** (above), **Marie**, **Pento
 
 - **Description:** A 4-foot-tall miniature devil, horns and all—resembling a classic 1940s shoulder-devil cartoon scaled up to four feet—carrying a pitchfork.
 - **GTA III Mapping (`ray.dff` / `ray.txd` via [`scripts/build-hortic-skin.ts`](../scripts/build-hortic-skin.ts) — Implemented):**
-  - **Mesh (`ray.dff`):** `BODY_SCALE = 0.64`, `HEAD_SCALE = 0.80`, with `Swaist` + child origins shifted so shoe soles stay grounded at `Z = -1.000m` (`1.28m` / ~4'2" tall at horn tips). Sculpted tucked skull & pointed imp ears plus procedurally swept 3D curved horns on `Shead`, curved whip tail with diamond spade on `Swaist`, 3D brass-tined devil pitchfork mounted inside `SRhand`, and non-overlapping body UVs across `ray256`.
+  - **Mesh (`ray.dff`):** `BODY_SCALE = 0.64`, `HEAD_SCALE = 0.80`, with `Swaist` + child origins shifted so shoe soles stay grounded at `Z = -1.000m` (`1.28m` / ~4'2\" tall at horn tips). Sculpted tucked skull & pointed imp ears plus procedurally swept 3D curved horns on `Shead`, curved whip tail with diamond spade on `Swaist`, 3D brass-tined devil pitchfork mounted inside `SRhand`, and non-overlapping body UVs across `ray256`.
   - **TXD (`ray.txd`):** 256×256 RGBA 1940s shoulder-devil textures (`ray128.png` + `ray256.png`) with vermilion-crimson skin, arched ink-black eyebrows, golden-amber irises, pencil moustache, toothy smirk, pointed goatee, bone-to-obsidian horn gradient, black scalloped gold-trimmed capelet collar over crimson tunic & brass-buckled belt, crimson breeches, obsidian gold-cuffed imp boots, and wood-and-brass pitchfork.
 
 ---
 
 ## 4. Implementation Status
 
-1. **Completed:** `player.dff`/`player.txd` (**Toni**), `maria.dff`/`maria.txd` (**Zoey**), `asuka.dff`/`asuka.txd` (**Asuka**), `luigi.dff`/`luigi.txd` (**Pentor**), and `ray.dff`/`ray.txd` (**Hortic**) packaged via `data/models/` and [`scripts/build.ts`](../scripts/build.ts) Step 20.
-2. **Remaining Priority Reskins:** **Marie** (`misty`) and **Reinhardt** (`gang05`) in Portland, followed by **King Meran** (`frankie`).
+1. **Completed:** `player.dff`/`player.txd` (**Toni**), `maria.dff`/`maria.txd` (**Zoey**), `asuka.dff`/`asuka.txd` (**Asuka**), `luigi.dff`/`luigi.txd` (**Pentor**), `gang05.dff`/`gang05.txd` (**Reinhardt**), and `ray.dff`/`ray.txd` (**Hortic**) packaged via `data/models/` and [`scripts/build.ts`](../scripts/build.ts) Step 20.
+2. **Remaining Priority Reskins:** **Marie** (`misty`) in Portland, followed by **King Meran** (`frankie`).
