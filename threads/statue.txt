@@ -74,11 +74,41 @@ Char.SetHeading(Hortic, 90.0)
 Char.SetObjWaitOnFoot(Hortic)
 Char.TurnToFacePlayer(Hortic, $player)
 
-Camera.SetFixedPosition(1015.00, -70.00, 20.80, 0.0, 0.0, 0.0)
-Camera.PointAtChar(Hortic, CameraMode.FollowPed, SwitchType.JumpCut)
+Camera.SetFixedPosition(1021.80, -70.10, 20.95, 0.0, 0.0, 0.0)
+Camera.PointAtChar($scplayer, CameraMode.Fixed, SwitchType.JumpCut)
 Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(1500, Fade.In)
 wait 1500
+
+// Toni & Hortic Intro Sequence with skip check
+Text.Print('STAT0A', 3500, 1)
+TIMERA = 0
+while TIMERA < 3500
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+    then
+        jump @Statue_Briefing_Skip
+    end
+end
+
+Camera.SetInterpolationParameters(0.0, 1200)
+Camera.SetFixedPosition(1015.00, -70.00, 20.80, 0.0, 0.0, 0.0)
+Camera.PointAtChar(Hortic, CameraMode.Fixed, SwitchType.Interpolation)
+Text.Print('STAT0B', 3500, 1)
+TIMERA = 0
+while TIMERA < 3500
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+    then
+        jump @Statue_Briefing_Skip
+    end
+end
 
 // Hortic Dialogue Sequence with skip check
 Text.Print('STAT1', 4000, 1)
