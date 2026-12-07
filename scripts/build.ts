@@ -33,6 +33,7 @@ import { buildAmmunationBarricades } from "./build-ammunation-barricades.ts";
 import { buildWkwsAssets, WKWS_BILLBOARD_TXDS } from "./build-wkws-assets.ts";
 import { buildBeretta92Fs } from "./build-beretta-92fs.ts";
 import { buildChinatownAntenna } from "./build-chinatown-antenna.ts";
+import { buildHepburnDirtRoad } from "./build-hepburn-dirt-road.ts";
 
 // Bisection / filtering arguments
 const args = Deno.args;
@@ -1456,7 +1457,7 @@ if (shouldRun(27, "playerskinfix")) {
   say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
 }
 
-// Ensure speed limit signs, Cedar Grove cliff access, Ammu-Nation barricades & Chinatown WTOK antenna (TXD/DFF/COL/IDE/IPLs) are current before map & models packaging
+// Ensure speed limit signs, Cedar Grove cliff access, Ammu-Nation barricades, Chinatown WTOK antenna & Hepburn Heights dirt road (TXD/DFF/COL/IDE/IPLs) are current before map & models packaging
 if (shouldRun(18, "map") || shouldRun(20, "models")) {
   const speedSignsScript = join(cwd, "scripts", "build-speed-signs.ts");
   const speedSignOutputs = [
@@ -1553,6 +1554,35 @@ if (shouldRun(18, "map") || shouldRun(20, "models")) {
     await saveHash(antennaScript, antennaHash);
     say.pass(
       "Generated wtok_antenna.dff, LOD_wtokant.dff, wtok_antenna.txd, industSW.col, industsw.ide & industSW.ipl",
+    );
+  }
+
+  const hepburnRoadScript = join(cwd, "scripts", "build-hepburn-dirt-road.ts");
+  const hepburnRoadOutputs = [
+    join(cwd, "data", "models", "gta3.img", "ind_land149.dff"),
+    join(cwd, "data", "models", "gta3.img", "ind_land052.dff"),
+    join(cwd, "data", "models", "gta3.img", "ind_customroad118.dff"),
+    join(cwd, "data", "models", "gta3.img", "treepatchindnew.dff"),
+    join(cwd, "data", "models", "gta3.img", "LODepatchindnew.dff"),
+    join(cwd, "data", "models", "gta3.img", "treepatch2.dff"),
+    join(cwd, "data", "models", "gta3.img", "LODepatch2.dff"),
+    join(cwd, "data", "maps", "industnw", "industNW.col"),
+    join(cwd, "data", "maps", "indroads", "indroads.col"),
+  ];
+  const hepburnRoadHash = await sha256(await Deno.readFile(hepburnRoadScript));
+  if (
+    forceArg ||
+    !(await allExist(hepburnRoadOutputs)) ||
+    hashCache[hepburnRoadScript] !== hepburnRoadHash
+  ) {
+    say.heading(
+      "Generating Hepburn Heights dirt road geometry & collision assets...",
+    );
+    const { northTris, southTris, roadLength } =
+      await buildHepburnDirtRoad(cwd);
+    await saveHash(hepburnRoadScript, hepburnRoadHash);
+    say.pass(
+      `Generated Hepburn Heights dirt road (${roadLength.toFixed(1)}m, ${northTris + southTris} road/bank tris, 7 DFFs, industNW.col & indroads.col)`,
     );
   }
 }
