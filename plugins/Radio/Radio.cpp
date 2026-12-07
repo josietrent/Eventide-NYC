@@ -507,7 +507,6 @@ uint8_t g_currentStation = RADIO_OFF;
 bool g_emergencyStationApplied = false;
 bool g_wasWastedOrBusted = false;
 bool g_onMansionRoof = false;
-bool g_wtokEastStaunton = false;
 bool g_wtokLiftBridge = false;
 int32_t g_onFootRadioFade = 100;
 DWORD g_lastFadeTick = 0;
@@ -1116,15 +1115,6 @@ bool IsWlsuAvailable() {
   return IsPlayerOnMansionRoof();
 }
 
-bool IsInWtokEastStauntonZone(float px, float py) {
-  if (!g_wtokEastStaunton) {
-    g_wtokEastStaunton = (px >= 355.0f && py >= -1200.0f && py <= -260.0f);
-  } else {
-    g_wtokEastStaunton = (px >= 345.0f && py >= -1220.0f && py <= -240.0f);
-  }
-  return g_wtokEastStaunton;
-}
-
 bool IsOnLiftBridgeAfterLoop(float px, float py, float pz) {
   if (!g_wtokLiftBridge) {
     g_wtokLiftBridge = (px <= -35.0f && px >= -575.0f && py >= -658.0f &&
@@ -1140,12 +1130,10 @@ bool IsWtokAvailable() {
   const int32_t coll =
       *reinterpret_cast<const int32_t *>(ADDR_COLLISION_IN_MEMORY);
   if (coll == LEVEL_INDUSTRIAL) {
-    g_wtokEastStaunton = false;
     g_wtokLiftBridge = false;
     return true;
   }
-  if (coll == LEVEL_SUBURBAN) {
-    g_wtokEastStaunton = false;
+  if (coll == LEVEL_COMMERCIAL || coll == LEVEL_SUBURBAN) {
     const void *entity = GetPlayerEntity();
     if (entity) {
       IsOnLiftBridgeAfterLoop(GetEntityPosX(entity), GetEntityPosY(entity),
@@ -1155,21 +1143,6 @@ bool IsWtokAvailable() {
     }
     return true;
   }
-  if (coll == LEVEL_COMMERCIAL) {
-    const void *entity = GetPlayerEntity();
-    if (!entity) {
-      g_wtokEastStaunton = false;
-      g_wtokLiftBridge = false;
-      return false;
-    }
-    const float px = GetEntityPosX(entity);
-    const float py = GetEntityPosY(entity);
-    const float pz = GetEntityPosZ(entity);
-    const bool eastStaunton = IsInWtokEastStauntonZone(px, py);
-    const bool liftBridge = IsOnLiftBridgeAfterLoop(px, py, pz);
-    return eastStaunton || liftBridge;
-  }
-  g_wtokEastStaunton = false;
   g_wtokLiftBridge = false;
   return false;
 }
@@ -2105,7 +2078,6 @@ void __fastcall Hook_ResetMusicAfterReload(void *self, uintptr_t) {
   g_emergencyStationApplied = false;
   g_wasWastedOrBusted = false;
   g_onMansionRoof = false;
-  g_wtokEastStaunton = false;
   g_wtokLiftBridge = false;
   g_onFootRadioFade = 100;
   g_lastFadeTick = 0;

@@ -6,18 +6,18 @@
 
 ## 1. Station Identity & Broadcast Configuration
 
-**WTOK — Radio Tokyo** is an independent, Japanese-language Visual Kei, Tokyo alt-rock, post-hardcore, and nocturnal anisong/rock station injected as virtual station **`ID 14`** (`WTOK_RADIO`) via [`plugins/Radio/Radio.cpp`](../plugins/Radio/Radio.cpp#L138). Transmitting from a `40 m` lattice mast bolted atop Chinatown's tallest concrete high-rise in southern Portland, it sits cleanly between **Double Cleff FM (`1`)** and **Jah Radio (`2`)** on the dial wherever its rooftop signal clears the skyline.
+**WTOK — Radio Tokyo** is an independent, Japanese-language Visual Kei, Tokyo alt-rock, post-hardcore, and nocturnal anisong/rock station injected as virtual station **`ID 14`** (`WTOK_RADIO`) via [`plugins/Radio/Radio.cpp`](../plugins/Radio/Radio.cpp#L145). Transmitting from a `40 m` lattice mast bolted atop Chinatown's tallest concrete high-rise in southern Portland, it sits cleanly between **Double Cleff FM (`1`)** and **Jah Radio (`2`)** on the dial across all three boroughs wherever its signal reaches.
 
 ### Station Overview
 
-| Parameter               | Configuration Detail                                                                                                                                                                                   |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Virtual Station ID**  | `14` (`WTOK_RADIO`, inserted after `DOUBLE_CLEF (1)` and before `JAH_RADIO (2)` in `BuildStationList`)                                                                                                 |
-| **Call Sign & HUD Name**| **`WTOK - Radio Tokyo`** (`kWtokLabel` in [`plugins/Radio/Radio.cpp`](../plugins/Radio/Radio.cpp#L528))                                                                                                 |
-| **Transmitter Location**| Rooftop of **`827, newbuildind`**, Chinatown (`CHINA`), Portland — mast base `(1031.92, -552.36, 185.80)`, beacon tip **`Z = 225.80 m`**                                                              |
-| **ERP Class**           | **`<= 5,000 W` ERP** (`5 kW` Class A / urban rooftop stick — stronger than [`WLSU 88.5`](Liberty%20Campus%20Radio%20Station%20-%20GTA%20III%20ASI%20Design.rtf) `<= 1,000 W`, lower-power than [`WKWS 94.8`](wkws_head_radio_design.md)) |
-| **Primary Genres**      | Visual Kei (Nagoya/Tokyo-kei), Math/Post-Hardcore, Rain-Soaked Alternative Rock, Anisong & Post-Rock Ballads                                                                                           |
-| **Audio Pipeline**      | [`scripts/build-radio.ts`](../scripts/build-radio.ts) -> `WTOK-Radio-Tokyo.mp3` (`192 kbps CBR`, `44.1 kHz` stereo, `00:59:54`); loaded as `audio/EC/WTOK.mp3` or `WTOK-Radio-Tokyo.mp3` + `static.wav` ([`scripts/build.ts`](../scripts/build.ts#L1255-L1286)) |
+| Parameter                | Configuration Detail                                                                                                                                                                                                                                            |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Virtual Station ID**   | `14` (`WTOK_RADIO`, inserted after `DOUBLE_CLEF (1)` and before `JAH_RADIO (2)` in `BuildStationList`)                                                                                                                                                          |
+| **Call Sign & HUD Name** | **`WTOK - Radio Tokyo`** (`kWtokLabel` in [`plugins/Radio/Radio.cpp`](../plugins/Radio/Radio.cpp#L548))                                                                                                                                                         |
+| **Transmitter Location** | Rooftop of **`827, newbuildind`**, Chinatown (`CHINA`), Portland — mast base `(1031.92, -552.36, 185.80)`, beacon tip **`Z = 225.80 m`**                                                                                                                        |
+| **ERP Class**            | **`<= 5,000 W` ERP** (`5 kW` Class A / urban rooftop stick — stronger than [`WLSU 88.5`](Liberty%20Campus%20Radio%20Station%20-%20GTA%20III%20ASI%20Design.rtf) `<= 1,000 W`, lower-power than [`WKWS 94.8`](wkws_head_radio_design.md))                        |
+| **Primary Genres**       | Visual Kei (Nagoya/Tokyo-kei), Math/Post-Hardcore, Rain-Soaked Alternative Rock, Anisong & Post-Rock Ballads                                                                                                                                                    |
+| **Audio Pipeline**       | [`scripts/build-radio.ts`](../scripts/build-radio.ts) -> `WTOK-Radio-Tokyo.mp3` (`192 kbps CBR`, `44.1 kHz` stereo, `00:59:54`); loaded as `audio/EC/WTOK.mp3` or `WTOK-Radio-Tokyo.mp3` + `static.wav` ([`scripts/build.ts`](../scripts/build.ts#L1255-L1286)) |
 
 ---
 
@@ -34,41 +34,42 @@ Operating out of a cramped mechanical penthouse atop `newbuildind` high above Tr
 
 1. **Isolation Above the Smoke:** Perched `172 m` above street level (`212 m` at the mast tip), the booth stays physically removed from the gang skirmishes, Triad/Mafia firefights, and the Chinatown Market Square arson in [`ashes.txt`](../threads/ashes.txt) — watching helicopters and sirens from the glass while keeping the transmitter carrier hot through rolling blackouts.
 2. **Rain, Ash & Unfiltered Melancholy:** Rather than irony or corporate polish (cf. [`WKWS 94.8`](wkws_head_radio_design.md)) or detached campus boredom (cf. [`WLSU 88.5`](Liberty%20Campus%20Radio%20Station%20-%20GTA%20III%20ASI%20Design.rtf)), WTOK wears its grief openly. Its rotation pairs razor-sharp Tokyo Visual Kei and post-hardcore (`DIR EN GREY`, `deadman`, `the GazettE`, `Ling tosite sigure`) with rain-drenched shoegaze/alt-rock (`Plastic Tree`) and emotional anisong/rock anthems (`YUI`, `ASCA`, `EGOIST`, `ReoNa`, `LiSA`, `eill`, `Stereopony`).
-3. **Regional Contrast in Eventide III:** Across Portland and eastern Staunton's wet concrete nights, WTOK bridges the Japanese cultural undercurrent shared by Staunton's Torrington/Yakuza skyline and Portland's Chinatown enclave — giving the player a haunting, high-altitude night soundtrack whenever line-of-sight clears Midtown's towers.
+3. **Regional Contrast in Eventide III:** Across Portland, Staunton's wet concrete corridors, and the high rooftops overlooking Shoreside Vale, WTOK bridges the Japanese cultural undercurrent shared by Staunton's Torrington/Yakuza skyline and Portland's Chinatown enclave — giving the player a haunting, high-altitude night soundtrack that breaks into heavy urban multipath static behind downtown high-rises rather than silently disappearing.
 
 ---
 
 ## 3. Effective Radiated Power (ERP) & Propagation Model
 
-Unlike [`WLSU 88.5`](Liberty%20Campus%20Radio%20Station%20-%20GTA%20III%20ASI%20Design.rtf) (`<= 1,000 W` low-power educational campus stick confined to Staunton) or [`WKWS 94.8`](wkws_head_radio_design.md) (which occupies Head Radio's higher-power Harwood metro facility), **WTOK** is explicitly capped in [`plugins/Radio/Radio.cpp`](../plugins/Radio/Radio.cpp#L177-L180) at **`<= 5,000 W` ERP** transmitting from **`(1031.92, -552.36)`** at `~226 m` elevation:
+Unlike [`WLSU 88.5`](Liberty%20Campus%20Radio%20Station%20-%20GTA%20III%20ASI%20Design.rtf) (`<= 1,000 W` low-power educational campus stick confined to Staunton) or [`WKWS 94.8`](wkws_head_radio_design.md) (which occupies Head Radio's higher-power Harwood metro facility), **WTOK** is explicitly capped in [`plugins/Radio/Radio.cpp`](../plugins/Radio/Radio.cpp#L185-L188) at **`<= 5,000 W` ERP** transmitting from **`(1031.92, -552.36)`** at `~226 m` elevation:
 
-- **High HAAT, Moderate Power (`<= 5,000 W`):** Mounting a `5 kW` whip `~212 m` above sea level gives WTOK unobstructed line-of-sight across all of Portland Island and across the open East River basin, plus knife-edge skywave/line-of-sight clearance over downtown Staunton when the listener climbs onto high bridges or Shoreside Vale's mountain ridges — while still allowing Staunton's steel-and-concrete canyon core (`X < 345`) to wall out the signal at street level.
+- **High HAAT, Moderate Power (`<= 5,000 W`):** Mounting a `5 kW` whip `~212 m` above sea level gives a modern car tuner (or sensitive rooftop DX receiver) solid reception across all of Portland Island, open East River/northeast Staunton sightlines, and open east-west Staunton avenues — only degrading into heavy urban multipath static deep inside downtown skyscraper canyons or behind the `81 m`-tall Liberty Memorial Coliseum and Aspatria's lower coastal cliff, and distance static down at Shoreside Vale sea level, while recovering cleanly atop high tenement roofs in Wichita Gardens and Pike Creek.
 
 ### Distance Attenuation Matrix (`ComputeWtokRadialMix` — [`RadioSignal.hpp`](../plugins/Radio/RadioSignal.hpp#L202-L228))
 
-2D radial propagation from `(1031.92, -552.36)` before island shadow & underground attenuation:
+2D radial propagation from `(1031.92, -552.36)` before island shadow, elevation recovery, & underground attenuation:
 
-| Distance from Antenna | Footprint / Landmarks                              | Program Gain | Static Bed Gain | Signal Behavior |
-| --------------------- | -------------------------------------------------- | ------------ | --------------- | --------------- |
-| `0 m – 220 m`         | Chinatown (`CHINA`), Punk Noodles, Callahan East   | `100%`       | `0%`            | Crystal-clear stereo lock directly beneath/around `newbuildind`. |
-| `220 m – 520 m`       | Red Light District, Trenton, Portland Docks North  | `100% -> 86%`| `0% -> 28%`     | Strong signal with gentle urban multipath hiss and high-frequency rolloff starting past `220 m`. |
-| `520 m – 950 m`       | Harwood, Hepburn Heights, Saint Mark's, Harbor     | `86% -> 60%` | `28% -> 58%`    | Noticeable static floor; stereo stage begins narrowing via [`RadioDsp.hpp`](../plugins/Radio/RadioDsp.hpp#L71-L111). |
-| `950 m – 1350 m`      | Portland Beach fringes, East Staunton Waterfront   | `60% -> 24%` | `58% -> 90%`    | Weak fringe reception; heavy static bed and muffled low-pass filter (`~2–4 kHz`), collapsing toward mono. |
-| `1350 m – 1550 m+`    | Outer ocean / deep fringe bounds                   | `24% -> 0%`  | `90% -> 100%`   | Signal dissolves into pure FM noise; carrier unselectable off-grid. |
+| Distance from Antenna | Footprint / Landmarks                                                     | Program Gain  | Static Bed Gain | Signal Behavior                                                                                                                        |
+| --------------------- | ------------------------------------------------------------------------- | ------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `0 m – 720 m`         | All of Chinatown/Trenton/Red Light, Callahan Bridge, NE Staunton shore    | `100%`        | `0%`            | Clean stereo lock across Portland Harbor, Callahan Bridge, and the NE Staunton waterfront (`574–655 m`).                               |
+| `720 m – 1250 m`      | Saint Mark's, Harwood, Torrington / Bedford Point `Y ≈ -932` E-W corridor | `100% -> 86%` | `0% -> 18%`     | Fairly clear across open sightlines and the cross-island `Y ≈ -932` avenue (`920–1189 m`), with light fringe warmth at the west shore. |
+| `1250 m – 1850 m`     | West Staunton channel, Shoreside Lift Bridge, Wichita Gardens             | `86% -> 54%`  | `18% -> 54%`    | Noticeable distance hiss and progressive stereo narrowing as the signal crosses to eastern Shoreside Vale.                             |
+| `1850 m – 2550 m`     | Central/West Shoreside Vale, Francis Intl Airport, Pike Creek ground      | `54% -> 30%`  | `54% -> 80%`    | Fringe FM reception; heavy static floor and mono collapse at low ground unless climbing onto high terrain/rooftops.                    |
+| `2550 m+`             | Outer ocean / far perimeter bounds                                        | `30% -> 20%`  | `80% -> 88%`    | Deep fringe noise floor; stays audible behind heavy static rather than snapping to dead air.                                           |
 
-### Island Gating, Skyscraper Shadow & Elevation Rules (`IsWtokAvailable` & `ComputeWtokSignalMix`)
+### Island Coverage, Urban Multipath & Rooftop DX (`IsWtokAvailable` & `ComputeWtokSignalMix`)
 
-Implemented in [`plugins/Radio/Radio.cpp`](../plugins/Radio/Radio.cpp#L1082-L1138) and [`plugins/Radio/RadioSignal.hpp`](../plugins/Radio/RadioSignal.hpp#L255-L316):
+Implemented in [`plugins/Radio/Radio.cpp`](../plugins/Radio/Radio.cpp#L1129-L1149) and [`plugins/Radio/RadioSignal.hpp`](../plugins/Radio/RadioSignal.hpp#L255-L390):
 
-1. **Portland (`LEVEL_INDUSTRIAL`):** Station is always tunable on the dial; signal strictly follows the radial `5,000 W` curve above plus `ApplyUndergroundFade` (Porter Tunnel / subway fade to static then silence past `738 m` tunnel depth).
-2. **Staunton Island (`LEVEL_COMMERCIAL`) — Knife-Edge Downtown Shadow:**
-   - **East Staunton Corridor (`IsInWtokEastStauntonZone`):** Available along the eastern shoreline/avenue facing Portland across the East River (`px >= 355` entry / `px >= 345` hysteresis, `py` within `-1200..-260` / `-1220..-240`), covering Newport piers, Callahan Bridge west landing, Asuka's pier, and eastern Torrington. Crossing west between `X = 435` and `X = 345` invokes a `85%` building-shadow attenuation (`static -> 95%`) before dropping off the dial entirely behind Midtown's skyscrapers.
-   - **Shoreside Lift Bridge Span (`IsOnLiftBridgeAfterLoop`):** Re-locks onto the dial while elevated on the bridge (`px` `-575..-35`, `py` `-658..-604`, `pz >= 34.0`), delivering `58% -> 80%` program gain (`42% -> 22%` static) scaling with deck altitude (`34 m -> 48 m`).
-3. **Shoreside Vale (`LEVEL_SUBURBAN`) — Terrain Elevation Recovery:**
-   - Tunable across Shoreside because Staunton's skyline sits directly along the sightline from Chinatown (`(1031.92, -552.36)`). Signal clarity scales linearly with **player altitude (`pz` from `8 m` to `80 m`)**:
-     - **Valley / Shoreside Airport / Pike Creek Sea Level (`Z <= 8 m`):** Heavy Staunton skyline occlusion — `18%` program / `90%` static (faint, heavily mono-filtered carrier).
-     - **Cedar Grove Hills, Wichita Gardens & Cochrane Dam Crest (`Z -> 80 m`):** Rising above Staunton's rooftop plane clears the Fresnel zone, restoring up to **`88%` program / `16%` static** (`zProg = 0.18 + 0.70 * zNorm`, `zStatic = 0.90 - 0.74 * zNorm`), blending smoothly onto the Lift Bridge span above `Z = 24 m`.
-4. **Pocket Radio & Real-Time Signal DSP ([`RadioDsp.hpp`](../plugins/Radio/RadioDsp.hpp#L71-L111)):**
+1. **Always Tunable on All Three Islands (`IsWtokAvailable`):** Returns `true` across Portland (`LEVEL_INDUSTRIAL`), Staunton (`LEVEL_COMMERCIAL`), and Shoreside Vale (`LEVEL_SUBURBAN`) so WTOK never kicks the player off-station or drops silently off the dial when driving past `X = 345` or `Y = -240`.
+2. **Portland (`LEVEL_INDUSTRIAL`):** Strictly follows `ComputeWtokRadialMix` (`100%` clear across Chinatown/Callahan east/Trenton/Docks) plus `ApplyUndergroundFade`.
+3. **Staunton Island (`LEVEL_COMMERCIAL`) — Line-of-Sight Corridors, Coastal Dip, Cliff Face, Stadium & Urban Canyons:**
+   - **Clear Sightlines:** The eastern waterfront (`px >= 380`, including Callahan west ramp `(397.98, -715.04)`), North/NE Staunton low/mid-rise zones east of the stadium (`py >= -410`, including the arch bridge `(561.20, -224.09)` and `(273.26, 78.24)`), the grassy ridge north of the stadium overlooking Rockford (`119.04, 178.49`), and the wide E-W cross-island corridor along `Y ≈ -932` (`(193.98, -931.73)` to `(-94.75, -932.38)`) bypass heavy building shadow so WTOK stays crisp or fairly clear.
+   - **NE Staunton Coastal Dip (`(507.72, -29.76, Z = 3.74)` between `(565.41, -407.10, Z = 20.68)` and `(273.26, 78.24, Z = 15.56)`):** Dropping below `Z = 11.5 m` into the low coastal hollow blends in mild terrain static (up to `~34%` static / `~83%` prog at `Z ≈ 4 m`) while leaving the arch bridge (`Z = 12.4–12.9 m`) and ridge ends clear.
+   - **Downtown / Bedford Point Skyscraper & Liberty Memorial Coliseum (`Clnm_stadium`) Shadow:** Inside the dense high-rise blocks (`px < 380` and `py < -410`, outside the `Y ≈ -932` corridor) and behind the `81 m`-tall stadium (`Clnm_stadium`) along the western/NW/SW loop road bounded by `(87.27, 80.25)`, `(-92.46, -277.56)`, and `(-187.10, -96.99)`, building shadow attenuates program gain by up to `45%` and lifts static up toward `76%` at street level — fading into heavy static + muffled LPF/mono rather than cutting off — while climbing onto rooftops (`pz >= 30 m`) or the elevated Lift Bridge approach (`IsOnLiftBridgeAfterLoop`) restores clear reception.
+   - **Aspatria West / NW Coastal Cliff & Hill + Stadium Interference (`(-225.49, -29.92, Z = 2.72)` and `(-126.70, 95.12, Z = 2.39)`):** Along the low waterfront path (`pz < 11.5 m`) hugging the grassy hill slope and vertical rock cliff wall directly behind `Clnm_stadium`, combined cliff + stadium multipath attenuation drops program gain down to **`~18%–21%`** behind **`~84%–85%`** static with narrow LPF/mono, then clears right back up when climbing onto the upper grassy ridge crest (`Z >= 12 m`) or rounding northeast past `(87.27, 80.25)` and `(119.04, 178.49, 11.04)`.
+4. **Shoreside Vale (`LEVEL_SUBURBAN`) — Distance Fade & Rooftop DX Recovery:**
+   - Starts from `ComputeWtokRadialMix` (`~1.6–2.5 km` fringe distance across Shoreside), adds low-elevation skyline diffraction loss at valley/airport altitude (`pz < 26 m` -> ~`32%` prog / `75%` static at Francis Intl), and smoothly recovers up to **`~86%–92%` prog / `10%–19%` static** as `pz` climbs from `32 m` to `72 m` onto Cochrane Dam, Cedar Grove hills, Wichita Gardens tenement roofs (`Z ≈ 58–75 m`), and Pike Creek rooftops (`Z ≈ 58–87 m`).
+5. **Pocket Radio & Real-Time Signal DSP ([`RadioDsp.hpp`](../plugins/Radio/RadioDsp.hpp#L71-L111)):**
    - As clarity drops, Mss32 `MIXER_merge` sweeps a Butterworth low-pass filter from `16 kHz` down to `1,150 Hz` and progressively collapses L/R stereo into mono.
    - On foot outside vehicles, the Pocket Radio applies an `850 Hz` high-pass, `+7.5 dB` presence peak at `1,850 Hz`, `<= 5.6 kHz` LPF, and `100%` mono mixdown.
 
@@ -78,24 +79,24 @@ Implemented in [`plugins/Radio/Radio.cpp`](../plugins/Radio/Radio.cpp#L1082-L113
 
 Compiled via [`scripts/build-radio.ts`](../scripts/build-radio.ts) with two-pass `-16 LUFS` loudnorm normalization, `-45 dB` edge-silence trimming, `1 s` track crossfades, and strict `192 kbps CBR` MP3 encoding:
 
-| #   | Artist                         | Track                                       | Album                                            | Length |
-| --- | ------------------------------ | ------------------------------------------- | ------------------------------------------------ | ------ |
-| 01  | DIR EN GREY                    | 24個シリンダー (`24 Cylinders`)             | 鬼葬 (`KISOU`)                                   | `6:09` |
-| 02  | deadman                        | 桜と雨 - sakura to ame                      | site of scaffold                                 | `3:24` |
-| 03  | ASCA                           | Resister                                    | Hyakka Ryoran                                    | `3:48` |
-| 04  | YUI                            | Again                                       | HOLIDAYS IN THE SUN                              | `4:15` |
-| 05  | waka                           | ルナ - Runa                                 | Runa                                             | `4:11` |
-| 06  | Plastic Tree                   | 雨ニ唄エバ - Ame ni Utaeba                  | Traumerei                                        | `6:45` |
-| 07  | EGOIST                         | エウテルペ - Euterpe                        | Departures - Anata Ni Okuru Ai No Uta            | `3:49` |
-| 08  | Plastic Tree                   | スピカ - Supika                             | Supika                                           | `5:10` |
-| 09  | ReoNa                          | トウシンダイ - Toushindai                   | Forget-me-not                                    | `5:15` |
-| 10  | TK from Ling tosite sigure     | Unravel                                     | Fantastic Magic                                  | `3:59` |
-| 11  | LiSA                           | 罪人 - Tsumibito                            | LiSA BEST -LOUD-                                 | `4:08` |
-| 12  | eill                           | フィナーレ。 - Finale.                      | Pre-Romance / Finale.                            | `4:03` |
-| 13  | DIR EN GREY                    | CONCEIVED SORROW                            | THE MARROW OF A BONE                             | `4:50` |
-| 14  | deadman                        | additional cause for sorrow                 | in the direction of sunrise and night light      | `3:22` |
-| 15  | the GazettE                    | Without a Trace                             | Traces Vol. 2                                    | `4:21` |
-| 16  | Ling tosite sigure             | Seacret Cm                                  | Just a Moment                                    | `4:06` |
-| 17  | ReoNa                          | 虹の彼方に - Niji No Kanatani               | Forget-me-not                                    | `4:54` |
-| 18  | the GazettE                    | 千鶴 - CHIZURU                              | STACKED RUBBISH                                  | `5:48` |
-| 19  | Stereopony                     | ヒトヒラのハナビラ - Hitohira No Hanabira   | Hydrangea Ga Saiteiru                            | `3:34` |
+| #   | Artist                     | Track                                     | Album                                       | Length |
+| --- | -------------------------- | ----------------------------------------- | ------------------------------------------- | ------ |
+| 01  | DIR EN GREY                | 24個シリンダー (`24 Cylinders`)           | 鬼葬 (`KISOU`)                              | `6:09` |
+| 02  | deadman                    | 桜と雨 - sakura to ame                    | site of scaffold                            | `3:24` |
+| 03  | ASCA                       | Resister                                  | Hyakka Ryoran                               | `3:48` |
+| 04  | YUI                        | Again                                     | HOLIDAYS IN THE SUN                         | `4:15` |
+| 05  | waka                       | ルナ - Runa                               | Runa                                        | `4:11` |
+| 06  | Plastic Tree               | 雨ニ唄エバ - Ame ni Utaeba                | Traumerei                                   | `6:45` |
+| 07  | EGOIST                     | エウテルペ - Euterpe                      | Departures - Anata Ni Okuru Ai No Uta       | `3:49` |
+| 08  | Plastic Tree               | スピカ - Supika                           | Supika                                      | `5:10` |
+| 09  | ReoNa                      | トウシンダイ - Toushindai                 | Forget-me-not                               | `5:15` |
+| 10  | TK from Ling tosite sigure | Unravel                                   | Fantastic Magic                             | `3:59` |
+| 11  | LiSA                       | 罪人 - Tsumibito                          | LiSA BEST -LOUD-                            | `4:08` |
+| 12  | eill                       | フィナーレ。 - Finale.                    | Pre-Romance / Finale.                       | `4:03` |
+| 13  | DIR EN GREY                | CONCEIVED SORROW                          | THE MARROW OF A BONE                        | `4:50` |
+| 14  | deadman                    | additional cause for sorrow               | in the direction of sunrise and night light | `3:22` |
+| 15  | the GazettE                | Without a Trace                           | Traces Vol. 2                               | `4:21` |
+| 16  | Ling tosite sigure         | Seacret Cm                                | Just a Moment                               | `4:06` |
+| 17  | ReoNa                      | 虹の彼方に - Niji No Kanatani             | Forget-me-not                               | `4:54` |
+| 18  | the GazettE                | 千鶴 - CHIZURU                            | STACKED RUBBISH                             | `5:48` |
+| 19  | Stereopony                 | ヒトヒラのハナビラ - Hitohira No Hanabira | Hydrangea Ga Saiteiru                       | `3:34` |
