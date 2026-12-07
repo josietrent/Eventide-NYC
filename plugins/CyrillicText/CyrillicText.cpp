@@ -27,6 +27,12 @@ constexpr uintptr_t ADDR_FONT_GET_CHAR_SIZE = 0x501840;
 constexpr uintptr_t ADDR_FONT_GET_STRING_WIDTH = 0x5018A0;
 constexpr uintptr_t ADDR_FONT_DRAW_FONTS = 0x501B50;
 
+// CFont::ParseToken (~w~) and CHud::Draw base text color pushes (RGBA)
+constexpr uintptr_t ADDR_FONT_PARSE_TOKEN_W_COLOR = 0x501A5A;
+constexpr uintptr_t ADDR_HUD_SUBTITLE_COLOR = 0x508891;
+constexpr uintptr_t ADDR_HUD_HELP_COLOR_1 = 0x509427;
+constexpr uintptr_t ADDR_HUD_HELP_COLOR_2 = 0x5094DB;
+
 constexpr uintptr_t ADDR_SPRITE_DELETE = 0x51EA00;
 constexpr uintptr_t ADDR_SPRITE_SET_TEXTURE = 0x51EA40;
 constexpr uintptr_t ADDR_SPRITE_SET_ADDRESSING = 0x51EAA0;
@@ -496,6 +502,40 @@ bool InstallDetour(uintptr_t addr, void *hookFn, FnPtr *outOrig) {
   return true;
 }
 
+bool PatchPushRgbWhite(uintptr_t pushAlphaAddr, uint8_t expectedRgb) {
+  const uint8_t *p = reinterpret_cast<const uint8_t *>(pushAlphaAddr);
+  auto isPushImm32 = [](const uint8_t *insn, uint8_t val) {
+    return insn[0] == 0x68 && insn[1] == val && insn[2] == 0x00 &&
+           insn[3] == 0x00 && insn[4] == 0x00;
+  };
+  if (!isPushImm32(p, 0xFF) || !isPushImm32(p + 5, expectedRgb) ||
+      !isPushImm32(p + 10, expectedRgb) || !isPushImm32(p + 15, expectedRgb)) {
+    return false;
+  }
+
+  const uintptr_t patchAddr = pushAlphaAddr + 5;
+  HookEntry entry;
+  entry.addr = patchAddr;
+  entry.patchLen = 15;
+  std::memcpy(entry.origBytes, reinterpret_cast<const void *>(patchAddr), 15);
+
+  DWORD oldProt = 0;
+  if (!VirtualProtect(reinterpret_cast<void *>(patchAddr), 15,
+                      PAGE_EXECUTE_READWRITE, &oldProt)) {
+    return false;
+  }
+  uint8_t *dst = reinterpret_cast<uint8_t *>(patchAddr);
+  dst[1] = 0xFF;
+  dst[6] = 0xFF;
+  dst[11] = 0xFF;
+  VirtualProtect(reinterpret_cast<void *>(patchAddr), 15, oldProt, &oldProt);
+  FlushInstructionCache(GetCurrentProcess(), dst, 15);
+
+  entry.active = true;
+  g_hooks.push_back(entry);
+  return true;
+}
+
 void RemoveAllHooks() {
   for (auto it = g_hooks.rbegin(); it != g_hooks.rend(); ++it) {
     if (!it->active)
@@ -891,6 +931,14 @@ void InstallDeferredFontHooks() {
   ok &= InstallDetour(ADDR_FONT_GET_STRING_WIDTH, &Hook_GetStringWidth,
                       &g_origGetStringWidth);
   ok &= InstallDetour(ADDR_FONT_DRAW_FONTS, &Hook_DrawFonts, &g_origDrawFonts);
+
+  bool whiteOk = true;
+  whiteOk &= PatchPushRgbWhite(ADDR_FONT_PARSE_TOKEN_W_COLOR, 0xAF);
+  whiteOk &= PatchPushRgbWhite(ADDR_HUD_SUBTITLE_COLOR, 0xEB);
+  whiteOk &= PatchPushRgbWhite(ADDR_HUD_HELP_COLOR_1, 0xAF);
+  whiteOk &= PatchPushRgbWhite(ADDR_HUD_HELP_COLOR_2, 0xAF);
+  WriteLog(whiteOk ? "White text (~w~ / HUD) patches OK"
+                   : "White text (~w~ / HUD) patches partial/failed");
 
   WriteLog(ok ? "Font hooks installed OK" : "Font hooks partial/failed");
 }
