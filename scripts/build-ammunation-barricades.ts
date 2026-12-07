@@ -948,7 +948,7 @@ function buildPortlandPlanksDff(): Uint8Array {
 
 // ============================================================================
 // 4. Staunton Cross-Nailed Doorway Cluster DFF (ammu_cluster_com, ID 1270)
-// Placed at (341.91, -716.65, 26.48)
+// Placed at (352.01, -711.46, 26.48) rotated 180 deg Z (0, 0, 1, 0) to face North
 // Doorway opening: X in [-0.801 .. +0.793], Z in [-1.154 .. +1.148], wall face Y = 0.0
 // ============================================================================
 function buildStauntonClusterDff(): Uint8Array {
@@ -2092,7 +2092,7 @@ export async function buildAmmunationBarricades(
     "comnbtm/comNbtm.ipl": {
       id: STAUNTON_CLUSTER_ID,
       lines: [
-        `${STAUNTON_CLUSTER_ID}, ammu_cluster_com, 341.91, -716.65, 26.48, 1, 1, 1, 0, 0, 0, 1`,
+        `${STAUNTON_CLUSTER_ID}, ammu_cluster_com, 352.01, -711.46, 26.48, 1, 1, 1, 0, 0, 1, 0`,
       ],
     },
   };
