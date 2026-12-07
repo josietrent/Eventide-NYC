@@ -29,6 +29,7 @@ import { buildMarieSkin } from "./build-marie-skin.ts";
 import { buildSpeedSigns } from "./build-speed-signs.ts";
 import { buildCliffAccess } from "./build-cliff-access.ts";
 import { buildPicnicStairs } from "./build-picnic-stairs.ts";
+import { buildNorthShoreside } from "./build-north-shoreside.ts";
 import { buildHudTxd } from "./build-hud-txd.ts";
 import { buildAmmunationBarricades } from "./build-ammunation-barricades.ts";
 import { buildWkwsAssets, WKWS_BILLBOARD_TXDS } from "./build-wkws-assets.ts";
@@ -1458,7 +1459,7 @@ if (shouldRun(27, "playerskinfix")) {
   say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
 }
 
-// Ensure speed limit signs, Cedar Grove cliff access & switchback stairs, Ammu-Nation barricades, Chinatown WTOK antenna & Hepburn Heights dirt road (TXD/DFF/COL/IDE/IPLs) are current before map & models packaging
+// Ensure speed limit signs, Cedar Grove cliff access & switchback stairs, northern Shoreside Vale terrain, Ammu-Nation barricades, Chinatown WTOK antenna & Hepburn Heights dirt road (TXD/DFF/COL/IDE/IPLs) are current before map & models packaging
 if (shouldRun(18, "map") || shouldRun(20, "models")) {
   const speedSignsScript = join(cwd, "scripts", "build-speed-signs.ts");
   const speedSignOutputs = [
@@ -1520,6 +1521,7 @@ if (shouldRun(18, "map") || shouldRun(20, "models")) {
   const picnicStairsHash = await sha256(
     await Deno.readFile(picnicStairsScript),
   );
+  let rebuiltPicnicStairs = false;
   if (
     forceArg ||
     rebuiltSpeedSigns ||
@@ -1532,8 +1534,44 @@ if (shouldRun(18, "map") || shouldRun(20, "models")) {
     );
     const res = await buildPicnicStairs(cwd);
     await saveHash(picnicStairsScript, picnicStairsHash);
+    rebuiltPicnicStairs = true;
     say.pass(
       `Generated picnicstairs.dff (${res.triCount} tris, ${res.colFaceCount} colFaces), generic.col, generic.IDE & landne.ipl`,
+    );
+  }
+
+  const northShoresideScript = join(cwd, "scripts", "build-north-shoreside.ts");
+  const northShoresideOutputs = [
+    join(cwd, "data", "maps", "landne", "LANDne.col"),
+    join(cwd, "data", "models", "gta3.img", "nshore_gnd01.dff"),
+    join(cwd, "data", "models", "gta3.img", "nshore_gnd02.dff"),
+    join(cwd, "data", "models", "gta3.img", "nshore_gnd03.dff"),
+    join(cwd, "data", "models", "gta3.img", "nshore_gnd04.dff"),
+    join(cwd, "data", "models", "gta3.img", "nshore_gnd05.dff"),
+    join(cwd, "data", "models", "gta3.img", "nshore_gnd06.dff"),
+    join(cwd, "data", "models", "gta3.img", "LODnshorgnd.dff"),
+    join(cwd, "data", "models", "coll", "generic.col"),
+    join(cwd, "data", "maps", "generic.IDE"),
+    join(cwd, "data", "maps", "landne", "landne.ipl"),
+  ];
+  const northShoresideHash = await sha256(
+    await Deno.readFile(northShoresideScript),
+  );
+  if (
+    forceArg ||
+    rebuiltSpeedSigns ||
+    rebuiltCliffAccess ||
+    rebuiltPicnicStairs ||
+    !(await allExist(northShoresideOutputs)) ||
+    hashCache[northShoresideScript] !== northShoresideHash
+  ) {
+    say.heading(
+      "Generating northern Shoreside Vale terrain & ridge collision fix (Option A)...",
+    );
+    const res = await buildNorthShoreside(cwd);
+    await saveHash(northShoresideScript, northShoresideHash);
+    say.pass(
+      `Generated ${res.tiles} DFFs (${res.totalTris} tris, ${res.totalColFaces} COL faces) & patched ${res.patchedChunks} LANDne.col chunks (removedWalls=${res.removedWalls}, restoredFaces=${res.restoredFaces})`,
     );
   }
 

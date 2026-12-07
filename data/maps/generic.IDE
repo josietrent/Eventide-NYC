@@ -335,6 +335,13 @@ objs
 1269, ammu_planks_ind, ammuboards, 1, 110, 0
 1270, ammu_cluster_com, ammuboards, 1, 130, 0
 1274, picnicstairs, cliffstairs, 1, 280, 0
+3153, nshore_gnd01, generic, 1, 299, 0
+3154, nshore_gnd02, generic, 1, 299, 0
+3155, nshore_gnd03, generic, 1, 299, 0
+3156, nshore_gnd04, generic, 1, 299, 0
+3157, nshore_gnd05, generic, 1, 299, 0
+3158, nshore_gnd06, generic, 1, 299, 0
+3159, LODnshorgnd, generic, 1, 2000, 0
 end
 tobj
 end
