@@ -21,6 +21,9 @@ script_name 'WORLD'
 int HealthTmp = 0
 int NoodleCool = 0
 int DamSphereRES = 0
+int SprayNeed = 0
+int SprayCar = 0
+int SprayCarHP = 0
 
 while not Player.IsPlaying($player)
     wait 0
@@ -150,14 +153,45 @@ then
     {$INCLUDE ../utils/lot_cars.txt}
 end
 
-// Keep density multipliers, Pay 'n' Spray states & persistent blips (range-managed by ShortRangeBlips.asi), Harwood Bomb Shop state, short-range weapon blips, Act 2/3 contact markers, and Noodle Shop healing active
+// Keep density multipliers, Pay 'n' Spray states & blips (activated when wanted or car HP < 350 on the loaded island), Harwood Bomb Shop state, short-range weapon blips, Act 2/3 contact markers, and Noodle Shop healing active
 while true
     wait 1000
     if Player.IsPlaying($player)
     then
-        if $SprayBlipIND == 0
+        SprayNeed = 0
+        if Player.IsWantedLevelGreater($player, 0)
         then
-            $SprayBlipIND = Blip.AddSpriteForCoord(924.0, -361.0, 10.0, RadarSprite.Spray)
+            SprayNeed = 1
+        else
+            if Player.IsInAnyCar($player)
+            then
+                Player.StoreCarIsInNoSave($player, SprayCar)
+                if not Car.IsDead(SprayCar)
+                then
+                    Car.GetHealth(SprayCar, SprayCarHP)
+                    if SprayCarHP < 350
+                    then
+                        SprayNeed = 1
+                    end
+                end
+            end
+        end
+
+        if and
+            SprayNeed == 1
+            Streaming.IsCollisionInMemory(LevelName.Industrial)
+            not Streaming.IsCollisionInMemory(LevelName.Commercial)
+        then
+            if $SprayBlipIND == 0
+            then
+                $SprayBlipIND = Blip.AddSpriteForCoord(924.0, -361.0, 10.0, RadarSprite.Spray)
+            end
+        else
+            if not $SprayBlipIND == 0
+            then
+                Blip.Remove($SprayBlipIND)
+                $SprayBlipIND = 0
+            end
         end
 
         if $BarrierIND == 0
@@ -169,9 +203,21 @@ while true
                 Garage.Activate($SprayGarageCOM)
                 $SprayCOMActive = 1
             end
-            if $SprayBlipCOM == 0
+            if and
+                SprayNeed == 1
+                Streaming.IsCollisionInMemory(LevelName.Commercial)
+                not Streaming.IsCollisionInMemory(LevelName.Industrial)
             then
-                $SprayBlipCOM = Blip.AddSpriteForCoord(381.0, -493.5, 25.5, RadarSprite.Spray)
+                if $SprayBlipCOM == 0
+                then
+                    $SprayBlipCOM = Blip.AddSpriteForCoord(381.0, -493.5, 25.5, RadarSprite.Spray)
+                end
+            else
+                if not $SprayBlipCOM == 0
+                then
+                    Blip.Remove($SprayBlipCOM)
+                    $SprayBlipCOM = 0
+                end
             end
             if $StauntonContactsCreated == 0
             then
@@ -220,9 +266,21 @@ while true
                 Garage.Activate($SprayGarageRES)
                 $SprayRESActive = 1
             end
-            if $SprayBlipRES == 0
+            if and
+                SprayNeed == 1
+                Streaming.IsCollisionInMemory(LevelName.Suburban)
+                not Streaming.IsCollisionInMemory(LevelName.Commercial)
             then
-                $SprayBlipRES = Blip.AddSpriteForCoord(-1138.7, 34.7, 58.5, RadarSprite.Spray)
+                if $SprayBlipRES == 0
+                then
+                    $SprayBlipRES = Blip.AddSpriteForCoord(-1138.7, 34.7, 58.5, RadarSprite.Spray)
+                end
+            else
+                if not $SprayBlipRES == 0
+                then
+                    Blip.Remove($SprayBlipRES)
+                    $SprayBlipRES = 0
+                end
             end
             if $DamBlipRES == 0
             then

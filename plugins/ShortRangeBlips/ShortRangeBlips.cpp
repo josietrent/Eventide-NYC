@@ -32,9 +32,18 @@ constexpr uintptr_t ADDR_TRANSFORM_REAL_TO_RADAR = 0x004A50D0;
 constexpr uintptr_t ADDR_LIMIT_RADAR_POINT = 0x004A4F30;
 constexpr uintptr_t ADDR_CALCULATE_BLIP_ALPHA = 0x004A4F90;
 constexpr uintptr_t ADDR_TRANSFORM_RADAR_TO_SCREEN = 0x004A5040;
-constexpr uintptr_t ADDR_RADAR_RANGE = 0x008E281C;  // CRadar::m_radarRange
+constexpr uintptr_t ADDR_RADAR_RANGE = 0x008E281C; // CRadar::m_radarRange
+constexpr uintptr_t ADDR_COLLISION_IN_MEMORY =
+    0x008F6250; // CCollision::ms_collisionInMemory (1=IND, 2=COM, 3=SUB)
+constexpr uintptr_t ADDR_CURR_LEVEL =
+    0x00941514; // CGame::currLevel (fallback when collision == 0)
 constexpr uintptr_t ADDR_SCRIPT_SPACE = 0x0074B248; // CTheScripts::ScriptSpace
 constexpr int32_t VAR_IDX_INTRO_PASSED = 5005;      // $Intro_Passed
+
+constexpr int32_t LEVEL_GENERIC = 0;
+constexpr int32_t LEVEL_INDUSTRIAL = 1;
+constexpr int32_t LEVEL_COMMERCIAL = 2;
+constexpr int32_t LEVEL_SUBURBAN = 3;
 
 constexpr uintptr_t ADDR_FIND_PLAYER_VEHICLE = 0x004A10C0;
 constexpr uintptr_t ADDR_FIND_PLAYER_PED = 0x004A1150;
@@ -172,6 +181,29 @@ bool IsIntroPassed() {
   const auto *scriptSpace =
       reinterpret_cast<const int32_t *>(ADDR_SCRIPT_SPACE);
   return scriptSpace[VAR_IDX_INTRO_PASSED] != 0;
+}
+
+int32_t GetLoadedCollisionLevel() {
+  const int32_t coll =
+      *reinterpret_cast<const int32_t *>(ADDR_COLLISION_IN_MEMORY);
+  if (coll >= LEVEL_INDUSTRIAL && coll <= LEVEL_SUBURBAN) {
+    return coll;
+  }
+  const int32_t curr = *reinterpret_cast<const int32_t *>(ADDR_CURR_LEVEL);
+  if (curr >= LEVEL_INDUSTRIAL && curr <= LEVEL_SUBURBAN) {
+    return curr;
+  }
+  return LEVEL_GENERIC;
+}
+
+int32_t GetLevelFromWorldX(float worldX) {
+  if (worldX >= 600.0f) {
+    return LEVEL_INDUSTRIAL;
+  }
+  if (worldX <= -350.0f) {
+    return LEVEL_SUBURBAN;
+  }
+  return LEVEL_COMMERCIAL;
 }
 
 bool ShouldShowSprayLongRange() {
@@ -511,12 +543,23 @@ void __cdecl Hook_DrawNorthAndBusStops(uint32_t spriteId, float x, float y,
   origDrawRadarSprite(spriteId, x, y, alpha);
 }
 
-bool __stdcall ShouldSkipBlip(uint32_t sprite, float dist) {
+bool __stdcall ShouldSkipBlip(uint32_t sprite, float dist, float worldX,
+                              float worldY) {
+  (void)worldY;
   if (sprite >= MAX_RADAR_SPRITE_ID) {
     return false;
   }
   if (!g_showSprites[sprite]) {
     return true;
+  }
+  // Keep Pay 'n' Spray and Bomb Shop blips restricted to the currently loaded
+  // island's collision so cross-island blips never clutter the minimap.
+  if (sprite == SPRITE_SPRAY || sprite == SPRITE_BOMB) {
+    const int32_t loadedLevel = GetLoadedCollisionLevel();
+    if (loadedLevel != LEVEL_GENERIC &&
+        GetLevelFromWorldX(worldX) != loadedLevel) {
+      return true;
+    }
   }
   if (sprite == SPRITE_SPRAY && ShouldShowSprayLongRange()) {
     return false;
@@ -534,8 +577,10 @@ __declspec(naked) void Hook_CoordSpriteDraw() {
     push ecx
     push edx
     movzx eax, ax
-    push dword ptr [esp + 0x3C] // dist stored at [esp+28h] before 0x4A4610 alpha
-                             // push (+4) and 4 saved regs (+16)
+    push dword ptr [ebp + 0x006ED5F0] // m_vec2DPos.y
+    push dword ptr [ebp + 0x006ED5EC] // m_vec2DPos.x
+    push dword ptr [esp + 0x44] // dist stored at [esp+28h] before 0x4A4610 alpha
+                           // push (+4), 4 saved regs (+16), and worldY/X (+8)
     push eax
     call ShouldSkipBlip
     test al, al
@@ -548,7 +593,7 @@ __declspec(naked) void Hook_CoordSpriteDraw() {
     ret
   skip_blip:
     popfd
-    add esp, 4                       // discard alpha pushed at 0x4A4610
+    add esp, 4                     // discard alpha pushed at 0x4A4610
     push ADDR_LOOP_NEXT_BLIP
     ret
   }
