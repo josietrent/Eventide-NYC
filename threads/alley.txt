@@ -8,7 +8,7 @@
 :Alley
 script_name 'Alley'
 
-Char Luigi = 0
+Char Pentor = 0
 Car Cheetah = 0
 Blip CarBlip = 0
 Blip Destination = 0
@@ -63,11 +63,11 @@ Player.SetCoordinates($player, 1322.34, -476.86, 49.75)
 Player.SetCurrentWeapon($player, WeaponType.Pistol)
 World.ClearArea(1344.11, -448.69, 49.79, 6.0, True)
 World.ClearArea(1329.52, -452.97, 54.48, 6.0, True)
-Luigi = Char.Create(PedType.Special, #SPECIAL01, 1329.52, -452.97, 54.48)
+Pentor = Char.Create(PedType.Special, #SPECIAL01, 1329.52, -452.97, 54.48)
 Cheetah = Car.Create(#CHEETAH, 1344.11, -448.69, 49.79)
 Car.SetHeading(Cheetah, 90.0)
 Camera.SetFixedPosition(1330.05, -469.82, 49.77, 0.0, 0.0, 0.0)
-Camera.PointAtChar(Luigi, CameraMode.FollowPed, SwitchType.JumpCut)
+Camera.PointAtChar(Pentor, CameraMode.FollowPed, SwitchType.JumpCut)
 TIMERA = 0
 while TIMERA < 500
     wait 0
@@ -92,14 +92,14 @@ while TIMERA < 1500
         jump @Alley_Briefing_Skip
     end
 end
-Char.SetObjGotoCoordOnFoot(Luigi, 1330.30, -465.53)
+Char.SetObjGotoCoordOnFoot(Pentor, 1330.30, -465.53)
 
 :Alley_102
-while not Char.LocateAnyMeans2D(Luigi, 1330.30, -465.53, 0.5, 0.5, False)
+while not Char.LocateAnyMeans2D(Pentor, 1330.30, -465.53, 0.5, 0.5, False)
     wait 0
     if or
         not Player.IsPlaying($player)
-        not Char.IsStillAlive(Luigi)
+        not Char.IsStillAlive(Pentor)
         not Car.IsStillAlive(Cheetah)
     then
         jump @Alley_Fail
@@ -113,12 +113,12 @@ while not Char.LocateAnyMeans2D(Luigi, 1330.30, -465.53, 0.5, 0.5, False)
     end
 end
 
-Char.SetObjGotoCoordOnFoot(Luigi, 1325.80, -472.60)
-while not Char.LocateAnyMeans2D(Luigi, 1325.80, -472.60, 0.5, 0.5, False)
+Char.SetObjGotoCoordOnFoot(Pentor, 1325.80, -472.60)
+while not Char.LocateAnyMeans2D(Pentor, 1325.80, -472.60, 0.5, 0.5, False)
     wait 0
     if or
         not Player.IsPlaying($player)
-        not Char.IsStillAlive(Luigi)
+        not Char.IsStillAlive(Pentor)
         not Car.IsStillAlive(Cheetah)
     then
         jump @Alley_Fail
@@ -133,8 +133,8 @@ while not Char.LocateAnyMeans2D(Luigi, 1325.80, -472.60, 0.5, 0.5, False)
 end
 
 Camera.SetFixedPosition(1324.07, -474.73, 50.55, 0.0, 0.0, 0.0)
-Camera.PointAtChar(Luigi, CameraMode.Fixed, SwitchType.JumpCut)
-Char.SetObjNoObj(Luigi)
+Camera.PointAtChar(Pentor, CameraMode.Fixed, SwitchType.JumpCut)
+Char.SetObjNoObj(Pentor)
 TIMERA = 0
 while TIMERA < 250
     wait 0
@@ -146,7 +146,7 @@ while TIMERA < 250
         jump @Alley_Briefing_Skip
     end
 end
-Char.SetHeading(Luigi, 140.9)
+Char.SetHeading(Pentor, 140.9)
 Player.SetHeading($player, 320.9)
 wait 0
 Text.PrintString("I've never seen you around before. You're new to the city, ain't ya?", 5000)
@@ -173,7 +173,7 @@ while TIMERA < 3500
         jump @Alley_Briefing_Skip
     end
 end
-Camera.PointAtChar(Luigi, CameraMode.Fixed, SwitchType.JumpCut)
+Camera.PointAtChar(Pentor, CameraMode.Fixed, SwitchType.JumpCut)
 Text.PrintString("You don't talk much. What, did a cat cut out your tongue?", 4000)
 TIMERA = 0
 while TIMERA < 4000
@@ -223,9 +223,9 @@ while TIMERA < 1000
         jump @Alley_Briefing_Skip
     end
 end
-Camera.PointAtChar(Luigi, CameraMode.Fixed, SwitchType.JumpCut)
+Camera.PointAtChar(Pentor, CameraMode.Fixed, SwitchType.JumpCut)
 Text.PrintString("Woah there, now! Take it easy, kid! I was just bustin' your balls!", 5000)
-Char.SetWaitState(Luigi, WaitState.PlayAnimHandsUp, 2000)
+Char.SetWaitState(Pentor, WaitState.PlayAnimHandsUp, 2000)
 TIMERA = 0
 while TIMERA < 2000
     wait 0
@@ -238,7 +238,7 @@ while TIMERA < 2000
     end
 end
 Char.SetObjNoObj($scplayer)
-Char.SetHeading(Luigi, 140.9)
+Char.SetHeading(Pentor, 140.9)
 Player.SetHeading($player, 320.9)
 Text.PrintString("I can see clearly that you do, but do you know your way around town?", 6000)
 TIMERA = 0
@@ -253,8 +253,8 @@ while TIMERA < 6000
     end
 end
 Text.PrintString("Come with me! I'll show you around.", 4000)
-Char.SetObjGotoCoordOnFoot(Luigi, 1336.43, -466.82)
-Char.SetRunning(Luigi, True)
+Char.SetObjGotoCoordOnFoot(Pentor, 1336.43, -466.82)
+Char.SetRunning(Pentor, True)
 TIMERA = 0
 while TIMERA < 2500
     wait 0
@@ -276,13 +276,13 @@ Hud.SwitchWidescreen(False)
 Camera.DoFade(1000, Fade.In)
 wait 500
 Player.SetControl($player, True)
-Char.SetObjGotoCoordOnFoot(Luigi, 1336.43, -466.82)
-Char.SetRunning(Luigi, True)
-while not Char.LocateAnyMeans2D(Luigi, 1336.43, -466.82, 1.5, 1.5, False)
+Char.SetObjGotoCoordOnFoot(Pentor, 1336.43, -466.82)
+Char.SetRunning(Pentor, True)
+while not Char.LocateAnyMeans2D(Pentor, 1336.43, -466.82, 1.5, 1.5, False)
     wait 0
     if or
         not Player.IsPlaying($player)
-        not Char.IsStillAlive(Luigi)
+        not Char.IsStillAlive(Pentor)
         not Car.IsStillAlive(Cheetah)
     then
         jump @Alley_Fail
@@ -295,7 +295,7 @@ while not Char.LocateAnyMeans2D(Luigi, 1336.43, -466.82, 1.5, 1.5, False)
         jump @Alley_Briefing_Skip
     end
 end
-Char.SetObjEnterCarAsPassenger(Luigi, Cheetah)
+Char.SetObjEnterCarAsPassenger(Pentor, Cheetah)
 jump @Alley_103
 
 :Alley_Briefing_Skip
@@ -311,14 +311,14 @@ then
     then
         jump @Alley_Fail
     end
-    if not Luigi == 0
+    if not Pentor == 0
     then
-        if not Char.IsStillAlive(Luigi)
+        if not Char.IsStillAlive(Pentor)
         then
             jump @Alley_Fail
         end
-        Char.SetCoordinates(Luigi, 1344.0, -446.5, 49.79)
-        Char.SetObjEnterCarAsPassenger(Luigi, Cheetah)
+        Char.SetCoordinates(Pentor, 1344.0, -446.5, 49.79)
+        Char.SetObjEnterCarAsPassenger(Pentor, Cheetah)
     end
 end
 Camera.SetFadingColor(40, 0, 70)
@@ -332,13 +332,13 @@ while true
     wait 0
     if or
         not Player.IsPlaying($player)
-        not Char.IsStillAlive(Luigi)
+        not Char.IsStillAlive(Pentor)
         not Car.IsStillAlive(Cheetah)
     then
         jump @Alley_Fail
     end
     if
-        Char.IsInCar(Luigi, Cheetah)
+        Char.IsInCar(Pentor, Cheetah)
     then
         CarBlip = Blip.AddForCar(Cheetah)
         Player.SetControl($player, True)
@@ -353,7 +353,7 @@ while true
     wait 0
     if or
         not Player.IsPlaying($player)
-        not Char.IsStillAlive(Luigi)
+        not Char.IsStillAlive(Pentor)
         not Car.IsStillAlive(Cheetah)
     then
         jump @Alley_Fail
@@ -383,7 +383,7 @@ while true
     wait 0
     if or
         not Player.IsPlaying($player)
-        not Char.IsStillAlive(Luigi)
+        not Char.IsStillAlive(Pentor)
         not Car.IsStillAlive(Cheetah)
     then
         jump @Alley_Fail
@@ -393,7 +393,7 @@ while true
     if and
         NeedsSpray == 0
         Player.IsInCar($player, Cheetah)
-        Char.IsInCar(Luigi, Cheetah)
+        Char.IsInCar(Pentor, Cheetah)
         Player.LocateAnyMeans3D($player, 1041.88, -923.84, 14.82, 3.0, 3.0, 3.0, True)
     then
         Blip.Remove(Destination)
@@ -409,7 +409,7 @@ while true
             wait 0
             if or
                 not Player.IsPlaying($player)
-                not Char.IsStillAlive(Luigi)
+                not Char.IsStillAlive(Pentor)
                 not Car.IsStillAlive(Cheetah)
             then
                 jump @Alley_Fail
@@ -429,7 +429,7 @@ while true
             wait 0
             if or
                 not Player.IsPlaying($player)
-                not Char.IsStillAlive(Luigi)
+                not Char.IsStillAlive(Pentor)
                 not Car.IsStillAlive(Cheetah)
             then
                 jump @Alley_Fail
@@ -449,7 +449,7 @@ while true
             wait 0
             if or
                 not Player.IsPlaying($player)
-                not Char.IsStillAlive(Luigi)
+                not Char.IsStillAlive(Pentor)
                 not Car.IsStillAlive(Cheetah)
             then
                 jump @Alley_Fail
@@ -471,7 +471,7 @@ while true
             wait 0
             if or
                 not Player.IsPlaying($player)
-                not Char.IsStillAlive(Luigi)
+                not Char.IsStillAlive(Pentor)
                 not Car.IsStillAlive(Cheetah)
             then
                 jump @Alley_Fail
@@ -491,7 +491,7 @@ while true
             wait 0
             if or
                 not Player.IsPlaying($player)
-                not Char.IsStillAlive(Luigi)
+                not Char.IsStillAlive(Pentor)
                 not Car.IsStillAlive(Cheetah)
             then
                 jump @Alley_Fail
@@ -542,7 +542,7 @@ while true
     wait 0
     if or
         not Player.IsPlaying($player)
-        not Char.IsStillAlive(Luigi)
+        not Char.IsStillAlive(Pentor)
         not Car.IsStillAlive(Cheetah)
     then
         jump @Alley_Fail
@@ -552,7 +552,7 @@ while true
     if and
         NeedsSpray == 0
         Player.IsInCar($player, Cheetah)
-        Char.IsInCar(Luigi, Cheetah)
+        Char.IsInCar(Pentor, Cheetah)
         Player.LocateAnyMeans3D($player, 1214.89, -327.47, 26.07, 3.0, 3.0, 3.0, True)
     then
         Blip.Remove(Destination)
@@ -618,23 +618,23 @@ while true
         if
             Streaming.HasModelLoaded(#UZI)
         then
-            Char.GiveWeapon(Luigi, WeaponType.Uzi, 500)
+            Char.GiveWeapon(Pentor, WeaponType.Uzi, 500)
         else
             Streaming.RequestModel(#UZI)
             wait 500
             Streaming.LoadAllModelsNow()
             wait 0
-            Char.GiveWeapon(Luigi, WeaponType.Uzi, 500)
+            Char.GiveWeapon(Pentor, WeaponType.Uzi, 500)
         end
         Hud.SwitchWidescreen(False)
         Player.ClearWantedLevel($player)
         Camera.SetFadingColor(40, 0, 70)
         Camera.DoFade(1500, Fade.In)
         wait 1500
-        Char.SetObjLeaveCar(Luigi, Cheetah)
+        Char.SetObjLeaveCar(Pentor, Cheetah)
         Text.PrintBigString("Mission Passed!", 5000, TextStyle.Middle)
         Audio.PlayMissionPassedTune(1)
-        Blip.Remove($LuigiBlip)
+        Blip.Remove($PentorBlip)
         Stat.RegisterMissionPassed('MIS2NAM')
         Mission.Finish()
         $AlleyMissionDone = 1
@@ -642,7 +642,7 @@ while true
         wait 2000
         Text.PrintString("Now beat it, kid!", 5000)
         Player.SetControl($player, True)
-        Char.SetObjDestroyCar(Luigi, Cheetah)
+        Char.SetObjDestroyCar(Pentor, Cheetah)
         wait 1000
         break
     end
@@ -664,12 +664,12 @@ while true
 end
 
 :Alley_Pass
-$LuigiBlip = Blip.AddSpriteForContactPoint(1214.89, -327.47, 26.07, RadarSprite.Luigi)
+$PentorBlip = Blip.AddSpriteForContactPoint(1214.89, -327.47, 26.07, RadarSprite.Luigi)
 Pager.AddMessage('TOMMY2', 140, 2, 0)
 while true
     wait 250
     if or
-        not Char.IsStillAlive(Luigi)
+        not Char.IsStillAlive(Pentor)
         not Car.IsStillAlive(Cheetah)
         not Player.IsPlaying($player)
         $onmission == 1
@@ -678,10 +678,10 @@ while true
         break
     end
 end
-if not Luigi == 0
+if not Pentor == 0
 then
-    Char.RemoveElegantly(Luigi)
-    Luigi = 0
+    Char.RemoveElegantly(Pentor)
+    Pentor = 0
 end
 if not Cheetah == 0
 then
@@ -848,17 +848,17 @@ then
     Car.Delete(Cheetah)
     Cheetah = 0
 end
-if not Luigi == 0
+if not Pentor == 0
 then
     if
-        Char.IsStillAlive(Luigi)
+        Char.IsStillAlive(Pentor)
     then
-        Char.Delete(Luigi)
+        Char.Delete(Pentor)
     else
-        Char.RemoveElegantly(Luigi)
-        Char.Delete(Luigi)
+        Char.RemoveElegantly(Pentor)
+        Char.Delete(Pentor)
     end
-    Luigi = 0
+    Pentor = 0
 end
 World.ClearArea(1344.11, -448.69, 49.79, 6.0, True)
 World.ClearArea(1329.52, -452.97, 54.48, 6.0, True)
