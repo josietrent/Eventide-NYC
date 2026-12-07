@@ -25,7 +25,7 @@ var
     $LastPackCount: int
     $MissionTriggerBlip: Blip
     $MissionTriggerSphere: Sphere
-    $LuigiSphere: Sphere
+    $PentorSphere: Sphere
     $APOC_LEVEL: int
     $CarMissionDone: int
     $Packages: int
@@ -93,7 +93,7 @@ $BarrierCOM = true
 $DriveHelpPlayed = 0
 $ReinhardtHealthBar = 0
 $RadioHelpPlayed = 0
-$LuigiSphere = 0
+$PentorSphere = 0
 $ColdOpenDone = 0
 Audio.SetMusicDoesFade(True)
 //
@@ -606,10 +606,10 @@ while $OnAlleyMission == 0
         Player.LocateOnFoot3D($player, 1329.72, -465.71, 49.76, 1.5, 1.5, 2.0, False)
     then
         Blip.Remove($PentorBlip)
-        if not $LuigiSphere == 0
+        if not $PentorSphere == 0
         then
-            Sphere.Remove($LuigiSphere)
-            $LuigiSphere = 0
+            Sphere.Remove($PentorSphere)
+            $PentorSphere = 0
         end
         Player.SetControl($player, False)
         Text.PrintBigString("Meddling in Her Affairs...", 5000, TextStyle.BottomRight)
@@ -632,21 +632,16 @@ end
 
 while $OnAlleyMission == 1
     wait 250
-end
 
-if
-    $AlleyMissionDone == 1
-then
-    start_new_script @Affairs
-    terminate_this_script
-else
-    $OnAlleyMission = 0
-    $PentorBlip = Blip.AddSpriteForContactPoint(1329.72, -465.71, 49.76, RadarSprite.Luigi)
-    if $LuigiSphere == 0
+    if
+        $AlleyMissionDone == 1
     then
-        $LuigiSphere = Sphere.Create(1329.72, -465.71, 49.76, 1.5)
+        start_new_script @Affairs
+        terminate_this_script
+    else
+        $OnAlleyMission = 0
+        goto @Stairs_Loop
     end
-    goto @Stairs_Loop
 end
 
 /// Trigger mission 3: "Pest Removal Ain't Easy..."
