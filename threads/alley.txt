@@ -216,7 +216,7 @@ while TIMERA < 4000
     end
 end
 Camera.PointAtPlayer($player, CameraMode.Fixed, SwitchType.JumpCut)
-Char.PlayAnimation($scplayer, AnimGroup.Man, 45, 4.0)
+Char.PlayAnimation($scplayer, AnimGroup.Man, 57, 4.0)
 Text.PrintString("Loaded, safety off. Anything else you want inspected?", 2500)
 TIMERA = 0
 while TIMERA < 2500
