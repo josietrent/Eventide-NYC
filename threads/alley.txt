@@ -600,7 +600,7 @@ while true
             Car.MarkAsNoLongerNeeded(Cheetah)
             Cheetah = 0
         end
-        World.ClearArea(1335.96, -462.10, 49.76, 10.0, True)
+        World.ClearArea(1335.96, -462.10, 49.76, 20.0, True)
         World.ClearArea(1214.89, -327.47, 26.07, 10.0, True)
         Player.ClearWantedLevel($player)
         Streaming.UnloadSpecialCharacter(1)
