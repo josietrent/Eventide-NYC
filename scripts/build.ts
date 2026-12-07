@@ -24,11 +24,14 @@ import { buildNoodleBlipTxd } from "./build-noodle-blip-txd.ts";
 import { buildHorticSkin } from "./build-hortic-skin.ts";
 import { buildIgnatiusSkin } from "./build-ignatius-skin.ts";
 import { buildPentorSkin } from "./build-pentor-skin.ts";
+import { buildReinhardtSkin } from "./build-reinhardt-skin.ts";
 import { buildSpeedSigns } from "./build-speed-signs.ts";
 import { buildCliffAccess } from "./build-cliff-access.ts";
 import { buildHudTxd } from "./build-hud-txd.ts";
 import { buildAmmunationBarricades } from "./build-ammunation-barricades.ts";
 import { buildWkwsAssets, WKWS_BILLBOARD_TXDS } from "./build-wkws-assets.ts";
+import { buildBeretta92Fs } from "./build-beretta-92fs.ts";
+import { buildChinatownAntenna } from "./build-chinatown-antenna.ts";
 
 // Bisection / filtering arguments
 const args = Deno.args;
@@ -545,20 +548,17 @@ if (shouldRun(4, "coords")) {
   say.done(`  Packaged modloader/${modName}/CLEO/${basename(coordsOutput)}`);
 }
 
-// Step 5: Pistol Mission
-if (shouldRun(5, "pistol")) {
-  say.heading("Step 5 (pistol): Compiling pistol mission...");
-  const pistolInput = join(cwd, "threads", "pistol.txt");
-  const pistolOutput = join(cwd, "threads", "pistol.cm");
-  await compileIfChanged(pistolInput, pistolOutput);
+// Step 5: Marie Mission
+if (shouldRun(5, "marie")) {
+  say.heading("Step 5 (marie): Compiling marie mission...");
+  const marieInput = join(cwd, "threads", "marie.txt");
+  const marieOutput = join(cwd, "threads", "marie.cm");
+  await compileIfChanged(marieInput, marieOutput);
 
   const cleoStagingDir = join(modStagingDir, "CLEO");
   await ensureDir(cleoStagingDir);
-  await Deno.copyFile(
-    pistolOutput,
-    join(cleoStagingDir, basename(pistolOutput)),
-  );
-  say.done(`  Packaged modloader/${modName}/CLEO/${basename(pistolOutput)}`);
+  await Deno.copyFile(marieOutput, join(cleoStagingDir, basename(marieOutput)));
+  say.done(`  Packaged modloader/${modName}/CLEO/${basename(marieOutput)}`);
 }
 
 // Step 7: Alley Mission
@@ -1455,7 +1455,7 @@ if (shouldRun(27, "playerskinfix")) {
   say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
 }
 
-// Ensure speed limit signs, Cedar Grove cliff access & Ammu-Nation barricades (TXD/DFF/COL/IDE/IPLs) are current before map & models packaging
+// Ensure speed limit signs, Cedar Grove cliff access, Ammu-Nation barricades & Chinatown WTOK antenna (TXD/DFF/COL/IDE/IPLs) are current before map & models packaging
 if (shouldRun(18, "map") || shouldRun(20, "models")) {
   const speedSignsScript = join(cwd, "scripts", "build-speed-signs.ts");
   const speedSignOutputs = [
@@ -1528,12 +1528,56 @@ if (shouldRun(18, "map") || shouldRun(20, "models")) {
     await buildAmmunationBarricades(cwd);
     await saveHash(ammuScript, ammuHash);
     say.pass(
-      "Generated ammuboards.txd, ammu_`planks_ind.dff, ammu_cluster_com.dff, maindragn.txd, ind_maintglas.dff & IPLs",
+      "Generated ammuboards.txd, ammu_planks_ind.dff, ammu_cluster_com.dff, maindragn.txd, ind_maintglas.dff & IPLs",
+    );
+  }
+
+  const antennaScript = join(cwd, "scripts", "build-chinatown-antenna.ts");
+  const antennaOutputs = [
+    join(cwd, "data", "models", "gta3.img", "wtok_antenna.dff"),
+    join(cwd, "data", "models", "gta3.img", "LOD_wtokant.dff"),
+    join(cwd, "data", "models", "gta3.img", "wtok_antenna.txd"),
+    join(cwd, "data", "maps", "industsw", "industSW.col"),
+    join(cwd, "data", "maps", "industsw", "industsw.ide"),
+    join(cwd, "data", "maps", "industsw", "industSW.ipl"),
+  ];
+  const antennaHash = await sha256(await Deno.readFile(antennaScript));
+  if (
+    forceArg ||
+    !(await allExist(antennaOutputs)) ||
+    hashCache[antennaScript] !== antennaHash
+  ) {
+    say.heading("Generating Chinatown WTOK rooftop antenna & map assets...");
+    await buildChinatownAntenna(cwd);
+    await saveHash(antennaScript, antennaHash);
+    say.pass(
+      "Generated wtok_antenna.dff, LOD_wtokant.dff, wtok_antenna.txd, industSW.col, industsw.ide & industSW.ipl",
     );
   }
 }
 
-// Step 18: Custom Map Overrides (IPL/IDE)
+// Ensure Beretta 92FS Inox assets (default.dat, MISC.TXD, colt45_inox.dff) are current before Steps 19 & 20
+const berettaScript = join(cwd, "scripts", "build-beretta-92fs.ts");
+const defaultDatOut = join(cwd, "data", "default.dat");
+const miscTxdOut = join(cwd, "data", "models", "MISC.TXD");
+const colt45DffOut = join(cwd, "data", "models", "Generic", "colt45_inox.dff");
+if (shouldRun(19, "handling") || shouldRun(20, "models")) {
+  const berettaHash = await sha256(await Deno.readFile(berettaScript));
+  if (
+    forceArg ||
+    !(await allExist([defaultDatOut, miscTxdOut, colt45DffOut])) ||
+    hashCache[berettaScript] !== berettaHash
+  ) {
+    say.heading("Generating Beretta 92FS Inox model, TXD & default.dat...");
+    await buildBeretta92Fs(cwd);
+    await saveHash(berettaScript, berettaHash);
+    say.pass(
+      "Generated data/default.dat, data/models/MISC.TXD & data/models/Generic/colt45_inox.dff",
+    );
+  }
+}
+
+// Step 18: Custom Map Overrides (IPL/IDE/COL)
 if (shouldRun(18, "map")) {
   const mapsSrcDir = join(cwd, "data", "maps");
   if (await allExist([mapsSrcDir])) {
@@ -1546,9 +1590,10 @@ if (shouldRun(18, "map")) {
   }
 }
 
-// Step 19: Custom Vehicle/Data Overrides (handling.cfg, default.ide, carcols.dat, object.dat)
+// Step 19: Custom Vehicle/Data Overrides (default.dat, handling.cfg, default.ide, carcols.dat, object.dat)
 if (shouldRun(19, "handling")) {
   const dataOverrides = [
+    "default.dat",
     "handling.cfg",
     "default.ide",
     "carcols.dat",
@@ -1574,7 +1619,7 @@ if (shouldRun(19, "handling")) {
   }
 }
 
-// Step 20: Custom Models, Ped Skin TXDs & Collision Archives (models/gta3.img, models/coll, models/hud.txd & models/frontend.txd)
+// Step 20: Custom Models, Ped Skin TXDs & Collision Archives (models/gta3.img, models/coll, models/Generic, models/hud.txd, models/MISC.TXD & models/frontend.txd)
 if (shouldRun(20, "models")) {
   const modelsSrcRoot = join(cwd, "data", "models", "src");
   const modelsImgDir = join(cwd, "data", "models", "gta3.img");
@@ -1633,6 +1678,26 @@ if (shouldRun(20, "models")) {
     say.pass(`Patched Pentor coat clearance (luigi.dff ${dffBytes}B)`);
   }
 
+  const reinhardtGenScript = join(cwd, "scripts", "build-reinhardt-skin.ts");
+  const reinhardtDffOut = join(modelsImgDir, "gang05.dff");
+  const reinhardtPngOut = join(modelsSrcRoot, "gang05", "chico.png");
+  const reinhardtHash = await sha256(await Deno.readFile(reinhardtGenScript));
+  if (
+    forceArg ||
+    !(await allExist([reinhardtDffOut, reinhardtPngOut])) ||
+    hashCache[reinhardtDffOut] !== reinhardtHash
+  ) {
+    if (!step20HeadingPrinted) {
+      say.heading("Step 20 (models): Building & packaging model overrides...");
+      step20HeadingPrinted = true;
+    }
+    const { dffBytes, height } = await buildReinhardtSkin(cwd);
+    await saveHash(reinhardtDffOut, reinhardtHash);
+    say.pass(
+      `Built Reinhardt (gang05.dff ${dffBytes}B, h=${height.toFixed(2)}m, chico.png)`,
+    );
+  }
+
   const hudGenScript = join(cwd, "scripts", "build-hud-txd.ts");
   const hudTxdOut = join(cwd, "data", "models", "hud.txd");
   const hudHash = await sha256(await Deno.readFile(hudGenScript));
@@ -1647,7 +1712,7 @@ if (shouldRun(20, "models")) {
     }
     const { bytes } = await buildHudTxd(cwd);
     await saveHash(hudTxdOut, hudHash);
-    say.pass(`Built hud.txd (${bytes}B, Hortic radar H sprite)`);
+    say.pass(`Built hud.txd (${bytes}B, Hortic radar H + Beretta pistol HUD)`);
   }
 
   const wkwsScript = join(cwd, "scripts", "build-wkws-assets.ts");
@@ -1815,6 +1880,38 @@ if (shouldRun(20, "models")) {
     say.done(`  Packaged modloader/${modName}/models/hud.txd`);
   } else if (await allExist([hudTxdOut])) {
     say.skip("  Skipped asset: hud.txd");
+  }
+
+  if ((await allExist([miscTxdOut])) && shouldPackageAsset("misc", "txd")) {
+    if (!step20HeadingPrinted) {
+      say.heading("Step 20 (models): Packaging model overrides...");
+      step20HeadingPrinted = true;
+    }
+    const modelsStagingDir = join(modStagingDir, "models");
+    await ensureDir(modelsStagingDir);
+    await Deno.copyFile(miscTxdOut, join(modelsStagingDir, "MISC.TXD"));
+    say.done(`  Packaged modloader/${modName}/models/MISC.TXD`);
+  } else if (await allExist([miscTxdOut])) {
+    say.skip("  Skipped asset: MISC.TXD");
+  }
+
+  if (
+    (await allExist([colt45DffOut])) &&
+    shouldPackageAsset("colt45_inox", "dff")
+  ) {
+    if (!step20HeadingPrinted) {
+      say.heading("Step 20 (models): Packaging model overrides...");
+      step20HeadingPrinted = true;
+    }
+    const genericStagingDir = join(modStagingDir, "models", "Generic");
+    await ensureDir(genericStagingDir);
+    await Deno.copyFile(
+      colt45DffOut,
+      join(genericStagingDir, "colt45_inox.dff"),
+    );
+    say.done(`  Packaged modloader/${modName}/models/Generic/colt45_inox.dff`);
+  } else if (await allExist([colt45DffOut])) {
+    say.skip("  Skipped asset: colt45_inox.dff");
   }
 
   if (
