@@ -835,7 +835,7 @@ while true
     end
 end
 
-// Finale Arrival Cutscene: Staunton welcome & Newport Condo Safehouse tour (skippable)
+// Finale Arrival Cutscene: Staunton welcome, Newport Condo Safehouse & Liberty Campus Antenna flyover (skippable)
 Player.SetControl($player, False)
 Hud.SwitchWidescreen(True)
 RoadblockAggro = 0
@@ -916,6 +916,37 @@ Camera.SetFixedPosition(500.00, -641.00, 19.00, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(513.55, -627.24, 16.66, SwitchType.Interpolation)
 
 Text.Print('STAU4', 5500, 1)
+TIMERA = 0
+while TIMERA < 5500
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.Return)
+        Pad.IsKeyPressed(KeyCode.F)
+    then
+        jump @Bleed_Outro_Skip
+    end
+end
+
+// Shot 3: Liberty Campus Radio Tower flyover (com_antenna at 179.60, -300.00, base Z=55.45, tip Z=95.45 -> Z=100.45 is +5.0 units above antenna tip)
+Text.ClearPrints()
+if not MainSphere == 0
+then
+    Sphere.Remove(MainSphere)
+    MainSphere = 0
+end
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(350, Fade.Out)
+wait 350
+Streaming.LoadScene(179.60, -300.00, 55.45)
+Camera.SetFixedPosition(120.00, -315.00, 100.45, 0.0, 0.0, 0.0)
+Camera.PointAtPoint(179.60, -300.00, 84.00, SwitchType.JumpCut)
+Camera.DoFade(400, Fade.In)
+wait 400
+Camera.SetInterpolationParameters(0.0, 5500)
+Camera.SetFixedPosition(240.00, -285.00, 100.45, 0.0, 0.0, 0.0)
+Camera.PointAtPoint(520.00, -320.00, 40.00, SwitchType.Interpolation)
 TIMERA = 0
 while TIMERA < 5500
     wait 0
