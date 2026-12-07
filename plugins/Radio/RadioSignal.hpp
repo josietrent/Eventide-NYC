@@ -276,17 +276,20 @@ inline void ComputeWtokSignalMix(float *outProgGain, float *outStaticGain) {
     ComputeWtokRadialMix(px, py, outProgGain, outStaticGain);
 
     // East Staunton shore (px >= 380) and low/mid-rise North Staunton
-    // (py >= -410: Rockford, Hospital, Liberty Campus, Stadium east side)
-    // keep clear line-of-sight across the East River. Downtown/Midtown/Bedford
-    // Point high-rise canyons induce heavy urban multipath static at street
-    // level, except along the wide E-W avenue corridor centered around Y = -932
-    // and above rooftops (pz >= 30 m). Liberty Memorial Coliseum (Clnm_stadium,
-    // top Z = 80.86 m) similarly shadows the western/NW/SW loop road bounded by
+    // (py >= -372: Liberty Campus courtyard, Rockford, Hospital, Stadium east)
+    // keep clear line-of-sight across the East River. South of Y = -372
+    // (starting at the Newport-Belleville high-rise trench corridor), dense
+    // urban canyons induce heavy multipath static at street level, except
+    // along the wide surface E-W avenue around Y = -932 (pz >= 24 m) and above
+    // rooftops (pz >= 30 m). Liberty Memorial Coliseum (Clnm_stadium, top
+    // Z = 80.86 m) similarly shadows the western/NW/SW loop road bounded by
     // (87.27, 80.25), (-92.46, -277.56), and (-187.10, -96.99).
     const float eastShadow = Clamp01((380.0f - px) / 100.0f);
-    const float southShadow = Clamp01((-410.0f - py) / 90.0f);
+    const float southShadow = Clamp01((-372.0f - py) / 30.0f);
     const float ewDist = std::fabs(py - (-932.0f));
-    const float corridorClear = 1.0f - Clamp01((ewDist - 26.0f) / 48.0f);
+    const float corridorSurface = Clamp01((pz - 20.5f) / 3.5f);
+    const float corridorClear =
+        (1.0f - Clamp01((ewDist - 26.0f) / 48.0f)) * corridorSurface;
     const float corridorMask = 1.0f - 0.92f * corridorClear;
     const float elevRelief = Clamp01((pz - 30.0f) / 60.0f);
     const float urbanShadow =
@@ -311,6 +314,46 @@ inline void ComputeWtokSignalMix(float *outProgGain, float *outStaticGain) {
     const float westCliffShadow =
         westDipX * westDipSouth * westDipNorth * westDipElev;
 
+    // Newport -> Belleville Park E-W sunken corridor from (241.13,
+    // -412.47, 26.03) down com_cust_roads28 (Z = 25.1 -> 15.0 m) to (-112.68,
+    // -418.19, 16.03): boxed in by tall towers on both sides (flatiron1c 122 m,
+    // tenkb_builds, blok3_flats, skyscrpunbuilt2 188 m, tenmnt*ad, newblokb)
+    // plus the 10 m terrain trench dip -> doubly obscured by buildings +
+    // terrain.
+    const float trenchEast = Clamp01((285.0f - px) / 40.0f);
+    const float trenchWest = Clamp01((px - (-240.0f)) / 40.0f);
+    const float trenchNorth = Clamp01((-378.0f - py) / 18.0f);
+    const float trenchSouth = Clamp01((py - (-462.0f)) / 24.0f);
+    const float trenchRoofRelief = 1.0f - Clamp01((pz - 28.0f) / 22.0f);
+    const float trenchDip = Clamp01((25.0f - pz) / 9.0f);
+    const float newportTrenchShadow = trenchEast * trenchWest * trenchNorth *
+                                      trenchSouth * trenchRoofRelief *
+                                      (0.75f + 0.25f * trenchDip);
+
+    // West coastal sunken highway / concrete underpass (custom_rd1..5_ug and
+    // underground_over1..15 at Z = 14.8..21 m, e.g. (-169.47, -1215.05, 15.81))
+    // tucked beneath the Z = 25 m deck/overhang and east of Midtown/Bedford
+    // Point skyscrapers (empirestate 416 m, csky_skyscrp26b 462 m, etc.).
+    const float ugEast = Clamp01((-15.0f - px) / 45.0f);
+    const float ugNorth = Clamp01((-485.0f - py) / 55.0f);
+    const float ugSouth = Clamp01((py - (-1435.0f)) / 50.0f);
+    const float ugElev = Clamp01((22.5f - pz) / 5.5f);
+    const float westUnderpassShadow = ugEast * ugNorth * ugSouth * ugElev;
+
+    const float lowTerrain = 0.50f * Clamp01((23.0f - pz) / 14.0f) *
+                             eastShadow * southShadow * corridorMask;
+
+    float doubleShadow = westCliffShadow;
+    if (newportTrenchShadow > doubleShadow) {
+      doubleShadow = newportTrenchShadow;
+    }
+    if (westUnderpassShadow > doubleShadow) {
+      doubleShadow = westUnderpassShadow;
+    }
+    if (lowTerrain > doubleShadow) {
+      doubleShadow = lowTerrain;
+    }
+
     const float rawBuildingShadow =
         (stadiumShadow > urbanShadow) ? stadiumShadow : urbanShadow;
     const float cliffFloorShadow = 0.85f * westCliffShadow;
@@ -322,10 +365,10 @@ inline void ComputeWtokSignalMix(float *outProgGain, float *outStaticGain) {
     *outStaticGain =
         *outStaticGain + (0.76f - *outStaticGain) * (0.78f * buildingShadow);
 
-    if (westCliffShadow > 0.0f) {
-      *outProgGain *= (1.0f - 0.58f * westCliffShadow);
+    if (doubleShadow > 0.0f) {
+      *outProgGain *= (1.0f - 0.58f * doubleShadow);
       *outStaticGain =
-          *outStaticGain + (0.90f - *outStaticGain) * (0.80f * westCliffShadow);
+          *outStaticGain + (0.90f - *outStaticGain) * (0.80f * doubleShadow);
     }
 
     // Northeast Staunton coastal road dip (around 507.7, -29.8, Z = 3.7 m)
@@ -373,13 +416,12 @@ inline void ComputeWtokSignalMix(float *outProgGain, float *outStaticGain) {
   if (coll == LEVEL_SUBURBAN) {
     ComputeWtokRadialMix(px, py, outProgGain, outStaticGain);
 
-    // Shoreside Vale reception varies smoothly with altitude relative to the
-    // Chinatown mast (Z = 225.80 m) and Staunton/Cedar Grove ridgelines:
-    // sea-level basins (Wichita shore Z = 2.7 m, Airport Z = 10 m, Cochrane
-    // Dam bottom near Pistol pickup (-1142.08, 336.33, Z = 3.41 m)) sit deep
-    // in diffraction static (60%..80% at the dam bottom), while elevated
-    // crossings (Wichita Gardens-Pike Creek bridge Z = 47.7 m -> ~25%..35%
-    // static) and high hills/rooftops recover clean DX line-of-sight.
+    // Shoreside Vale reception varies smoothly across the full altitude range
+    // from Cedar Grove's upper ridge (-407.36, 364.82, Z = 90.24 m -> ~7%
+    // static) down past Wichita-Pike Creek Bridge (Z = 47.7 m -> ~30% static)
+    // and sea-level basins (Wichita shore Z = 3.8 m, Airport Z = 10 m, Cochrane
+    // Dam bottom near Pistol pickup (-1142.08, 336.33, Z = 3.41 m) -> ~76%
+    // static), getting gradually worse with every meter of descent.
     const float lowShadow = Clamp01((22.0f - pz) / 18.0f);
     *outProgGain *= (1.0f - 0.24f * lowShadow);
     *outStaticGain =
@@ -400,9 +442,9 @@ inline void ComputeWtokSignalMix(float *outProgGain, float *outStaticGain) {
           *outStaticGain + (0.62f - *outStaticGain) * (0.45f * offShadow);
     }
 
-    const float elevClear = Clamp01((pz - 12.0f) / 56.0f);
-    *outProgGain = *outProgGain + (0.94f - *outProgGain) * (0.80f * elevClear);
-    *outStaticGain *= (1.0f - 0.82f * elevClear);
+    const float elevClear = Clamp01((pz - 10.0f) / 82.0f);
+    *outProgGain = *outProgGain + (0.96f - *outProgGain) * (0.88f * elevClear);
+    *outStaticGain *= (1.0f - 0.86f * elevClear);
 
     const float elev = Clamp01((pz - 34.0f) / 14.0f);
     const float bridgeProg = 0.68f + 0.18f * elev;
@@ -444,7 +486,8 @@ inline void ServiceStaticOnlyStream(CustomStationState &st, DWORD now,
       st.staticStream = s;
       st.lastStaticVol = 0;
       st.paused = paused;
-      std::string msg = std::string("Started ") + st.tag + " static stream";
+      std::string msg = std::string(st.tag) + " static stream";
+      msg = std::string("Started ") + msg;
       WriteLog(msg.c_str());
     } else {
       st.staticRetryTick = now + 1000;
