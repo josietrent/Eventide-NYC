@@ -2,6 +2,8 @@
  * build-hud-txd.ts
  *
  * Patches vanilla `$GTA3/models/hud.txd` with Eventide III HUD overrides:
+ *  - `radar_luigi` 16x16 PAL8 sprite -> Eventide III's `P` emblem (Pentor),
+ *    preserving the exact vanilla cyan badge / dark espresso outline / cream palette.
  *  - `radar_kenji` 16x16 PAL8 sprite -> Eventide III's `H` emblem (Hortic),
  *    preserving the exact vanilla cyan badge / dark espresso outline / cream palette.
  *  - `pistol` -> 128x128 32bpp BGRA Beretta 92FS Inox weapon HUD card inside
@@ -20,6 +22,25 @@ const enc = new TextEncoder();
 //   '~' (1) = cyan badge fill  (0, 146, 195, 255)
 //   '#' (2) = dark outline     (34, 19, 11, 255)
 //   'O' (3) = cream letter     (255, 248, 172, 255)
+const P_GRID: readonly string[] = [
+  "..~~~~~~~~~~~~..",
+  ".~###########~~.",
+  "~~#OOOOOOOOO##~~",
+  "~~#OOOOOOOOOO#~~",
+  "~~#OOO####OOO#~~",
+  "~~#OOO#~~#OOO#~~",
+  "~~#OOO#~~#OOO#~~",
+  "~~#OOO####OOO#~~",
+  "~~#OOOOOOOOOO#~~",
+  "~~#OOOOOOOOO##~~",
+  "~~#OOO#######~~~",
+  "~~#OOO#~~~~~~~~~",
+  "~~#OOO#~~~~~~~~~",
+  "~~#OOO#~~~~~~~~~",
+  ".~#####~~~~~~~~.",
+  "..~~~~~~~~~~~~..",
+];
+
 const H_GRID: readonly string[] = [
   "..~~~~~~~~~~~~..",
   ".~#####~~#####~.",
@@ -45,6 +66,53 @@ const CHAR_TO_IDX: Record<string, number> = {
   "#": 2,
   O: 3,
 };
+
+function patchRadarPal8Sprite(
+  buf: Uint8Array,
+  dv: DataView,
+  sOff: number,
+  name: string,
+  grid: readonly string[],
+): void {
+  const rasterFormat = dv.getUint32(sOff + 72, true);
+  const width = dv.getUint16(sOff + 80, true);
+  const height = dv.getUint16(sOff + 82, true);
+  const bpp = buf[sOff + 84];
+  const dataSize = dv.getUint32(sOff + 88 + 1024, true);
+
+  if (
+    width !== 16 ||
+    height !== 16 ||
+    bpp !== 8 ||
+    rasterFormat !== 0x2500 ||
+    dataSize !== 256
+  ) {
+    throw new Error(
+      `Unexpected ${name} format: ${width}x${height} bpp=${bpp} fmt=0x${rasterFormat.toString(16)} size=${dataSize}`,
+    );
+  }
+
+  if (grid.length !== 16) {
+    throw new Error(`${name} grid height ${grid.length} !== 16`);
+  }
+
+  const idxOff = sOff + 88 + 1024 + 4;
+  for (let y = 0; y < 16; y++) {
+    const row = grid[y];
+    if (row.length !== 16) {
+      throw new Error(`${name} grid row ${y} length ${row.length} !== 16`);
+    }
+    for (let x = 0; x < 16; x++) {
+      const idx = CHAR_TO_IDX[row[x]];
+      if (idx === undefined) {
+        throw new Error(
+          `Unknown ${name} grid glyph '${row[x]}' at (${x}, ${y})`,
+        );
+      }
+      buf[idxOff + y * 16 + x] = idx;
+    }
+  }
+}
 
 function readCStr(buf: Uint8Array, off: number, maxLen = 32): string {
   let end = off;
@@ -586,6 +654,7 @@ export async function buildHudTxd(
     throw new Error(`Invalid RW TexDictionary header in ${srcHudPath}`);
   }
 
+  let patchedLuigi = false;
   let patchedKenji = false;
   let patchedPistol = false;
   const children: Uint8Array[] = [];
@@ -608,41 +677,11 @@ export async function buildHudTxd(
       const sOff = pos + 24;
       const name = readCStr(buf, sOff + 8, 32);
 
-      if (name === "radar_kenji") {
-        const rasterFormat = dv.getUint32(sOff + 72, true);
-        const width = dv.getUint16(sOff + 80, true);
-        const height = dv.getUint16(sOff + 82, true);
-        const bpp = buf[sOff + 84];
-        const dataSize = dv.getUint32(sOff + 88 + 1024, true);
-
-        if (
-          width !== 16 ||
-          height !== 16 ||
-          bpp !== 8 ||
-          rasterFormat !== 0x2500 ||
-          dataSize !== 256
-        ) {
-          throw new Error(
-            `Unexpected radar_kenji format: ${width}x${height} bpp=${bpp} fmt=0x${rasterFormat.toString(16)} size=${dataSize}`,
-          );
-        }
-
-        const idxOff = sOff + 88 + 1024 + 4;
-        for (let y = 0; y < 16; y++) {
-          const row = H_GRID[y];
-          if (row.length !== 16) {
-            throw new Error(`H_GRID row ${y} length ${row.length} !== 16`);
-          }
-          for (let x = 0; x < 16; x++) {
-            const idx = CHAR_TO_IDX[row[x]];
-            if (idx === undefined) {
-              throw new Error(
-                `Unknown H_GRID glyph '${row[x]}' at (${x}, ${y})`,
-              );
-            }
-            buf[idxOff + y * 16 + x] = idx;
-          }
-        }
+      if (name === "radar_luigi") {
+        patchRadarPal8Sprite(buf, dv, sOff, name, P_GRID);
+        patchedLuigi = true;
+      } else if (name === "radar_kenji") {
+        patchRadarPal8Sprite(buf, dv, sOff, name, H_GRID);
         patchedKenji = true;
       } else if (name === "pistol") {
         const pistolRgba = renderBerettaHudCard128();
@@ -659,6 +698,9 @@ export async function buildHudTxd(
     pos += total;
   }
 
+  if (!patchedLuigi) {
+    throw new Error(`radar_luigi texture not found in ${srcHudPath}`);
+  }
   if (!patchedKenji) {
     throw new Error(`radar_kenji texture not found in ${srcHudPath}`);
   }
