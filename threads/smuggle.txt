@@ -273,13 +273,14 @@ wait 3500
 Text.Print('SMUGB', 3500, 1)
 Char.SetObjFleeOnFootTillSafe(Hortic)
 wait 2000
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(1000, Fade.Out)
+wait 1000
 
 Camera.RestoreJumpcut()
 Hud.SwitchWidescreen(False)
-Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(1000, Fade.In)
 wait 1000
-
 // Mission Success!
 Text.PrintWithNumberBig('MISPASS', 15000, 5000, TextStyle.Middle)
 Audio.PlayMissionPassedTune(1)

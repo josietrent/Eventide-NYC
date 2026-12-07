@@ -605,7 +605,7 @@ while $OnAlleyMission == 0
         $onmission == 0
         Player.LocateOnFoot3D($player, 1329.72, -465.71, 49.76, 1.5, 1.5, 2.0, False)
     then
-        Blip.Remove($LuigiBlip)
+        Blip.Remove($PentorBlip)
         if not $LuigiSphere == 0
         then
             Sphere.Remove($LuigiSphere)
@@ -641,7 +641,7 @@ then
     terminate_this_script
 else
     $OnAlleyMission = 0
-    $LuigiBlip = Blip.AddSpriteForContactPoint(1329.72, -465.71, 49.76, RadarSprite.Luigi)
+    $PentorBlip = Blip.AddSpriteForContactPoint(1329.72, -465.71, 49.76, RadarSprite.Luigi)
     if $LuigiSphere == 0
     then
         $LuigiSphere = Sphere.Create(1329.72, -465.71, 49.76, 1.5)
@@ -668,7 +668,7 @@ while $OnProtectionMission == 0
         $onmission == 0
         Player.LocateOnFoot3D($player, 1214.89, -327.47, 26.07, 1.5, 1.5, 2.0, False)
     then
-        Blip.Remove($LuigiBlip)
+        Blip.Remove($PentorBlip)
         Player.SetControl($player, False)
         Text.PrintBigString("Pest Removal Ain't Easy...", 5000, TextStyle.BottomRight)
         Camera.SetFadingColor(40, 0, 70)
@@ -695,12 +695,12 @@ end
 if
     $ProtectionDone == 1
 then
-    $LuigiBlip = Blip.AddSpriteForContactPoint(1214.89, -327.47, 26.07, RadarSprite.Luigi)
+    $PentorBlip = Blip.AddSpriteForContactPoint(1214.89, -327.47, 26.07, RadarSprite.Luigi)
     start_new_script @Smuggle
     terminate_this_script
 else
     $OnProtectionMission = 0
-    $LuigiBlip = Blip.AddSpriteForContactPoint(1214.89, -327.47, 26.07, RadarSprite.Luigi)
+    $PentorBlip = Blip.AddSpriteForContactPoint(1214.89, -327.47, 26.07, RadarSprite.Luigi)
     goto @Affairs_Loop
 end
 
@@ -723,7 +723,7 @@ while $OnSmuggleMission == 0
         $onmission == 0
         Player.LocateOnFoot3D($player, 1214.89, -327.47, 26.07, 1.5, 1.5, 2.0, False)
     then
-        Blip.Remove($LuigiBlip)
+        Blip.Remove($PentorBlip)
         Player.SetControl($player, False)
         Text.PrintBigString("Border Smugglers...", 5000, TextStyle.BottomRight)
         Camera.SetFadingColor(40, 0, 70)
@@ -750,13 +750,14 @@ end
 if
     $SmuggleMissionDone == 1
 then
-    $KenjiBlip = Blip.AddSpriteForContactPoint(1004.42, -49.06, 7.44, RadarSprite.Kenji)
+    Blip.Remove($PentorBlip)
+    $HorticBlip = Blip.AddSpriteForContactPoint(1004.42, -49.06, 7.44, RadarSprite.Kenji)
     Text.PrintString("A new Point of Contact is available.", 5000)
     start_new_script @Kenji
     terminate_this_script
 else
     $OnSmuggleMission = 0
-    $LuigiBlip = Blip.AddSpriteForContactPoint(1214.89, -327.47, 26.07, RadarSprite.Luigi)
+    $PentorBlip = Blip.AddSpriteForContactPoint(1214.89, -327.47, 26.07, RadarSprite.Luigi)
     goto @Smuggle_Loop
 end
 
@@ -779,7 +780,7 @@ while $OnStatueMission == 0
         $onmission == 0
         Player.LocateOnFoot3D($player, 1004.42, -49.06, 7.44, 2.0, 2.0, 2.0, False)
     then
-        Blip.Remove($KenjiBlip)
+        Blip.Remove($HorticBlip)
         Player.SetControl($player, False)
         Text.PrintBigString("The Living Statue...", 5000, TextStyle.BottomRight)
         Camera.SetFadingColor(40, 0, 70)
@@ -806,12 +807,12 @@ end
 if
     $StatueMissionDone == 1
 then
-    $KenjiBlip = Blip.AddSpriteForContactPoint(1004.42, -49.06, 7.44, RadarSprite.Kenji)
+    $HorticBlip = Blip.AddSpriteForContactPoint(1004.42, -49.06, 7.44, RadarSprite.Kenji)
     start_new_script @Sap
     terminate_this_script
 else
     $OnStatueMission = 0
-    $KenjiBlip = Blip.AddSpriteForContactPoint(1004.42, -49.06, 7.44, RadarSprite.Kenji)
+    $HorticBlip = Blip.AddSpriteForContactPoint(1004.42, -49.06, 7.44, RadarSprite.Kenji)
     goto @Kenji_Loop
 end
 
@@ -839,7 +840,7 @@ while $OnSapMission == 0
             0@ >= 22
             0@ < 4
         then
-            Blip.Remove($KenjiBlip)
+            Blip.Remove($HorticBlip)
             Player.SetControl($player, False)
             Text.PrintBigString("Digging for Sap...", 5000, TextStyle.BottomRight)
             Camera.SetFadingColor(40, 0, 70)
@@ -870,12 +871,12 @@ end
 if
     $SapMissionDone == 1
 then
-    $KenjiBlip = Blip.AddSpriteForContactPoint(1004.42, -49.06, 7.44, RadarSprite.Kenji)
+    $HorticBlip = Blip.AddSpriteForContactPoint(1004.42, -49.06, 7.44, RadarSprite.Kenji)
     start_new_script @Ashes
     terminate_this_script
 else
     $OnSapMission = 0
-    $KenjiBlip = Blip.AddSpriteForContactPoint(1004.42, -49.06, 7.44, RadarSprite.Kenji)
+    $HorticBlip = Blip.AddSpriteForContactPoint(1004.42, -49.06, 7.44, RadarSprite.Kenji)
     goto @Sap_Loop
 end
 
@@ -898,7 +899,7 @@ while $OnAshesMission == 0
         $onmission == 0
         Player.LocateOnFoot3D($player, 1004.42, -49.06, 7.44, 2.0, 2.0, 2.0, False)
     then
-        Blip.Remove($KenjiBlip)
+        Blip.Remove($HorticBlip)
         Player.SetControl($player, False)
         Text.PrintBigString("Ashes to Ashes, Dust to Dust...", 5000, TextStyle.BottomRight)
         Camera.SetFadingColor(40, 0, 70)
@@ -925,12 +926,12 @@ end
 if
     $AshesMissionDone == 1
 then
-    $KenjiBlip = Blip.AddSpriteForContactPoint(1004.42, -49.06, 7.44, RadarSprite.Kenji)
+    $HorticBlip = Blip.AddSpriteForContactPoint(1004.42, -49.06, 7.44, RadarSprite.Kenji)
     start_new_script @Bleed
     terminate_this_script
 else
     $OnAshesMission = 0
-    $KenjiBlip = Blip.AddSpriteForContactPoint(1004.42, -49.06, 7.44, RadarSprite.Kenji)
+    $HorticBlip = Blip.AddSpriteForContactPoint(1004.42, -49.06, 7.44, RadarSprite.Kenji)
     goto @Ashes_Loop
 end
 
@@ -953,7 +954,7 @@ while $OnBleedMission == 0
         $onmission == 0
         Player.LocateOnFoot3D($player, 1004.42, -49.06, 7.44, 2.0, 2.0, 2.0, False)
     then
-        Blip.Remove($KenjiBlip)
+        Blip.Remove($HorticBlip)
         Player.SetControl($player, False)
         Text.PrintBigString("The Bleeding Edge...", 5000, TextStyle.BottomRight)
         Camera.SetFadingColor(40, 0, 70)
@@ -983,6 +984,6 @@ then
     terminate_this_script
 else
     $OnBleedMission = 0
-    $KenjiBlip = Blip.AddSpriteForContactPoint(1004.42, -49.06, 7.44, RadarSprite.Kenji)
+    $HorticBlip = Blip.AddSpriteForContactPoint(1004.42, -49.06, 7.44, RadarSprite.Kenji)
     goto @Bleed_Loop
 end
