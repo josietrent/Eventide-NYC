@@ -2,13 +2,16 @@
 //   1. Scrape playlist tracks (title, artist, album, duration) from YouTube Music
 //   2. Search & download best matching audio files from Soulseek (slsk-client)
 //   3. Trim edge silence & normalize each track with two-pass FFmpeg loudnorm
-//   4. Stitch tracks with 1s crossfading and export strict 192 kbps CBR MP3
+//   4. Stitch tracks with 1s crossfading
+//   5. Master station bus (1:1 linear makeup gain to target LUFS + 3.0 dB headroom peak limit)
+//   6. Export strict 192 kbps CBR MP3 and verify final loudness & peak headroom
 //
 // Usage:
 //   deno task radio "https://music.youtube.com/playlist?list=PLLYZhT6hgrFE"
 //   deno task radio "https://music.youtube.com/playlist?list=PLLYZhT6hgrFE" --dry-run
 //   deno task radio "https://music.youtube.com/playlist?list=PLLYZhT6hgrFE" --skip-download --out=dist/radio/WTOK.mp3
 //   deno task radio --from-dir=D:/EventideRadioCache/PLLYZhT6hgrFE/raw --out=dist/radio/WTOK.mp3
+//   deno task radio --master=dist/radio/WKWS.mp3 --out=dist/radio/WKWS.mp3
 
 import { ensureDir } from "@std/fs";
 import { basename, dirname, extname, join, resolve } from "@std/path";
@@ -39,6 +42,7 @@ interface ScrapedPlaylist {
 interface CliOptions {
   playlist: string | null;
   fromDir: string | null;
+  masterFile: string | null;
   out: string | null;
   cacheDir: string | null;
   ffmpeg: string;
@@ -46,6 +50,7 @@ interface CliOptions {
   crossfadeSec: number;
   bitrateKbps: number;
   lufsTarget: number;
+  headroomDb: number;
   trimSilence: boolean;
   silenceDb: number;
   slskPort: number | null;
@@ -53,9 +58,11 @@ interface CliOptions {
   drySearch: boolean;
   skipDownload: boolean;
   force: boolean;
+  downloadOnly: boolean;
   searchTimeoutMs: number;
   searchDelayMs: number;
   maxTracks: number | null;
+  onlyTracks: Set<number> | null;
 }
 
 const AUDIO_EXTENSIONS = new Set([
@@ -93,6 +100,8 @@ const UNWANTED_KEYWORDS = [
   "8d audio",
   "tribute",
   "cover",
+  "bootleg",
+  "unplugged",
   "vocaloid",
   "utaite",
   "vtuber",
@@ -130,21 +139,26 @@ function printUsage(): void {
 Usage:
   deno task radio <playlist-url-or-id> [options]
   deno task radio --from-dir=<audio-folder> --out=<output.mp3> [options]
+  deno task radio --master=<audio-file> --out=<output.mp3> [options]
 
 Options:
   --out=<path>              Output MP3 file (default: dist/radio/<playlist-slug>.mp3)
   --cache=<dir>             Working cache directory (default: D:\\EventideRadioCache\\<playlist-id> when D: exists, else .cache/radio/<playlist-id>)
   --from-dir=<dir>          Skip YouTube/Soulseek and stitch local audio files from <dir>
+  --master=<path>           Re-master an existing stitched audio/MP3 file (1:1 ratio, peak headroom, CBR MP3)
   --ffmpeg=<path>           Path to ffmpeg.exe (overrides FFMPEG env var / PATH)
   --port=<number>           Soulseek incoming listen port (overrides SLSK_PORT env var)
   --crossfade=<sec>         Crossfade duration in seconds (default: 1)
   --bitrate=<kbps>          Output MP3 CBR bitrate in kbps (default: 192)
-  --lufs=<db>               Target integrated loudness for loudnorm (default: -16)
+  --lufs=<db>               Target master integrated loudness in LUFS (default: -10.2)
+  --headroom=<db>           Master peak headroom below 0.0 dBFS in dB (default: 3.0)
   --no-trim-silence         Keep leading/trailing silence instead of trimming before crossfade
   --silence-db=<db>         Edge silence trim threshold in dB (default: -45)
   --search-timeout=<ms>     Soulseek search collection window in ms (default: 5000)
   --search-delay=<ms>       Cooldown between Soulseek searches in ms (default: 3500)
   --max-tracks=<n>          Limit to the first N tracks (handy for quick tests)
+  --tracks=<n,m,...>        Only process specific 1-based playlist track numbers
+  --download-only           Stop after downloading raw tracks into <cache>/raw
   --dry-run                 Scrape playlist (add --search to also test Soulseek search)
   --search                  Used with --dry-run to preview Soulseek match candidates
   --skip-download           Reuse existing files in <cache>/raw without hitting Soulseek
@@ -162,6 +176,7 @@ Environment variables (.env):
 function parseCliArgs(args: string[]): CliOptions {
   let playlist: string | null = null;
   let fromDir: string | null = null;
+  let masterFile: string | null = null;
   let out: string | null = null;
   let cacheDir: string | null = null;
   let ffmpeg = Deno.env.get("FFMPEG")?.trim() || "ffmpeg";
@@ -169,16 +184,19 @@ function parseCliArgs(args: string[]): CliOptions {
   let slskPort: number | null = envPortRaw ? Number(envPortRaw) : null;
   let crossfadeSec = 1;
   let bitrateKbps = 192;
-  let lufsTarget = -16;
+  let lufsTarget = -10.2;
+  let headroomDb = 3.0;
   let trimSilence = true;
   let silenceDb = -45;
   let dryRun = false;
   let drySearch = false;
   let skipDownload = false;
   let force = false;
+  let downloadOnly = false;
   let searchTimeoutMs = 5000;
   let searchDelayMs = 3500;
   let maxTracks: number | null = null;
+  let onlyTracks: Set<number> | null = null;
 
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -193,12 +211,16 @@ function parseCliArgs(args: string[]): CliOptions {
       skipDownload = true;
     } else if (arg === "--force") {
       force = true;
+    } else if (arg === "--download-only") {
+      downloadOnly = true;
     } else if (arg === "--no-trim-silence") {
       trimSilence = false;
     } else if (arg.startsWith("--playlist=")) {
       playlist = arg.slice("--playlist=".length);
     } else if (arg.startsWith("--from-dir=")) {
       fromDir = arg.slice("--from-dir=".length);
+    } else if (arg.startsWith("--master=")) {
+      masterFile = arg.slice("--master=".length);
     } else if (arg.startsWith("--out=")) {
       out = arg.slice("--out=".length);
     } else if (arg.startsWith("--cache=")) {
@@ -213,6 +235,8 @@ function parseCliArgs(args: string[]): CliOptions {
       bitrateKbps = Number(arg.slice("--bitrate=".length));
     } else if (arg.startsWith("--lufs=")) {
       lufsTarget = Number(arg.slice("--lufs=".length));
+    } else if (arg.startsWith("--headroom=")) {
+      headroomDb = Number(arg.slice("--headroom=".length));
     } else if (arg.startsWith("--silence-db=")) {
       silenceDb = Number(arg.slice("--silence-db=".length));
     } else if (arg.startsWith("--search-timeout=")) {
@@ -221,6 +245,16 @@ function parseCliArgs(args: string[]): CliOptions {
       searchDelayMs = Number(arg.slice("--search-delay=".length));
     } else if (arg.startsWith("--max-tracks=")) {
       maxTracks = Number(arg.slice("--max-tracks=".length));
+    } else if (arg.startsWith("--tracks=")) {
+      const nums = arg
+        .slice("--tracks=".length)
+        .split(",")
+        .map((s) => Number(s.trim()))
+        .filter((n) => Number.isInteger(n) && n > 0);
+      if (nums.length === 0) {
+        throw new Error(`Invalid --tracks value: ${arg}`);
+      }
+      onlyTracks = new Set(nums);
     } else if (!arg.startsWith("-") && !playlist) {
       playlist = arg;
     } else {
@@ -228,15 +262,23 @@ function parseCliArgs(args: string[]): CliOptions {
     }
   }
 
-  if (!playlist && !fromDir) {
+  if (!playlist && !fromDir && !masterFile) {
     printUsage();
-    throw new Error("Provide a YouTube Music playlist URL/ID or --from-dir.");
+    throw new Error(
+      "Provide a YouTube Music playlist URL/ID, --from-dir, or --master.",
+    );
   }
   if (!Number.isFinite(crossfadeSec) || crossfadeSec < 0) {
     throw new Error(`Invalid --crossfade value: ${crossfadeSec}`);
   }
   if (!Number.isFinite(bitrateKbps) || bitrateKbps <= 0) {
     throw new Error(`Invalid --bitrate value: ${bitrateKbps}`);
+  }
+  if (!Number.isFinite(lufsTarget) || lufsTarget > -1 || lufsTarget < -40) {
+    throw new Error(`Invalid --lufs value: ${lufsTarget}`);
+  }
+  if (!Number.isFinite(headroomDb) || headroomDb < 0 || headroomDb > 24) {
+    throw new Error(`Invalid --headroom value: ${headroomDb}`);
   }
   if (!Number.isFinite(silenceDb) || silenceDb > 0) {
     throw new Error(`Invalid --silence-db value: ${silenceDb}`);
@@ -253,6 +295,7 @@ function parseCliArgs(args: string[]): CliOptions {
   return {
     playlist,
     fromDir,
+    masterFile,
     out,
     cacheDir,
     ffmpeg,
@@ -260,6 +303,7 @@ function parseCliArgs(args: string[]): CliOptions {
     crossfadeSec,
     bitrateKbps,
     lufsTarget,
+    headroomDb,
     trimSilence,
     silenceDb,
     slskPort,
@@ -267,9 +311,11 @@ function parseCliArgs(args: string[]): CliOptions {
     drySearch,
     skipDownload,
     force,
+    downloadOnly,
     searchTimeoutMs,
     searchDelayMs,
     maxTracks,
+    onlyTracks,
   };
 }
 
@@ -687,12 +733,14 @@ function scoreCandidate(
   const normalizedPath = normalizeForMatch(filePath);
   const titleNorm = normalizeForMatch(track.title);
   const artistNorm = normalizeForMatch(track.artist);
+  const albumNorm = normalizeForMatch(track.album);
 
   for (const bad of UNWANTED_KEYWORDS) {
     if (
       hasKeywordWord(normalizedPath, bad) &&
       !hasKeywordWord(titleNorm, bad) &&
-      !hasKeywordWord(artistNorm, bad)
+      !hasKeywordWord(artistNorm, bad) &&
+      !hasKeywordWord(albumNorm, bad)
     ) {
       return null;
     }
@@ -701,6 +749,15 @@ function scoreCandidate(
   const isLive =
     hasKeywordWord(normalizedPath, "live") ||
     hasKeywordWord(normalizedPath, "concert");
+  const liveRequested =
+    hasKeywordWord(titleNorm, "live") ||
+    hasKeywordWord(artistNorm, "live") ||
+    hasKeywordWord(albumNorm, "live") ||
+    hasKeywordWord(titleNorm, "concert") ||
+    hasKeywordWord(albumNorm, "concert");
+  if (isLive && !liveRequested) {
+    return null;
+  }
 
   const hyphenParts = track.title
     .split(/\s+[-–—]\s+/)
@@ -787,7 +844,12 @@ function scoreCandidate(
     ? 50
     : -(Math.min(result.queueLength ?? 5, 25) * 3);
   const speedScore = Math.min(Math.round((result.speed ?? 0) / 100_000), 15);
-  const livePenalty = isLive && !hasKeywordWord(titleNorm, "live") ? -90 : 0;
+  const albumTokens = tokenizeSignificant(track.album);
+  const albumBonus =
+    albumTokens.length > 0 &&
+    albumTokens.every((t) => normalizedPath.includes(t))
+      ? 25
+      : 0;
 
   const score =
     Math.round(bestBaseTitleRatio * 95) +
@@ -795,12 +857,12 @@ function scoreCandidate(
     Math.round(artistRatio * 55) +
     (baseTitleMatch ? 35 : 0) +
     (tailTitleMatch ? 25 : 0) +
+    albumBonus +
     folderOnlyPenalty +
     durationScore +
     qualityScore +
     slotScore +
-    speedScore +
-    livePenalty;
+    speedScore;
 
   return {
     result,
@@ -968,7 +1030,7 @@ async function downloadTrackFromCandidates(
 }
 
 // ============================================================================
-// Step 3: FFmpeg Verification, Edge Trim + Two-Pass Loudnorm, 1s Crossfade, MP3
+// Step 3: FFmpeg Verification, Normalization, Crossfade, Mastering & MP3
 // ============================================================================
 
 async function runCommandCapture(
@@ -1095,6 +1157,131 @@ function parseLoudnormStats(stderr: string): LoudnormStats | null {
   }
 }
 
+interface Ebur128Stats {
+  integratedLufs: number;
+  lra: number;
+  samplePeakDbfs: number;
+}
+
+function parseEbur128Summary(stderr: string): Ebur128Stats | null {
+  const idx = stderr.lastIndexOf("Summary:");
+  const tail = idx >= 0 ? stderr.slice(idx) : stderr;
+  const iMatch = tail.match(/I:\s*([+-]?\d+(?:\.\d+)?)\s*LUFS/);
+  const lraMatch = tail.match(/LRA:\s*([+-]?\d+(?:\.\d+)?)\s*LU/);
+  const peakMatch = tail.match(
+    /Sample peak:[\s\S]*?Peak:\s*([+-]?\d+(?:\.\d+)?)\s*dBFS/,
+  );
+  if (!iMatch || !lraMatch || !peakMatch) return null;
+  return {
+    integratedLufs: Number(iMatch[1]),
+    lra: Number(lraMatch[1]),
+    samplePeakDbfs: Number(peakMatch[1]),
+  };
+}
+
+async function measureStationLoudness(
+  ffmpegBin: string,
+  inputPath: string,
+  preFilter?: string,
+): Promise<Ebur128Stats> {
+  const filter = preFilter
+    ? `${preFilter},ebur128=peak=sample`
+    : "ebur128=peak=sample";
+  const res = await runCommandCapture(ffmpegBin, [
+    "-hide_banner",
+    "-nostdin",
+    "-i",
+    inputPath,
+    "-vn",
+    "-af",
+    filter,
+    "-f",
+    "null",
+    "-",
+  ]);
+  if (!res.ok) {
+    throw new Error(
+      `ebur128 loudness scan failed on ${basename(inputPath)}:\n${res.stderr}`,
+    );
+  }
+  const stats = parseEbur128Summary(res.stderr);
+  if (!stats) {
+    throw new Error(
+      `Could not parse ebur128 summary for ${basename(inputPath)}.`,
+    );
+  }
+  return stats;
+}
+
+function buildLinearLimiterChain(gainDb: number, limitDb: number): string {
+  const limitLinear = Math.pow(10, limitDb / 20);
+  const gainPrefix =
+    Math.abs(gainDb) >= 0.01 ? `volume=${gainDb.toFixed(3)}dB,` : "";
+  // level_in=1:level_out=1:level=false enforces a strict 1:1 loudness ratio
+  // below the brickwall ceiling with zero automatic loudness normalization.
+  return `${gainPrefix}alimiter=level_in=1:level_out=1:limit=${limitLinear.toFixed(6)}:attack=5:release=50:level=false:asc=true`;
+}
+
+interface MasterPlan {
+  filter: string;
+  inputStats: Ebur128Stats;
+  gainDb: number;
+  limitDb: number;
+  predictedStats: Ebur128Stats;
+}
+
+async function computeStationMasterFilter(
+  ffmpegBin: string,
+  inputPath: string,
+  targetLufs: number,
+  headroomDb: number,
+): Promise<MasterPlan> {
+  const inputStats = await measureStationLoudness(ffmpegBin, inputPath);
+  const initialGainDb = targetLufs - inputStats.integratedLufs;
+  // Reserve 1.0 dB for 192 kbps MP3 MDCT quantization reconstruction overshoot when headroom > 0
+  // so the final encoded MP3 stays cleanly below 0.0 dBFS without clipping.
+  const limitDb = headroomDb > 0 ? -(headroomDb + 1.0) : 0.0;
+
+  if (inputStats.samplePeakDbfs + initialGainDb <= limitDb) {
+    const filter = buildLinearLimiterChain(initialGainDb, limitDb);
+    return {
+      filter,
+      inputStats,
+      gainDb: initialGainDb,
+      limitDb,
+      predictedStats: {
+        integratedLufs: targetLufs,
+        lra: inputStats.lra,
+        samplePeakDbfs: inputStats.samplePeakDbfs + initialGainDb,
+      },
+    };
+  }
+
+  const probeFilter = buildLinearLimiterChain(initialGainDb, limitDb);
+  const afterInitial = await measureStationLoudness(
+    ffmpegBin,
+    inputPath,
+    probeFilter,
+  );
+  const trimDelta = Math.max(
+    -2.0,
+    Math.min(2.5, targetLufs - afterInitial.integratedLufs),
+  );
+  const finalGainDb = initialGainDb + trimDelta;
+  const filter = buildLinearLimiterChain(finalGainDb, limitDb);
+  return {
+    filter,
+    inputStats,
+    gainDb: finalGainDb,
+    limitDb,
+    predictedStats: {
+      integratedLufs: afterInitial.integratedLufs + trimDelta * 0.85,
+      lra: afterInitial.lra,
+      samplePeakDbfs: Math.min(afterInitial.samplePeakDbfs, limitDb),
+    },
+  };
+}
+
 function buildEdgeTrimFilter(silenceDb: number): string {
   const step = `silenceremove=start_periods=1:start_duration=0.05:start_threshold=${silenceDb}dB:detection=rms`;
   return `${step},areverse,${step},areverse`;
@@ -1121,7 +1308,7 @@ async function normalizeTrackTwoPass(
   }
 
   const trimPrefix = trimSilence ? `${buildEdgeTrimFilter(silenceDb)},` : "";
-  const targetFilter = `loudnorm=I=${lufsTarget}:TP=-1.5:LRA=11`;
+  const targetFilter = `loudnorm=I=${lufsTarget}:TP=-2.0:LRA=11`;
   const pass1 = await runCommandCapture(ffmpegBin, [
     "-hide_banner",
     "-nostdin",
@@ -1266,20 +1453,19 @@ async function stitchWithCrossfadeTree(
 
 async function encodeCbrMp3(
   ffmpegBin: string,
-  wavPath: string,
+  inputAudioPath: string,
   outMp3Path: string,
   bitrateKbps: number,
   tempWorkDir: string,
+  audioFilter?: string,
 ): Promise<void> {
   await ensureDir(tempWorkDir);
   const tmpMp3 = join(tempWorkDir, `${basename(outMp3Path)}.tmp.mp3`);
-  const res = await runCommandCapture(ffmpegBin, [
-    "-hide_banner",
-    "-nostdin",
-    "-y",
-    "-i",
-    wavPath,
-    "-vn",
+  const args = ["-hide_banner", "-nostdin", "-y", "-i", inputAudioPath, "-vn"];
+  if (audioFilter) {
+    args.push("-af", audioFilter);
+  }
+  args.push(
     "-map_metadata",
     "-1",
     "-ar",
@@ -1290,10 +1476,13 @@ async function encodeCbrMp3(
     "libmp3lame",
     "-b:a",
     `${bitrateKbps}k`,
+    "-compression_level",
+    "7",
     "-write_xing",
     "0",
     tmpMp3,
-  ]);
+  );
+  const res = await runCommandCapture(ffmpegBin, args);
   if (!res.ok) {
     await Deno.remove(tmpMp3).catch(() => {});
     throw new Error(`MP3 encode failed:\n${res.stderr}`);
@@ -1324,247 +1513,302 @@ async function main(): Promise<void> {
   const opts = parseCliArgs(Deno.args);
   await checkCDriveSpaceAndWarn("startup");
 
-  let rawFiles: string[] = [];
   let cacheRoot: string;
   let defaultOutPath: string;
+  let busInputPath: string;
 
-  if (opts.fromDir) {
-    const absDir = resolve(opts.fromDir);
-    rawFiles = await collectLocalAudioFiles(absDir);
-    if (rawFiles.length === 0) {
-      throw new Error(`No audio files found in ${absDir}`);
-    }
-    if (opts.maxTracks !== null) {
-      rawFiles = rawFiles.slice(0, opts.maxTracks);
-    }
+  if (opts.masterFile) {
+    await assertFfmpegAvailable(opts.ffmpeg);
+    busInputPath = resolve(opts.masterFile);
+    const stem = slugify(basename(busInputPath, extname(busInputPath)));
     cacheRoot = opts.cacheDir
       ? resolve(opts.cacheDir)
-      : await resolveDefaultCacheRoot(slugify(basename(absDir)));
-    defaultOutPath = resolve(
-      join("dist", "radio", `${slugify(basename(absDir))}.mp3`),
-    );
-    say.heading(`Loaded ${rawFiles.length} local audio file(s) from ${absDir}`);
+      : await resolveDefaultCacheRoot(`master-${stem}`);
+    defaultOutPath = busInputPath.toLowerCase().endsWith(".mp3")
+      ? busInputPath
+      : resolve(join("dist", "radio", `${stem}.mp3`));
+    say.heading(`Mastering existing audio -> ${busInputPath}`);
   } else {
-    const playlistId = extractPlaylistId(opts.playlist!);
-    cacheRoot = opts.cacheDir
-      ? resolve(opts.cacheDir)
-      : await resolveDefaultCacheRoot(playlistId);
-    const rawDir = join(cacheRoot, "raw");
-    await ensureDir(rawDir);
+    let rawFiles: string[] = [];
 
-    say.heading(`1. Scraping YouTube Music playlist (${playlistId})...`);
-    const scraped = await scrapeYouTubeMusicPlaylist(opts.playlist!);
-    if (opts.maxTracks !== null) {
-      scraped.tracks = scraped.tracks.slice(0, opts.maxTracks);
-    }
-
-    await Deno.writeTextFile(
-      join(cacheRoot, "tracks.json"),
-      JSON.stringify(scraped, null, 2),
-    );
-    say.done(`Found "${scraped.title}" — ${scraped.tracks.length} track(s)`);
-    for (const t of scraped.tracks) {
-      say.text(
-        `  ${String(t.index).padStart(2, "0")}. ${t.artist} — ${t.title} ` +
-          dim(`(${t.durationText || "?:??"}${t.album ? ` • ${t.album}` : ""})`),
-      );
-    }
-
-    defaultOutPath = resolve(
-      join("dist", "radio", `${slugify(scraped.title)}.mp3`),
-    );
-
-    if (opts.dryRun && !opts.drySearch) {
-      say.pass(
-        `Dry run complete. Track list saved to ${join(cacheRoot, "tracks.json")}`,
-      );
-      return;
-    }
-
-    if (opts.skipDownload && !opts.dryRun) {
-      rawFiles = await collectLocalAudioFiles(rawDir);
+    if (opts.fromDir) {
+      const absDir = resolve(opts.fromDir);
+      rawFiles = await collectLocalAudioFiles(absDir);
       if (rawFiles.length === 0) {
-        throw new Error(
-          `--skip-download set, but no cached files in ${rawDir}`,
-        );
+        throw new Error(`No audio files found in ${absDir}`);
       }
       if (opts.maxTracks !== null) {
         rawFiles = rawFiles.slice(0, opts.maxTracks);
       }
-      say.info(`Reusing ${rawFiles.length} cached file(s) from ${rawDir}`);
+      cacheRoot = opts.cacheDir
+        ? resolve(opts.cacheDir)
+        : await resolveDefaultCacheRoot(slugify(basename(absDir)));
+      defaultOutPath = resolve(
+        join("dist", "radio", `${slugify(basename(absDir))}.mp3`),
+      );
+      say.heading(
+        `Loaded ${rawFiles.length} local audio file(s) from ${absDir}`,
+      );
     } else {
-      const user = Deno.env.get("SLSK_USER")?.trim();
-      const pass = Deno.env.get("SLSK_PASS")?.trim();
-      if (!user || !pass) {
-        throw new Error(
-          "Missing SLSK_USER / SLSK_PASS in .env (required for Soulseek search/download).",
+      const playlistId = extractPlaylistId(opts.playlist!);
+      cacheRoot = opts.cacheDir
+        ? resolve(opts.cacheDir)
+        : await resolveDefaultCacheRoot(playlistId);
+      const rawDir = join(cacheRoot, "raw");
+      await ensureDir(rawDir);
+
+      say.heading(`1. Scraping YouTube Music playlist (${playlistId})...`);
+      const scraped = await scrapeYouTubeMusicPlaylist(opts.playlist!);
+      if (opts.onlyTracks !== null) {
+        scraped.tracks = scraped.tracks.filter((t) =>
+          opts.onlyTracks!.has(t.index),
+        );
+      }
+      if (opts.maxTracks !== null) {
+        scraped.tracks = scraped.tracks.slice(0, opts.maxTracks);
+      }
+
+      await Deno.writeTextFile(
+        join(cacheRoot, "tracks.json"),
+        JSON.stringify(scraped, null, 2),
+      );
+      say.done(`Found "${scraped.title}" — ${scraped.tracks.length} track(s)`);
+      for (const t of scraped.tracks) {
+        say.text(
+          `  ${String(t.index).padStart(2, "0")}. ${t.artist} — ${t.title} ` +
+            dim(
+              `(${t.durationText || "?:??"}${t.album ? ` • ${t.album}` : ""})`,
+            ),
         );
       }
 
-      if (!opts.dryRun) {
-        await assertFfmpegAvailable(opts.ffmpeg);
-      }
+      defaultOutPath = resolve(
+        join("dist", "radio", `${slugify(scraped.title)}.mp3`),
+      );
 
-      let incomingPort: number | undefined;
-      if (opts.slskPort !== null) {
-        if (isPortAvailable(opts.slskPort)) {
-          incomingPort = opts.slskPort;
-        } else {
-          say.warn(
-            `Port ${opts.slskPort} is busy (desktop client running?); falling back to default port.`,
-          );
-        }
-      }
-
-      say.heading("2. Connecting to Soulseek & searching tracks...");
-      const client = new SlskClient({
-        reconnect: false,
-        timeout: 10_000,
-        downloadRetries: 1,
-        transferTimeout: 30_000,
-        ...(incomingPort ? { incomingPort } : {}),
-      });
-
-      const limiter = new SearchRateLimiter(opts.searchDelayMs);
-      const failedTracks: PlaylistTrack[] = [];
-
-      try {
-        await client.login(user, pass);
-        say.done(
-          `Logged into Soulseek as ${user} (listen port ${client.incomingPort})`,
+      if (opts.dryRun && !opts.drySearch) {
+        say.pass(
+          `Dry run complete. Track list saved to ${join(cacheRoot, "tracks.json")}`,
         );
-
-        for (const track of scraped.tracks) {
-          if (!opts.force && !opts.dryRun) {
-            const cached = await findCachedRawTrack(rawDir, track.index);
-            if (cached) {
-              say.skip(
-                `[${String(track.index).padStart(2, "0")}/${scraped.tracks.length}] Cached: ${basename(cached)}`,
-              );
-              rawFiles.push(cached);
-              continue;
-            }
-          }
-
-          say.info(
-            `[${String(track.index).padStart(2, "0")}/${scraped.tracks.length}] Searching: ${track.artist} — ${track.title}`,
-          );
-          const candidates = await searchBestCandidates(
-            client,
-            track,
-            opts.searchTimeoutMs,
-            limiter,
-          );
-
-          if (candidates.length === 0) {
-            say.warn(`  No suitable Soulseek matches found.`);
-            failedTracks.push(track);
-            continue;
-          }
-
-          if (opts.dryRun) {
-            for (const c of candidates.slice(0, 3)) {
-              say.text(
-                `  [score=${c.score}] ${c.result.user}: ${shortPeerPath(c.result.file)} ` +
-                  dim(
-                    `(${c.ext.slice(1)}, ${c.bitrate ?? "?"}k, ${formatDuration(c.durationSec ?? null)}, slots=${c.result.slots})`,
-                  ),
-              );
-            }
-            continue;
-          }
-
-          const downloaded = await downloadTrackFromCandidates(
-            client,
-            track,
-            candidates,
-            rawDir,
-            opts.ffmpeg,
-          );
-          if (downloaded) {
-            say.done(`  Downloaded -> ${basename(downloaded)}`);
-            rawFiles.push(downloaded);
-          } else {
-            say.warn(`  All top candidates failed for "${track.title}".`);
-            failedTracks.push(track);
-          }
-        }
-      } finally {
-        client.destroy();
-      }
-
-      if (opts.dryRun) {
-        say.pass("Dry search complete.");
         return;
       }
 
-      if (failedTracks.length > 0) {
-        await Deno.writeTextFile(
-          join(cacheRoot, "missing.json"),
-          JSON.stringify(failedTracks, null, 2),
-        );
-        say.warn(
-          `${failedTracks.length} track(s) could not be downloaded (saved to ${join(cacheRoot, "missing.json")}).`,
-        );
-      }
+      if (opts.skipDownload && !opts.dryRun) {
+        rawFiles = await collectLocalAudioFiles(rawDir);
+        if (rawFiles.length === 0) {
+          throw new Error(
+            `--skip-download set, but no cached files in ${rawDir}`,
+          );
+        }
+        if (opts.onlyTracks !== null) {
+          rawFiles = rawFiles.filter((f) => {
+            const num = Number(basename(f).slice(0, 2));
+            return opts.onlyTracks!.has(num);
+          });
+        }
+        if (opts.maxTracks !== null) {
+          rawFiles = rawFiles.slice(0, opts.maxTracks);
+        }
+        say.info(`Reusing ${rawFiles.length} cached file(s) from ${rawDir}`);
+      } else {
+        const user = Deno.env.get("SLSK_USER")?.trim();
+        const pass = Deno.env.get("SLSK_PASS")?.trim();
+        if (!user || !pass) {
+          throw new Error(
+            "Missing SLSK_USER / SLSK_PASS in .env (required for Soulseek search/download).",
+          );
+        }
 
-      if (rawFiles.length === 0) {
-        throw new Error("No tracks were downloaded successfully.");
+        if (!opts.dryRun) {
+          await assertFfmpegAvailable(opts.ffmpeg);
+        }
+
+        let incomingPort: number | undefined;
+        if (opts.slskPort !== null) {
+          if (isPortAvailable(opts.slskPort)) {
+            incomingPort = opts.slskPort;
+          } else {
+            say.warn(
+              `Port ${opts.slskPort} is busy (desktop client running?); falling back to default port.`,
+            );
+          }
+        }
+
+        say.heading("2. Connecting to Soulseek & searching tracks...");
+        const client = new SlskClient({
+          reconnect: false,
+          timeout: 10_000,
+          downloadRetries: 1,
+          transferTimeout: 30_000,
+          ...(incomingPort ? { incomingPort } : {}),
+        });
+
+        const limiter = new SearchRateLimiter(opts.searchDelayMs);
+        const failedTracks: PlaylistTrack[] = [];
+
+        try {
+          await client.login(user, pass);
+          say.done(
+            `Logged into Soulseek as ${user} (listen port ${client.incomingPort})`,
+          );
+
+          for (const track of scraped.tracks) {
+            if (!opts.force && !opts.dryRun) {
+              const cached = await findCachedRawTrack(rawDir, track.index);
+              if (cached) {
+                say.skip(
+                  `[${String(track.index).padStart(2, "0")}/${scraped.tracks.length}] Cached: ${basename(cached)}`,
+                );
+                rawFiles.push(cached);
+                continue;
+              }
+            }
+
+            say.info(
+              `[${String(track.index).padStart(2, "0")}/${scraped.tracks.length}] Searching: ${track.artist} — ${track.title}`,
+            );
+            const candidates = await searchBestCandidates(
+              client,
+              track,
+              opts.searchTimeoutMs,
+              limiter,
+            );
+
+            if (candidates.length === 0) {
+              say.warn(`  No suitable Soulseek matches found.`);
+              failedTracks.push(track);
+              continue;
+            }
+
+            if (opts.dryRun) {
+              for (const c of candidates.slice(0, 3)) {
+                say.text(
+                  `  [score=${c.score}] ${c.result.user}: ${shortPeerPath(c.result.file)} ` +
+                    dim(
+                      `(${c.ext.slice(1)}, ${c.bitrate ?? "?"}k, ${formatDuration(c.durationSec ?? null)}, slots=${c.result.slots})`,
+                    ),
+                );
+              }
+              continue;
+            }
+
+            const downloaded = await downloadTrackFromCandidates(
+              client,
+              track,
+              candidates,
+              rawDir,
+              opts.ffmpeg,
+            );
+            if (downloaded) {
+              say.done(`  Downloaded -> ${basename(downloaded)}`);
+              rawFiles.push(downloaded);
+            } else {
+              say.warn(`  All top candidates failed for "${track.title}".`);
+              failedTracks.push(track);
+            }
+          }
+        } finally {
+          client.destroy();
+        }
+
+        if (opts.dryRun) {
+          say.pass("Dry search complete.");
+          return;
+        }
+
+        if (failedTracks.length > 0) {
+          await Deno.writeTextFile(
+            join(cacheRoot, "missing.json"),
+            JSON.stringify(failedTracks, null, 2),
+          );
+          say.warn(
+            `${failedTracks.length} track(s) could not be downloaded (saved to ${join(cacheRoot, "missing.json")}).`,
+          );
+        }
+
+        if (rawFiles.length === 0) {
+          throw new Error("No tracks were downloaded successfully.");
+        }
+
+        if (opts.downloadOnly) {
+          say.pass(`Download-only complete -> ${rawDir}`);
+          return;
+        }
       }
     }
+
+    await assertFfmpegAvailable(opts.ffmpeg);
+
+    const normDir = join(cacheRoot, "norm");
+    const mergeDir = join(cacheRoot, "merge");
+    await ensureDir(normDir);
+    await ensureDir(mergeDir);
+
+    const trackLufs = Math.min(opts.lufsTarget, -14.0);
+    const trimNote = opts.trimSilence ? `, edge-trim ${opts.silenceDb} dB` : "";
+    say.heading(
+      `3. Pre-leveling ${rawFiles.length} track(s) (linear loudnorm I=${trackLufs} LUFS${trimNote})...`,
+    );
+    const normWavs: string[] = [];
+    for (let i = 0; i < rawFiles.length; i++) {
+      const rawPath = rawFiles[i];
+      const wavName = `${String(i + 1).padStart(2, "0")}_${sanitizeFileName(basename(rawPath, extname(rawPath)), 60)}.wav`;
+      const wavPath = join(normDir, wavName);
+      say.text(
+        `  [${String(i + 1).padStart(2, "0")}/${rawFiles.length}] ${basename(rawPath)}`,
+      );
+      await normalizeTrackTwoPass(
+        opts.ffmpeg,
+        rawPath,
+        wavPath,
+        trackLufs,
+        opts.trimSilence,
+        opts.silenceDb,
+        opts.force,
+      );
+      normWavs.push(wavPath);
+    }
+
+    say.heading(
+      `4. Stitching ${normWavs.length} track(s) with ${opts.crossfadeSec}s crossfades...`,
+    );
+    busInputPath = await stitchWithCrossfadeTree(
+      opts.ffmpeg,
+      normWavs,
+      mergeDir,
+      opts.crossfadeSec,
+    );
   }
 
-  await assertFfmpegAvailable(opts.ffmpeg);
-
-  const normDir = join(cacheRoot, "norm");
   const mergeDir = join(cacheRoot, "merge");
-  await ensureDir(normDir);
   await ensureDir(mergeDir);
 
-  const trimNote = opts.trimSilence ? `, edge-trim ${opts.silenceDb} dB` : "";
   say.heading(
-    `3. Normalizing ${rawFiles.length} track(s) (two-pass loudnorm I=${opts.lufsTarget} LUFS${trimNote})...`,
+    `5. Mastering station bus (1:1 ratio, target I=${opts.lufsTarget.toFixed(1)} LUFS, -${opts.headroomDb.toFixed(1)} dB headroom)...`,
   );
-  const normWavs: string[] = [];
-  for (let i = 0; i < rawFiles.length; i++) {
-    const rawPath = rawFiles[i];
-    const wavName = `${String(i + 1).padStart(2, "0")}_${sanitizeFileName(basename(rawPath, extname(rawPath)), 60)}.wav`;
-    const wavPath = join(normDir, wavName);
-    say.text(
-      `  [${String(i + 1).padStart(2, "0")}/${rawFiles.length}] ${basename(rawPath)}`,
-    );
-    await normalizeTrackTwoPass(
-      opts.ffmpeg,
-      rawPath,
-      wavPath,
-      opts.lufsTarget,
-      opts.trimSilence,
-      opts.silenceDb,
-      opts.force,
-    );
-    normWavs.push(wavPath);
-  }
-
-  say.heading(
-    `4. Stitching ${normWavs.length} track(s) with ${opts.crossfadeSec}s crossfades...`,
-  );
-  const stitchedWav = await stitchWithCrossfadeTree(
+  const masterPlan = await computeStationMasterFilter(
     opts.ffmpeg,
-    normWavs,
-    mergeDir,
-    opts.crossfadeSec,
+    busInputPath,
+    opts.lufsTarget,
+    opts.headroomDb,
+  );
+  const gainSign = masterPlan.gainDb >= 0 ? "+" : "";
+  say.info(
+    `  Input: I=${masterPlan.inputStats.integratedLufs.toFixed(1)} LUFS, Peak=${masterPlan.inputStats.samplePeakDbfs.toFixed(1)} dBFS -> ` +
+      `Gain=${gainSign}${masterPlan.gainDb.toFixed(2)} dB, Ceiling=${masterPlan.limitDb.toFixed(2)} dBFS (1:1 below limit)`,
   );
 
   const outMp3 = resolve(opts.out ?? defaultOutPath);
   say.heading(
-    `5. Encoding strict ${opts.bitrateKbps} kbps CBR MP3 -> ${outMp3}...`,
+    `6. Encoding mastered strict ${opts.bitrateKbps} kbps CBR MP3 -> ${outMp3}...`,
   );
   await encodeCbrMp3(
     opts.ffmpeg,
-    stitchedWav,
+    busInputPath,
     outMp3,
     opts.bitrateKbps,
     mergeDir,
+    masterPlan.filter,
   );
 
   const outStat = await Deno.stat(outMp3);
@@ -1573,9 +1817,11 @@ async function main(): Promise<void> {
     opts.ffprobe,
     outMp3,
   );
+  const finalStats = await measureStationLoudness(opts.ffmpeg, outMp3);
   const sizeMb = (outStat.size / (1024 * 1024)).toFixed(2);
   say.pass(
-    `Built ${outMp3} (${green(formatDuration(finalDuration))}, ${sizeMb} MB, ${opts.bitrateKbps} kbps CBR)`,
+    `Built ${outMp3} (${green(formatDuration(finalDuration))}, ${sizeMb} MB, ${opts.bitrateKbps} kbps CBR, ` +
+      `I=${finalStats.integratedLufs.toFixed(1)} LUFS, LRA=${finalStats.lra.toFixed(1)} LU, Peak=${finalStats.samplePeakDbfs.toFixed(1)} dBFS)`,
   );
 }
 
