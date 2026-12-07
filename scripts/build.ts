@@ -28,6 +28,7 @@ import { buildReinhardtSkin } from "./build-reinhardt-skin.ts";
 import { buildMarieSkin } from "./build-marie-skin.ts";
 import { buildSpeedSigns } from "./build-speed-signs.ts";
 import { buildCliffAccess } from "./build-cliff-access.ts";
+import { buildPicnicStairs } from "./build-picnic-stairs.ts";
 import { buildHudTxd } from "./build-hud-txd.ts";
 import { buildAmmunationBarricades } from "./build-ammunation-barricades.ts";
 import { buildWkwsAssets, WKWS_BILLBOARD_TXDS } from "./build-wkws-assets.ts";
@@ -1457,7 +1458,7 @@ if (shouldRun(27, "playerskinfix")) {
   say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
 }
 
-// Ensure speed limit signs, Cedar Grove cliff access, Ammu-Nation barricades, Chinatown WTOK antenna & Hepburn Heights dirt road (TXD/DFF/COL/IDE/IPLs) are current before map & models packaging
+// Ensure speed limit signs, Cedar Grove cliff access & switchback stairs, Ammu-Nation barricades, Chinatown WTOK antenna & Hepburn Heights dirt road (TXD/DFF/COL/IDE/IPLs) are current before map & models packaging
 if (shouldRun(18, "map") || shouldRun(20, "models")) {
   const speedSignsScript = join(cwd, "scripts", "build-speed-signs.ts");
   const speedSignOutputs = [
@@ -1493,6 +1494,7 @@ if (shouldRun(18, "map") || shouldRun(20, "models")) {
     join(cwd, "data", "maps", "landne", "landne.ipl"),
   ];
   const cliffAccessHash = await sha256(await Deno.readFile(cliffAccessScript));
+  let rebuiltCliffAccess = false;
   if (
     forceArg ||
     rebuiltSpeedSigns ||
@@ -1502,8 +1504,36 @@ if (shouldRun(18, "map") || shouldRun(20, "models")) {
     say.heading("Generating Cedar Grove cliff access & staircase assets...");
     await buildCliffAccess(cwd);
     await saveHash(cliffAccessScript, cliffAccessHash);
+    rebuiltCliffAccess = true;
     say.pass(
       "Generated LANDne.col (clif1 patch), cliffstairs.txd/dff, generic.col, generic.IDE & landne.ipl",
+    );
+  }
+
+  const picnicStairsScript = join(cwd, "scripts", "build-picnic-stairs.ts");
+  const picnicStairsOutputs = [
+    join(cwd, "data", "models", "gta3.img", "picnicstairs.dff"),
+    join(cwd, "data", "models", "coll", "generic.col"),
+    join(cwd, "data", "maps", "generic.IDE"),
+    join(cwd, "data", "maps", "landne", "landne.ipl"),
+  ];
+  const picnicStairsHash = await sha256(
+    await Deno.readFile(picnicStairsScript),
+  );
+  if (
+    forceArg ||
+    rebuiltSpeedSigns ||
+    rebuiltCliffAccess ||
+    !(await allExist(picnicStairsOutputs)) ||
+    hashCache[picnicStairsScript] !== picnicStairsHash
+  ) {
+    say.heading(
+      "Generating Cedar Grove waterfront switchback staircase (clif12)...",
+    );
+    const res = await buildPicnicStairs(cwd);
+    await saveHash(picnicStairsScript, picnicStairsHash);
+    say.pass(
+      `Generated picnicstairs.dff (${res.triCount} tris, ${res.colFaceCount} colFaces), generic.col, generic.IDE & landne.ipl`,
     );
   }
 
@@ -1622,13 +1652,14 @@ if (shouldRun(18, "map")) {
   }
 }
 
-// Step 19: Custom Vehicle/Data Overrides (handling.cfg, default.ide, carcols.dat, object.dat)
+// Step 19: Custom Vehicle/Data Overrides (handling.cfg, default.ide, carcols.dat, object.dat, GTA3.ZON)
 if (shouldRun(19, "handling")) {
   const dataOverrides = [
     "handling.cfg",
     "default.ide",
     "carcols.dat",
     "object.dat",
+    "GTA3.ZON",
   ];
   const existingOverrides: string[] = [];
   for (const fileName of dataOverrides) {

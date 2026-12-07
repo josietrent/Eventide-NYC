@@ -334,6 +334,7 @@ objs
 1273, cliffstairs, cliffstairs, 1, 160, 0
 1269, ammu_planks_ind, ammuboards, 1, 110, 0
 1270, ammu_cluster_com, ammuboards, 1, 130, 0
+1274, picnicstairs, cliffstairs, 1, 280, 0
 end
 tobj
 end
