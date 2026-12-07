@@ -227,6 +227,48 @@ inline void ComputeWtokRadialMix(float px, float py, float *outProgGain,
   }
 }
 
+inline void ComputeWlsuPortlandMix(float px, float py, float pz,
+                                   float *outProgGain, float *outStaticGain) {
+  const float dx = px - WLSU_TX_X;
+  const float dy = py - WLSU_TX_Y;
+  const float dist = std::sqrt(dx * dx + dy * dy);
+
+  // Tie Portland signal reach smoothly to receiver altitude (`pz`): low
+  // street/waterfront basins suffer heavy clutter and drop into pure static
+  // along the far east shore, while Callahan Bridge, rooftops, St. Mark's
+  // crest, and Salvatore's Mansion rooftop lift reception proportionally.
+  const float elev = Clamp01((pz - 5.0f) / 65.0f);
+  const float effDist = dist * (1.14f - 0.22f * elev);
+
+  if (effDist <= 150.0f) {
+    *outProgGain = 1.0f;
+    *outStaticGain = 0.0f;
+  } else if (effDist <= 380.0f) {
+    const float t = (effDist - 150.0f) / 230.0f;
+    *outProgGain = 1.0f - 0.14f * t;
+    *outStaticGain = 0.32f * t;
+  } else if (effDist <= 760.0f) {
+    const float t = (effDist - 380.0f) / 380.0f;
+    *outProgGain = 0.86f - 0.26f * t;
+    *outStaticGain = 0.32f + 0.30f * t;
+  } else if (effDist <= 1220.0f) {
+    const float t = (effDist - 760.0f) / 460.0f;
+    *outProgGain = 0.60f - 0.38f * t;
+    *outStaticGain = 0.62f + 0.25f * t;
+  } else {
+    const float t = Clamp01((effDist - 1220.0f) / 320.0f);
+    *outProgGain = 0.22f * (1.0f - t);
+    *outStaticGain = 0.87f + 0.13f * t;
+  }
+
+  const float lowClutter = Clamp01((24.0f - pz) / 20.0f);
+  *outProgGain *= (1.0f - 0.42f * lowClutter);
+  *outStaticGain =
+      *outStaticGain + (0.98f - *outStaticGain) * (0.48f * lowClutter);
+
+  ApplyUndergroundFade(px, py, pz, false, outProgGain, outStaticGain);
+}
+
 inline void ComputeWlsuSignalMix(float *outProgGain, float *outStaticGain) {
   const void *entity = GetPlayerEntity();
   if (!entity) {
@@ -238,17 +280,98 @@ inline void ComputeWlsuSignalMix(float *outProgGain, float *outStaticGain) {
   const float px = GetEntityPosX(entity);
   const float py = GetEntityPosY(entity);
   const float pz = GetEntityPosZ(entity);
+  const int32_t coll =
+      *reinterpret_cast<const int32_t *>(ADDR_COLLISION_IN_MEMORY);
 
-  if (*reinterpret_cast<const int32_t *>(ADDR_COLLISION_IN_MEMORY) !=
-          LEVEL_COMMERCIAL &&
-      IsPlayerOnMansionRoof()) {
-    const float elev = Clamp01((pz - 59.5f) / 12.0f);
-    *outProgGain = 0.19f + 0.09f * elev;
-    *outStaticGain = 0.88f - 0.10f * elev;
+  if (coll == LEVEL_INDUSTRIAL) {
+    ComputeWlsuPortlandMix(px, py, pz, outProgGain, outStaticGain);
     return;
   }
 
-  ComputeRadialSignalMix(px, py, pz, WLSU_TX_X, WLSU_TX_Y, true, outProgGain,
+  if (coll == LEVEL_COMMERCIAL) {
+    ComputeRadialSignalMix(px, py, pz, WLSU_TX_X, WLSU_TX_Y, true, outProgGain,
+                           outStaticGain);
+    return;
+  }
+
+  if (coll == LEVEL_SUBURBAN) {
+    const float dx = px - WLSU_TX_X;
+    const float dy = py - WLSU_TX_Y;
+    const float dist = std::sqrt(dx * dx + dy * dy);
+
+    // Shoreside Vale stays buried under thick static across the island,
+    // noticeably clearer than Salvatore's Mansion rooftop in Portland
+    // (0.19..0.28 prog / 0.88..0.78 static) and tied smoothly to elevation +
+    // distance from Liberty Campus.
+    const float distNorm = Clamp01((dist - 620.0f) / 1080.0f);
+    const float elevNorm = Clamp01((pz - 2.0f) / 88.0f);
+    *outProgGain = 0.38f - 0.07f * distNorm + 0.11f * elevNorm;
+    *outStaticGain = 0.71f + 0.06f * distNorm - 0.10f * elevNorm;
+
+    // Seamless transition across the Shoreside Lift Bridge deck into Staunton.
+    float bridgeW = 0.0f;
+    if (IsOnLiftBridgeAfterLoop(px, py, pz)) {
+      bridgeW = 1.0f;
+    } else if (px >= -615.0f && px < -575.0f && py >= -662.0f &&
+               py <= -560.0f && pz >= 24.0f) {
+      bridgeW = Clamp01((px - (-615.0f)) / 40.0f);
+    }
+    if (bridgeW > 0.0f) {
+      float bridgeProg = 1.0f;
+      float bridgeStatic = 0.0f;
+      ComputeRadialSignalMix(px, py, pz, WLSU_TX_X, WLSU_TX_Y, false,
+                             &bridgeProg, &bridgeStatic);
+      *outProgGain = *outProgGain + (bridgeProg - *outProgGain) * bridgeW;
+      *outStaticGain =
+          *outStaticGain + (bridgeStatic - *outStaticGain) * bridgeW;
+    }
+
+    // Cedar Grove blocked tunnel entrances (`hill_tunnel2` at -280.3, 456.1
+    // and `hill_tunnel1` at -890.2, 606.1) -> northern mountain hill climb
+    // (`landpart_mount1..4`, `clif12_2`, `nshore_gnd01..06`): breaks up into
+    // rising static near the tunnel mouth, then fades completely out as the
+    // player climbs onto the northern ridge.
+    const float hillMask =
+        Clamp01((py - 375.0f) / 25.0f) * Clamp01((px - (-860.0f)) / 70.0f);
+    const float dT2 = std::hypot(px - (-280.3f), py - 456.1f);
+    const float t2Prox = Clamp01((80.0f - dT2) / 52.0f) * 0.38f;
+    const float dT1 = std::hypot(px - (-890.2f), py - 606.1f);
+    const float t1Prox = Clamp01((75.0f - dT1) / 50.0f) * 0.38f;
+    const float tunnelFade = (t2Prox > t1Prox) ? t2Prox : t1Prox;
+
+    const float hillClimbFade = hillMask * Clamp01((pz - 83.5f) / 44.5f);
+    const float ridgeNorthFade =
+        Clamp01((py - 460.0f) / 145.0f) * Clamp01((px - (-860.0f)) / 70.0f);
+    float hillFade = tunnelFade;
+    if (hillClimbFade > hillFade) {
+      hillFade = hillClimbFade;
+    }
+    if (ridgeNorthFade > hillFade) {
+      hillFade = ridgeNorthFade;
+    }
+    hillFade = Clamp01(hillFade);
+
+    if (hillFade > 0.0f) {
+      constexpr float kHillKnee = 0.65f;
+      if (hillFade < kHillKnee) {
+        const float u = hillFade / kHillKnee;
+        *outProgGain *= (1.0f - u) * (1.0f - 0.25f * u);
+        *outStaticGain = *outStaticGain + (0.94f - *outStaticGain) *
+                                              (1.0f - (1.0f - u) * (1.0f - u));
+      } else {
+        const float u = (hillFade - kHillKnee) / (1.0f - kHillKnee);
+        const float staticAtKnee =
+            (*outStaticGain > 0.94f) ? *outStaticGain : 0.94f;
+        *outProgGain = 0.0f;
+        *outStaticGain = staticAtKnee * (1.0f - u);
+      }
+    }
+
+    ApplyUndergroundFade(px, py, pz, false, outProgGain, outStaticGain);
+    return;
+  }
+
+  ComputeRadialSignalMix(px, py, pz, WLSU_TX_X, WLSU_TX_Y, false, outProgGain,
                          outStaticGain);
 }
 

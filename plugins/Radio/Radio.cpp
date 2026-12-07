@@ -506,7 +506,6 @@ void *g_lastPlayerVeh = nullptr;
 uint8_t g_currentStation = RADIO_OFF;
 bool g_emergencyStationApplied = false;
 bool g_wasWastedOrBusted = false;
-bool g_onMansionRoof = false;
 bool g_wtokLiftBridge = false;
 int32_t g_onFootRadioFade = 100;
 DWORD g_lastFadeTick = 0;
@@ -1079,42 +1078,6 @@ const void *GetPlayerEntity() {
   return entity;
 }
 
-bool IsPlayerOnMansionRoof() {
-  if (*reinterpret_cast<const int32_t *>(ADDR_COLLISION_IN_MEMORY) !=
-      LEVEL_INDUSTRIAL) {
-    g_onMansionRoof = false;
-    return false;
-  }
-
-  const void *entity = GetPlayerEntity();
-  if (!entity) {
-    g_onMansionRoof = false;
-    return false;
-  }
-
-  const float px = GetEntityPosX(entity);
-  const float py = GetEntityPosY(entity);
-  const float pz = GetEntityPosZ(entity);
-
-  if (!g_onMansionRoof) {
-    g_onMansionRoof = (px >= 1448.0f && px <= 1492.0f && py >= -202.0f &&
-                       py <= -162.0f && pz >= 59.5f);
-  } else {
-    g_onMansionRoof = (px >= 1446.5f && px <= 1493.5f && py >= -203.5f &&
-                       py <= -160.5f && pz >= 58.6f);
-  }
-  return g_onMansionRoof;
-}
-
-bool IsWlsuAvailable() {
-  if (*reinterpret_cast<const int32_t *>(ADDR_COLLISION_IN_MEMORY) ==
-      LEVEL_COMMERCIAL) {
-    g_onMansionRoof = false;
-    return true;
-  }
-  return IsPlayerOnMansionRoof();
-}
-
 bool IsOnLiftBridgeAfterLoop(float px, float py, float pz) {
   if (!g_wtokLiftBridge) {
     g_wtokLiftBridge = (px <= -35.0f && px >= -575.0f && py >= -658.0f &&
@@ -1124,6 +1087,23 @@ bool IsOnLiftBridgeAfterLoop(float px, float py, float pz) {
                         py <= -600.0f && pz >= 32.5f);
   }
   return g_wtokLiftBridge;
+}
+
+bool IsWlsuAvailable() {
+  const int32_t coll =
+      *reinterpret_cast<const int32_t *>(ADDR_COLLISION_IN_MEMORY);
+  if (coll == LEVEL_INDUSTRIAL) {
+    return true;
+  }
+  if (coll == LEVEL_COMMERCIAL || coll == LEVEL_SUBURBAN) {
+    const void *entity = GetPlayerEntity();
+    if (entity) {
+      IsOnLiftBridgeAfterLoop(GetEntityPosX(entity), GetEntityPosY(entity),
+                              GetEntityPosZ(entity));
+    }
+    return true;
+  }
+  return false;
 }
 
 bool IsWtokAvailable() {
@@ -2077,7 +2057,6 @@ void __fastcall Hook_ResetMusicAfterReload(void *self, uintptr_t) {
   g_currentStation = RADIO_OFF;
   g_emergencyStationApplied = false;
   g_wasWastedOrBusted = false;
-  g_onMansionRoof = false;
   g_wtokLiftBridge = false;
   g_onFootRadioFade = 100;
   g_lastFadeTick = 0;
