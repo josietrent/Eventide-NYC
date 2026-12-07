@@ -248,7 +248,7 @@ STAU3	I've heard that Hortic has managed to slip through from THe Eventide and i
 STAU4	First, find somewhere to lie low.
 NOODLEH	Go to ~y~Dong's Noodle Shop~w~. You can stop by on foot anytime to heal up.
 NOODLE2	You grab a hot bowl of noodles and feel much stronger.
-NOODLEV	Bought a hot bowl of noodles (). Health restored!
+NOODLEV	Bought a hot bowl of noodles. Health restored!
 POLEH	If you need some extra cash, why not 'accidentaly' knock down a couple of streetlights?
 POLE1	Streetlamp down! ~g~+$~1~
 POLE2	Traffic signal down! ~g~+$~1~
@@ -335,7 +335,7 @@ AS4OT1	Quiet on the plaza at last. Meran's Staunton muscle won't walk through th
 AS4OT2	Whatever's left standing between us and Toni is across the Lift Bridge in Shoreside Vale.
 AS4OT3	Take the cut from the vault, patch up, and get ready -- Hortic and Father Ignatius are tightening the net too.
 RAYSUSP	Suspicion:
-RAY1_1	Don't stare, elf-girl -- yes, I took the steps. Somebody has to audit this rotten Council.
+RAY1_1	Somebody has to audit this rotten Council.
 RAY1_2	City Hall's chief clerk just slipped out with sealed Medical Wing and Barrier ledgers.
 RAY1_3	He's heading to a quiet meet with Meran's people. Tail that limo, keep your distance, and don't spook him.
 RAY1_4	Wait for them to show their faces, wipe the meet clean, and bring those ledgers back to me.
@@ -451,8 +451,8 @@ INTD06	The best place in the world for someone like you is less than a half an h
 INTD07	You don't mean Claymoore?
 INTD08	Four days ago, you chased a bottle of aspirin with a bottle of vodka.
 INTD09	I had a headache.
-INTD10	Your father is a friend.
-INTD11	He asked me to see you, even though I don't do this anymore.
+INTD10	Your father is a friend of mine.
+INTD11	He asked me to see you, even though I... I don't do this anymore.
 INTD12	You're hurting everyone around you.
 INTD13	Claymoore is a... a top-notch place.
 INTD14	A lot of people go there.
