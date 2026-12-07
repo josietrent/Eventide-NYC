@@ -342,15 +342,27 @@ inline void ComputeWtokSignalMix(float *outProgGain, float *outStaticGain) {
       *outStaticGain = *outStaticGain + (0.34f - *outStaticGain) * dipShadow;
     }
 
-    if (IsOnLiftBridgeAfterLoop(px, py, pz)) {
+    // Shoreside Lift Bridge spiral entry ramp begins clearing around
+    // (18.84, -582.52, Z = 35.79 m) before joining the full elevated deck
+    // west of X = -35.
+    const float rampX = Clamp01((34.0f - px) / 30.0f);
+    const float rampWest = Clamp01((px - (-585.0f)) / 25.0f);
+    const float rampY =
+        Clamp01((py - (-665.0f)) / 12.0f) * Clamp01((-560.0f - py) / 24.0f);
+    const float rampZ = Clamp01((pz - 30.5f) / 3.5f);
+    const float liftEntryW = rampX * rampWest * rampY * rampZ;
+    const float bridgeW =
+        IsOnLiftBridgeAfterLoop(px, py, pz) ? 1.0f : liftEntryW;
+    if (bridgeW > 0.0f) {
       const float elev = Clamp01((pz - 34.0f) / 14.0f);
       const float bridgeProg = 0.72f + 0.16f * elev;
       const float bridgeStatic = 0.28f - 0.14f * elev;
       if (bridgeProg > *outProgGain) {
-        *outProgGain = bridgeProg;
+        *outProgGain = *outProgGain + (bridgeProg - *outProgGain) * bridgeW;
       }
       if (bridgeStatic < *outStaticGain) {
-        *outStaticGain = bridgeStatic;
+        *outStaticGain =
+            *outStaticGain + (bridgeStatic - *outStaticGain) * bridgeW;
       }
     }
 
@@ -361,18 +373,36 @@ inline void ComputeWtokSignalMix(float *outProgGain, float *outStaticGain) {
   if (coll == LEVEL_SUBURBAN) {
     ComputeWtokRadialMix(px, py, outProgGain, outStaticGain);
 
-    // Distance fading dominates across Shoreside Vale (~1.6..2.5 km).
-    // Low valleys/Airport pick up extra Staunton skyline diffraction loss,
-    // while high ridges and tenement roofs (Wichita Gardens, Pike Creek,
-    // Cedar Grove) recover clean line-of-sight reception over the skyline.
-    const float lowShadow = Clamp01((26.0f - pz) / 18.0f);
-    *outProgGain *= (1.0f - 0.25f * lowShadow);
+    // Shoreside Vale reception varies smoothly with altitude relative to the
+    // Chinatown mast (Z = 225.80 m) and Staunton/Cedar Grove ridgelines:
+    // sea-level basins (Wichita shore Z = 2.7 m, Airport Z = 10 m, Cochrane
+    // Dam bottom near Pistol pickup (-1142.08, 336.33, Z = 3.41 m)) sit deep
+    // in diffraction static (60%..80% at the dam bottom), while elevated
+    // crossings (Wichita Gardens-Pike Creek bridge Z = 47.7 m -> ~25%..35%
+    // static) and high hills/rooftops recover clean DX line-of-sight.
+    const float lowShadow = Clamp01((22.0f - pz) / 18.0f);
+    *outProgGain *= (1.0f - 0.24f * lowShadow);
     *outStaticGain =
-        *outStaticGain + (0.86f - *outStaticGain) * (0.28f * lowShadow);
+        *outStaticGain + (0.86f - *outStaticGain) * (0.24f * lowShadow);
 
-    const float roofGain = Clamp01((pz - 32.0f) / 40.0f);
-    *outProgGain = *outProgGain + (0.94f - *outProgGain) * (0.85f * roofGain);
-    *outStaticGain *= (1.0f - 0.85f * roofGain);
+    // Lift Bridge offramp down toward Porter Tunnel portal near Airport
+    // (splay_tunent01/02 around (-645, -525), Z < 21 m): slight extra
+    // canyon static before entering the tunnel underground fade.
+    const float offX =
+        Clamp01((px - (-735.0f)) / 40.0f) * Clamp01((-545.0f - px) / 40.0f);
+    const float offY =
+        Clamp01((py - (-615.0f)) / 35.0f) * Clamp01((-440.0f - py) / 40.0f);
+    const float offElev = Clamp01((21.0f - pz) / 10.0f);
+    const float offShadow = offX * offY * offElev;
+    if (offShadow > 0.0f) {
+      *outProgGain *= (1.0f - 0.16f * offShadow);
+      *outStaticGain =
+          *outStaticGain + (0.62f - *outStaticGain) * (0.45f * offShadow);
+    }
+
+    const float elevClear = Clamp01((pz - 12.0f) / 56.0f);
+    *outProgGain = *outProgGain + (0.94f - *outProgGain) * (0.80f * elevClear);
+    *outStaticGain *= (1.0f - 0.82f * elevClear);
 
     const float elev = Clamp01((pz - 34.0f) / 14.0f);
     const float bridgeProg = 0.68f + 0.18f * elev;
