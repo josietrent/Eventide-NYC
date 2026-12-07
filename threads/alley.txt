@@ -153,7 +153,7 @@ wait 0
 Char.SetHeading(Pentor, 140.9)
 Char.SetObjWaitOnFoot(Pentor)
 Char.TurnToFacePlayer(Pentor, $player)
-Text.PrintString("Of all the faces I expected to see haunting Saint Mark's at this hour...", 4500)
+Text.Print('PENT', 4500, 1)
 TIMERA = 0
 while TIMERA < 4500
     wait 0
@@ -166,7 +166,7 @@ while TIMERA < 4500
     end
 end
 Camera.PointAtChar($scplayer, CameraMode.Fixed, SwitchType.JumpCut)
-Text.PrintString("Said the elf lurking around an Italian Bistro.", 4000)
+Text.Print('PENT1', 4000, 1)
 TIMERA = 0
 while TIMERA < 4000
     wait 0
@@ -179,7 +179,7 @@ while TIMERA < 4000
     end
 end
 Camera.PointAtChar(Pentor, CameraMode.Fixed, SwitchType.JumpCut)
-Text.PrintString("Watch it. At least this kitchen has running water.", 4000)
+Text.Print('PENT2', 4000, 1)
 TIMERA = 0
 while TIMERA < 4000
     wait 0
@@ -191,7 +191,7 @@ while TIMERA < 4000
         jump @Alley_Briefing_Skip
     end
 end
-Text.PrintString("Wait -- when did you start carrying a nine-millimeter?", 4000)
+Text.Print('PENT3', 4000, 1)
 TIMERA = 0
 while TIMERA < 4000
     wait 0
@@ -203,7 +203,7 @@ while TIMERA < 4000
         jump @Alley_Briefing_Skip
     end
 end
-Text.PrintString("Please tell me you actually know where the safety is.", 4000)
+Text.Print('PENT4', 4000, 1)
 TIMERA = 0
 while TIMERA < 4000
     wait 0
@@ -217,7 +217,7 @@ while TIMERA < 4000
 end
 Camera.PointAtPlayer($player, CameraMode.Fixed, SwitchType.JumpCut)
 Char.PlayAnimation($scplayer, AnimGroup.Man, 57, 4.0)
-Text.PrintString("Loaded, safety off. Anything else you want inspected?", 2500)
+Text.Print('PENT5', 2500, 1)
 TIMERA = 0
 while TIMERA < 2500
     wait 0
@@ -230,7 +230,7 @@ while TIMERA < 2500
     end
 end
 Camera.PointAtChar(Pentor, CameraMode.Fixed, SwitchType.JumpCut)
-Text.PrintString("Whoa -- easy, trigger-happy! Keep that pointed at the street!", 3500)
+Text.Print('PENT6', 3500, 1)
 Char.SetWaitState(Pentor, WaitState.PlayAnimHandsUp, 2500)
 TIMERA = 0
 while TIMERA < 3500
@@ -248,7 +248,7 @@ Char.SetHeading(Pentor, 140.9)
 Player.SetHeading($player, 320.9)
 Char.SetObjWaitOnFoot(Pentor)
 Char.TurnToFacePlayer(Pentor, $player)
-Text.PrintString("Look, nobody's crossing to Staunton anyway -- not until someone figures out what sealed Callahan.", 5500)
+Text.Print('PENT7', 5500, 1)
 TIMERA = 0
 while TIMERA < 5500
     wait 0
@@ -260,7 +260,7 @@ while TIMERA < 5500
         jump @Alley_Briefing_Skip
     end
 end
-Text.PrintString("Take the wheel. I'll show you the mess myself.", 4000)
+Text.Print('PENT8', 4000, 1)
 Char.SetObjGotoCoordOnFoot(Pentor, 1336.43, -466.82)
 Char.SetRunning(Pentor, True)
 TIMERA = 0
@@ -420,7 +420,7 @@ while true
         Hud.SwitchWidescreen(True)
         Camera.SetFixedPosition(1036.03, -918.96, 14.82, 0.0, 0.0, 0.0)
         Camera.PointAtPoint(1026.0, -927.5, 16.0, SwitchType.JumpCut)
-        Text.PrintString("We know Meran sealed off Portland from the rest of the city. What we don't know is why.", 5000)
+        Text.Print('PENT9', 5000, 1)
         TIMERA = 0
         while TIMERA < 5000
             wait 0
@@ -440,7 +440,7 @@ while true
             end
         end
 
-        Text.PrintString("Right, because a glowing barricade across four lanes really screams routine roadwork.", 5000)
+        Text.Print('PENT10', 5000, 1)
         TIMERA = 0
         while TIMERA < 5000
             wait 0
@@ -482,7 +482,7 @@ while true
 
         Camera.SetFixedPosition(178.0, -931.5, 28.5, 0.0, 0.0, 0.0)
         Camera.PointAtPoint(205.0, -931.5, 26.5, SwitchType.JumpCut)
-        Text.PrintString("The papers are calling it a quarantine. Either way, Staunton's cut off till someone breaks through.", 5000)
+        Text.Print('PENT11', 5000, 1)
         TIMERA = 0
         while TIMERA < 5000
             wait 0
@@ -502,7 +502,7 @@ while true
             end
         end
 
-        Text.PrintString("Well, staring at the closed sign won't melt it. Back to Saint Mark's, chef?", 5000)
+        Text.Print('PENT12', 5000, 1)
         TIMERA = 0
         while TIMERA < 5000
             wait 0
@@ -528,7 +528,7 @@ while true
         wait 0
         Camera.RestoreJumpcut()
         Hud.SwitchWidescreen(False)
-        Text.Print('LOUHOME', 5000, 1)
+        Text.Print('PENHOME', 5000, 1)
         Destination = Blip.AddForCoord(1214.89, -327.47, 26.07)
         Blip.ChangeColor(Destination, BlipColor.Yellow)
         if DestSphere == 0
@@ -751,7 +751,7 @@ then
         then
             DestSphere = Sphere.Create(1214.89, -327.47, 26.07, 3.0)
         end
-        Text.Print('LOUHOME', 5000, 1)
+        Text.Print('PENHOME', 5000, 1)
     end
     return
 end

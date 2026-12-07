@@ -56,7 +56,7 @@ LODPICK Loading Pickups and Objects...
 LODGARG Loading Garages...
 LODZONE Loading Zones...
 LODPATH Loading Restarts and Paths...
-LOUHOME	Take Louie home.
+PENHOME	Take Pentor home.
 NICEONE Nice one!
 MARKER  Drive into the Marker.
 MARKERW Walk into the marker to advance.
@@ -168,6 +168,19 @@ WHERE	Where are you going?!
 ZOEYBAD	...What have I done?!
 LANDSTK	Canyonero
 MARHEAL Marie's Health:
+PENT	Of all the faces I expected to see haunting Saint Mark's at this hour...
+PENT1	Said the elf lurking around an Italian Bistro.
+PENT2	Watch it. At least this kitchen has running water.
+PENT3	Wait -- when did you start carrying a nine-millimeter?
+PENT4	Please tell me you actually know where the safety is.
+PENT5	Loaded, safety off. Anything else you want inspected?
+PENT6	Whoa -- easy, trigger-happy! Keep that pointed at the street!
+PENT7	Look, nobody's crossing to Staunton anyway -- not until someone figures out what sealed Callahan.
+PENT8	Take the wheel. I'll show you the mess myself.
+PENT9	We know Meran sealed off Portland from the rest of the city. What we don't know is why.
+PENT10	Right, because a glowing barricade across four lanes really screams routine roadwork.
+PENT11	The papers are calling it a quarantine. Either way, Staunton's cut off till someone breaks through.
+PENT12	Well, staring at the closed sign won't melt it. Back to Saint Mark's, chef?
 SMUG1	The cops are crawling all over Saint Mark's, but business doesn't stop.
 SMUG2	I got a crate of high-grade contraband bound for Staunton Island.
 SMUG3	The bridge is blocked, but Hortic's meeting us near Harwood to slip the load across.
@@ -374,7 +387,7 @@ CL1OBJ1	Clear the ~r~cult zealots~w~ off the Cathedral courtyard!
 CL1OBJ2	Intercept the fleeing ~r~cult Rumpo~w~ heading north up Broadway!
 CL1RUN	The zealots are bolting on foot -- cut down both ~r~runners~w~!
 CL1HEAT	Lose the ~r~cops~w~ before returning to ~y~Bedford Point Cathedral~w~!
-CL1RET	Steps purged! Return to ~y~Father Ignatius~w~ at the ~y~Cathedral~w~.
+CL1RET	Steps purged! Return to ~y~Father Ignatius~w~ at the ~y~Cathedral~w~!
 CL1OT1	Peace returns to the stone, though their ash still stains my threshold.
 CL1OT2	Those rats were ferrying cursed reliquaries out of Shoreside. Ready yourself -- we cut off their supply lines next.
 CL1FESC	The cult runners escaped north up Broadway!
@@ -386,7 +399,7 @@ CL2CNT	Transports:
 CL2OBJ1	Destroy both patrolling ~r~cult Pony vans~w~ before the timer expires!
 CL2OBJ2	Both vans down! Intercept their heavy ~r~lead Bobcat~w~ near Fort Staunton!
 CL2HEAT	Lose the ~r~cops~w~ before returning to ~y~Bedford Point Cathedral~w~!
-CL2RET	All transports destroyed! Return to ~y~Father Ignatius~w~ at the ~y~Cathedral~w~.
+CL2RET	All transports destroyed! Return to ~y~Father Ignatius~w~ at the ~y~Cathedral~w~!
 CL2OT1	The streets smell cleaner without those rolling censers fouling Staunton's streets.
 CL2OT2	Hold your celebratory cheers, my child. Three altars still remain lit.
 CL2OT3  We must choke their congregation at the root. Return soon and we shall succeed where others have failed!
@@ -401,7 +414,7 @@ CL3ENG	Congregation spotted! Kill all ~r~cult defenders~w~ first, then burn the 
 CL3BRN	Defenders down! Ignite the ~b~shrine~w~ with your ~y~Flamethrower~w~!
 CL3SHN	Shrine burned to ash!
 CL3HEAT	Lose the ~r~cops~w~ before returning to ~y~Bedford Point Cathedral~w~!
-CL3RET	All three shrines burned to ash! Return to ~y~Father Ignatius~w~ at the ~y~Cathedral~w~.
+CL3RET	All three shrines burned to ash! Return to ~y~Father Ignatius~w~ at the ~y~Cathedral~w~!
 CL3OT1	The miasma breaks like wet parchment... their false prophets will have no choice now.
 CL3OT2	They will throw everything left at this parish tonight. Catch your breath, child, for the final choir marches soon.
 CL3TIM	The fog choked Staunton before you burned all three shrines!
