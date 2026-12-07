@@ -10,6 +10,8 @@ Alloc($YakuzaNewportCreated, 4903)
 Alloc($InfernusNewportGen, 4904)
 Alloc($InfernusNewportCreated, 4905)
 Alloc($DamBlipRES, 4985)
+Alloc($ShoresideTestUnlock, 4986)
+Alloc($HiddenPkgRES3Created, 4987)
 Alloc($SprayBlipIND, 4994)
 Alloc($SprayBlipCOM, 4995)
 Alloc($SprayBlipRES, 4996)
@@ -80,6 +82,12 @@ end
 if $GrenadeSpawnIND2 == 0
 then
     $GrenadeSpawnIND2 = Pickup.CreateWithAmmo(#GRENADE, PickupType.OnStreet, 10, 1209.56, -315.61, 29.96)
+end
+if $HiddenPkgRES3Created == 0
+then
+    Game.CreateCollectable(-394.08, 425.97, 138.49)
+    Game.SetCollectableTotal(92)
+    $HiddenPkgRES3Created = 1
 end
 if $LinerunDocksCreated < 2
 then
@@ -153,9 +161,48 @@ then
     {$INCLUDE ../utils/lot_cars.txt}
 end
 
-// Keep density multipliers, Pay 'n' Spray states & blips (activated when wanted or car HP < 350 on the loaded island), Harwood Bomb Shop state, short-range weapon blips, Act 2/3 contact markers, and Noodle Shop healing active
+// Keep density multipliers, Pay 'n' Spray states & blips (activated when wanted or car HP < 350 on the loaded island), Harwood Bomb Shop state, short-range weapon blips, Act 2/3 contact markers, Noodle Shop healing, and Shoreside test unlock shortcut (? / TESTING) active
+TIMERA = 1000
 while true
-    wait 1000
+    wait 0
+    if and
+        Player.IsPlaying($player)
+        not Camera.GetFadingStatus()
+        Game.HasSaveGameFinished()
+    then
+        if or
+            Pad.IsKeyPressed(KeyCode.Oem2)
+            Pad.TestCheat("TESTING")
+        then
+            if $BarrierCOM == 1
+            then
+                $BarrierCOM = 0
+                $ShoresideTestUnlock = 1
+                Memory.Write(0x8F4334, 4, 1, False) // CStats::CommercialPassed = 1 (lower & cycle Shoreside Lift Bridge)
+                TIMERA = 1000
+                Text.PrintHelpFormatted("Shoreside Vale & Lift Bridge ~g~UNLOCKED~w~ for testing. Press ~y~?~w~ or type ~y~TESTING~w~ to re-lock.")
+            else
+                if $ShoresideTestUnlock == 1
+                then
+                    $BarrierCOM = 1
+                    $ShoresideTestUnlock = 0
+                    Memory.Write(0x8F4334, 4, 0, False) // CStats::CommercialPassed = 0 (lock Shoreside Lift Bridge up)
+                    TIMERA = 1000
+                    Text.PrintHelpFormatted("Shoreside Vale & Lift Bridge ~r~LOCKED~w~.")
+                end
+            end
+            while Pad.IsKeyPressed(KeyCode.Oem2)
+                wait 0
+            end
+        end
+    end
+
+    if TIMERA < 1000
+    then
+        continue
+    end
+    TIMERA = 0
+
     if Player.IsPlaying($player)
     then
         SprayNeed = 0
