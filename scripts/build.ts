@@ -1587,23 +1587,24 @@ if (shouldRun(18, "map") || shouldRun(20, "models")) {
   }
 }
 
-// Ensure Beretta 92FS Inox assets (default.dat, MISC.TXD, colt45_inox.dff) are current before Steps 19 & 20
+// Ensure Beretta 92FS Inox assets (MISC.TXD & WEAPONS.DFF) are current before Step 20
 const berettaScript = join(cwd, "scripts", "build-beretta-92fs.ts");
-const defaultDatOut = join(cwd, "data", "default.dat");
 const miscTxdOut = join(cwd, "data", "models", "MISC.TXD");
-const colt45DffOut = join(cwd, "data", "models", "Generic", "colt45_inox.dff");
-if (shouldRun(19, "handling") || shouldRun(20, "models")) {
+const weaponsDffOut = join(cwd, "data", "models", "Generic", "WEAPONS.DFF");
+if (shouldRun(20, "models")) {
   const berettaHash = await sha256(await Deno.readFile(berettaScript));
   if (
     forceArg ||
-    !(await allExist([defaultDatOut, miscTxdOut, colt45DffOut])) ||
+    !(await allExist([miscTxdOut, weaponsDffOut])) ||
     hashCache[berettaScript] !== berettaHash
   ) {
-    say.heading("Generating Beretta 92FS Inox model, TXD & default.dat...");
+    say.heading(
+      "Generating Beretta 92FS Inox model (WEAPONS.DFF) & MISC.TXD...",
+    );
     await buildBeretta92Fs(cwd);
     await saveHash(berettaScript, berettaHash);
     say.pass(
-      "Generated data/default.dat, data/models/MISC.TXD & data/models/Generic/colt45_inox.dff",
+      "Generated data/models/Generic/WEAPONS.DFF & data/models/MISC.TXD",
     );
   }
 }
@@ -1621,10 +1622,9 @@ if (shouldRun(18, "map")) {
   }
 }
 
-// Step 19: Custom Vehicle/Data Overrides (default.dat, handling.cfg, default.ide, carcols.dat, object.dat)
+// Step 19: Custom Vehicle/Data Overrides (handling.cfg, default.ide, carcols.dat, object.dat)
 if (shouldRun(19, "handling")) {
   const dataOverrides = [
-    "default.dat",
     "handling.cfg",
     "default.ide",
     "carcols.dat",
@@ -1948,8 +1948,8 @@ if (shouldRun(20, "models")) {
   }
 
   if (
-    (await allExist([colt45DffOut])) &&
-    shouldPackageAsset("colt45_inox", "dff")
+    (await allExist([weaponsDffOut])) &&
+    shouldPackageAsset("weapons", "dff")
   ) {
     if (!step20HeadingPrinted) {
       say.heading("Step 20 (models): Packaging model overrides...");
@@ -1957,13 +1957,10 @@ if (shouldRun(20, "models")) {
     }
     const genericStagingDir = join(modStagingDir, "models", "Generic");
     await ensureDir(genericStagingDir);
-    await Deno.copyFile(
-      colt45DffOut,
-      join(genericStagingDir, "colt45_inox.dff"),
-    );
-    say.done(`  Packaged modloader/${modName}/models/Generic/colt45_inox.dff`);
-  } else if (await allExist([colt45DffOut])) {
-    say.skip("  Skipped asset: colt45_inox.dff");
+    await Deno.copyFile(weaponsDffOut, join(genericStagingDir, "WEAPONS.DFF"));
+    say.done(`  Packaged modloader/${modName}/models/Generic/WEAPONS.DFF`);
+  } else if (await allExist([weaponsDffOut])) {
+    say.skip("  Skipped asset: WEAPONS.DFF");
   }
 
   if (

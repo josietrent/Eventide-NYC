@@ -2,9 +2,8 @@
  * build-beretta-92fs.ts
  *
  * Generates the Beretta 92FS Inox replacement for GTA III's pistol (`173, colt45`):
- *  - data/models/Generic/colt45_inox.dff (single-atomic `colt45_l0` RW Clump)
- *  - data/default.dat                    (appends MODELFILE for colt45_inox.dff after WEAPONS.DFF)
- *  - data/models/MISC.TXD                (patches vanilla `colt_all` -> 256x256 32bpp Inox atlas)
+ *  - data/models/Generic/WEAPONS.DFF (patches vanilla `colt45_l0` inside WEAPONS.DFF)
+ *  - data/models/MISC.TXD            (patches vanilla `colt_all` -> 256x256 32bpp Inox atlas)
  *
  * Maintains vanilla `colt45_l0` hand alignment (yaw -4.21 deg in XY, grip down -Z,
  * muzzle tip ~ (0.280, -0.001, 0.089) matching weapon.dat muzzle flash (0.30, 0.0, 0.09)).
@@ -1123,12 +1122,9 @@ function buildBeretta92FsMesh(): MeshBuilder {
 }
 
 // ============================================================================
-// RW Clump (0x10) Builder for Single-Atomic `colt45_l0`
+// RW Geometry Builder & WEAPONS.DFF Patcher (`colt45_l0`)
 // ============================================================================
-function buildSingleAtomicClumpDff(
-  mesh: MeshBuilder,
-  frameName: string,
-): Uint8Array {
+function buildGeometryChunk(mesh: MeshBuilder, texName: string): Uint8Array {
   const nVert = mesh.verts.length;
   const nTri = mesh.tris.length;
   const flags = 0x10074;
@@ -1201,13 +1197,14 @@ function buildSingleAtomicClumpDff(
     q += 12;
   }
 
+  // Match vanilla WEAPONS.DFF texture filter flags (0x1106 = LINEAR_MIP_LINEAR + wrap)
   const texStruct = new Uint8Array(4);
-  new DataView(texStruct.buffer).setUint16(0, 0x1102, true);
+  new DataView(texStruct.buffer).setUint32(0, 0x00011106, true);
   const texChunk = rwChunk(
     0x06,
     concatBytes([
       rwChunk(0x01, texStruct),
-      rwString("colt_all"),
+      rwString(texName),
       rwString(""),
       rwChunk(0x03, new Uint8Array(0)),
     ]),
@@ -1260,44 +1257,122 @@ function buildSingleAtomicClumpDff(
   }
 
   const geomExtChunk = rwChunk(0x03, rwChunk(0x50e, binMesh));
-  const geomChunk = rwChunk(
+  return rwChunk(
     0x0f,
     concatBytes([rwChunk(0x01, gs), matListChunk, geomExtChunk]),
   );
-  const geomListChunk = rwChunk(
-    0x1a,
-    concatBytes([rwChunk(0x01, u32(1)), geomChunk]),
-  );
+}
 
-  const frameStruct = concatBytes([
-    u32(1),
-    f32s([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]),
-    u32(0xffffffff),
-    u32(0),
-  ]);
-  const frameExt = rwChunk(0x03, rwChunk(0x0253f2fe, enc.encode(frameName)));
-  const frameListChunk = rwChunk(
-    0x0e,
-    concatBytes([rwChunk(0x01, frameStruct), frameExt]),
+function patchWeaponsDffGeometry(
+  weaponsDff: Uint8Array,
+  targetFrameName: string,
+  replacementGeomChunk: Uint8Array,
+): Uint8Array {
+  const dv = new DataView(
+    weaponsDff.buffer,
+    weaponsDff.byteOffset,
+    weaponsDff.byteLength,
   );
+  if (dv.getUint32(0, true) !== 0x10) {
+    throw new Error("WEAPONS.DFF root chunk is not RW Clump (0x10)");
+  }
+  const clumpSize = dv.getUint32(4, true);
+  const clumpVer = dv.getUint32(8, true);
+  const clumpEnd = 12 + clumpSize;
+  if (clumpEnd > weaponsDff.length) {
+    throw new Error("Truncated WEAPONS.DFF clump");
+  }
 
-  const atomicStruct = concatBytes([u32(0), u32(0), u32(5), u32(0)]);
-  const atomicExt = rwChunk(0x03, rwChunk(0x120, u32(0)));
-  const atomicChunk = rwChunk(
-    0x14,
-    concatBytes([rwChunk(0x01, atomicStruct), atomicExt]),
-  );
+  const frameNames: string[] = [];
+  let targetGeomIdx = -1;
+  const topChunks: { type: number; ver: number; start: number; end: number }[] =
+    [];
 
-  return rwChunk(
-    0x10,
-    concatBytes([
-      rwChunk(0x01, u32(1)),
-      frameListChunk,
-      geomListChunk,
-      atomicChunk,
-      rwChunk(0x03, new Uint8Array(0)),
-    ]),
-  );
+  let pos = 12;
+  while (pos + 12 <= clumpEnd) {
+    const type = dv.getUint32(pos, true);
+    const size = dv.getUint32(pos + 4, true);
+    const ver = dv.getUint32(pos + 8, true);
+    const total = 12 + size;
+    topChunks.push({ type, ver, start: pos, end: pos + total });
+
+    if (type === 0x0e) {
+      let fp = pos + 12;
+      const flStructSize = dv.getUint32(fp + 4, true);
+      const nFrames = dv.getUint32(fp + 12, true);
+      fp += 12 + flStructSize;
+      for (let i = 0; i < nFrames; i++) {
+        const extSize = dv.getUint32(fp + 4, true);
+        let ep = fp + 12;
+        const extEnd = ep + extSize;
+        let name = "";
+        while (ep + 12 <= extEnd) {
+          const et = dv.getUint32(ep, true);
+          const esz = dv.getUint32(ep + 4, true);
+          if (et === 0x0253f2fe) {
+            name = readCStr(weaponsDff, ep + 12, esz);
+          }
+          ep += 12 + esz;
+        }
+        frameNames.push(name);
+        fp += 12 + extSize;
+      }
+    } else if (type === 0x14) {
+      const frameIdx = dv.getUint32(pos + 24, true);
+      const geomIdx = dv.getUint32(pos + 28, true);
+      if (
+        frameNames[frameIdx]?.toLowerCase() === targetFrameName.toLowerCase()
+      ) {
+        targetGeomIdx = geomIdx;
+      }
+    }
+
+    pos += total;
+  }
+
+  if (targetGeomIdx < 0) {
+    throw new Error(
+      `Could not find atomic for frame "${targetFrameName}" in WEAPONS.DFF`,
+    );
+  }
+
+  const rebuiltClumpChildren: Uint8Array[] = [];
+  let patchedGeomList = false;
+
+  for (const ch of topChunks) {
+    if (ch.type !== 0x1a) {
+      rebuiltClumpChildren.push(weaponsDff.subarray(ch.start, ch.end));
+      continue;
+    }
+
+    let gp = ch.start + 12;
+    const glStructTotal = 12 + dv.getUint32(gp + 4, true);
+    const numGeoms = dv.getUint32(gp + 12, true);
+    const glParts: Uint8Array[] = [weaponsDff.subarray(gp, gp + glStructTotal)];
+    gp += glStructTotal;
+
+    for (let i = 0; i < numGeoms; i++) {
+      const gSize = dv.getUint32(gp + 4, true);
+      const gTotal = 12 + gSize;
+      if (i === targetGeomIdx) {
+        glParts.push(replacementGeomChunk);
+        patchedGeomList = true;
+      } else {
+        glParts.push(weaponsDff.subarray(gp, gp + gTotal));
+      }
+      gp += gTotal;
+    }
+
+    rebuiltClumpChildren.push(rwChunk(0x1a, concatBytes(glParts), ch.ver));
+  }
+
+  if (!patchedGeomList) {
+    throw new Error(
+      `Target geometry index ${targetGeomIdx} out of range in WEAPONS.DFF`,
+    );
+  }
+
+  return rwChunk(0x10, concatBytes(rebuiltClumpChildren), clumpVer);
 }
 
 // ============================================================================
@@ -1433,9 +1508,16 @@ export async function buildBeretta92Fs(cwd: string): Promise<{
   const gta3Dir = await resolveGta3Dir(cwd);
 
   const mesh = buildBeretta92FsMesh();
-  const dffBuf = buildSingleAtomicClumpDff(mesh, "colt45_l0");
-  const outDffPath = join(cwd, "data", "models", "Generic", "colt45_inox.dff");
-  await writeAtomic(outDffPath, dffBuf);
+  const replacementGeom = buildGeometryChunk(mesh, "colt_all");
+  const srcWeaponsPath = join(gta3Dir, "models", "Generic", "WEAPONS.DFF");
+  const weaponsSrc = await Deno.readFile(srcWeaponsPath);
+  const patchedWeapons = patchWeaponsDffGeometry(
+    weaponsSrc,
+    "colt45_l0",
+    replacementGeom,
+  );
+  const outWeaponsPath = join(cwd, "data", "models", "Generic", "WEAPONS.DFF");
+  await writeAtomic(outWeaponsPath, patchedWeapons);
 
   const srcMiscPath = join(gta3Dir, "models", "MISC.TXD");
   const outMiscPath = join(cwd, "data", "models", "MISC.TXD");
@@ -1458,28 +1540,20 @@ export async function buildBeretta92Fs(cwd: string): Promise<{
   );
   await writeAtomic(outMiscPath, patchedMisc);
 
-  const srcDefaultDat = await Deno.readTextFile(
-    join(gta3Dir, "data", "default.dat"),
-  );
-  const extraLine =
-    "MODELFILE modloader\\Eventide\\models\\Generic\\colt45_inox.dff";
-  let outDefaultDat = srcDefaultDat;
-  if (!outDefaultDat.toLowerCase().includes("colt45_inox.dff")) {
-    outDefaultDat = srcDefaultDat.replace(
-      /^(MODELFILE\s+MODELS\\GENERIC\\WEAPONS\.DFF\r?\n)/im,
-      `$1${extraLine}\r\n`,
-    );
-    if (outDefaultDat === srcDefaultDat) {
-      throw new Error(
-        "Could not find MODELFILE MODELS\\GENERIC\\WEAPONS.DFF in default.dat",
-      );
+  // Remove obsolete split-DFF override files if present
+  for (const legacyPath of [
+    join(cwd, "data", "models", "Generic", "colt45_inox.dff"),
+    join(cwd, "data", "default.dat"),
+  ]) {
+    try {
+      await Deno.remove(legacyPath);
+    } catch {
+      // Already absent
     }
   }
-  await ensureDir(join(cwd, "data"));
-  await Deno.writeTextFile(join(cwd, "data", "default.dat"), outDefaultDat);
 
   return {
-    dffBytes: dffBuf.length,
+    dffBytes: patchedWeapons.length,
     miscBytes: patchedMisc.length,
     triCount: mesh.tris.length,
     vertCount: mesh.verts.length,
@@ -1504,6 +1578,6 @@ if (import.meta.main) {
   const cwd = Deno.cwd();
   const res = await buildBeretta92Fs(cwd);
   console.log(
-    `Built Beretta 92FS Inox: colt45_inox.dff (${res.dffBytes}B, ${res.vertCount}v/${res.triCount}t), MISC.TXD (${res.miscBytes}B), data/default.dat`,
+    `Built Beretta 92FS Inox: WEAPONS.DFF (${res.dffBytes}B, colt45_l0 ${res.vertCount}v/${res.triCount}t), MISC.TXD (${res.miscBytes}B)`,
   );
 }
