@@ -286,22 +286,30 @@ while true
                                 then
                                     Text.PrintWithNumberNow('POLE8', payout, 2500, 1)
                                 else
-                                    if and
-                                        modelId >= 1293 // bar_barrier10b, lhouse_barrier1..3, Gdyn_barrier17, bar_barrier10
-                                        modelId <= 1298
+                                    if or
+                                        modelId == 1279 // fencesmallb
+                                        modelId == 1290 // bar_barrier12
+                                        modelId == 1293 // bar_barrier10b
+                                        modelId == 1298 // bar_barrier10
                                     then
-                                        Text.PrintWithNumberNow('POLE9', payout, 2500, 1)
+                                        Text.PrintWithNumberNow('POLE10', payout, 2500, 1)
                                     else
-                                        if or
-                                            modelId == 1282 // sub_roadbarrier
-                                            modelId == 1287 // sub_roadright
-                                            modelId == 1288 // sub_roadleft
-                                            modelId == 1290 // bar_barrier12
-                                            modelId == 1291 // bar_barrier16
+                                        if and
+                                            modelId >= 1294 // lhouse_barrier1..3, Gdyn_barrier17
+                                            modelId <= 1297
                                         then
                                             Text.PrintWithNumberNow('POLE9', payout, 2500, 1)
                                         else
-                                            Text.PrintWithNumberNow('POLE1', payout, 2500, 1)
+                                            if or
+                                                modelId == 1282 // sub_roadbarrier
+                                                modelId == 1287 // sub_roadright
+                                                modelId == 1288 // sub_roadleft
+                                                modelId == 1291 // bar_barrier16
+                                            then
+                                                Text.PrintWithNumberNow('POLE9', payout, 2500, 1)
+                                            else
+                                                Text.PrintWithNumberNow('POLE1', payout, 2500, 1)
+                                            end
                                         end
                                     end
                                 end

@@ -155,7 +155,7 @@ SUBWAY  Drive to the nearby Subway Station.
 TOMMY   If you need another car, Tommy's in Harwood has some inventory in stock.
 TOMMY2  A Cheetah is now in stock at Tommy's!
 TRYTRY  Try again, yo!
-TURRET	Look around using the Mouse to aim the turret. Press the ~k~~PED_FIREWEAPON~ ~w~ to activate the cannon.
+TURRET	Look around using the Mouse to aim the turret. Press the ~k~~PED_FIREWEAPON~ ~w~to activate the cannon.
 UPSIDE  You rolled the royce! Run for it!
 VAGRANT	Shit! That's right, Marie isn't here now, so the store is still closed. Godsdammit!
 VAGRONT	I guess I'll have to wait here... Like some dirty, loitering vagrant.
@@ -272,6 +272,7 @@ POLE6	Fire hydrant down! ~g~+$~1~
 POLE7	No Parking sign down! ~g~+$~1~
 POLE8	Mailbox down! ~g~+$~1~
 POLE9	Guardrail down! ~g~+$~1~
+POLE10	Fence down! ~g~+$~1~
 POLEC	~y~Pole Combo x~1~! ~g~+$~1~
 TLAW1	~r~Property Damage! ~w~Cop saw hydrant hit - ~r~-$~1~
 TLAW2	~r~Property Damage! ~w~Cop saw pole destroyed - ~r~-$~1~
