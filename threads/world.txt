@@ -13,6 +13,7 @@ Alloc($HospitalWCHCreated, 4984)
 Alloc($DamBlipRES, 4985)
 Alloc($ShoresideTestUnlock, 4986)
 Alloc($HiddenPkgRES3Created, 4987)
+Alloc($HiddenPkgRES4Created, 4988)
 Alloc($SprayBlipIND, 4994)
 Alloc($SprayBlipCOM, 4995)
 Alloc($SprayBlipRES, 4996)
@@ -89,6 +90,12 @@ then
     Game.CreateCollectable(-394.08, 425.97, 138.49)
     Game.SetCollectableTotal(92)
     $HiddenPkgRES3Created = 1
+end
+if $HiddenPkgRES4Created == 0
+then
+    Game.CreateCollectable(-746.00, 509.27, 161.68)
+    Game.SetCollectableTotal(93)
+    $HiddenPkgRES4Created = 1
 end
 if $HospitalWCHCreated == 0
 then
