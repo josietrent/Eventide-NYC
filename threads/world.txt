@@ -9,6 +9,7 @@ Alloc($YakuzaNewportGen, 4902)
 Alloc($YakuzaNewportCreated, 4903)
 Alloc($InfernusNewportGen, 4904)
 Alloc($InfernusNewportCreated, 4905)
+Alloc($HospitalWCHCreated, 4984)
 Alloc($DamBlipRES, 4985)
 Alloc($ShoresideTestUnlock, 4986)
 Alloc($HiddenPkgRES3Created, 4987)
@@ -88,6 +89,11 @@ then
     Game.CreateCollectable(-394.08, 425.97, 138.49)
     Game.SetCollectableTotal(92)
     $HiddenPkgRES3Created = 1
+end
+if $HospitalWCHCreated == 0
+then
+    Restart.AddHospital(300.07, 952.33, 161.05, 260.0)
+    $HospitalWCHCreated = 1
 end
 if $LinerunDocksCreated < 2
 then

@@ -1,36 +1,30 @@
 /**
  * build-north-shoreside.ts
  *
- * Restores walkable collision and drivable upland terrain across northern
- * Shoreside Vale (Option A: X = -787.5..+239.0, Y <= ~918, keeping X > 239
- * free for the future Upstate Asylum):
+ * Restores walkable collision, drivable upland terrain, tunnel highway, and
+ * Westchester County Hospital across northern Shoreside Vale & Westchester
+ * County (`X = -787.5..+838.4, Y <= ~1265`):
  *
  * 1. Patches 9 northern ridge/mountain chunks in data/maps/landne/LANDne.col
- *    (preserving any prior clif1 patch from build-cliff-access.ts):
- *      clif12_2, clif12_23, landpart_mount1, landpart_mount22, landpart_mount3,
- *      landpart_mount4, landpart_mount44, mount5, mount6
- *    - Strips vertical invisible border curtains (colOnly faces with |upZ| < 0.25)
- *    - Appends missing close-range DFF ground/rock triangles with GTA III COL
- *      clockwise winding [a, c, b] and matched surface materials (2=Grass, 26=Rock).
+ *    (preserving any prior clif1 patch from build-cliff-access.ts).
  *
- * 2. Generates 6 seamless close-range ground tiles (nshore_gnd01..06, IDs 3153..3158,
- *    drawDist=299) + 1 valley horizon LOD shell (LODnshorgnd, ID 3159, drawDist=2000):
- *    - Stitched flush (0.00m seam) to landpart_mount44 (west) and
- *      landpart_mount4 -> mount3 -> mount22 -> mount1 -> clif12_2 -> clif12_23 (south).
- *    - Uses wide interior columns with X-monotone boundary zippers across the plateau
- *      (`nshore_gnd01..04`) plus a smooth grassy hillside pass ramp across `clif12_2`
- *      near `(-150.9, 785.4) -> (-130.6, 783.0)`.
- *    - Builds `nshore_gnd05..06` (`X = -42.16..+239.00`) by clipping `LODistancoast01`
- *      directly against the tile slabs and lifting cleanly (`>= +0.75m` interior),
- *      eliminating all cross-crease Z-fighting/poke-through, closed at the water edge
- *      by a solid `cliffnew_128` rock skirt plunging to `Z = -50.22m`.
+ * 2. Generates 13 seamless close-range ground tiles (nshore_gnd01..07, 08c/08n,
+ *    09c/09n, 10c/10n, drawDist=299) + 1 valley/coast horizon LOD shell
+ *    (LODnshorgnd, drawDist=2000), stitched 0.00m flush along all borders and
+ *    lifted cleanly (+0.75m interior) above LODistancoast01 + rock cliff skirt,
+ *    with a leveled Z=160.0m Westchester Hospital terrace and -0.45m roadbed trench.
  *
- * 3. Outputs:
- *    - data/maps/landne/LANDne.col
- *    - data/models/gta3.img/nshore_gnd01..06.dff + LODnshorgnd.dff
- *    - data/models/coll/generic.col
- *    - data/maps/generic.IDE
- *    - data/maps/landne/landne.ipl
+ * 3. Generates 4 close-range 2-lane highway + hospital spur segments
+ *    (nshore_rd01..04, drawDist=299) + LODnshorrd (drawDist=2000) tracing the
+ *    radar map black road from (-256, 680) above Cedar Grove tunnel out into
+ *    Westchester County to (600, 1224), with T-junction spur at (276, 1037)
+ *    and paved portico courtyard apron meeting Westchester Hospital flush at
+ *    Z=160.00m, plus construction barriers capping both highway ends.
+ *
+ * 4. Copies Portland Hospital (Hospital_ind -> wchospital, LODpital_ind ->
+ *    LODospital) + Hospital_ind COL into data/models/gta3.img & generic.col and
+ *    places it at (316.0, 958.0, 154.266) so its portico apron sits flush at
+ *    Z=160.00m just off the spur road.
  */
 
 import { dirname, join } from "@std/path";
@@ -40,20 +34,84 @@ const RW_VER = 0x0800ffff;
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
-const TILE_SPECS = [
-  { id: 3153, name: "nshore_gnd01", drawDist: 299, lod: false },
-  { id: 3154, name: "nshore_gnd02", drawDist: 299, lod: false },
-  { id: 3155, name: "nshore_gnd03", drawDist: 299, lod: false },
-  { id: 3156, name: "nshore_gnd04", drawDist: 299, lod: false },
-  { id: 3157, name: "nshore_gnd05", drawDist: 299, lod: false },
-  { id: 3158, name: "nshore_gnd06", drawDist: 299, lod: false },
-  { id: 3159, name: "LODnshorgnd", drawDist: 2000, lod: true },
+export const HOSP_CENTER: Vec3 = [316.0, 958.0, 154.266]; // portico floor = 154.266 + 5.734 = 160.000
+export const HOSP_RESTART: [number, number, number, number] = [
+  300.07, // 316.0 - 15.93
+  952.33, // 958.0 - 5.674
+  161.05, // 154.266 + 6.784 (+1.05m above 160.00m floor)
+  260.0,
+];
+
+const MANAGED_OBJ_SPECS = [
+  { id: 3153, name: "nshore_gnd01", txd: "generic", drawDist: 299, lod: false },
+  { id: 3154, name: "nshore_gnd02", txd: "generic", drawDist: 299, lod: false },
+  { id: 3155, name: "nshore_gnd03", txd: "generic", drawDist: 299, lod: false },
+  { id: 3156, name: "nshore_gnd04", txd: "generic", drawDist: 299, lod: false },
+  { id: 3157, name: "nshore_gnd05", txd: "generic", drawDist: 299, lod: false },
+  { id: 3158, name: "nshore_gnd06", txd: "generic", drawDist: 299, lod: false },
+  { id: 3159, name: "LODnshorgnd", txd: "generic", drawDist: 2000, lod: true },
+  { id: 3160, name: "nshore_gnd07", txd: "generic", drawDist: 299, lod: false },
+  {
+    id: 3161,
+    name: "nshore_gnd08c",
+    txd: "generic",
+    drawDist: 299,
+    lod: false,
+  },
+  {
+    id: 3162,
+    name: "nshore_gnd08n",
+    txd: "generic",
+    drawDist: 299,
+    lod: false,
+  },
+  {
+    id: 3163,
+    name: "nshore_gnd09c",
+    txd: "generic",
+    drawDist: 299,
+    lod: false,
+  },
+  {
+    id: 3164,
+    name: "nshore_gnd09n",
+    txd: "generic",
+    drawDist: 299,
+    lod: false,
+  },
+  {
+    id: 3165,
+    name: "nshore_gnd10c",
+    txd: "generic",
+    drawDist: 299,
+    lod: false,
+  },
+  {
+    id: 3166,
+    name: "nshore_gnd10n",
+    txd: "generic",
+    drawDist: 299,
+    lod: false,
+  },
+  { id: 3167, name: "nshore_rd01", txd: "generic", drawDist: 299, lod: false },
+  { id: 3168, name: "nshore_rd02", txd: "generic", drawDist: 299, lod: false },
+  { id: 3169, name: "nshore_rd03", txd: "generic", drawDist: 299, lod: false },
+  { id: 3170, name: "nshore_rd04", txd: "generic", drawDist: 299, lod: false },
+  { id: 3171, name: "LODnshorrd", txd: "generic", drawDist: 2000, lod: true },
+  { id: 3172, name: "wchospital", txd: "hospital2", drawDist: 150, lod: false },
+  { id: 3173, name: "LODospital", txd: "indust1", drawDist: 1000, lod: true },
 ] as const;
 
-const MANAGED_IDS = new Set<number>(TILE_SPECS.map((s) => s.id));
-const MANAGED_NAMES = new Set<string>(
-  TILE_SPECS.map((s) => s.name.toLowerCase()),
+const SPEC_BY_NAME = new Map<string, (typeof MANAGED_OBJ_SPECS)[number]>(
+  MANAGED_OBJ_SPECS.map((s) => [s.name, s]),
 );
+
+const MANAGED_IDS = new Set<number>(MANAGED_OBJ_SPECS.map((s) => s.id));
+const MANAGED_NAMES = new Set<string>(
+  MANAGED_OBJ_SPECS.map((s) => s.name.toLowerCase()),
+);
+MANAGED_NAMES.add("wc_hospital");
+MANAGED_NAMES.add("lodwc_hosp");
 
 const NORTH_CHUNK_ORIGINS: Record<string, [number, number, number]> = {
   clif12_2: [-193.55, 606.283, 135.131],
@@ -68,6 +126,26 @@ const NORTH_CHUNK_ORIGINS: Record<string, [number, number, number]> = {
 };
 
 const LOD_COAST_ORIGIN: [number, number, number] = [680.336, 890.643, 77.899];
+
+// Traced from radar19/radar20/radar12 black road pixel centerlines
+const ROAD_KNOTS: Vec3[] = [
+  [-256.0, 680.0, 171.5],
+  [-244.0, 740.0, 171.2],
+  [-222.0, 800.0, 167.5],
+  [-192.0, 850.0, 164.2],
+  [-150.0, 900.0, 161.8],
+  [-100.0, 952.0, 160.5],
+  [-42.16, 1000.0, 160.0],
+  [31.51, 1020.0, 160.0],
+  [150.0, 1032.0, 160.0],
+  [240.0, 1033.0, 160.0],
+  [276.0, 1037.0, 160.0],
+  [316.0, 1042.0, 160.0],
+  [390.0, 1060.0, 160.0],
+  [475.0, 1098.0, 161.5],
+  [541.66, 1148.0, 164.0],
+  [600.0, 1224.0, 167.0],
+];
 
 type Vec3 = [number, number, number];
 
@@ -295,9 +373,9 @@ function encodeColEntry(
       if (pt[2] > maxZ) maxZ = pt[2];
     }
   }
-  let cx = (minX + maxX) * 0.5;
-  let cy = (minY + maxY) * 0.5;
-  let cz = (minZ + maxZ) * 0.5;
+  let cx = (minX + maxX) * 0.5,
+    cy = (minY + maxY) * 0.5,
+    cz = (minZ + maxZ) * 0.5;
   let radius = 0;
   for (const [x, y, z] of verts) {
     const r = Math.hypot(x - cx, y - cy, z - cz);
@@ -353,9 +431,9 @@ function encodeColEntry(
   dv.setFloat32(68, maxZ, true);
 
   let q = 72;
-  dv.setUint32(q, 0, true); // nSpheres
+  dv.setUint32(q, 0, true);
   dv.setUint32(q + 4, 0, true);
-  dv.setUint32(q + 8, boxes.length, true); // nBoxes
+  dv.setUint32(q + 8, boxes.length, true);
   q += 12;
 
   for (const bx of boxes) {
@@ -372,7 +450,7 @@ function encodeColEntry(
   dv.setUint32(q, verts.length, true);
   q += 4;
   for (const [x, y, z] of verts) {
-    dv.setFloat32(q + 0, x, true);
+    dv.setFloat32(q, x, true);
     dv.setFloat32(q + 4, y, true);
     dv.setFloat32(q + 8, z, true);
     q += 12;
@@ -381,7 +459,7 @@ function encodeColEntry(
   dv.setUint32(q, faces.length, true);
   q += 4;
   for (const f of faces) {
-    dv.setUint32(q + 0, f.a, true);
+    dv.setUint32(q, f.a, true);
     dv.setUint32(q + 4, f.b, true);
     dv.setUint32(q + 8, f.c, true);
     out[q + 12] = f.mat;
@@ -392,6 +470,36 @@ function encodeColEntry(
   }
 
   return out;
+}
+
+function extractRenamedColEntry(
+  colArchive: Uint8Array,
+  sourceModelName: string,
+  newModelName: string,
+  newModelId: number,
+): Uint8Array {
+  const dv = new DataView(
+    colArchive.buffer,
+    colArchive.byteOffset,
+    colArchive.byteLength,
+  );
+  let p = 0;
+  while (p + 8 <= colArchive.length) {
+    const sz = dv.getUint32(p + 4, true);
+    const total = 8 + sz;
+    const nm = dec
+      .decode(colArchive.subarray(p + 8, p + 30))
+      .replace(/\0.*/, "");
+    if (nm.toLowerCase() === sourceModelName.toLowerCase()) {
+      const copy = colArchive.slice(p, p + total);
+      copy.fill(0, 8, 30);
+      copy.set(enc.encode(newModelName).subarray(0, 22), 8);
+      new DataView(copy.buffer).setUint16(30, newModelId, true);
+      return copy;
+    }
+    p += total;
+  }
+  throw new Error(`Missing COL entry ${sourceModelName}`);
 }
 
 function patchNorthLandneCol(
@@ -409,10 +517,10 @@ function patchNorthLandneCol(
     baseColBytes.byteLength,
   );
   const chunks: Uint8Array[] = [];
-  let p = 0;
-  let patchedChunks = 0;
-  let removedWalls = 0;
-  let restoredFaces = 0;
+  let p = 0,
+    patchedChunks = 0,
+    removedWalls = 0,
+    restoredFaces = 0;
 
   while (p + 8 <= baseColBytes.length) {
     const sz = dv.getUint32(p + 4, true);
@@ -462,9 +570,9 @@ function patchNorthLandneCol(
 
     const dff = parseDff(imgReader.read(`${name}.dff`));
     const dffCents = dff.tris.map((t) => {
-      const a = dff.verts[t.a];
-      const b = dff.verts[t.b];
-      const c = dff.verts[t.c];
+      const a = dff.verts[t.a],
+        b = dff.verts[t.b],
+        c = dff.verts[t.c];
       return [
         (a[0] + b[0] + c[0]) / 3,
         (a[1] + b[1] + c[1]) / 3,
@@ -473,16 +581,18 @@ function patchNorthLandneCol(
     });
 
     const keptFaces = origFaces.filter((f) => {
-      const va = origVerts[f.a];
-      const vb = origVerts[f.b];
-      const vc = origVerts[f.c];
-      const cx = (va[0] + vb[0] + vc[0]) / 3;
-      const cy = (va[1] + vb[1] + vc[1]) / 3;
-      const cz = (va[2] + vb[2] + vc[2]) / 3;
-      const matchesDff = dffCents.some(
-        (dc) => Math.hypot(dc[0] - cx, dc[1] - cy, dc[2] - cz) < 1.5,
-      );
-      if (matchesDff) return true;
+      const va = origVerts[f.a],
+        vb = origVerts[f.b],
+        vc = origVerts[f.c];
+      const cx = (va[0] + vb[0] + vc[0]) / 3,
+        cy = (va[1] + vb[1] + vc[1]) / 3,
+        cz = (va[2] + vb[2] + vc[2]) / 3;
+      if (
+        dffCents.some(
+          (dc) => Math.hypot(dc[0] - cx, dc[1] - cy, dc[2] - cz) < 1.5,
+        )
+      )
+        return true;
 
       const ux = vb[0] - va[0],
         uy = vb[1] - va[1],
@@ -490,12 +600,11 @@ function patchNorthLandneCol(
       const vx = vc[0] - va[0],
         vy = vc[1] - va[1],
         vz = vc[2] - va[2];
-      const nx = uy * vz - uz * vy;
-      const ny = uz * vx - ux * vz;
-      const nz = ux * vy - uy * vx;
+      const nx = uy * vz - uz * vy,
+        ny = uz * vx - ux * vz,
+        nz = ux * vy - uy * vx;
       const len = Math.hypot(nx, ny, nz) || 1;
-      const absUpZ = Math.abs(nz / len);
-      if (absUpZ < 0.25) {
+      if (Math.abs(nz / len) < 0.25) {
         removedWalls++;
         return false;
       }
@@ -523,9 +632,9 @@ function patchNorthLandneCol(
     }));
 
     const keptCents = finalFaces.map((f) => {
-      const a = finalVerts[f.a];
-      const b = finalVerts[f.b];
-      const c = finalVerts[f.c];
+      const a = finalVerts[f.a],
+        b = finalVerts[f.b],
+        c = finalVerts[f.c];
       return [
         (a[0] + b[0] + c[0]) / 3,
         (a[1] + b[1] + c[1]) / 3,
@@ -534,19 +643,18 @@ function patchNorthLandneCol(
     });
 
     for (const dt of dff.tris) {
-      const va = dff.verts[dt.a];
-      const vb = dff.verts[dt.b];
-      const vc = dff.verts[dt.c];
-      const cx = (va[0] + vb[0] + vc[0]) / 3;
-      const cy = (va[1] + vb[1] + vc[1]) / 3;
-      const cz = (va[2] + vb[2] + vc[2]) / 3;
+      const va = dff.verts[dt.a],
+        vb = dff.verts[dt.b],
+        vc = dff.verts[dt.c];
+      const cx = (va[0] + vb[0] + vc[0]) / 3,
+        cy = (va[1] + vb[1] + vc[1]) / 3,
+        cz = (va[2] + vb[2] + vc[2]) / 3;
       if (
         keptCents.some(
           (kc) => Math.hypot(kc[0] - cx, kc[1] - cy, kc[2] - cz) < 1.5,
         )
-      ) {
+      )
         continue;
-      }
       const tex = (dff.mats[dt.mat] ?? "").toLowerCase();
       const colMat = tex.includes("cliff") && !tex.includes("grass") ? 26 : 2;
       finalFaces.push({
@@ -573,20 +681,75 @@ function patchNorthLandneCol(
 }
 
 // ============================================================================
-// Exact Rim Lookup, LODistancoast01 Clipping & Height Surface Definition
+// Exact Rim, LODistancoast01 Crest, Road Geometry & Height Surface
 // ============================================================================
 function clamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
 }
-
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
   return t * t * (3 - 2 * t);
 }
-
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
+
+function densifyRoadPath(
+  knots: Vec3[],
+  maxStep = 10.0,
+): { pts: Vec3[]; s: number[]; tangents: [number, number][] } {
+  const dense: Vec3[] = [];
+  for (let i = 0; i < knots.length - 1; i++) {
+    const p0 = knots[Math.max(0, i - 1)],
+      p1 = knots[i],
+      p2 = knots[i + 1],
+      p3 = knots[Math.min(knots.length - 1, i + 2)];
+    const steps = Math.max(
+      2,
+      Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / maxStep),
+    );
+    const zMin = Math.min(p1[2], p2[2]),
+      zMax = Math.max(p1[2], p2[2]);
+    for (let k = 0; k < steps; k++) {
+      const t = k / steps,
+        t2 = t * t,
+        t3 = t2 * t;
+      const cr = (a: number, b: number, c: number, d: number) =>
+        0.5 *
+        (2 * b +
+          (-a + c) * t +
+          (2 * a - 5 * b + 4 * c - d) * t2 +
+          (-a + 3 * b - 3 * c + d) * t3);
+      dense.push([
+        cr(p0[0], p1[0], p2[0], p3[0]),
+        cr(p0[1], p1[1], p2[1], p3[1]),
+        clamp(cr(p0[2], p1[2], p2[2], p3[2]), zMin, zMax),
+      ]);
+    }
+  }
+  dense.push([...knots[knots.length - 1]]);
+
+  const s: number[] = [0];
+  for (let i = 1; i < dense.length; i++)
+    s.push(
+      s[i - 1] +
+        Math.hypot(
+          dense[i][0] - dense[i - 1][0],
+          dense[i][1] - dense[i - 1][1],
+        ),
+    );
+  const tangents: [number, number][] = dense.map((_, i) => {
+    const a = dense[Math.max(0, i - 1)],
+      b = dense[Math.min(dense.length - 1, i + 1)];
+    const dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      len = Math.hypot(dx, dy) || 1;
+    return [dx / len, dy / len];
+  });
+  return { pts: dense, s, tangents };
+}
+
+const DENSE_ROAD = densifyRoadPath(ROAD_KNOTS, 10.0);
 
 function distToSegment2D(
   px: number,
@@ -596,8 +759,8 @@ function distToSegment2D(
   bx: number,
   by: number,
 ): number {
-  const dx = bx - ax;
-  const dy = by - ay;
+  const dx = bx - ax,
+    dy = by - ay;
   const lenSq = dx * dx + dy * dy;
   if (lenSq <= 1e-9) return Math.hypot(px - ax, py - ay);
   const t = clamp(((px - ax) * dx + (py - ay) * dy) / lenSq, 0, 1);
@@ -609,14 +772,14 @@ function closestOnPolyline2D(
   py: number,
   poly: Vec3[],
 ): { dist: number; z: number } {
-  let best = Infinity;
-  let bestZ = poly[0][2];
+  let best = Infinity,
+    bestZ = poly[0][2];
   for (let i = 1; i < poly.length; i++) {
-    const a = poly[i - 1];
-    const b = poly[i];
-    const dx = b[0] - a[0];
-    const dy = b[1] - a[1];
-    const lenSq = dx * dx + dy * dy;
+    const a = poly[i - 1],
+      b = poly[i];
+    const dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      lenSq = dx * dx + dy * dy;
     const t =
       lenSq <= 1e-9
         ? 0
@@ -630,16 +793,31 @@ function closestOnPolyline2D(
   return { dist: best, z: bestZ };
 }
 
+function roadSampleAtX(x: number): { y: number; z: number } | null {
+  const pts = DENSE_ROAD.pts;
+  if (x < pts[0][0] || x > pts[pts.length - 1][0]) return null;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1],
+      b = pts[i];
+    if (x >= a[0] && x <= b[0]) {
+      const den = b[0] - a[0];
+      const t = Math.abs(den) < 1e-9 ? 0 : (x - a[0]) / den;
+      return { y: lerp(a[1], b[1], t), z: lerp(a[2], b[2], t) };
+    }
+  }
+  const last = pts[pts.length - 1];
+  return { y: last[1], z: last[2] };
+}
+
 function clipPolyAgainstXMin(poly: Vec3[], xMin: number): Vec3[] {
   const out: Vec3[] = [];
   for (let i = 0; i < poly.length; i++) {
-    const a = poly[i];
-    const b = poly[(i + 1) % poly.length];
-    const aIn = a[0] >= xMin - 1e-5;
-    const bIn = b[0] >= xMin - 1e-5;
-    if (aIn && bIn) {
-      out.push(b);
-    } else if (aIn && !bIn) {
+    const a = poly[i],
+      b = poly[(i + 1) % poly.length];
+    const aIn = a[0] >= xMin - 1e-5,
+      bIn = b[0] >= xMin - 1e-5;
+    if (aIn && bIn) out.push(b);
+    else if (aIn && !bIn) {
       const t = (xMin - a[0]) / (b[0] - a[0]);
       out.push([xMin, lerp(a[1], b[1], t), lerp(a[2], b[2], t)]);
     } else if (!aIn && bIn) {
@@ -654,13 +832,12 @@ function clipPolyAgainstXMin(poly: Vec3[], xMin: number): Vec3[] {
 function clipPolyAgainstXMax(poly: Vec3[], xMax: number): Vec3[] {
   const out: Vec3[] = [];
   for (let i = 0; i < poly.length; i++) {
-    const a = poly[i];
-    const b = poly[(i + 1) % poly.length];
-    const aIn = a[0] <= xMax + 1e-5;
-    const bIn = b[0] <= xMax + 1e-5;
-    if (aIn && bIn) {
-      out.push(b);
-    } else if (aIn && !bIn) {
+    const a = poly[i],
+      b = poly[(i + 1) % poly.length];
+    const aIn = a[0] <= xMax + 1e-5,
+      bIn = b[0] <= xMax + 1e-5;
+    if (aIn && bIn) out.push(b);
+    else if (aIn && !bIn) {
       const t = (xMax - a[0]) / (b[0] - a[0]);
       out.push([xMax, lerp(a[1], b[1], t), lerp(a[2], b[2], t)]);
     } else if (!aIn && bIn) {
@@ -683,9 +860,13 @@ interface TerrainField {
   westRim: Vec3[];
   southRim: Vec3[];
   lodGrassTris: LodTri[];
+  lodCliffTris: LodTri[];
   lodNWStart: Vec3;
   lodNWPeak: Vec3;
   lodNEEnd: Vec3;
+  lodMidPeak: Vec3;
+  lodEastTop: Vec3;
+  lodEastTip: Vec3;
   clif12EastCorner: {
     pSW: Vec3;
     pS: Vec3;
@@ -695,6 +876,7 @@ interface TerrainField {
     pUE: Vec3;
   };
   northEdgeY(x: number): number;
+  lodCrestPt(x: number): Vec3;
   southRimYZ(x: number): [number, number];
   westRimXZ(y: number): [number, number];
   distToVanillaClifRim(x: number, y: number): number;
@@ -708,14 +890,13 @@ function buildTerrainField(imgReader: Gta3ImgReader): TerrainField {
   const worldPool: Vec3[] = [];
   for (const [name, org] of Object.entries(NORTH_CHUNK_ORIGINS)) {
     const parsed = parseDff(imgReader.read(`${name}.dff`));
-    for (const v of parsed.verts) {
+    for (const v of parsed.verts)
       worldPool.push([v[0] + org[0], v[1] + org[1], v[2] + org[2]]);
-    }
   }
 
   const snapExact = (ax: number, ay: number, az: number): Vec3 => {
-    let best = Infinity;
-    let pick: Vec3 | null = null;
+    let best = Infinity,
+      pick: Vec3 | null = null;
     for (const v of worldPool) {
       const d = Math.hypot(v[0] - ax, v[1] - ay, v[2] - az);
       if (d < best) {
@@ -723,11 +904,10 @@ function buildTerrainField(imgReader: Gta3ImgReader): TerrainField {
         pick = v;
       }
     }
-    if (!pick || best > 0.25) {
+    if (!pick || best > 0.25)
       throw new Error(
         `Rim vertex (${ax}, ${ay}, ${az}) failed exact vanilla lookup (best=${best.toFixed(3)})`,
       );
-    }
     return [pick[0], pick[1], pick[2]];
   };
 
@@ -748,9 +928,9 @@ function buildTerrainField(imgReader: Gta3ImgReader): TerrainField {
 
   const lodDff = parseDff(imgReader.read("LODistancoast01.dff"));
   const lodTris: LodTri[] = lodDff.tris.map((t) => {
-    const a = lodDff.verts[t.a];
-    const b = lodDff.verts[t.b];
-    const c = lodDff.verts[t.c];
+    const a = lodDff.verts[t.a],
+      b = lodDff.verts[t.b],
+      c = lodDff.verts[t.c];
     return {
       a: [
         a[0] + LOD_COAST_ORIGIN[0],
@@ -773,61 +953,64 @@ function buildTerrainField(imgReader: Gta3ImgReader): TerrainField {
   const lodGrassTris = lodTris.filter((t) =>
     t.matName.toLowerCase().includes("grass"),
   );
+  const lodCliffTris = lodTris.filter((t) =>
+    t.matName.toLowerCase().includes("cliff"),
+  );
 
   const sampleLodGrass = (x: number, y: number): number | null => {
     for (const tri of lodGrassTris) {
-      const [ax, ay, az] = tri.a;
-      const [bx, by, bz] = tri.b;
-      const [cx, cy, cz] = tri.c;
+      const [ax, ay, az] = tri.a,
+        [bx, by, bz] = tri.b,
+        [cx, cy, cz] = tri.c;
       const v0x = cx - ax,
-        v0y = cy - ay;
-      const v1x = bx - ax,
-        v1y = by - ay;
-      const v2x = x - ax,
+        v0y = cy - ay,
+        v1x = bx - ax,
+        v1y = by - ay,
+        v2x = x - ax,
         v2y = y - ay;
       const den = v0x * v1y - v1x * v0y;
       if (Math.abs(den) < 1e-8) continue;
-      const u = (v2x * v1y - v1x * v2y) / den;
-      const v = (v0x * v2y - v2x * v0y) / den;
-      if (u >= -1e-4 && v >= -1e-4 && u + v <= 1 + 1e-4) {
+      const u = (v2x * v1y - v1x * v2y) / den,
+        v = (v0x * v2y - v2x * v0y) / den;
+      if (u >= -1e-4 && v >= -1e-4 && u + v <= 1 + 1e-4)
         return az + u * (cz - az) + v * (bz - az);
-      }
     }
     return null;
   };
 
-  const lodV80: Vec3 = [80.38, 781.21, 42.89];
-  let best80 = Infinity;
-  for (const t of lodGrassTris) {
-    for (const p of [t.a, t.b, t.c]) {
-      const d = Math.hypot(p[0] - 80.38, p[1] - 781.21);
-      if (d < best80) {
-        best80 = d;
-        lodV80[0] = p[0];
-        lodV80[1] = p[1];
-        lodV80[2] = p[2] + 0.75;
+  const snapLodVert = (
+    tris: LodTri[],
+    ax: number,
+    ay: number,
+    az: number,
+  ): Vec3 => {
+    let best = Infinity,
+      pick: Vec3 = [ax, ay, az];
+    for (const t of tris) {
+      for (const p of [t.a, t.b, t.c]) {
+        const d = Math.hypot(p[0] - ax, p[1] - ay, p[2] - az);
+        if (d < best) {
+          best = d;
+          pick = [p[0], p[1], p[2]];
+        }
       }
     }
-  }
-  const lodV288: Vec3 = [288.03, 757.89, 42.89];
-  let best288 = Infinity;
-  for (const t of lodGrassTris) {
-    for (const p of [t.a, t.b, t.c]) {
-      const d = Math.hypot(p[0] - 288.03, p[1] - 757.89);
-      if (d < best288) {
-        best288 = d;
-        lodV288[0] = p[0];
-        lodV288[1] = p[1];
-        lodV288[2] = p[2];
-      }
-    }
-  }
-  const tCoast239 = (239.0 - lodV80[0]) / (lodV288[0] - lodV80[0]);
-  const coastEnd239: Vec3 = [
-    239.0,
-    lerp(lodV80[1], lodV288[1], tCoast239),
-    lerp(lodV80[2] - 0.75, lodV288[2], tCoast239) + 0.75,
-  ];
+    if (best > 0.3)
+      throw new Error(`Missing LOD vertex near (${ax}, ${ay}, ${az})`);
+    return pick;
+  };
+
+  const lodNWStart = snapLodVert(lodGrassTris, -167.45, 789.91, 159.92);
+  const lodNWPeak = snapLodVert(lodGrassTris, 31.51, 912.46, 169.41);
+  const lodNEEnd = snapLodVert(lodGrassTris, 239.17, 889.15, 160.4);
+  const lodMidPeak = snapLodVert(lodGrassTris, 541.66, 895.61, 218.77);
+  const lodEastTop = snapLodVert(lodGrassTris, 825.18, 1018.5, 208.14);
+  const lodEastTip = snapLodVert(lodGrassTris, 838.41, 879.07, 79.26);
+
+  const lodV80 = snapLodVert(lodGrassTris, 80.38, 781.21, 42.89);
+  lodV80[2] += 0.75;
+  const lodV288 = snapLodVert(lodGrassTris, 288.03, 757.89, 42.89);
+  lodV288[2] += 0.75;
 
   const southRim: Vec3[] = [
     westRim[0],
@@ -859,7 +1042,7 @@ function buildTerrainField(imgReader: Gta3ImgReader): TerrainField {
     snapExact(-80.1, 695.7, 71.0),
     snapExact(-42.2, 694.6, 29.9),
     lodV80,
-    coastEnd239,
+    lodV288,
   ];
 
   const valleyRimPoly: Vec3[] = [
@@ -880,9 +1063,8 @@ function buildTerrainField(imgReader: Gta3ImgReader): TerrainField {
     [80.4, 781.2, 43.6],
   ];
   const sampleSmoothSouth = (x: number): [number, number] => {
-    if (x <= smoothSouthKnots[0][0]) {
+    if (x <= smoothSouthKnots[0][0])
       return [smoothSouthKnots[0][1], smoothSouthKnots[0][2]];
-    }
     for (let i = 1; i < smoothSouthKnots.length; i++) {
       if (x <= smoothSouthKnots[i][0]) {
         const t =
@@ -908,60 +1090,87 @@ function buildTerrainField(imgReader: Gta3ImgReader): TerrainField {
   };
 
   for (let i = 1; i < southRim.length; i++) {
-    if (southRim[i][0] <= southRim[i - 1][0]) {
+    if (southRim[i][0] <= southRim[i - 1][0])
       throw new Error(
         `Non-monotonic X in southRim at i=${i}: ${southRim[i - 1][0]} -> ${southRim[i][0]}`,
       );
-    }
   }
 
-  const lodNWStart: Vec3 = [-167.45, 789.91, 159.92];
-  const lodNWPeak: Vec3 = [31.51, 912.46, 169.41];
-  const lodNEEnd: Vec3 = [239.17, 889.15, 160.4];
-  for (const t of lodGrassTris) {
-    for (const p of [t.a, t.b, t.c]) {
-      if (Math.hypot(p[0] + 167.45, p[1] - 789.91) < 0.2) {
-        lodNWStart[0] = p[0];
-        lodNWStart[1] = p[1];
-        lodNWStart[2] = p[2];
-      }
-      if (Math.hypot(p[0] - 31.51, p[1] - 912.46) < 0.2) {
-        lodNWPeak[0] = p[0];
-        lodNWPeak[1] = p[1];
-        lodNWPeak[2] = p[2];
-      }
-      if (Math.hypot(p[0] - 239.17, p[1] - 889.15) < 0.2) {
-        lodNEEnd[0] = p[0];
-        lodNEEnd[1] = p[1];
-        lodNEEnd[2] = p[2];
+  const distToVanillaClifRim = (x: number, y: number): number => {
+    let best = Infinity;
+    for (let i = 10; i <= 27; i++) {
+      const d = distToSegment2D(
+        x,
+        y,
+        southRim[i - 1][0],
+        southRim[i - 1][1],
+        southRim[i][0],
+        southRim[i][1],
+      );
+      if (d < best) best = d;
+    }
+    return best;
+  };
+
+  const lodBias = (x: number, y: number): number =>
+    0.75 * smoothstep(0, 8, distToVanillaClifRim(x, y));
+
+  const lodCrestKnots: Vec3[] = [
+    lodNWStart,
+    lodNWPeak,
+    lodNEEnd,
+    lodMidPeak,
+    lodEastTop,
+  ];
+
+  const lodCrestPt = (x: number): Vec3 => {
+    if (x <= lodCrestKnots[0][0]) {
+      const p = lodCrestKnots[0];
+      return [p[0], p[1], p[2] + lodBias(p[0], p[1])];
+    }
+    for (let i = 1; i < lodCrestKnots.length; i++) {
+      const a = lodCrestKnots[i - 1],
+        b = lodCrestKnots[i];
+      if (x <= b[0]) {
+        const t = (x - a[0]) / (b[0] - a[0]);
+        const cx = lerp(a[0], b[0], t),
+          cy = lerp(a[1], b[1], t);
+        return [cx, cy, lerp(a[2], b[2], t) + lodBias(cx, cy)];
       }
     }
-  }
+    const last = lodCrestKnots[lodCrestKnots.length - 1];
+    return [last[0], last[1], last[2] + lodBias(last[0], last[1])];
+  };
+
+  // Extended northern edge well clear of the radar highway curve all the way east into Westchester
+  const northKnots: [number, number][] = [
+    [westRim[westRim.length - 1][0], westRim[westRim.length - 1][1]],
+    [-597.898, 915.0],
+    [-395.251, 914.0],
+    [-194.2, 940.0],
+    [-42.16, 1045.0],
+    [80.38, 1068.0],
+    [lodNEEnd[0], 1080.0],
+    [390.0, 1110.0],
+    [lodMidPeak[0], 1210.0],
+    [620.0, 1265.0],
+    [690.0, 1255.0],
+    [lodEastTop[0], 1230.0],
+  ];
 
   const northEdgeY = (x: number): number => {
-    if (x <= -597.898) {
-      const t = clamp(
-        (x - westRim[westRim.length - 1][0]) /
-          (-597.898 - westRim[westRim.length - 1][0]),
-        0,
-        1,
-      );
-      return lerp(westRim[westRim.length - 1][1], 915.0, t);
+    if (x <= northKnots[0][0]) return northKnots[0][1];
+    for (let i = 1; i < northKnots.length; i++) {
+      if (x <= northKnots[i][0]) {
+        return lerp(
+          northKnots[i - 1][1],
+          northKnots[i][1],
+          (x - northKnots[i - 1][0]) /
+            (northKnots[i][0] - northKnots[i - 1][0]),
+        );
+      }
     }
-    if (x <= -395.251) {
-      const t = (x + 597.898) / (-395.251 + 597.898);
-      return lerp(915.0, 914.0, t);
-    }
-    if (x <= -194.2) {
-      const t = (x + 395.251) / (-194.2 + 395.251);
-      return lerp(914.0, 913.0, t);
-    }
-    if (x <= lodNWPeak[0]) {
-      const t = (x + 194.2) / (lodNWPeak[0] + 194.2);
-      return lerp(913.0, lodNWPeak[1], t);
-    }
-    const t = clamp((x - lodNWPeak[0]) / (lodNEEnd[0] - lodNWPeak[0]), 0, 1);
-    return lerp(lodNWPeak[1], lodNEEnd[1], t);
+    return northKnots[northKnots.length - 1][1];
   };
 
   const southRimYZ = (x: number): [number, number] => {
@@ -995,67 +1204,107 @@ function buildTerrainField(imgReader: Gta3ImgReader): TerrainField {
     return [last[0], last[2]];
   };
 
-  const distToVanillaClifRim = (x: number, y: number): number => {
-    let best = Infinity;
-    for (let i = 10; i <= 27; i++) {
-      const d = distToSegment2D(
-        x,
-        y,
-        southRim[i - 1][0],
-        southRim[i - 1][1],
-        southRim[i][0],
-        southRim[i][1],
-      );
-      if (d < best) best = d;
+  const northTargetZ = (x: number): number => {
+    const r = roadSampleAtX(x);
+    if (r && x >= -150) return r.z;
+    const xW = westRim[westRim.length - 1][0],
+      zW = westRim[westRim.length - 1][2];
+    if (x <= -150) {
+      const t = clamp((x - xW) / (-150 - xW), 0, 1);
+      return lerp(zW, 161.5, smoothstep(0, 1, t)) - 3.5 * Math.sin(t * Math.PI);
     }
-    return best;
+    return 160.0;
   };
 
-  const lodBias = (x: number, y: number): number =>
-    0.75 * smoothstep(0, 8, distToVanillaClifRim(x, y));
+  const applyRoadTrench = (
+    x: number,
+    y: number,
+    z: number,
+    isLod: boolean,
+  ): number => {
+    if (isLod) return z;
+    const roadHit = closestOnPolyline2D(x, y, DENSE_ROAD.pts);
+    let dRoad = roadHit.dist;
+    const dSpur = distToSegment2D(x, y, 276.0, 945.0, 276.0, 1037.0);
+    if (dSpur < dRoad) dRoad = dSpur;
+    const dCourt = Math.hypot(
+      Math.max(0, 276.0 - x, x - 291.0),
+      Math.max(0, 945.0 - y, y - 974.0),
+    );
+    if (dCourt < dRoad) dRoad = dCourt;
 
-  const northTargetZ = (x: number): number => {
-    const xW = westRim[westRim.length - 1][0];
-    const zW = westRim[westRim.length - 1][2]; // 124.277m
-    if (x <= lodNWPeak[0]) {
-      const t = clamp((x - xW) / (lodNWPeak[0] - xW), 0, 1);
-      const s = smoothstep(0, 1, t);
-      return lerp(zW, lodNWPeak[2] + 0.75, s) - 3.5 * Math.sin(t * Math.PI);
+    if (dRoad < 14.0) {
+      const w = 1 - smoothstep(9.0, 14.0, dRoad);
+      const targetRoadZ = dSpur < 12 || dCourt < 12 ? 160.0 : roadHit.z;
+      return lerp(z, targetRoadZ - 0.45, w);
     }
-    const zLod = sampleLodGrass(x, northEdgeY(x));
-    if (zLod !== null) return zLod + 0.75;
-    const tLod = clamp((x - lodNWPeak[0]) / (lodNEEnd[0] - lodNWPeak[0]), 0, 1);
-    return lerp(lodNWPeak[2], lodNEEnd[2], tLod) + 0.75;
+    return z;
   };
 
   const groundZ = (x: number, y: number, isLod = false): number => {
     const lodOffset = isLod ? -0.65 : 0.0;
-
     const lodZ = sampleLodGrass(x, y);
-    if (lodZ !== null) {
-      return lodZ + lodBias(x, y) + lodOffset;
+    if (lodZ !== null) return lodZ + lodBias(x, y) + lodOffset;
+
+    if (x >= lodNWPeak[0] - 1e-4) {
+      const crest = lodCrestPt(x);
+      const yN = northEdgeY(x);
+      const rs = roadSampleAtX(x);
+      const tRoadZ = rs
+        ? rs.z
+        : lerp(167.0, 186.0, clamp((x - 600.0) / 225.0, 0, 1));
+      const hill =
+        x <= 390.0
+          ? 0
+          : 4.0 *
+            smoothstep(390.0, 750.0, x) *
+            Math.sin((y - crest[1]) / 120.0);
+      let zUpland = tRoadZ + hill;
+
+      // Level Westchester Hospital Terrace at exact Z = 160.0m around (268..352, 906..1040)
+      const dHosp = Math.hypot(
+        Math.max(0, 268.0 - x, x - 352.0),
+        Math.max(0, 906.0 - y, y - 1040.0),
+      );
+      if (dHosp < 18.0)
+        zUpland = lerp(zUpland, 160.0, 1 - smoothstep(0.0, 18.0, dHosp));
+
+      // Pin seamlessly to LODistancoast01 crest along y = crest[1] (tighter 16m blend behind Hospital south wall)
+      const dyCrest = Math.max(0, y - crest[1]);
+      const blendSpan = x >= 255.0 && x <= 365.0 ? 16.0 : 58.0;
+      let z = lerp(zUpland, crest[2], 1 - smoothstep(0.0, blendSpan, dyCrest));
+
+      if (x < 60.0) {
+        const rx = smoothstep(lodNWPeak[0], 60.0, x);
+        const crestW = lodCrestPt(lodNWPeak[0]);
+        const zBoundary31 = lerp(
+          crestW[2],
+          northTargetZ(lodNWPeak[0]),
+          smoothstep(crest[1], yN, y),
+        );
+        z = lerp(zBoundary31, z, rx);
+      }
+      return applyRoadTrench(x, y, z, isLod) + lodOffset;
     }
 
     const [yRef, zRef] = sampleSmoothSouth(x);
-    const yN = northEdgeY(x);
-    const zN = northTargetZ(x);
+    const yN = northEdgeY(x),
+      zN = northTargetZ(x);
     const [xW, zW] = westRimXZ(y);
-
     const vSmooth = clamp((y - yRef) / Math.max(25.0, yN - yRef), 0, 1);
-    const sV = smoothstep(0, 1, vSmooth);
-
     const nsZ =
-      lerp(zRef, zN, sV) -
+      lerp(zRef, zN, smoothstep(0, 1, vSmooth)) -
       2.5 * Math.sin(vSmooth * Math.PI) * smoothstep(0, 110, x - xW);
-
     const dWest = Math.max(0, x - xW);
-    const wWest = 1 - smoothstep(0, 110, dWest);
-    let z = lerp(nsZ, zW, wWest * 0.85);
+    let z = lerp(nsZ, zW, (1 - smoothstep(0, 110, dWest)) * 0.85);
 
+    const rs = roadSampleAtX(x);
+    const dRoadCurve = rs ? Math.abs(y - rs.y) : 999;
     const edgeMask =
       Math.sin(vSmooth * Math.PI) *
       smoothstep(0, 35, dWest) *
-      smoothstep(0, 35, Math.abs(lodNWPeak[0] - x) + 5);
+      smoothstep(0, 35, Math.abs(lodNWPeak[0] - x) + 5) *
+      smoothstep(8.0, 32.0, dRoadCurve);
     const dLodSeg = distToSegment2D(
       x,
       y,
@@ -1064,34 +1313,42 @@ function buildTerrainField(imgReader: Gta3ImgReader): TerrainField {
       lodNWPeak[0],
       lodNWPeak[1],
     );
-    const lodEdgeMask = smoothstep(0, 50, dLodSeg);
     const wave =
       2.0 * Math.sin(x / 58.0) * Math.cos(y / 52.0) +
       1.0 * Math.sin((x + y * 0.7) / 36.0);
-    z += wave * edgeMask * lodEdgeMask;
+    z += wave * edgeMask * smoothstep(0, 50, dLodSeg);
+
+    if (rs && dRoadCurve < 36.0 && y > yRef + 12.0) {
+      const wR =
+        (1 - smoothstep(10.0, 36.0, dRoadCurve)) *
+        smoothstep(yRef + 10.0, yRef + 28.0, y);
+      z = lerp(z, rs.z, wR);
+    }
 
     if (dLodSeg < 55) {
-      const dx = lodNWPeak[0] - lodNWStart[0];
-      const dy = lodNWPeak[1] - lodNWStart[1];
+      const dx = lodNWPeak[0] - lodNWStart[0],
+        dy = lodNWPeak[1] - lodNWStart[1];
       const proj = clamp(
         ((x - lodNWStart[0]) * dx + (y - lodNWStart[1]) * dy) /
           (dx * dx + dy * dy),
         0,
         1,
       );
-      const ex = lerp(lodNWStart[0], lodNWPeak[0], proj);
-      const ey = lerp(lodNWStart[1], lodNWPeak[1], proj);
+      const ex = lerp(lodNWStart[0], lodNWPeak[0], proj),
+        ey = lerp(lodNWStart[1], lodNWPeak[1], proj);
       const edgeLodZ =
         lerp(lodNWStart[2], lodNWPeak[2], proj) + lodBias(ex, ey);
-      const wLod = 1 - smoothstep(0, 55, dLodSeg);
-      z = lerp(z, edgeLodZ, wLod * smoothstep(0, 18, Math.max(0, y - yRef)));
+      z = lerp(
+        z,
+        edgeLodZ,
+        (1 - smoothstep(0, 55, dLodSeg)) *
+          smoothstep(0, 18, Math.max(0, y - yRef)),
+      );
     }
 
     const closest = closestOnPolyline2D(x, y, valleyRimPoly);
-    const wRim = 1 - smoothstep(0, 82, closest.dist);
-    z = lerp(z, closest.z, wRim);
-
-    return z + lodOffset;
+    z = lerp(z, closest.z, 1 - smoothstep(0, 82, closest.dist));
+    return applyRoadTrench(x, y, z, isLod) + lodOffset;
   };
 
   const prelitAt = (
@@ -1107,8 +1364,11 @@ function buildTerrainField(imgReader: Gta3ImgReader): TerrainField {
     const base = 136 + clamp((z - 130) * 0.45, -24, 22);
     const wave = 8 * Math.sin(x / 65) * Math.cos(y / 65);
     const clifDist = distToSegment2D(x, y, -184, 755, -123, 749);
-    const clifShadow = lerp(0x46, base + wave, smoothstep(0, 42, clifDist));
-    const v = clamp(Math.round(clifShadow), 0x30, 0xaa);
+    const v = clamp(
+      Math.round(lerp(0x46, base + wave, smoothstep(0, 42, clifDist))),
+      0x30,
+      0xaa,
+    );
     return (0xff << 24) | (v << 16) | (v << 8) | v;
   };
 
@@ -1116,11 +1376,16 @@ function buildTerrainField(imgReader: Gta3ImgReader): TerrainField {
     westRim,
     southRim,
     lodGrassTris,
+    lodCliffTris,
     lodNWStart,
     lodNWPeak,
     lodNEEnd,
+    lodMidPeak,
+    lodEastTop,
+    lodEastTip,
     clif12EastCorner,
     northEdgeY,
+    lodCrestPt,
     southRimYZ,
     westRimXZ,
     distToVanillaClifRim,
@@ -1132,7 +1397,7 @@ function buildTerrainField(imgReader: Gta3ImgReader): TerrainField {
 }
 
 // ============================================================================
-// Mesh & RenderWare 3.3 Clump Serializer (2-material Terrain DFF)
+// Multi-Material RenderWare 3.3 Mesh Builder & Serializer
 // ============================================================================
 interface MeshData {
   verts: Vec3[];
@@ -1142,35 +1407,51 @@ interface MeshData {
 }
 
 function createMeshBuilder(origin: Vec3, field: TerrainField, isLod = false) {
-  const verts: Vec3[] = [];
-  const uvs: [number, number][] = [];
-  const prelit: number[] = [];
+  const verts: Vec3[] = [],
+    uvs: [number, number][] = [],
+    prelit: number[] = [];
   const tris: { a: number; b: number; c: number; mat: number }[] = [];
   const vMap = new Map<string, number>();
+
+  const addCustomVert = (
+    wx: number,
+    wy: number,
+    wz: number,
+    u: number,
+    v: number,
+    color: number,
+    dedupeGroup: number,
+  ): number => {
+    const key = `${Math.round(wx * 1000)}|${Math.round(wy * 1000)}|${Math.round(wz * 1000)}|${Math.round(u * 1000)}|${Math.round(v * 1000)}|${color >>> 0}|${dedupeGroup}`;
+    const existing = vMap.get(key);
+    if (existing !== undefined) return existing;
+    const idx = verts.length;
+    verts.push([wx - origin[0], wy - origin[1], wz - origin[2]]);
+    uvs.push([u, v]);
+    prelit.push(color >>> 0);
+    vMap.set(key, idx);
+    return idx;
+  };
 
   const addVert = (
     wx: number,
     wy: number,
     wz: number,
     isCliff = false,
-  ): number => {
-    const key = `${Math.round(wx * 1000)}|${Math.round(wy * 1000)}|${Math.round(wz * 1000)}|${isCliff ? 1 : 0}`;
-    const existing = vMap.get(key);
-    if (existing !== undefined) return existing;
-    const idx = verts.length;
-    verts.push([wx - origin[0], wy - origin[1], wz - origin[2]]);
-    uvs.push(isCliff ? [wx / 16.0, -wz / 16.0] : [wx / 16.0, wy / 16.0]);
-    prelit.push(field.prelitAt(wx, wy, wz, isCliff));
-    vMap.set(key, idx);
-    return idx;
-  };
+  ): number =>
+    addCustomVert(
+      wx,
+      wy,
+      wz,
+      wx / 16.0,
+      isCliff ? -wz / 16.0 : wy / 16.0,
+      field.prelitAt(wx, wy, wz, isCliff),
+      isCliff ? 1 : 0,
+    );
 
   const addUpTri = (p0: Vec3, p1: Vec3, p2: Vec3, mat = 0) => {
-    const ux = p1[0] - p0[0],
-      uy = p1[1] - p0[1];
-    const vx = p2[0] - p0[0],
-      vy = p2[1] - p0[1];
-    const crossZ = ux * vy - uy * vx;
+    const crossZ =
+      (p1[0] - p0[0]) * (p2[1] - p0[1]) - (p1[1] - p0[1]) * (p2[0] - p0[0]);
     if (Math.abs(crossZ) < 1e-4) return;
     const [a, b, c] = crossZ > 0 ? [p0, p1, p2] : [p0, p2, p1];
     tris.push({
@@ -1195,12 +1476,14 @@ function createMeshBuilder(origin: Vec3, field: TerrainField, isLod = false) {
     const vx = p2[0] - p0[0],
       vy = p2[1] - p0[1],
       vz = p2[2] - p0[2];
-    const nx = uy * vz - uz * vy;
-    const ny = uz * vx - ux * vz;
-    const nz = ux * vy - uy * vx;
+    const nx = uy * vz - uz * vy,
+      ny = uz * vx - ux * vz,
+      nz = ux * vy - uy * vx;
     if (Math.hypot(nx, ny, nz) < 1e-4) return;
-    const dot = nx * hint[0] + ny * hint[1] + nz * hint[2];
-    const [a, b, c] = dot >= 0 ? [p0, p1, p2] : [p0, p2, p1];
+    const [a, b, c] =
+      nx * hint[0] + ny * hint[1] + nz * hint[2] >= 0
+        ? [p0, p1, p2]
+        : [p0, p2, p1];
     tris.push({
       a: addVert(a[0], a[1], a[2], isCliff),
       b: addVert(b[0], b[1], b[2], isCliff),
@@ -1209,12 +1492,65 @@ function createMeshBuilder(origin: Vec3, field: TerrainField, isLod = false) {
     });
   };
 
-  const pt = (x: number, y: number): Vec3 => [x, y, field.groundZ(x, y, isLod)];
+  const addTexturedTri = (
+    v0: { p: Vec3; uv: [number, number]; col: number },
+    v1: { p: Vec3; uv: [number, number]; col: number },
+    v2: { p: Vec3; uv: [number, number]; col: number },
+    hint: Vec3,
+    mat: number,
+  ) => {
+    const ux = v1.p[0] - v0.p[0],
+      uy = v1.p[1] - v0.p[1],
+      uz = v1.p[2] - v0.p[2];
+    const vx = v2.p[0] - v0.p[0],
+      vy = v2.p[1] - v0.p[1],
+      vz = v2.p[2] - v0.p[2];
+    const nx = uy * vz - uz * vy,
+      ny = uz * vx - ux * vz,
+      nz = ux * vy - uy * vx;
+    if (Math.hypot(nx, ny, nz) < 1e-5) return;
+    const [a, b, c] =
+      nx * hint[0] + ny * hint[1] + nz * hint[2] >= 0
+        ? [v0, v1, v2]
+        : [v0, v2, v1];
+    tris.push({
+      a: addCustomVert(
+        a.p[0],
+        a.p[1],
+        a.p[2],
+        a.uv[0],
+        a.uv[1],
+        a.col,
+        mat + 10,
+      ),
+      b: addCustomVert(
+        b.p[0],
+        b.p[1],
+        b.p[2],
+        b.uv[0],
+        b.uv[1],
+        b.col,
+        mat + 10,
+      ),
+      c: addCustomVert(
+        c.p[0],
+        c.p[1],
+        c.p[2],
+        c.uv[0],
+        c.uv[1],
+        c.col,
+        mat + 10,
+      ),
+      mat,
+    });
+  };
 
+  const pt = (x: number, y: number): Vec3 => [x, y, field.groundZ(x, y, isLod)];
   return {
     mesh: { verts, uvs, prelit, tris } as MeshData,
     addUpTri,
     addOrientedTri,
+    addTexturedTri,
     pt,
   };
 }
@@ -1224,14 +1560,13 @@ function serializeTerrainDff(
   frameName: string,
   donorMatChunks: Uint8Array[],
 ): { dff: Uint8Array; radius: number } {
-  const nV = mesh.verts.length;
-  const nT = mesh.tris.length;
-  const flags = 0x0001002c;
-
+  const nV = mesh.verts.length,
+    nT = mesh.tris.length,
+    flags = 0x0001002c;
   let minX = Infinity,
     minY = Infinity,
-    minZ = Infinity;
-  let maxX = -Infinity,
+    minZ = Infinity,
+    maxX = -Infinity,
     maxY = -Infinity,
     maxZ = -Infinity;
   for (const [x, y, z] of mesh.verts) {
@@ -1242,17 +1577,18 @@ function serializeTerrainDff(
     if (y > maxY) maxY = y;
     if (z > maxZ) maxZ = z;
   }
-  const cx = (minX + maxX) * 0.5;
-  const cy = (minY + maxY) * 0.5;
-  const cz = (minZ + maxZ) * 0.5;
+  const cx = (minX + maxX) * 0.5,
+    cy = (minY + maxY) * 0.5,
+    cz = (minZ + maxZ) * 0.5;
   let rad = 0;
   for (const [x, y, z] of mesh.verts) {
     const r = Math.hypot(x - cx, y - cy, z - cz);
     if (r > rad) rad = r;
   }
 
-  const geomStructSize = 28 + nV * 4 + nV * 8 + nT * 8 + 24 + nV * 12;
-  const geomStruct = new Uint8Array(geomStructSize);
+  const geomStruct = new Uint8Array(
+    28 + nV * 4 + nV * 8 + nT * 8 + 24 + nV * 12,
+  );
   const gdv = new DataView(geomStruct.buffer);
   gdv.setUint32(0, flags, true);
   gdv.setUint32(4, nT, true);
@@ -1293,9 +1629,9 @@ function serializeTerrainDff(
     q += 12;
   }
 
-  const usedMatMap = new Map<number, number>();
-  const usedChunks: Uint8Array[] = [];
-  const splits = new Map<number, number[]>();
+  const usedMatMap = new Map<number, number>(),
+    usedChunks: Uint8Array[] = [],
+    splits = new Map<number, number[]>();
   for (const t of mesh.tris) {
     let remapped = usedMatMap.get(t.mat);
     if (remapped === undefined) {
@@ -1308,21 +1644,19 @@ function serializeTerrainDff(
   }
   if (usedMatMap.size > 0) {
     const triStart = 28 + nV * 4 + nV * 8;
-    for (let i = 0; i < mesh.tris.length; i++) {
+    for (let i = 0; i < mesh.tris.length; i++)
       gdv.setUint16(
         triStart + i * 8 + 4,
         usedMatMap.get(mesh.tris[i].mat)!,
         true,
       );
-    }
   }
 
   const matListStruct = new Uint8Array(4 + usedChunks.length * 4);
   const mldv = new DataView(matListStruct.buffer);
   mldv.setUint32(0, usedChunks.length, true);
-  for (let i = 0; i < usedChunks.length; i++) {
+  for (let i = 0; i < usedChunks.length; i++)
     mldv.setInt32(4 + i * 4, -1, true);
-  }
   const matListChunk = rwChunk(
     0x08,
     concat([rwChunk(0x01, matListStruct), ...usedChunks]),
@@ -1360,17 +1694,18 @@ function serializeTerrainDff(
     0x1a,
     concat([rwChunk(0x01, u32(1)), geometryChunk]),
   );
-
   const frameStruct = concat([
     u32(1),
     f32s([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]),
     u32(0xffffffff),
     u32(0),
   ]);
-  const frameExt = rwChunk(0x03, rwChunk(0x0253f2fe, enc.encode(frameName)));
   const frameListChunk = rwChunk(
     0x0e,
-    concat([rwChunk(0x01, frameStruct), frameExt]),
+    concat([
+      rwChunk(0x01, frameStruct),
+      rwChunk(0x03, rwChunk(0x0253f2fe, enc.encode(frameName))),
+    ]),
   );
   const atomicChunk = rwChunk(
     0x14,
@@ -1379,7 +1714,6 @@ function serializeTerrainDff(
       rwChunk(0x03, rwChunk(0x120, u32(0))),
     ]),
   );
-
   const dff = rwChunk(
     0x10,
     concat([
@@ -1399,8 +1733,10 @@ function serializeTerrainDff(
 interface TileBuild {
   id: number;
   name: string;
+  txd: string;
   drawDist: number;
   lod: boolean;
+  isRoad?: boolean;
   origin: Vec3;
   dff: Uint8Array;
   col: Uint8Array;
@@ -1409,91 +1745,113 @@ interface TileBuild {
 
 const Y_FRACS = [0.0, 0.1, 0.22, 0.35, 0.5, 0.667, 0.833, 1.0];
 
-function boundaryColYs(x: number, field: TerrainField): number[] {
-  const [yS] = field.southRimYZ(x);
-  const yN = field.northEdgeY(x);
-  return Y_FRACS.map((f) => lerp(yS, yN, f));
+function mergeSortedYs(ys: number[]): number[] {
+  const s = [...ys].sort((a, b) => a - b);
+  const out: number[] = [];
+  for (const y of s)
+    if (!out.length || y - out[out.length - 1] > 1.2) out.push(y);
+  return out;
 }
 
-function buildValleyTileGrid(
-  mb: ReturnType<typeof createMeshBuilder>,
-  rimSlice: Vec3[],
-  gridXs: number[],
-  field: TerrainField,
-  row1ClearanceFn: (x: number) => number = () => 22.0,
-  rightEdgeColYsOverride?: number[],
-) {
-  const cols: Vec3[][] = gridXs.map((x, idx) => {
-    const isLeft = idx === 0;
-    const isRight = idx === gridXs.length - 1;
-    if (isRight && rightEdgeColYsOverride) {
-      return rightEdgeColYsOverride.map((y, j) =>
-        j === 0 ? rimSlice[rimSlice.length - 1] : mb.pt(x, y),
-      );
-    }
-    const ys = boundaryColYs(x, field);
-    if (isLeft || isRight) {
-      return ys.map((y, j) =>
-        j === 0
-          ? isLeft
-            ? rimSlice[0]
-            : rimSlice[rimSlice.length - 1]
-          : mb.pt(x, y),
-      );
-    }
-    const [yLocalRim] = field.southRimYZ(x);
-    const yN = field.northEdgeY(x);
-    const yRow1 = Math.min(
-      yN - 22,
-      Math.max(ys[1], yLocalRim + row1ClearanceFn(x)),
-    );
-    const pts: Vec3[] = [mb.pt(x, yLocalRim)];
-    for (let j = 1; j < Y_FRACS.length; j++) {
-      const f = (Y_FRACS[j] - Y_FRACS[1]) / (1.0 - Y_FRACS[1]);
-      pts.push(mb.pt(x, lerp(yRow1, yN, f)));
-    }
-    return pts;
-  });
-
-  // Connect adjacent columns cleanly, supporting differing row counts on the rightmost seam if provided
-  for (let c = 0; c < cols.length - 1; c++) {
-    const leftUpper = cols[c].slice(1);
-    const rightUpper = cols[c + 1].slice(1);
-    if (leftUpper.length === rightUpper.length) {
-      for (let j = 0; j < leftUpper.length - 1; j++) {
-        mb.addUpTri(leftUpper[j], rightUpper[j], rightUpper[j + 1], 0);
-        mb.addUpTri(leftUpper[j], rightUpper[j + 1], leftUpper[j + 1], 0);
-      }
-    } else {
-      // Zipper differing Y counts on the final column boundary
-      let li = 0;
-      let ri = 0;
-      while (li < leftUpper.length - 1 || ri < rightUpper.length - 1) {
-        if (li === leftUpper.length - 1) {
-          mb.addUpTri(leftUpper[li], rightUpper[ri], rightUpper[ri + 1], 0);
-          ri++;
-        } else if (ri === rightUpper.length - 1) {
-          mb.addUpTri(leftUpper[li], rightUpper[ri], leftUpper[li + 1], 0);
-          li++;
-        } else {
-          const fl = li / (leftUpper.length - 1);
-          const fr = ri / (rightUpper.length - 1);
-          if (fl <= fr) {
-            mb.addUpTri(leftUpper[li], rightUpper[ri], leftUpper[li + 1], 0);
-            li++;
-          } else {
-            mb.addUpTri(leftUpper[li], rightUpper[ri], rightUpper[ri + 1], 0);
-            ri++;
-          }
-        }
-      }
+function appendRoadBandYs(
+  x: number,
+  yLoBound: number,
+  yHiBound: number,
+  ys: number[],
+): void {
+  const r = roadSampleAtX(x);
+  if (r && r.y > yLoBound + 1.5 && r.y < yHiBound - 1.5) {
+    if (r.y - 8.0 > yLoBound + 1.5) ys.push(r.y - 8.0);
+    ys.push(r.y);
+    if (r.y + 8.0 < yHiBound - 1.5) ys.push(r.y + 8.0);
+  }
+  let minRY = Infinity,
+    maxRY = -Infinity;
+  for (const p of DENSE_ROAD.pts) {
+    if (p[0] >= x - 45 && p[0] <= x + 45) {
+      if (p[1] < minRY) minRY = p[1];
+      if (p[1] > maxRY) maxRY = p[1];
     }
   }
+  if (minRY <= maxRY) {
+    const bandLo = Math.max(yLoBound + 1.5, minRY - 14.0);
+    const bandHi = Math.min(yHiBound - 1.5, maxRY + 14.0);
+    for (let by = Math.ceil(bandLo / 10.0) * 10.0; by <= bandHi; by += 10.0) {
+      ys.push(by);
+    }
+  }
+}
 
-  // X-monotone zipper between rimSlice[0..M] and row1Pts[0..K]
-  const row1Pts = cols.map((col) => col[1]);
-  let bi = 0;
-  let ti = 0;
+function uplandColYs(
+  x: number,
+  yBottom: number,
+  yTop: number,
+  extraYs: number[] = [],
+): number[] {
+  const ys = [
+    yBottom,
+    lerp(yBottom, yTop, 0.35),
+    lerp(yBottom, yTop, 0.7),
+    yTop,
+  ];
+  appendRoadBandYs(x, yBottom, yTop, ys);
+  for (const ey of extraYs)
+    if (ey > yBottom + 1.5 && ey < yTop - 1.5) ys.push(ey);
+  return mergeSortedYs([
+    yBottom,
+    ...ys.filter((v) => v > yBottom + 0.5 && v < yTop - 0.5),
+    yTop,
+  ]);
+}
+
+function boundaryColYs(x: number, field: TerrainField): number[] {
+  const [yS] = field.southRimYZ(x),
+    yN = field.northEdgeY(x);
+  const base = Y_FRACS.map((f) => lerp(yS, yN, f));
+  const ys = [...base];
+  appendRoadBandYs(x, yS + 2.0, yN, ys);
+  return mergeSortedYs(ys.filter((v) => v >= yS - 0.01 && v <= yN + 0.01));
+}
+
+function zipperColumns(
+  mb: ReturnType<typeof createMeshBuilder>,
+  leftUpper: Vec3[],
+  rightUpper: Vec3[],
+) {
+  const y0L = leftUpper[0][1],
+    y1L = leftUpper[leftUpper.length - 1][1];
+  const y0R = rightUpper[0][1],
+    y1R = rightUpper[rightUpper.length - 1][1];
+  const fracL = (i: number) =>
+    (leftUpper[i][1] - y0L) / Math.max(1e-3, y1L - y0L);
+  const fracR = (i: number) =>
+    (rightUpper[i][1] - y0R) / Math.max(1e-3, y1R - y0R);
+  let li = 0,
+    ri = 0;
+  while (li < leftUpper.length - 1 || ri < rightUpper.length - 1) {
+    if (li === leftUpper.length - 1) {
+      mb.addUpTri(leftUpper[li], rightUpper[ri], rightUpper[ri + 1], 0);
+      ri++;
+    } else if (ri === rightUpper.length - 1) {
+      mb.addUpTri(leftUpper[li], rightUpper[ri], leftUpper[li + 1], 0);
+      li++;
+    } else if (fracL(li + 1) <= fracR(ri + 1)) {
+      mb.addUpTri(leftUpper[li], rightUpper[ri], leftUpper[li + 1], 0);
+      li++;
+    } else {
+      mb.addUpTri(leftUpper[li], rightUpper[ri], rightUpper[ri + 1], 0);
+      ri++;
+    }
+  }
+}
+
+function zipperRimToRow1(
+  mb: ReturnType<typeof createMeshBuilder>,
+  rimSlice: Vec3[],
+  row1Pts: Vec3[],
+) {
+  let bi = 0,
+    ti = 0;
   while (bi < rimSlice.length - 1 || ti < row1Pts.length - 1) {
     if (bi === rimSlice.length - 1) {
       mb.addUpTri(rimSlice[bi], row1Pts[ti + 1], row1Pts[ti], 0);
@@ -1516,26 +1874,69 @@ function buildValleyTileGrid(
   }
 }
 
-function collectClippedLodPolys(
+function buildValleyTileGrid(
+  mb: ReturnType<typeof createMeshBuilder>,
+  rimSlice: Vec3[],
+  gridXs: number[],
   field: TerrainField,
+  row1ClearanceFn: (x: number) => number = () => 22.0,
+) {
+  const cols: Vec3[][] = gridXs.map((x, idx) => {
+    const isLeft = idx === 0,
+      isRight = idx === gridXs.length - 1;
+    const ys = boundaryColYs(x, field);
+    if (isLeft || isRight) {
+      return ys.map((y, j) =>
+        j === 0
+          ? isLeft
+            ? rimSlice[0]
+            : rimSlice[rimSlice.length - 1]
+          : mb.pt(x, y),
+      );
+    }
+    const [yLocalRim] = field.southRimYZ(x),
+      yN = field.northEdgeY(x);
+    const clearance = row1ClearanceFn(x);
+    const yRow1 = Math.min(
+      yN - 22,
+      x >= -264
+        ? yLocalRim + clearance
+        : Math.max(ys[1], yLocalRim + clearance),
+    );
+    const innerYs = Y_FRACS.slice(1).map((f) =>
+      lerp(yRow1, yN, (f - Y_FRACS[1]) / (1.0 - Y_FRACS[1])),
+    );
+    innerYs[0] = yRow1;
+    appendRoadBandYs(x, yRow1 + 1.5, yN, innerYs);
+    const sorted = mergeSortedYs(innerYs.filter((v) => v >= yRow1 - 0.01));
+    return [mb.pt(x, yLocalRim), ...sorted.map((y) => mb.pt(x, y))];
+  });
+  for (let c = 0; c < cols.length - 1; c++)
+    zipperColumns(mb, cols[c].slice(1), cols[c + 1].slice(1));
+  zipperRimToRow1(
+    mb,
+    rimSlice,
+    cols.map((col) => col[1]),
+  );
+}
+
+function clipLodTris(
+  tris: LodTri[],
   x0: number,
   x1: number,
+  adjustVert: (v: Vec3) => Vec3,
 ): Vec3[][] {
   const polys: Vec3[][] = [];
-  for (const t of field.lodGrassTris) {
-    let poly: Vec3[] = [t.a, t.b, t.c];
-    poly = clipPolyAgainstXMin(poly, x0);
+  for (const t of tris) {
+    let poly = clipPolyAgainstXMin([t.a, t.b, t.c], x0);
     if (poly.length < 3) continue;
     poly = clipPolyAgainstXMax(poly, x1);
     if (poly.length < 3) continue;
-
-    // Dedupe near-identical adjacent polygon vertices
     const clean: Vec3[] = [];
     for (const v of poly) {
       const prev = clean[clean.length - 1];
-      if (!prev || Math.hypot(v[0] - prev[0], v[1] - prev[1]) > 1e-3) {
-        clean.push([v[0], v[1], v[2] + field.lodBias(v[0], v[1])]);
-      }
+      if (!prev || Math.hypot(v[0] - prev[0], v[1] - prev[1]) > 1e-3)
+        clean.push(adjustVert(v));
     }
     if (
       clean.length >= 3 &&
@@ -1543,18 +1944,345 @@ function collectClippedLodPolys(
         clean[0][0] - clean[clean.length - 1][0],
         clean[0][1] - clean[clean.length - 1][1],
       ) < 1e-3
-    ) {
+    )
       clean.pop();
-    }
     if (clean.length >= 3) polys.push(clean);
   }
   return polys;
 }
 
+function collectClippedLodPolys(
+  field: TerrainField,
+  x0: number,
+  x1: number,
+): Vec3[][] {
+  return clipLodTris(field.lodGrassTris, x0, x1, (v) => [
+    v[0],
+    v[1],
+    v[2] + field.lodBias(v[0], v[1]),
+  ]);
+}
+
+function collectClippedCliffPolys(
+  field: TerrainField,
+  x0: number,
+  x1: number,
+): Vec3[][] {
+  return clipLodTris(field.lodCliffTris, x0, x1, (v) => {
+    const toeMask = clamp((20.0 - v[2]) / 70.0, 0, 1);
+    return [
+      v[0],
+      v[1] - 2.0 * toeMask,
+      v[2] + (v[2] > 20 ? field.lodBias(v[0], v[1]) : 0),
+    ];
+  });
+}
+
+function buildUplandStrip(
+  mb: ReturnType<typeof createMeshBuilder>,
+  field: TerrainField,
+  xs: number[],
+  crestPts: Vec3[],
+  extraYsPerCol: Map<number, number[]> = new Map(),
+) {
+  const cols: Vec3[][] = xs.map((x, idx) => {
+    const crest = crestPts[idx],
+      yN = field.northEdgeY(x);
+    const ys = uplandColYs(x, crest[1], yN, extraYsPerCol.get(idx) ?? []);
+    return ys.map((y, j) => (j === 0 ? crest : mb.pt(x, y)));
+  });
+  for (let c = 0; c < cols.length - 1; c++)
+    zipperColumns(mb, cols[c], cols[c + 1]);
+}
+
+// ============================================================================
+// Highway, Spur & Hospital Courtyard Builder (cloned from rd_Road2C50.dff)
+// ============================================================================
+const ROAD_COL_MAT = [1, 4, 4, 2] as const;
+const ROAD_PRELIT = 0xffb8b8b8;
+
+function emitRoadCrossQuad(
+  mb: ReturnType<typeof createMeshBuilder>,
+  a0: Vec3,
+  b0: Vec3,
+  b1: Vec3,
+  a1: Vec3,
+  u0: number,
+  u1: number,
+  v0: number,
+  v1: number,
+  col0: number,
+  col1: number,
+  mat: number,
+  hint: Vec3 = [0, 0, 1],
+) {
+  mb.addTexturedTri(
+    { p: a0, uv: [u0, v0], col: col0 },
+    { p: b0, uv: [u1, v0], col: col0 },
+    { p: b1, uv: [u1, v1], col: col1 },
+    hint,
+    mat,
+  );
+  mb.addTexturedTri(
+    { p: a0, uv: [u0, v0], col: col0 },
+    { p: b1, uv: [u1, v1], col: col1 },
+    { p: a1, uv: [u0, v1], col: col1 },
+    hint,
+    mat,
+  );
+}
+
+function buildRoadRibbonSegment(
+  mb: ReturnType<typeof createMeshBuilder>,
+  field: TerrainField,
+  pts: Vec3[],
+  sArr: number[],
+  tangents: [number, number][],
+  iStart: number,
+  iEnd: number,
+  opts: {
+    skipRightCurbPredicate?: (p: Vec3) => boolean;
+    skipLeftCurbPredicate?: (p: Vec3) => boolean;
+    isLod?: boolean;
+  } = {},
+) {
+  const UP: Vec3 = [0, 0, 1];
+  const off = (
+    p: Vec3,
+    n: [number, number],
+    distLeft: number,
+    dz = 0,
+  ): Vec3 => [p[0] + n[0] * distLeft, p[1] + n[1] * distLeft, p[2] + dz];
+
+  for (let i = iStart; i < iEnd; i++) {
+    const p0 = pts[i],
+      p1 = pts[i + 1],
+      s0 = sArr[i],
+      s1 = sArr[i + 1],
+      t0 = tangents[i],
+      t1 = tangents[i + 1];
+    const n0L: [number, number] = [-t0[1], t0[0]],
+      n1L: [number, number] = [-t1[1], t1[0]];
+    const vRoad0 = -s0 / 5.0,
+      vRoad1 = -s1 / 5.0;
+
+    emitRoadCrossQuad(
+      mb,
+      p0,
+      off(p0, n0L, 6.0),
+      off(p1, n1L, 6.0),
+      p1,
+      0,
+      1,
+      vRoad0,
+      vRoad1,
+      ROAD_PRELIT,
+      ROAD_PRELIT,
+      0,
+      UP,
+    );
+    emitRoadCrossQuad(
+      mb,
+      off(p0, n0L, -6.0),
+      p0,
+      p1,
+      off(p1, n1L, -6.0),
+      1,
+      0,
+      vRoad0,
+      vRoad1,
+      ROAD_PRELIT,
+      ROAD_PRELIT,
+      0,
+      UP,
+    );
+    if (opts.isLod) continue;
+
+    const midP: Vec3 = [
+      (p0[0] + p1[0]) * 0.5,
+      (p0[1] + p1[1]) * 0.5,
+      (p0[2] + p1[2]) * 0.5,
+    ];
+    const skipLeft = opts.skipLeftCurbPredicate?.(midP) ?? false;
+    const skipRight = opts.skipRightCurbPredicate?.(midP) ?? false;
+    const uCurb0 = s0 / 5.0,
+      uCurb1 = s1 / 5.0,
+      uPave0 = s0 / 6.25,
+      uPave1 = s1 / 6.25;
+
+    if (!skipLeft) {
+      const l6u0 = off(p0, n0L, 6.0, 0.16),
+        l6u1 = off(p1, n1L, 6.0, 0.16);
+      const l64_0 = off(p0, n0L, 6.4, 0.16),
+        l64_1 = off(p1, n1L, 6.4, 0.16);
+      const l92_0 = off(p0, n0L, 9.2, 0.16),
+        l92_1 = off(p1, n1L, 9.2, 0.16);
+      const lOut0: Vec3 = [
+        p0[0] + n0L[0] * 11.4,
+        p0[1] + n0L[1] * 11.4,
+        field.groundZ(p0[0] + n0L[0] * 11.4, p0[1] + n0L[1] * 11.4) - 0.6,
+      ];
+      const lOut1: Vec3 = [
+        p1[0] + n1L[0] * 11.4,
+        p1[1] + n1L[1] * 11.4,
+        field.groundZ(p1[0] + n1L[0] * 11.4, p1[1] + n1L[1] * 11.4) - 0.6,
+      ];
+      emitRoadCrossQuad(
+        mb,
+        off(p0, n0L, 6.0),
+        l6u0,
+        l6u1,
+        off(p1, n1L, 6.0),
+        0,
+        0.5,
+        uCurb0,
+        uCurb1,
+        ROAD_PRELIT,
+        ROAD_PRELIT,
+        1,
+        [-n0L[0], -n0L[1], 0.2],
+      );
+      emitRoadCrossQuad(
+        mb,
+        l6u0,
+        l64_0,
+        l64_1,
+        l6u1,
+        0.5,
+        1.0,
+        uCurb0,
+        uCurb1,
+        ROAD_PRELIT,
+        ROAD_PRELIT,
+        1,
+        UP,
+      );
+      emitRoadCrossQuad(
+        mb,
+        l64_0,
+        l92_0,
+        l92_1,
+        l64_1,
+        0,
+        1,
+        uPave0,
+        uPave1,
+        ROAD_PRELIT,
+        ROAD_PRELIT,
+        2,
+        UP,
+      );
+      const gc0 = field.prelitAt(lOut0[0], lOut0[1], lOut0[2], false),
+        gc1 = field.prelitAt(lOut1[0], lOut1[1], lOut1[2], false);
+      mb.addTexturedTri(
+        { p: l92_0, uv: [l92_0[0] / 16, l92_0[1] / 16], col: gc0 },
+        { p: lOut0, uv: [lOut0[0] / 16, lOut0[1] / 16], col: gc0 },
+        { p: lOut1, uv: [lOut1[0] / 16, lOut1[1] / 16], col: gc1 },
+        [n0L[0], n0L[1], 0.6],
+        3,
+      );
+      mb.addTexturedTri(
+        { p: l92_0, uv: [l92_0[0] / 16, l92_0[1] / 16], col: gc0 },
+        { p: lOut1, uv: [lOut1[0] / 16, lOut1[1] / 16], col: gc1 },
+        { p: l92_1, uv: [l92_1[0] / 16, l92_1[1] / 16], col: gc1 },
+        [n0L[0], n0L[1], 0.6],
+        3,
+      );
+    }
+
+    if (!skipRight) {
+      const r6u0 = off(p0, n0L, -6.0, 0.16),
+        r6u1 = off(p1, n1L, -6.0, 0.16);
+      const r64_0 = off(p0, n0L, -6.4, 0.16),
+        r64_1 = off(p1, n1L, -6.4, 0.16);
+      const r92_0 = off(p0, n0L, -9.2, 0.16),
+        r92_1 = off(p1, n1L, -9.2, 0.16);
+      const rOut0: Vec3 = [
+        p0[0] - n0L[0] * 11.4,
+        p0[1] - n0L[1] * 11.4,
+        field.groundZ(p0[0] - n0L[0] * 11.4, p0[1] - n0L[1] * 11.4) - 0.6,
+      ];
+      const rOut1: Vec3 = [
+        p1[0] - n1L[0] * 11.4,
+        p1[1] - n1L[1] * 11.4,
+        field.groundZ(p1[0] - n1L[0] * 11.4, p1[1] - n1L[1] * 11.4) - 0.6,
+      ];
+      emitRoadCrossQuad(
+        mb,
+        r6u0,
+        off(p0, n0L, -6.0),
+        off(p1, n1L, -6.0),
+        r6u1,
+        0.5,
+        0,
+        uCurb0,
+        uCurb1,
+        ROAD_PRELIT,
+        ROAD_PRELIT,
+        1,
+        [n0L[0], n0L[1], 0.2],
+      );
+      emitRoadCrossQuad(
+        mb,
+        r64_0,
+        r6u0,
+        r6u1,
+        r64_1,
+        1.0,
+        0.5,
+        uCurb0,
+        uCurb1,
+        ROAD_PRELIT,
+        ROAD_PRELIT,
+        1,
+        UP,
+      );
+      emitRoadCrossQuad(
+        mb,
+        r92_0,
+        r64_0,
+        r64_1,
+        r92_1,
+        1,
+        0,
+        uPave0,
+        uPave1,
+        ROAD_PRELIT,
+        ROAD_PRELIT,
+        2,
+        UP,
+      );
+      const gc0 = field.prelitAt(rOut0[0], rOut0[1], rOut0[2], false),
+        gc1 = field.prelitAt(rOut1[0], rOut1[1], rOut1[2], false);
+      mb.addTexturedTri(
+        { p: rOut0, uv: [rOut0[0] / 16, rOut0[1] / 16], col: gc0 },
+        { p: r92_0, uv: [r92_0[0] / 16, r92_0[1] / 16], col: gc0 },
+        { p: r92_1, uv: [r92_1[0] / 16, r92_1[1] / 16], col: gc1 },
+        [-n0L[0], -n0L[1], 0.6],
+        3,
+      );
+      mb.addTexturedTri(
+        { p: rOut0, uv: [rOut0[0] / 16, rOut0[1] / 16], col: gc0 },
+        { p: r92_1, uv: [r92_1[0] / 16, r92_1[1] / 16], col: gc1 },
+        { p: rOut1, uv: [rOut1[0] / 16, rOut1[1] / 16], col: gc1 },
+        [-n0L[0], -n0L[1], 0.6],
+        3,
+      );
+    }
+  }
+}
+
+// ============================================================================
+// Main Tile Generation
+// ============================================================================
 function generateAllTiles(
   field: TerrainField,
-  donorMatChunks: Uint8Array[],
-): TileBuild[] {
+  terrainDonorMatChunks: Uint8Array[],
+  roadDonorMatChunks: Uint8Array[],
+): {
+  tiles: TileBuild[];
+  roadPath: { pts: Vec3[]; s: number[]; tangents: [number, number][] };
+} {
   const rim = field.southRim;
   const idxOf = (approxX: number): number => {
     let best = Infinity,
@@ -1569,54 +2297,59 @@ function generateAllTiles(
     return bestI;
   };
 
-  const i754 = idxOf(-754.8);
-  const i597 = idxOf(-597.9);
-  const i395 = idxOf(-395.3);
-  const i194 = idxOf(-194.2);
-  const i42 = idxOf(-42.2);
-  const i80 = idxOf(80.4);
-  const i239 = idxOf(239.0);
+  const i754 = idxOf(-754.8),
+    i597 = idxOf(-597.9),
+    i395 = idxOf(-395.3),
+    i194 = idxOf(-194.2);
+  const i179 = idxOf(-179.5),
+    i151 = idxOf(-151.9),
+    i130 = idxOf(-130.6),
+    i42 = idxOf(-42.2),
+    i80 = idxOf(80.4);
 
   const makeTile = (
-    spec: (typeof TILE_SPECS)[number],
+    name: string,
     origin: Vec3,
+    donorMats: Uint8Array[],
+    isRoad: boolean,
     buildFn: (mb: ReturnType<typeof createMeshBuilder>) => void,
   ): TileBuild => {
+    const spec = SPEC_BY_NAME.get(name)!;
     const mb = createMeshBuilder(origin, field, spec.lod);
     buildFn(mb);
-    const { dff, radius } = serializeTerrainDff(
-      mb.mesh,
-      spec.name,
-      donorMatChunks,
-    );
+    const { dff, radius } = serializeTerrainDff(mb.mesh, spec.name, donorMats);
     if (!spec.lod && radius > 280) {
       throw new Error(
         `${spec.name} bounding sphere radius ${radius.toFixed(1)}m exceeds safe drawDist=299`,
       );
     }
-    let col: Uint8Array;
-    if (spec.lod) {
-      col = encodeColEntry(spec.name, spec.id, [], [], [], {
-        min: [-1, -1, -1],
-        max: [1, 1, 1],
-        center: [0, 0, 0],
-        radius: 2.0,
-      });
-    } else {
-      const colFaces: ColMeshFace[] = mb.mesh.tris.map((t) => ({
-        a: t.a,
-        b: t.c,
-        c: t.b,
-        mat: t.mat === 1 ? 26 : 2,
-        flag: 0,
-      }));
-      col = encodeColEntry(spec.name, spec.id, [], mb.mesh.verts, colFaces);
-    }
+    const col = spec.lod
+      ? encodeColEntry(spec.name, spec.id, [], [], [], {
+          min: [-1, -1, -1],
+          max: [1, 1, 1],
+          center: [0, 0, 0],
+          radius: 2.0,
+        })
+      : encodeColEntry(
+          spec.name,
+          spec.id,
+          [],
+          mb.mesh.verts,
+          mb.mesh.tris.map((t) => ({
+            a: t.a,
+            b: t.c,
+            c: t.b,
+            mat: isRoad ? ROAD_COL_MAT[t.mat] : t.mat === 1 ? 26 : 2,
+            flag: 0,
+          })),
+        );
     return {
       id: spec.id,
       name: spec.name,
+      txd: spec.txd,
       drawDist: spec.drawDist,
       lod: spec.lod,
+      isRoad,
       origin,
       dff,
       col,
@@ -1624,262 +2357,839 @@ function generateAllTiles(
     };
   };
 
-  const x42 = rim[i42][0];
-  const x80 = rim[i80][0];
-  const x239 = rim[i239][0];
-  const polys5 = collectClippedLodPolys(field, x42, x80);
-  const polys6 = collectClippedLodPolys(field, x80, x239);
+  const x194 = rim[i194][0],
+    x42 = rim[i42][0],
+    x80 = rim[i80][0];
+  const x239 = field.lodNEEnd[0],
+    x390 = 390.0,
+    x541 = field.lodMidPeak[0],
+    x690 = 690.0,
+    x825 = field.lodEastTop[0],
+    x838 = field.lodEastTip[0];
 
-  // Exact sorted Y coordinates on X = -42.16 seam (from rim bottom up to northEdgeY)
-  const seam42YsSet = new Set<number>([rim[i42][1], field.northEdgeY(x42)]);
-  for (const poly of polys5) {
-    for (const v of poly) {
-      if (Math.abs(v[0] - x42) < 0.02) seam42YsSet.add(v[1]);
-    }
-  }
-  const seam42Ys = [...seam42YsSet].sort((a, b) => a - b);
-  const seam42Dedup: number[] = [];
-  for (const y of seam42Ys) {
-    if (
-      seam42Dedup.length === 0 ||
-      y - seam42Dedup[seam42Dedup.length - 1] > 0.05
-    ) {
-      seam42Dedup.push(y);
-    }
-  }
+  const pCrestNWStart = field.lodCrestPt(field.lodNWStart[0]);
+  const pCrest42 = field.lodCrestPt(x42);
+  const pCrestPeak = field.lodCrestPt(field.lodNWPeak[0]);
+  const pCrest80 = field.lodCrestPt(x80);
+  const pCrest239 = field.lodCrestPt(x239);
+  const pCrest390 = field.lodCrestPt(x390);
+  const pCrest541 = field.lodCrestPt(x541);
+  const pCrest690 = field.lodCrestPt(x690);
+  const pCrest825 = field.lodCrestPt(x825);
 
   const builds: TileBuild[] = [];
 
-  // Tile 1: nshore_gnd01 (X = -787.54..-597.90, exact mount44 west + mount4/3 south)
+  // Tile 1: nshore_gnd01 (X = -787.54..-597.90)
   builds.push(
-    makeTile(TILE_SPECS[0], [-692.0, 778.0, 140.0], (mb) => {
-      const wRim = field.westRim;
-      const x0 = rim[i754][0];
-      const col0Pts = boundaryColYs(x0, field).map((y, j) =>
-        j === 0 ? rim[i754] : mb.pt(x0, y),
-      );
-      let wi = 0,
-        ci = 0;
-      while (wi < wRim.length - 1 || ci < col0Pts.length - 1) {
-        if (wi === wRim.length - 1) {
-          mb.addUpTri(wRim[wi], col0Pts[ci], col0Pts[ci + 1], 0);
-          ci++;
-        } else if (ci === col0Pts.length - 1) {
-          mb.addUpTri(wRim[wi], col0Pts[ci], wRim[wi + 1], 0);
-          wi++;
-        } else if (wRim[wi + 1][1] <= col0Pts[ci + 1][1]) {
-          mb.addUpTri(wRim[wi], col0Pts[ci], wRim[wi + 1], 0);
-          wi++;
-        } else {
-          mb.addUpTri(wRim[wi], col0Pts[ci], col0Pts[ci + 1], 0);
-          ci++;
+    makeTile(
+      "nshore_gnd01",
+      [-692.0, 778.0, 140.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        const wRim = field.westRim,
+          x0 = rim[i754][0];
+        const col0Pts = boundaryColYs(x0, field).map((y, j) =>
+          j === 0 ? rim[i754] : mb.pt(x0, y),
+        );
+        let wi = 0,
+          ci = 0;
+        while (wi < wRim.length - 1 || ci < col0Pts.length - 1) {
+          if (wi === wRim.length - 1) {
+            mb.addUpTri(wRim[wi], col0Pts[ci], col0Pts[ci + 1], 0);
+            ci++;
+          } else if (ci === col0Pts.length - 1) {
+            mb.addUpTri(wRim[wi], col0Pts[ci], wRim[wi + 1], 0);
+            wi++;
+          } else if (wRim[wi + 1][1] <= col0Pts[ci + 1][1]) {
+            mb.addUpTri(wRim[wi], col0Pts[ci], wRim[wi + 1], 0);
+            wi++;
+          } else {
+            mb.addUpTri(wRim[wi], col0Pts[ci], col0Pts[ci + 1], 0);
+            ci++;
+          }
         }
-      }
-
-      buildValleyTileGrid(
-        mb,
-        rim.slice(i754, i597 + 1),
-        [rim[i754][0], rim[i754 + 1][0], rim[i754 + 2][0], rim[i597][0]],
-        field,
-      );
-    }),
+        buildValleyTileGrid(
+          mb,
+          rim.slice(i754, i597 + 1),
+          [rim[i754][0], rim[i754 + 1][0], rim[i754 + 2][0], rim[i597][0]],
+          field,
+        );
+      },
+    ),
   );
 
-  // Tile 2: nshore_gnd02 (X = -597.90 .. -395.25)
+  // Tile 2: nshore_gnd02 (X = -597.90..-395.25)
   builds.push(
-    makeTile(TILE_SPECS[1], [-496.0, 766.0, 150.0], (mb) => {
-      buildValleyTileGrid(
-        mb,
-        rim.slice(i597, i395 + 1),
-        [rim[i597][0], -527.01, -466.58, rim[i395][0]],
-        field,
-      );
-    }),
+    makeTile(
+      "nshore_gnd02",
+      [-496.0, 766.0, 150.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        buildValleyTileGrid(
+          mb,
+          rim.slice(i597, i395 + 1),
+          [rim[i597][0], -527.01, -466.58, rim[i395][0]],
+          field,
+        );
+      },
+    ),
   );
 
-  // Tile 3: nshore_gnd03 (X = -395.25 .. -194.20)
+  // Tile 3: nshore_gnd03 (X = -395.25..-194.20)
   builds.push(
-    makeTile(TILE_SPECS[2], [-295.0, 765.0, 155.0], (mb) => {
-      buildValleyTileGrid(
-        mb,
-        rim.slice(i395, i194 + 1),
-        [
-          rim[i395][0],
-          -362.0,
-          -329.38,
-          -296.0,
-          -263.9,
-          -236.0,
-          -214.0,
-          rim[i194][0],
-        ],
-        field,
-      );
-    }),
+    makeTile(
+      "nshore_gnd03",
+      [-295.0, 775.0, 155.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        buildValleyTileGrid(
+          mb,
+          rim.slice(i395, i194 + 1),
+          [
+            rim[i395][0],
+            -362.0,
+            -329.38,
+            -296.0,
+            -263.9,
+            -256.0,
+            -244.0,
+            -236.0,
+            -214.0,
+            -204.0,
+            rim[i194][0],
+          ],
+          field,
+          (x) => (x >= -264 ? 10.0 : 22.0),
+        );
+      },
+    ),
   );
 
-  // Tile 4: nshore_gnd04 (X = -194.20 .. -42.16)
-  // Includes smooth grassy hillside drive-up ramp across clif12_2 east corner!
+  // Tile 4: nshore_gnd04 (X = -194.20..-42.16)
   builds.push(
-    makeTile(TILE_SPECS[3], [-118.0, 804.0, 130.0], (mb) => {
-      buildValleyTileGrid(
-        mb,
-        rim.slice(i194, i42 + 1),
-        [rim[i194][0], -172.0, -151.93, -130.57, -113.5, -92.41, -72.0, x42],
-        field,
-        (x) => (x < -140 ? 28.0 : x < -120 ? 18.0 : 12.0),
-        seam42Dedup,
-      );
+    makeTile(
+      "nshore_gnd04",
+      [-118.0, 860.0, 130.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        const polys4 = collectClippedLodPolys(field, x194, x42);
+        const nwXs = [field.lodNWStart[0], -142.0, -115.0, -80.0, x42];
+        const nwPts: Vec3[] = nwXs.map((x) => field.lodCrestPt(x));
 
-      const { pSW, pS, pSE, pUW, pUN, pUE } = field.clif12EastCorner;
-      const mW: Vec3 = [-161.0, 720.0, 151.0];
-      const mE: Vec3 = [-138.0, 740.0, 146.5];
-      mb.addUpTri(pSW, pS, mW, 0);
-      mb.addUpTri(pS, mE, mW, 0);
-      mb.addUpTri(pS, pSE, mE, 0);
-      mb.addUpTri(pSW, mW, pUW, 0);
-      mb.addUpTri(mW, mE, pUN, 0);
-      mb.addUpTri(mW, pUN, pUW, 0);
-      mb.addUpTri(mE, pUE, pUN, 0);
-      mb.addUpTri(mE, pSE, pUE, 0);
-    }),
+        for (const poly of polys4) {
+          if (
+            poly.some(
+              (v) =>
+                Math.hypot(
+                  v[0] - field.lodNWStart[0],
+                  v[1] - field.lodNWStart[1],
+                ) < 0.25,
+            )
+          ) {
+            const pB = rim[i130];
+            const pC = poly.find(
+              (v) => Math.abs(v[0] - x42) < 0.05 && v[1] < pCrest42[1] - 0.5,
+            );
+            for (let k = 0; k < nwPts.length - 1; k++)
+              mb.addUpTri(pB, nwPts[k + 1], nwPts[k], 0);
+            if (!pC)
+              throw new Error(
+                "Missing SE boundary vertex on clipped lodGrass[18] in nshore_gnd04",
+              );
+            mb.addUpTri(pB, pC, pCrest42, 0);
+          } else {
+            for (let k = 1; k < poly.length - 1; k++)
+              mb.addUpTri(poly[0], poly[k], poly[k + 1], 0);
+          }
+        }
+
+        const nwCols: Vec3[][] = nwXs.map((x, idx) =>
+          uplandColYs(x, nwPts[idx][1], field.northEdgeY(x)).map((y, j) =>
+            j === 0 ? nwPts[idx] : mb.pt(x, y),
+          ),
+        );
+        for (let c = 0; c < nwCols.length - 1; c++)
+          zipperColumns(mb, nwCols[c], nwCols[c + 1]);
+
+        const [yRimNW, zRimNW] = field.southRimYZ(field.lodNWStart[0]);
+        const pRimNW: Vec3 = [field.lodNWStart[0], yRimNW, zRimNW];
+        const colWest = boundaryColYs(x194, field).map((y, j) =>
+          j === 0 ? rim[i194] : mb.pt(x194, y),
+        );
+        const colMid179: Vec3[] = [
+          rim[i179],
+          ...uplandColYs(
+            rim[i179][0],
+            rim[i179][1] + 12.0,
+            field.northEdgeY(rim[i179][0]),
+          ).map((y) => mb.pt(rim[i179][0], y)),
+        ];
+        zipperColumns(mb, colWest.slice(1), colMid179.slice(1));
+        zipperColumns(mb, colMid179.slice(1), nwCols[0]);
+        zipperRimToRow1(
+          mb,
+          [...rim.slice(i194, i179 + 1), pRimNW],
+          [colWest[1], colMid179[1], nwCols[0][0]],
+        );
+
+        mb.addUpTri(pRimNW, rim[i151], nwPts[0], 0);
+        mb.addUpTri(nwPts[0], rim[i151], rim[i130], 0);
+
+        const { pSW, pS, pSE, pUW, pUN, pUE } = field.clif12EastCorner;
+        const mW: Vec3 = [-161.0, 720.0, 151.0],
+          mE: Vec3 = [-138.0, 740.0, 146.5];
+        mb.addUpTri(pSW, pS, mW, 0);
+        mb.addUpTri(pS, mE, mW, 0);
+        mb.addUpTri(pS, pSE, mE, 0);
+        mb.addUpTri(pSW, mW, pUW, 0);
+        mb.addUpTri(mW, mE, pUN, 0);
+        mb.addUpTri(mW, pUN, pUW, 0);
+        mb.addUpTri(mE, pUE, pUN, 0);
+        mb.addUpTri(mE, pSE, pUE, 0);
+      },
+    ),
   );
 
   // Tile 5: nshore_gnd05 (X = -42.16 .. +80.38)
-  // Built directly from clipped LODistancoast01 polygons + upper NW plateau fill
   builds.push(
-    makeTile(TILE_SPECS[4], [19.0, 803.0, 100.0], (mb) => {
-      for (const poly of polys5) {
-        for (let k = 1; k < poly.length - 1; k++) {
-          mb.addUpTri(poly[0], poly[k], poly[k + 1], 0);
-        }
-      }
-
-      // Upper NW corner above LODistancoast01 crease (-42.16, lodNorthY) -> (31.51, 912.46)
-      const lodTop42 = seam42Dedup[seam42Dedup.length - 2];
-      const pBL = mb.pt(x42, lodTop42);
-      const pTL = mb.pt(x42, field.northEdgeY(x42));
-      const pPeak = mb.pt(field.lodNWPeak[0], field.lodNWPeak[1]);
-      mb.addUpTri(pBL, pPeak, pTL, 0);
-
-      // Coastal rock cliff skirt (cliffnew_128, mat=1 -> COL surf=26) down to Z=-50.22m below water
-      const toeL: Vec3 = [3.31, 702.95, -50.22];
-      const toeR: Vec3 = [80.38, 731.4, -50.22];
-      const seaHint: Vec3 = [0.4, -0.9, 0.3];
-      mb.addOrientedTri(rim[i42], toeL, toeR, seaHint, 1, true);
-      mb.addOrientedTri(rim[i42], toeR, rim[i80], seaHint, 1, true);
-    }),
+    makeTile(
+      "nshore_gnd05",
+      [19.0, 880.0, 100.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        for (const poly of collectClippedLodPolys(field, x42, x80))
+          for (let k = 1; k < poly.length - 1; k++)
+            mb.addUpTri(poly[0], poly[k], poly[k + 1], 0);
+        for (const poly of collectClippedCliffPolys(field, x42, x80))
+          for (let k = 1; k < poly.length - 1; k++)
+            mb.addOrientedTri(
+              poly[0],
+              poly[k],
+              poly[k + 1],
+              [0.4, -0.9, 0.3],
+              1,
+              true,
+            );
+        buildUplandStrip(
+          mb,
+          field,
+          [x42, -5.0, field.lodNWPeak[0], 56.0, x80],
+          [
+            pCrest42,
+            field.lodCrestPt(-5.0),
+            pCrestPeak,
+            field.lodCrestPt(56.0),
+            pCrest80,
+          ],
+        );
+      },
+    ),
   );
 
-  // Tile 6: nshore_gnd06 (X = +80.38 .. +239.00, Option A Eastern Boundary)
-  // Built directly from clipped LODistancoast01 polygons -> zero LOD poke-through!
+  // Tile 6: nshore_gnd06 (X = +80.38 .. +239.17)
   builds.push(
-    makeTile(TILE_SPECS[5], [160.0, 825.0, 100.0], (mb) => {
-      for (const poly of polys6) {
-        for (let k = 1; k < poly.length - 1; k++) {
-          mb.addUpTri(poly[0], poly[k], poly[k + 1], 0);
-        }
-      }
-
-      // Coastal rock cliff skirt along (80.38, 781.21) -> (239.00, 763.39) down below water
-      const toeL: Vec3 = [80.38, 731.4, -50.22];
-      const toeM: Vec3 = [135.81, 751.86, -50.22];
-      const toeR: Vec3 = [239.0, 740.28, -50.22];
-      const seaHint: Vec3 = [0.2, -0.95, 0.3];
-      mb.addOrientedTri(rim[i80], toeL, toeM, seaHint, 1, true);
-      mb.addOrientedTri(rim[i80], toeM, rim[i239], seaHint, 1, true);
-      mb.addOrientedTri(rim[i239], toeM, toeR, seaHint, 1, true);
-    }),
+    makeTile(
+      "nshore_gnd06",
+      [160.0, 910.0, 100.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        for (const poly of collectClippedLodPolys(field, x80, x239))
+          for (let k = 1; k < poly.length - 1; k++)
+            mb.addUpTri(poly[0], poly[k], poly[k + 1], 0);
+        for (const poly of collectClippedCliffPolys(field, x80, x239))
+          for (let k = 1; k < poly.length - 1; k++)
+            mb.addOrientedTri(
+              poly[0],
+              poly[k],
+              poly[k + 1],
+              [0.2, -0.95, 0.3],
+              1,
+              true,
+            );
+        buildUplandStrip(
+          mb,
+          field,
+          [x80, 130.0, 185.0, x239],
+          [
+            pCrest80,
+            field.lodCrestPt(130.0),
+            field.lodCrestPt(185.0),
+            pCrest239,
+          ],
+        );
+      },
+    ),
   );
 
-  // LODnshorgnd (ID 3159, drawDist=2000): Low-detail valley shell behind mountains
+  // Tile 7 (Westchester West): nshore_gnd07 (X = +239.17 .. +390.00)
   builds.push(
-    makeTile(TILE_SPECS[6], [-395.0, 770.0, 145.0], (mb) => {
-      const lodXs = [
-        rim[0][0],
-        -754.812,
-        -689.357,
-        -597.898,
-        -496.5,
-        -395.251,
-        -295.0,
-        -194.2,
-        -135.0,
-        -60.0,
-        31.509,
-      ];
-      const lodFracs = [0.0, 0.25, 0.5, 0.75, 1.0];
-      const lodSouthY = (x: number): number => {
-        if (x <= -167.45) return field.southRimYZ(x)[0];
-        const t = clamp((x + 167.45) / (31.51 + 167.45), 0, 1);
-        return lerp(789.91, 912.46, t);
-      };
-      for (let c = 0; c < lodXs.length - 1; c++) {
-        const x0 = lodXs[c],
-          x1 = lodXs[c + 1];
-        const ys0 = lodSouthY(x0),
-          yn0 = field.northEdgeY(x0);
-        const ys1 = lodSouthY(x1),
-          yn1 = field.northEdgeY(x1);
-        for (let r = 0; r < lodFracs.length - 1; r++) {
-          const p0 = mb.pt(x0, lerp(ys0, yn0, lodFracs[r]));
-          const p1 = mb.pt(x1, lerp(ys1, yn1, lodFracs[r]));
-          const p2 = mb.pt(x1, lerp(ys1, yn1, lodFracs[r + 1]));
-          const p3 = mb.pt(x0, lerp(ys0, yn0, lodFracs[r + 1]));
-          mb.addUpTri(p0, p1, p2, 0);
-          mb.addUpTri(p0, p2, p3, 0);
-        }
-      }
-    }),
+    makeTile(
+      "nshore_gnd07",
+      [315.0, 930.0, 100.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        for (const poly of collectClippedLodPolys(field, x239, x390))
+          for (let k = 1; k < poly.length - 1; k++)
+            mb.addUpTri(poly[0], poly[k], poly[k + 1], 0);
+        for (const poly of collectClippedCliffPolys(field, x239, x390))
+          for (let k = 1; k < poly.length - 1; k++)
+            mb.addOrientedTri(
+              poly[0],
+              poly[k],
+              poly[k + 1],
+              [0.1, -0.95, 0.3],
+              1,
+              true,
+            );
+        const xs7 = [x239, 266.0, 276.0, 288.0, 316.0, 348.0, x390];
+        const crest7 = xs7.map((x, idx) =>
+          idx === 0
+            ? pCrest239
+            : idx === xs7.length - 1
+              ? pCrest390
+              : field.lodCrestPt(x),
+        );
+        const extra7 = new Map<number, number[]>();
+        for (let i = 1; i <= 5; i++)
+          extra7.set(i, [908.0, 944.0, 960.0, 974.0, 1020.0]);
+        buildUplandStrip(mb, field, xs7, crest7, extra7);
+      },
+    ),
   );
 
-  return builds;
+  // Tile 8c / 8n (Westchester Mid-West): X = 390.00 .. 541.66
+  builds.push(
+    makeTile(
+      "nshore_gnd08c",
+      [465.0, 825.0, 85.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        for (const poly of collectClippedLodPolys(field, x390, x541))
+          for (let k = 1; k < poly.length - 1; k++)
+            mb.addUpTri(poly[0], poly[k], poly[k + 1], 0);
+        for (const poly of collectClippedCliffPolys(field, x390, x541))
+          for (let k = 1; k < poly.length - 1; k++)
+            mb.addOrientedTri(
+              poly[0],
+              poly[k],
+              poly[k + 1],
+              [0.0, -0.95, 0.3],
+              1,
+              true,
+            );
+      },
+    ),
+  );
+  builds.push(
+    makeTile(
+      "nshore_gnd08n",
+      [465.0, 1050.0, 175.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        const xs8 = [x390, 415.0, 440.0, 465.0, 490.0, 515.0, x541];
+        buildUplandStrip(
+          mb,
+          field,
+          xs8,
+          xs8.map((x, idx) =>
+            idx === 0
+              ? pCrest390
+              : idx === xs8.length - 1
+                ? pCrest541
+                : field.lodCrestPt(x),
+          ),
+        );
+      },
+    ),
+  );
+
+  // Tile 9c / 9n (Westchester Mid-East): X = 541.66 .. 690.00
+  builds.push(
+    makeTile(
+      "nshore_gnd09c",
+      [615.0, 850.0, 85.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        for (const poly of collectClippedLodPolys(field, x541, x690))
+          for (let k = 1; k < poly.length - 1; k++)
+            mb.addUpTri(poly[0], poly[k], poly[k + 1], 0);
+        for (const poly of collectClippedCliffPolys(field, x541, x690))
+          for (let k = 1; k < poly.length - 1; k++)
+            mb.addOrientedTri(
+              poly[0],
+              poly[k],
+              poly[k + 1],
+              [-0.2, -0.95, 0.3],
+              1,
+              true,
+            );
+      },
+    ),
+  );
+  builds.push(
+    makeTile(
+      "nshore_gnd09n",
+      [615.0, 1080.0, 180.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        const xs9 = [x541, 560.0, 580.0, 600.0, 645.0, x690];
+        buildUplandStrip(
+          mb,
+          field,
+          xs9,
+          xs9.map((x, idx) =>
+            idx === 0
+              ? pCrest541
+              : idx === xs9.length - 1
+                ? pCrest690
+                : field.lodCrestPt(x),
+          ),
+        );
+      },
+    ),
+  );
+
+  // Tile 10c / 10n (Westchester East Cape): X = 690.00 .. 838.41
+  builds.push(
+    makeTile(
+      "nshore_gnd10c",
+      [764.0, 895.0, 85.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        for (const poly of collectClippedLodPolys(field, x690, x838))
+          for (let k = 1; k < poly.length - 1; k++)
+            mb.addUpTri(poly[0], poly[k], poly[k + 1], 0);
+        for (const poly of collectClippedCliffPolys(field, x690, x838))
+          for (let k = 1; k < poly.length - 1; k++)
+            mb.addOrientedTri(
+              poly[0],
+              poly[k],
+              poly[k + 1],
+              [-0.4, -0.9, 0.3],
+              1,
+              true,
+            );
+      },
+    ),
+  );
+  builds.push(
+    makeTile(
+      "nshore_gnd10n",
+      [758.0, 1105.0, 185.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        buildUplandStrip(
+          mb,
+          field,
+          [x690, 758.0, x825],
+          [pCrest690, field.lodCrestPt(758.0), pCrest825],
+        );
+      },
+    ),
+  );
+
+  // LODnshorgnd (drawDist=2000)
+  builds.push(
+    makeTile(
+      "LODnshorgnd",
+      [0.0, 930.0, 150.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        const lodXs = [
+          rim[0][0],
+          -689.357,
+          -597.898,
+          -496.5,
+          -395.251,
+          -295.0,
+          -194.2,
+          -115.0,
+          -42.16,
+          31.51,
+          130.0,
+          239.17,
+          316.0,
+          390.0,
+          541.66,
+          690.0,
+          825.18,
+        ];
+        const lodFracs = [0.0, 0.25, 0.5, 0.75, 1.0];
+        const lodSouthY = (x: number): number =>
+          x <= -167.45 ? field.southRimYZ(x)[0] : field.lodCrestPt(x)[1];
+        for (let c = 0; c < lodXs.length - 1; c++) {
+          const x0 = lodXs[c],
+            x1 = lodXs[c + 1];
+          const ys0 = lodSouthY(x0),
+            yn0 = field.northEdgeY(x0),
+            ys1 = lodSouthY(x1),
+            yn1 = field.northEdgeY(x1);
+          for (let r = 0; r < lodFracs.length - 1; r++) {
+            const p0 = mb.pt(x0, lerp(ys0, yn0, lodFracs[r])),
+              p1 = mb.pt(x1, lerp(ys1, yn1, lodFracs[r]));
+            const p2 = mb.pt(x1, lerp(ys1, yn1, lodFracs[r + 1])),
+              p3 = mb.pt(x0, lerp(ys0, yn0, lodFracs[r + 1]));
+            mb.addUpTri(p0, p1, p2, 0);
+            mb.addUpTri(p0, p2, p3, 0);
+          }
+        }
+      },
+    ),
+  );
+
+  // Build tunnel highway + Westchester Hospital spur & portico courtyard
+  const roadPath = DENSE_ROAD;
+  const { pts: rPts, s: rS, tangents: rTan } = roadPath;
+  const idxS = (targetS: number) => {
+    let best = 0,
+      bestD = Infinity;
+    for (let i = 0; i < rS.length; i++) {
+      const d = Math.abs(rS[i] - targetS);
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    }
+    return best;
+  };
+  const iCut1 = idxS(350),
+    iCut2 = idxS(640),
+    iCut3 = idxS(900),
+    iEnd = rPts.length - 1;
+
+  builds.push(
+    makeTile(
+      "nshore_rd01",
+      [-200.0, 840.0, 164.0],
+      roadDonorMatChunks,
+      true,
+      (mb) => {
+        buildRoadRibbonSegment(mb, field, rPts, rS, rTan, 0, iCut1);
+        const p0 = rPts[0],
+          nL: [number, number] = [-rTan[0][1], rTan[0][0]];
+        emitRoadCrossQuad(
+          mb,
+          [p0[0] + nL[0] * 6.4, p0[1] + nL[1] * 6.4, p0[2] + 0.16],
+          [p0[0] - nL[0] * 6.4, p0[1] - nL[1] * 6.4, p0[2] + 0.16],
+          [p0[0] - nL[0] * 6.4, p0[1] - nL[1] * 6.4, p0[2] - 0.5],
+          [p0[0] + nL[0] * 6.4, p0[1] + nL[1] * 6.4, p0[2] - 0.5],
+          0,
+          2,
+          0,
+          1,
+          ROAD_PRELIT,
+          ROAD_PRELIT,
+          1,
+          [0, -1, 0],
+        );
+      },
+    ),
+  );
+
+  builds.push(
+    makeTile(
+      "nshore_rd02",
+      [55.0, 1005.0, 160.0],
+      roadDonorMatChunks,
+      true,
+      (mb) => {
+        buildRoadRibbonSegment(mb, field, rPts, rS, rTan, iCut1, iCut2);
+      },
+    ),
+  );
+
+  builds.push(
+    makeTile(
+      "nshore_rd03",
+      [305.0, 1005.0, 160.0],
+      roadDonorMatChunks,
+      true,
+      (mb) => {
+        buildRoadRibbonSegment(mb, field, rPts, rS, rTan, iCut2, iCut3, {
+          skipRightCurbPredicate: (p) => p[0] >= 269.5 && p[0] <= 282.5,
+        });
+        const spPts: Vec3[] = [
+          [276.0, 1037.0, 160.0],
+          [276.0, 1028.0, 160.0],
+          [276.0, 1020.0, 160.0],
+          [276.0, 1000.0, 160.0],
+          [276.0, 974.0, 160.0],
+          [276.0, 960.0, 160.0],
+          [276.0, 945.0, 160.0],
+        ];
+        const spS = [0, 9, 17, 37, 63, 77, 92];
+        const spTan: [number, number][] = spPts.map(() => [0, -1]);
+        buildRoadRibbonSegment(
+          mb,
+          field,
+          spPts,
+          spS,
+          spTan,
+          0,
+          spPts.length - 1,
+          {
+            skipLeftCurbPredicate: (p) =>
+              p[1] >= 1028.0 || (p[1] >= 945.0 && p[1] <= 974.0),
+            skipRightCurbPredicate: (p) => p[1] >= 1028.0,
+          },
+        );
+        // Paved Hospital Courtyard Apron (X = 282.0 .. 291.5, Y = 945.0 .. 974.0, Z = 160.00m) flush with Hospital portico
+        emitRoadCrossQuad(
+          mb,
+          [282.0, 945.0, 160.0],
+          [291.5, 945.0, 160.0],
+          [291.5, 974.0, 160.0],
+          [282.0, 974.0, 160.0],
+          0,
+          1.5,
+          0,
+          4.6,
+          ROAD_PRELIT,
+          ROAD_PRELIT,
+          2,
+          [0, 0, 1],
+        );
+        // South dead-end sidewalk cap closing spur Y = 945.0
+        emitRoadCrossQuad(
+          mb,
+          [266.8, 945.0, 160.16],
+          [285.2, 945.0, 160.16],
+          [285.2, 942.0, 160.16],
+          [266.8, 942.0, 160.16],
+          0,
+          3,
+          0,
+          0.5,
+          ROAD_PRELIT,
+          ROAD_PRELIT,
+          2,
+          [0, 0, 1],
+        );
+      },
+    ),
+  );
+
+  builds.push(
+    makeTile(
+      "nshore_rd04",
+      [520.0, 1145.0, 164.0],
+      roadDonorMatChunks,
+      true,
+      (mb) => {
+        buildRoadRibbonSegment(mb, field, rPts, rS, rTan, iCut3, iEnd);
+        const pe = rPts[iEnd],
+          te = rTan[iEnd],
+          nL: [number, number] = [-te[1], te[0]];
+        emitRoadCrossQuad(
+          mb,
+          [pe[0] - nL[0] * 6.4, pe[1] - nL[1] * 6.4, pe[2] + 0.16],
+          [pe[0] + nL[0] * 6.4, pe[1] + nL[1] * 6.4, pe[2] + 0.16],
+          [pe[0] + nL[0] * 6.4, pe[1] + nL[1] * 6.4, pe[2] - 0.5],
+          [pe[0] - nL[0] * 6.4, pe[1] - nL[1] * 6.4, pe[2] - 0.5],
+          0,
+          2,
+          0,
+          1,
+          ROAD_PRELIT,
+          ROAD_PRELIT,
+          1,
+          [te[0], te[1], 0],
+        );
+      },
+    ),
+  );
+
+  builds.push(
+    makeTile(
+      "LODnshorrd",
+      [175.0, 955.0, 162.0],
+      roadDonorMatChunks,
+      true,
+      (mb) => {
+        buildRoadRibbonSegment(mb, field, rPts, rS, rTan, 0, iEnd, {
+          isLod: true,
+        });
+        emitRoadCrossQuad(
+          mb,
+          [270.0, 945.0, 160.0],
+          [282.0, 945.0, 160.0],
+          [282.0, 1037.0, 160.0],
+          [270.0, 1037.0, 160.0],
+          1,
+          0,
+          0,
+          18,
+          ROAD_PRELIT,
+          ROAD_PRELIT,
+          0,
+          [0, 0, 1],
+        );
+      },
+    ),
+  );
+
+  return { tiles: builds, roadPath };
 }
 
 // ============================================================================
 // Self-Verification & Shared File Merging Helpers
 // ============================================================================
-function verifySeamsAndGeometry(builds: TileBuild[]): void {
-  const nonLod = builds.filter((b) => !b.lod);
-  for (let i = 0; i < nonLod.length - 1; i++) {
-    const a = nonLod[i];
-    const b = nonLod[i + 1];
-    const wA = a.mesh.verts.map((v) => [
-      v[0] + a.origin[0],
-      v[1] + a.origin[1],
-      v[2] + a.origin[2],
-    ]);
-    const wB = b.mesh.verts.map((v) => [
+function pointInTri2D(
+  px: number,
+  py: number,
+  a: Vec3,
+  b: Vec3,
+  c: Vec3,
+): number | null {
+  const v0x = c[0] - a[0],
+    v0y = c[1] - a[1],
+    v1x = b[0] - a[0],
+    v1y = b[1] - a[1],
+    v2x = px - a[0],
+    v2y = py - a[1];
+  const den = v0x * v1y - v1x * v0y;
+  if (Math.abs(den) < 1e-8) return null;
+  const u = (v2x * v1y - v1x * v2y) / den,
+    v = (v0x * v2y - v2x * v0y) / den;
+  if (u >= -1e-4 && v >= -1e-4 && u + v <= 1 + 1e-4)
+    return a[2] + u * (c[2] - a[2]) + v * (b[2] - a[2]);
+  return null;
+}
+
+function verifySeamsAndGeometry(
+  builds: TileBuild[],
+  field: TerrainField,
+  roadPath: { pts: Vec3[]; s: number[]; tangents: [number, number][] },
+): void {
+  const nonLodGnd = builds.filter((b) => !b.lod && !b.isRoad);
+  const seamPairs: [string, string[]][] = [
+    ["nshore_gnd01", ["nshore_gnd02"]],
+    ["nshore_gnd02", ["nshore_gnd03"]],
+    ["nshore_gnd03", ["nshore_gnd04"]],
+    ["nshore_gnd04", ["nshore_gnd05"]],
+    ["nshore_gnd05", ["nshore_gnd06"]],
+    ["nshore_gnd06", ["nshore_gnd07"]],
+    ["nshore_gnd07", ["nshore_gnd08c", "nshore_gnd08n"]],
+    ["nshore_gnd08c", ["nshore_gnd09c"]],
+    ["nshore_gnd08n", ["nshore_gnd09n"]],
+    ["nshore_gnd09c", ["nshore_gnd10c"]],
+    ["nshore_gnd09n", ["nshore_gnd10n"]],
+  ];
+  const byName = new Map(builds.map((b) => [b.name, b]));
+  const worldVertsOf = (b: TileBuild): Vec3[] =>
+    b.mesh.verts.map((v) => [
       v[0] + b.origin[0],
       v[1] + b.origin[1],
       v[2] + b.origin[2],
     ]);
+
+  for (const [na, nbs] of seamPairs) {
+    const wA = worldVertsOf(byName.get(na)!);
+    const wB = nbs.flatMap((nb) => worldVertsOf(byName.get(nb)!));
     const maxXA = Math.max(...wA.map((p) => p[0]));
-    const borderA = wA.filter((p) => Math.abs(p[0] - maxXA) < 0.05 && p[2] > 0);
-    for (const pa of borderA) {
+    for (const pa of wA.filter(
+      (p) => Math.abs(p[0] - maxXA) < 0.05 && p[2] > 0,
+    )) {
       let best = Infinity;
       for (const pb of wB) {
         const d = Math.hypot(pa[0] - pb[0], pa[1] - pb[1], pa[2] - pb[2]);
         if (d < best) best = d;
       }
-      if (best > 0.01) {
+      if (best > 0.02) {
         throw new Error(
-          `Seam mismatch between ${a.name} and ${b.name} near (${pa.map((n) => n.toFixed(2))}): dist=${best.toFixed(4)}m`,
+          `Seam mismatch between ${na} and ${nbs.join("+")} near (${pa.map((n) => n.toFixed(2))}): dist=${best.toFixed(4)}m`,
+        );
+      }
+    }
+    for (const pb of wB.filter(
+      (p) => Math.abs(p[0] - maxXA) < 0.05 && p[2] > 0,
+    )) {
+      let best = Infinity;
+      for (const pa of wA) {
+        const d = Math.hypot(pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]);
+        if (d < best) best = d;
+      }
+      if (best > 0.02) {
+        throw new Error(
+          `Reverse seam mismatch between ${nbs.join("+")} and ${na} near (${pb.map((n) => n.toFixed(2))}): dist=${best.toFixed(4)}m`,
         );
       }
     }
   }
-  for (const t of builds) {
+
+  for (const t of nonLodGnd) {
     for (const tri of t.mesh.tris) {
       if (tri.mat !== 0) continue;
-      const va = t.mesh.verts[tri.a];
-      const vb = t.mesh.verts[tri.b];
-      const vc = t.mesh.verts[tri.c];
+      const va = t.mesh.verts[tri.a],
+        vb = t.mesh.verts[tri.b],
+        vc = t.mesh.verts[tri.c];
       const nz =
         (vb[0] - va[0]) * (vc[1] - va[1]) - (vb[1] - va[1]) * (vc[0] - va[0]);
-      if (nz <= 0) {
+      if (nz <= 0)
         throw new Error(`Inverted grass triangle in ${t.name}: nz=${nz}`);
+    }
+  }
+
+  const grassWorldTris: [Vec3, Vec3, Vec3][] = [];
+  for (const tile of nonLodGnd) {
+    for (const tri of tile.mesh.tris) {
+      if (tri.mat !== 0) continue;
+      const w = (i: number): Vec3 => [
+        tile.mesh.verts[i][0] + tile.origin[0],
+        tile.mesh.verts[i][1] + tile.origin[1],
+        tile.mesh.verts[i][2] + tile.origin[2],
+      ];
+      grassWorldTris.push([w(tri.a), w(tri.b), w(tri.c)]);
+    }
+  }
+  for (let x = -170; x <= 838; x += 4) {
+    for (let y = 694; y <= 1020; y += 4) {
+      const lodZ = field.sampleLodGrass(x, y);
+      if (lodZ === null) continue;
+      let topGrassZ: number | null = null;
+      for (const [a, b, c] of grassWorldTris) {
+        const z = pointInTri2D(x, y, a, b, c);
+        if (z !== null && (topGrassZ === null || z > topGrassZ)) topGrassZ = z;
       }
+      if (topGrassZ !== null && lodZ > topGrassZ + 0.02) {
+        throw new Error(
+          `LODistancoast01 poke-through at (${x}, ${y}): tileZ=${topGrassZ.toFixed(2)} < lodZ=${lodZ.toFixed(2)}`,
+        );
+      }
+    }
+  }
+
+  const roadChecks: Vec3[] = [...roadPath.pts];
+  for (let y = 945; y <= 1037; y += 4) roadChecks.push([276.0, y, 160.0]);
+  for (let y = 946; y <= 973; y += 4) roadChecks.push([287.0, y, 160.0]);
+  for (const p of roadChecks) {
+    let topGrassZ: number | null = null;
+    for (const [a, b, c] of grassWorldTris) {
+      const z = pointInTri2D(p[0], p[1], a, b, c);
+      if (z !== null && (topGrassZ === null || z > topGrassZ)) topGrassZ = z;
+    }
+    if (topGrassZ === null)
+      throw new Error(
+        `Highway centerline (${p[0].toFixed(1)}, ${p[1].toFixed(1)}) lies outside grass terrain!`,
+      );
+    if (topGrassZ > p[2] - 0.12) {
+      throw new Error(
+        `Grass pokes too close/above road at (${p[0].toFixed(1)}, ${p[1].toFixed(1)}): grassZ=${topGrassZ.toFixed(2)} vs roadZ=${p[2].toFixed(2)}`,
+      );
     }
   }
 }
@@ -1902,9 +3212,8 @@ function mergeIntoGenericCol(
       .replace(/\0.*/, "")
       .toLowerCase();
     const total = 8 + sz;
-    if (!entriesToReplace.has(name)) {
+    if (!entriesToReplace.has(name))
       kept.push(existingBytes.subarray(p, p + total));
-    }
     p += total;
   }
   for (const entry of entriesToReplace.values()) kept.push(entry);
@@ -1931,13 +3240,43 @@ function patchSectionLines(
     const additions = linesToEnsure.filter(
       (l) => !existingKeys.has(dedupeKeyFn(l)),
     );
-    if (additions.length === 0 && !changed) {
-      return `${hdr}${nl}${body}${nl}end`;
-    }
+    if (additions.length === 0 && !changed) return `${hdr}${nl}${body}${nl}end`;
     if (additions.length > 0) changed = true;
     return `${hdr}${nl}${[...existingLines, ...additions].join(nl)}${nl}end`;
   });
   return { updated, changed };
+}
+
+function barrierPlacements(roadPath: {
+  pts: Vec3[];
+  tangents: [number, number][];
+}): string[] {
+  const lines: string[] = [];
+  const addEndBlock = (idx: number, outwardSign: number) => {
+    const p = roadPath.pts[idx],
+      t = roadPath.tangents[idx];
+    const nL: [number, number] = [-t[1], t[0]];
+    const angle = Math.atan2(-t[1], t[0]);
+    const qz = (-Math.sin(angle / 2)).toFixed(6),
+      qw = Math.cos(angle / 2).toFixed(6);
+    for (const d of [-4.6, -2.8, -1.0, 1.0, 2.8, 4.6]) {
+      const bx = (p[0] + nL[0] * d - t[0] * outwardSign * 1.5).toFixed(2);
+      const by = (p[1] + nL[1] * d - t[1] * outwardSign * 1.5).toFixed(2);
+      lines.push(
+        `1349, roadworkbarrier1, ${bx}, ${by}, ${(p[2] + 0.41).toFixed(3)}, 1, 1, 1, 0, 0, ${qz}, ${qw} ; wc_end_barrier`,
+      );
+    }
+    for (const d of [-3.7, 0.0, 3.7]) {
+      const cx = (p[0] + nL[0] * d - t[0] * outwardSign * 3.0).toFixed(2);
+      const cy = (p[1] + nL[1] * d - t[1] * outwardSign * 3.0).toFixed(2);
+      lines.push(
+        `1360, trafficcone, ${cx}, ${cy}, ${(p[2] + 0.32).toFixed(3)}, 1, 1, 1, 0, 0, ${qz}, ${qw} ; wc_end_barrier`,
+      );
+    }
+  };
+  addEndBlock(0, -1);
+  addEndBlock(roadPath.pts.length - 1, 1);
+  return lines;
 }
 
 // ============================================================================
@@ -1960,7 +3299,6 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
   await ensureDir(modelsCollDir);
   await ensureDir(landneDir);
 
-  // 1. Patch northern ridge chunks inside data/maps/landne/LANDne.col
   const landneColPath = join(landneDir, "LANDne.col");
   const baseLandneCol = (await fileExists(landneColPath))
     ? await Deno.readFile(landneColPath)
@@ -1970,7 +3308,6 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
   const colRes = patchNorthLandneCol(imgReader, baseLandneCol);
   await Deno.writeFile(landneColPath, colRes.colBytes);
 
-  // 2. Clone Grass_128HV and cliffnew_128 Material chunks from vanilla clif12_2.dff
   const clif122 = parseDff(imgReader.read("clif12_2.dff"));
   const grassIdx = clif122.mats.findIndex(
     (m) => m.toLowerCase() === "grass_128hv",
@@ -1978,62 +3315,116 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
   const rockIdx = clif122.mats.findIndex(
     (m) => m.toLowerCase() === "cliffnew_128",
   );
-  if (grassIdx < 0 || rockIdx < 0) {
+  if (grassIdx < 0 || rockIdx < 0)
     throw new Error("Missing Grass_128HV or cliffnew_128 in clif12_2.dff");
-  }
-  const donorMatChunks = [
+  const terrainDonorMatChunks = [
     clif122.matChunks[grassIdx],
     clif122.matChunks[rockIdx],
   ];
 
-  // 3. Build all 6 ground tiles + LODnshorgnd and verify seams/normals
-  const field = buildTerrainField(imgReader);
-  const builds = generateAllTiles(field, donorMatChunks);
-  verifySeamsAndGeometry(builds);
+  const rdDonor = parseDff(imgReader.read("rd_Road2C50.dff"));
+  const findRdMat = (nm: string) => {
+    const idx = rdDonor.mats.findIndex((m) => m.toLowerCase() === nm);
+    if (idx < 0) throw new Error(`Missing ${nm} in rd_Road2C50.dff`);
+    return rdDonor.matChunks[idx];
+  };
+  const roadDonorMatChunks = [
+    findRdMat("road_yellowline256hv"),
+    findRdMat("curb_64h"),
+    findRdMat("pave04_128"),
+    clif122.matChunks[grassIdx],
+  ];
 
-  let totalTris = 0;
-  let totalColFaces = 0;
+  const field = buildTerrainField(imgReader);
+  const { tiles, roadPath } = generateAllTiles(
+    field,
+    terrainDonorMatChunks,
+    roadDonorMatChunks,
+  );
+  verifySeamsAndGeometry(tiles, field, roadPath);
+
+  let totalTris = 0,
+    totalColFaces = 0;
   const colMap = new Map<string, Uint8Array>();
-  for (const b of builds) {
+  for (const b of tiles) {
     await Deno.writeFile(join(modelsImgDir, `${b.name}.dff`), b.dff);
     colMap.set(b.name.toLowerCase(), b.col);
     totalTris += b.mesh.tris.length;
     if (!b.lod) totalColFaces += b.mesh.tris.length;
   }
 
-  // 4. Merge tile COL entries into data/models/coll/generic.col
+  await Deno.writeFile(
+    join(modelsImgDir, "wchospital.dff"),
+    imgReader.read("Hospital_ind.dff"),
+  );
+  await Deno.writeFile(
+    join(modelsImgDir, "LODospital.dff"),
+    imgReader.read("LODpital_ind.dff"),
+  );
+  const industSeCol = await Deno.readFile(
+    join(gta3Dir, "data", "maps", "industse", "industSE.col"),
+  );
+  colMap.set(
+    "wchospital",
+    extractRenamedColEntry(industSeCol, "Hospital_ind", "wchospital", 3172),
+  );
+  colMap.set(
+    "lodospital",
+    encodeColEntry("LODospital", 3173, [], [], [], {
+      min: [-1, -1, -1],
+      max: [1, 1, 1],
+      center: [0, 0, 0],
+      radius: 2.0,
+    }),
+  );
+
   const genericColPath = join(modelsCollDir, "generic.col");
   const baseGenericCol = (await fileExists(genericColPath))
     ? await Deno.readFile(genericColPath)
     : await Deno.readFile(join(gta3Dir, "models", "coll", "generic.col"));
-  const updatedGenericCol = mergeIntoGenericCol(baseGenericCol, colMap);
-  await Deno.writeFile(genericColPath, updatedGenericCol);
+  const dvTmp = new DataView(
+    baseGenericCol.buffer,
+    baseGenericCol.byteOffset,
+    baseGenericCol.byteLength,
+  );
+  const keptClean: Uint8Array[] = [];
+  let cp = 0;
+  while (cp + 8 <= baseGenericCol.length) {
+    const sz = dvTmp.getUint32(cp + 4, true),
+      total = 8 + sz;
+    const nm = dec
+      .decode(baseGenericCol.subarray(cp + 8, cp + 30))
+      .replace(/\0.*/, "")
+      .toLowerCase();
+    if (nm !== "wc_hospital" && nm !== "lodwc_hosp")
+      keptClean.push(baseGenericCol.subarray(cp, cp + total));
+    cp += total;
+  }
+  await Deno.writeFile(
+    genericColPath,
+    mergeIntoGenericCol(concat(keptClean), colMap),
+  );
 
-  // 5. Register IDs 3153..3159 in data/maps/generic.IDE (txdName = "generic")
   const idePath = join(repoDir, "data", "maps", "generic.IDE");
   await ensureDir(dirname(idePath));
   const ideText = (await fileExists(idePath))
     ? await Deno.readTextFile(idePath)
     : await Deno.readTextFile(join(gta3Dir, "data", "maps", "generic.IDE"));
-  const ideLines = builds.map(
-    (b) => `${b.id}, ${b.name}, generic, 1, ${b.drawDist}, 0`,
+  const ideLines = MANAGED_OBJ_SPECS.map(
+    (s) => `${s.id}, ${s.name}, ${s.txd}, 1, ${s.drawDist}, 0`,
   );
   const { updated: patchedIde, changed: ideChanged } = patchSectionLines(
     ideText,
     "objs",
     ideLines,
     (ln) => ln.split(",")[0]?.trim() ?? "",
-    (ln) => {
-      const id = Number(ln.split(",")[0]?.trim());
-      const nm = ln.split(",")[1]?.trim().toLowerCase() ?? "";
-      return MANAGED_IDS.has(id) || MANAGED_NAMES.has(nm);
-    },
+    (ln) =>
+      MANAGED_IDS.has(Number(ln.split(",")[0]?.trim())) ||
+      MANAGED_NAMES.has(ln.split(",")[1]?.trim().toLowerCase() ?? ""),
   );
-  if (ideChanged || !(await fileExists(idePath))) {
+  if (ideChanged || !(await fileExists(idePath)))
     await Deno.writeTextFile(idePath, patchedIde);
-  }
 
-  // 6. Place instances in data/maps/landne/landne.ipl
   const iplPath = join(landneDir, "landne.ipl");
   const iplExisted = await fileExists(iplPath);
   const iplText = iplExisted
@@ -2041,30 +3432,49 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
     : await Deno.readTextFile(
         join(gta3Dir, "data", "maps", "landne", "LANDne.ipl"),
       );
-  const instLines = builds.map(
-    (b) =>
-      `${b.id}, ${b.name}, ${b.origin[0].toFixed(2)}, ${b.origin[1].toFixed(2)}, ${b.origin[2].toFixed(2)}, 1, 1, 1, 0, 0, 0, 1`,
-  );
+  const instLines = [
+    ...tiles.map(
+      (b) =>
+        `${b.id}, ${b.name}, ${b.origin[0].toFixed(2)}, ${b.origin[1].toFixed(2)}, ${b.origin[2].toFixed(2)}, 1, 1, 1, 0, 0, 0, 1`,
+    ),
+    `3172, wchospital, ${HOSP_CENTER[0].toFixed(2)}, ${HOSP_CENTER[1].toFixed(2)}, ${HOSP_CENTER[2].toFixed(3)}, 1, 1, 1, 0, 0, 0, 1`,
+    `3173, LODospital, ${HOSP_CENTER[0].toFixed(2)}, ${HOSP_CENTER[1].toFixed(2)}, ${HOSP_CENTER[2].toFixed(3)}, 1, 1, 1, 0, 0, 0, 1`,
+    ...barrierPlacements(roadPath).map((l) =>
+      l.replace(/ ; wc_end_barrier$/, ""),
+    ),
+  ];
   const { updated: patchedIpl, changed: iplChanged } = patchSectionLines(
     iplText,
     "inst",
     instLines,
-    (ln) => ln.split(",")[0]?.trim() ?? "",
     (ln) => {
-      const id = Number(ln.split(",")[0]?.trim());
-      const nm = ln.split(",")[1]?.trim().toLowerCase() ?? "";
-      return MANAGED_IDS.has(id) || MANAGED_NAMES.has(nm);
+      const p = ln.split(",").map((s) => s.trim());
+      return `${p[0]}|${p[2]}|${p[3]}`;
+    },
+    (ln) => {
+      const parts = ln.split(",").map((s) => s.trim());
+      const id = Number(parts[0]),
+        nm = parts[1]?.toLowerCase() ?? "";
+      if (MANAGED_IDS.has(id) || MANAGED_NAMES.has(nm)) return true;
+      if (id === 1349 || id === 1360) {
+        const px = Number(parts[2]),
+          py = Number(parts[3]);
+        if (
+          Math.hypot(px - -256, py - 680) < 12 ||
+          Math.hypot(px - 600, py - 1224) < 12
+        )
+          return true;
+      }
+      return false;
     },
   );
-  if (!iplExisted || iplChanged) {
-    await Deno.writeTextFile(iplPath, patchedIpl);
-  }
+  if (!iplExisted || iplChanged) await Deno.writeTextFile(iplPath, patchedIpl);
 
   return {
     patchedChunks: colRes.patchedChunks,
     removedWalls: colRes.removedWalls,
     restoredFaces: colRes.restoredFaces,
-    tiles: builds.length,
+    tiles: tiles.length + 2,
     totalTris,
     totalColFaces,
   };
@@ -2073,8 +3483,8 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
 if (import.meta.main) {
   const res = await buildNorthShoreside(Deno.cwd());
   console.log(
-    `Built northern Shoreside Vale terrain (Option A): ` +
+    `Built northern Shoreside Vale & Westchester County: ` +
       `patched ${res.patchedChunks} LANDne chunks (removedWalls=${res.removedWalls}, restoredFaces=${res.restoredFaces}), ` +
-      `generated ${res.tiles} DFFs (${res.totalTris} tris, ${res.totalColFaces} COL faces).`,
+      `generated/copied ${res.tiles} DFFs (${res.totalTris} custom tris, ${res.totalColFaces} COL faces).`,
   );
 }

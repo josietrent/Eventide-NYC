@@ -1690,7 +1690,8 @@ if (shouldRun(18, "map")) {
   }
 }
 
-// Step 19: Custom Vehicle/Data Overrides (handling.cfg, default.ide, carcols.dat, object.dat, GTA3.ZON)
+// Step 19: Custom Vehicle/Data Overrides (handling.cfg, default.ide, carcols.dat, object.dat, GTA3.ZON",
+    "MAP.ZON)
 if (shouldRun(19, "handling")) {
   const dataOverrides = [
     "handling.cfg",
