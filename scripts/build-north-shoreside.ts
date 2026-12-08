@@ -5,7 +5,7 @@
  * Westchester County Hospital across northern Shoreside Vale & Westchester
  * County (`X = -787.5..+838.4, Y <= ~1265`):
  *
- * 1. Patches 9 northern ridge/mountain chunks in data/maps/landne/LANDne.col
+ * 1. Patches 13 northern ridge/mountain chunks in data/maps/landne/LANDne.col
  *    (preserving any prior clif1 patch from build-cliff-access.ts).
  *
  * 2. Generates 13 seamless close-range ground tiles (nshore_gnd01..07, 08c/08n,
@@ -117,13 +117,45 @@ const NORTH_CHUNK_ORIGINS: Record<string, [number, number, number]> = {
   clif12_2: [-193.55, 606.283, 135.131],
   clif12_23: [-84.1682, 577.346, 45.6098],
   landpart_mount1: [-346.622, 489.76, 127.682],
+  landpart_mount2: [-510.514, 422.028, 109.333],
   landpart_mount22: [-498.668, 542.678, 168.451],
   landpart_mount3: [-657.887, 531.833, 156.883],
+  landpart_mount33: [-749.35, 433.823, 85.8731],
   landpart_mount4: [-836.183, 585.845, 111.907],
   landpart_mount44: [-857.095, 796.324, 69.3431],
   mount5: [-935.468, 919.214, 95.8364],
   mount6: [-1054.85, 1031.19, 58.6421],
+  mount7: [-1185.6, 1070.75, 54.3259],
+  mount8: [-1304.55, 941.559, 46.7677],
 };
+
+const RIDGE_RELIGHT_CHUNKS: [string, Vec3][] = [
+  ["clif12_2", [-193.55, 606.283, 135.131]],
+  ["LODf12_22", [-177.6, 482.2, 58.8]],
+  ["clif12_23", [-84.1682, 577.346, 45.6098]],
+  ["LODf12_23", [-84.0874, 577.247, 45.538]],
+  ["landpart_mount1", [-346.622, 489.76, 127.682]],
+  ["LODdpart_mount1", [-346.6, 489.8, 127.7]],
+  ["landpart_mount2", [-510.5, 422.0, 109.3]],
+  ["LODdpart_mount2", [-499.3, 548.2, 163.1]],
+  ["landpart_mount22", [-498.668, 542.678, 168.451]],
+  ["landpart_mount3", [-657.887, 531.833, 156.883]],
+  ["LODdpart_mount3", [-657.7, 531.5, 156.7]],
+  ["landpart_mount33", [-749.4, 433.8, 85.9]],
+  ["LODdpart_mount33", [-748.7, 434.0, 85.7]],
+  ["landpart_mount4", [-836.183, 585.845, 111.907]],
+  ["LODdpart_mount4", [-836.2, 585.8, 111.7]],
+  ["landpart_mount44", [-857.095, 796.324, 69.3431]],
+  ["LODdpart_mount44", [-857.2, 795.7, 69.1]],
+  ["mount5", [-935.468, 919.214, 95.8364]],
+  ["LODnt5", [-935.5, 919.2, 95.8]],
+  ["mount6", [-1054.85, 1031.19, 58.6421]],
+  ["LODnt6", [-1054.8, 1031.2, 58.6]],
+  ["mount7", [-1185.6, 1070.8, 54.3]],
+  ["LODnt7", [-1185.6, 1070.8, 54.3]],
+  ["mount8", [-1304.5, 941.6, 46.8]],
+  ["LODnt8", [-1304.5, 941.6, 46.8]],
+];
 
 const LOD_COAST_ORIGIN: [number, number, number] = [680.336, 890.643, 77.899];
 
@@ -328,6 +360,177 @@ function parseDff(buf: Uint8Array): ParsedDff {
     p += 12 + s;
   }
   throw new Error("GeometryList missing in DFF");
+}
+
+function relightRidgeDff(
+  buf: Uint8Array,
+  origin: Vec3,
+  prelitAt: (x: number, y: number, z: number, isCliff?: boolean) => number,
+): Uint8Array {
+  const out = buf.slice();
+  const dv = new DataView(out.buffer, out.byteOffset, out.byteLength);
+  let p = 12;
+  const end = 12 + dv.getUint32(4, true);
+  while (p + 12 <= end) {
+    const t = dv.getUint32(p, true);
+    const s = dv.getUint32(p + 4, true);
+    if (t === 0x1a) {
+      let geomPtr = p + 12 + 16;
+      const listEnd = p + 12 + s;
+      while (geomPtr + 12 <= listEnd) {
+        const gtOuter = dv.getUint32(geomPtr, true);
+        const gsOuter = dv.getUint32(geomPtr + 4, true);
+        if (gtOuter === 0x0f) {
+          let gp = geomPtr + 12;
+          const ge = gp + gsOuter;
+          let prelitOff = -1;
+          let nVert = 0;
+          const verts: Vec3[] = [];
+          const tris: { a: number; b: number; c: number; mat: number }[] = [];
+          const mats: string[] = [];
+          while (gp + 12 <= ge) {
+            const gt = dv.getUint32(gp, true);
+            const gs = dv.getUint32(gp + 4, true);
+            const gb = gp + 12;
+            if (gt === 0x01) {
+              const flags = dv.getUint32(gb, true);
+              const nTri = dv.getUint32(gb + 4, true);
+              nVert = dv.getUint32(gb + 8, true);
+              let q = gb + 28;
+              if (flags & 0x08) {
+                prelitOff = q;
+                q += nVert * 4;
+              }
+              if (flags & (0x04 | 0x80)) q += nVert * 8;
+              for (let i = 0; i < nTri; i++) {
+                tris.push({
+                  b: dv.getUint16(q, true),
+                  a: dv.getUint16(q + 2, true),
+                  mat: dv.getUint16(q + 4, true),
+                  c: dv.getUint16(q + 6, true),
+                });
+                q += 8;
+              }
+              q += 24;
+              for (let i = 0; i < nVert; i++) {
+                verts.push([
+                  dv.getFloat32(q, true),
+                  dv.getFloat32(q + 4, true),
+                  dv.getFloat32(q + 8, true),
+                ]);
+                q += 12;
+              }
+            } else if (gt === 0x08) {
+              let mp = gb + 12 + dv.getUint32(gb + 4, true);
+              while (mp + 12 <= gb + gs) {
+                const mt = dv.getUint32(mp, true);
+                const ms = dv.getUint32(mp + 4, true);
+                if (mt === 0x07) {
+                  let sub = mp + 12;
+                  let texName = "";
+                  while (sub + 12 <= mp + 12 + ms) {
+                    const st = dv.getUint32(sub, true);
+                    const ss = dv.getUint32(sub + 4, true);
+                    if (st === 0x06) {
+                      let tp = sub + 12;
+                      while (tp + 12 <= sub + 12 + ss) {
+                        const tt = dv.getUint32(tp, true);
+                        const ts = dv.getUint32(tp + 4, true);
+                        if (tt === 0x02 && !texName) {
+                          texName = dec
+                            .decode(out.subarray(tp + 12, tp + 12 + ts))
+                            .replace(/\0.*/, "");
+                        }
+                        tp += 12 + ts;
+                      }
+                    }
+                    sub += 12 + ss;
+                  }
+                  mats.push(texName);
+                }
+                mp += 12 + ms;
+              }
+            }
+            gp += 12 + gs;
+          }
+          if (prelitOff >= 0 && nVert > 0) {
+            const vTouchesGrass = new Uint8Array(nVert);
+            const vTouchesNonCliff = new Uint8Array(nVert);
+            const vSumNz = new Float64Array(nVert);
+            const vCount = new Uint16Array(nVert);
+            for (const tri of tris) {
+              const va = verts[tri.a],
+                vb = verts[tri.b],
+                vc = verts[tri.c];
+              const ux = vb[0] - va[0],
+                uy = vb[1] - va[1],
+                uz = vb[2] - va[2];
+              const vx = vc[0] - va[0],
+                vy = vc[1] - va[1],
+                vz = vc[2] - va[2];
+              const nx = uy * vz - uz * vy,
+                ny = uz * vx - ux * vz,
+                nz = ux * vy - uy * vx;
+              const len = Math.hypot(nx, ny, nz) || 1;
+              const unz = nz / len;
+              const matNm = (mats[tri.mat] ?? "").toLowerCase();
+              const isGrass = matNm.includes("grass");
+              const isCliffOnly = matNm.includes("cliff") && !isGrass;
+              for (const vi of [tri.a, tri.b, tri.c]) {
+                if (isGrass) vTouchesGrass[vi] = 1;
+                if (!isCliffOnly) vTouchesNonCliff[vi] = 1;
+                vSumNz[vi] += unz;
+                vCount[vi]++;
+              }
+            }
+            for (let i = 0; i < nVert; i++) {
+              const wx = verts[i][0] + origin[0];
+              const wy = verts[i][1] + origin[1];
+              const wz = verts[i][2] + origin[2];
+              const r = out[prelitOff + i * 4];
+              const g = out[prelitOff + i * 4 + 1];
+              const b = out[prelitOff + i * 4 + 2];
+              const origLum = Math.max(r, g, b);
+              const avgNz = vCount[i] > 0 ? vSumNz[i] / vCount[i] : 1;
+              const grassLum = prelitAt(wx, wy, wz, false) & 0xff;
+              const cliffLum = prelitAt(wx, wy, wz, true) & 0xff;
+              let targetLum = 0;
+              if (vTouchesGrass[i] && (wy >= 500 || origLum < 25)) {
+                targetLum = grassLum;
+              } else if (origLum < 25) {
+                targetLum =
+                  vTouchesNonCliff[i] && avgNz > 0.35 ? grassLum : cliffLum;
+              }
+              if (targetLum > origLum) {
+                if (origLum > 0) {
+                  const scale = targetLum / origLum;
+                  out[prelitOff + i * 4] = clamp(Math.round(r * scale), 0, 255);
+                  out[prelitOff + i * 4 + 1] = clamp(
+                    Math.round(g * scale),
+                    0,
+                    255,
+                  );
+                  out[prelitOff + i * 4 + 2] = clamp(
+                    Math.round(b * scale),
+                    0,
+                    255,
+                  );
+                } else {
+                  out[prelitOff + i * 4] = targetLum;
+                  out[prelitOff + i * 4 + 1] = targetLum;
+                  out[prelitOff + i * 4 + 2] = targetLum;
+                }
+              }
+            }
+          }
+        }
+        geomPtr += 12 + gsOuter;
+      }
+      break;
+    }
+    p += 12 + s;
+  }
+  return out;
 }
 
 // ============================================================================
@@ -573,12 +776,26 @@ function patchNorthLandneCol(
       const a = dff.verts[t.a],
         b = dff.verts[t.b],
         c = dff.verts[t.c];
-      return [
-        (a[0] + b[0] + c[0]) / 3,
-        (a[1] + b[1] + c[1]) / 3,
-        (a[2] + b[2] + c[2]) / 3,
-      ] as Vec3;
+      return {
+        x: (a[0] + b[0] + c[0]) / 3,
+        y: (a[1] + b[1] + c[1]) / 3,
+        z: (a[2] + b[2] + c[2]) / 3,
+        tex: (dff.mats[t.mat] ?? "").toLowerCase(),
+      };
     });
+
+    const triUpNz = (p0: Vec3, p1: Vec3, p2: Vec3): number => {
+      const ux = p1[0] - p0[0],
+        uy = p1[1] - p0[1],
+        uz = p1[2] - p0[2];
+      const vx = p2[0] - p0[0],
+        vy = p2[1] - p0[1],
+        vz = p2[2] - p0[2];
+      const nx = uy * vz - uz * vy,
+        ny = uz * vx - ux * vz,
+        nz = ux * vy - uy * vx;
+      return nz / (Math.hypot(nx, ny, nz) || 1);
+    };
 
     const keptFaces = origFaces.filter((f) => {
       const va = origVerts[f.a],
@@ -588,23 +805,11 @@ function patchNorthLandneCol(
         cy = (va[1] + vb[1] + vc[1]) / 3,
         cz = (va[2] + vb[2] + vc[2]) / 3;
       if (
-        dffCents.some(
-          (dc) => Math.hypot(dc[0] - cx, dc[1] - cy, dc[2] - cz) < 1.5,
-        )
+        dffCents.some((dc) => Math.hypot(dc.x - cx, dc.y - cy, dc.z - cz) < 1.5)
       )
         return true;
 
-      const ux = vb[0] - va[0],
-        uy = vb[1] - va[1],
-        uz = vb[2] - va[2];
-      const vx = vc[0] - va[0],
-        vy = vc[1] - va[1],
-        vz = vc[2] - va[2];
-      const nx = uy * vz - uz * vy,
-        ny = uz * vx - ux * vz,
-        nz = ux * vy - uy * vx;
-      const len = Math.hypot(nx, ny, nz) || 1;
-      if (Math.abs(nz / len) < 0.25) {
+      if (Math.abs(triUpNz(va, vc, vb)) < 0.25) {
         removedWalls++;
         return false;
       }
@@ -623,13 +828,35 @@ function patchNorthLandneCol(
       return idx;
     };
 
-    const finalFaces: ColMeshFace[] = keptFaces.map((f) => ({
-      a: addVert(origVerts[f.a]),
-      b: addVert(origVerts[f.b]),
-      c: addVert(origVerts[f.c]),
-      mat: f.mat,
-      flag: f.flag,
-    }));
+    const finalFaces: ColMeshFace[] = keptFaces.map((f) => {
+      const va = origVerts[f.a],
+        vb = origVerts[f.b],
+        vc = origVerts[f.c];
+      // COL winding is [a, c, b]; replace artificial SURFACE_STEEPSLOPE (26) on climbable hillsides (unz >= 0.40) with Grass (2) or Gravel (3)
+      let mat = f.mat;
+      if (mat === 26 && triUpNz(va, vc, vb) >= 0.4) {
+        const cx = (va[0] + vb[0] + vc[0]) / 3,
+          cy = (va[1] + vb[1] + vc[1]) / 3,
+          cz = (va[2] + vb[2] + vc[2]) / 3;
+        let bestD = Infinity,
+          bestTex = "";
+        for (const dc of dffCents) {
+          const d = Math.hypot(dc.x - cx, dc.y - cy, dc.z - cz);
+          if (d < bestD) {
+            bestD = d;
+            bestTex = dc.tex;
+          }
+        }
+        mat = bestD < 2.5 && bestTex.includes("grass") ? 2 : 3;
+      }
+      return {
+        a: addVert(va),
+        b: addVert(vb),
+        c: addVert(vc),
+        mat,
+        flag: f.flag,
+      };
+    });
 
     const keptCents = finalFaces.map((f) => {
       const a = finalVerts[f.a],
@@ -656,7 +883,8 @@ function patchNorthLandneCol(
       )
         continue;
       const tex = (dff.mats[dt.mat] ?? "").toLowerCase();
-      const colMat = tex.includes("cliff") && !tex.includes("grass") ? 26 : 2;
+      const unz = triUpNz(va, vb, vc);
+      const colMat = tex.includes("grass") ? 2 : unz >= 0.4 ? 3 : 26;
       finalFaces.push({
         a: addVert(va),
         b: addVert(vc),
@@ -1363,12 +1591,7 @@ function buildTerrainField(imgReader: Gta3ImgReader): TerrainField {
     }
     const base = 136 + clamp((z - 130) * 0.45, -24, 22);
     const wave = 8 * Math.sin(x / 65) * Math.cos(y / 65);
-    const clifDist = distToSegment2D(x, y, -184, 755, -123, 749);
-    const v = clamp(
-      Math.round(lerp(0x46, base + wave, smoothstep(0, 42, clifDist))),
-      0x30,
-      0xaa,
-    );
+    const v = clamp(Math.round(base + wave), 0x30, 0xaa);
     return (0xff << 24) | (v << 16) | (v << 8) | v;
   };
 
@@ -3351,6 +3574,15 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
     colMap.set(b.name.toLowerCase(), b.col);
     totalTris += b.mesh.tris.length;
     if (!b.lod) totalColFaces += b.mesh.tris.length;
+  }
+
+  for (const [name, origin] of RIDGE_RELIGHT_CHUNKS) {
+    const relit = relightRidgeDff(
+      imgReader.read(`${name}.dff`),
+      origin,
+      field.prelitAt,
+    );
+    await Deno.writeFile(join(modelsImgDir, `${name}.dff`), relit);
   }
 
   await Deno.writeFile(

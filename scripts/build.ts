@@ -1549,7 +1549,21 @@ if (shouldRun(18, "map") || shouldRun(20, "models")) {
     join(cwd, "data", "models", "gta3.img", "nshore_gnd04.dff"),
     join(cwd, "data", "models", "gta3.img", "nshore_gnd05.dff"),
     join(cwd, "data", "models", "gta3.img", "nshore_gnd06.dff"),
+    join(cwd, "data", "models", "gta3.img", "nshore_gnd07.dff"),
+    join(cwd, "data", "models", "gta3.img", "nshore_gnd08c.dff"),
+    join(cwd, "data", "models", "gta3.img", "nshore_gnd08n.dff"),
+    join(cwd, "data", "models", "gta3.img", "nshore_gnd09c.dff"),
+    join(cwd, "data", "models", "gta3.img", "nshore_gnd09n.dff"),
+    join(cwd, "data", "models", "gta3.img", "nshore_gnd10c.dff"),
+    join(cwd, "data", "models", "gta3.img", "nshore_gnd10n.dff"),
     join(cwd, "data", "models", "gta3.img", "LODnshorgnd.dff"),
+    join(cwd, "data", "models", "gta3.img", "nshore_rd01.dff"),
+    join(cwd, "data", "models", "gta3.img", "nshore_rd02.dff"),
+    join(cwd, "data", "models", "gta3.img", "nshore_rd03.dff"),
+    join(cwd, "data", "models", "gta3.img", "nshore_rd04.dff"),
+    join(cwd, "data", "models", "gta3.img", "LODnshorrd.dff"),
+    join(cwd, "data", "models", "gta3.img", "wchospital.dff"),
+    join(cwd, "data", "models", "gta3.img", "LODospital.dff"),
     join(cwd, "data", "models", "coll", "generic.col"),
     join(cwd, "data", "maps", "generic.IDE"),
     join(cwd, "data", "maps", "landne", "landne.ipl"),
@@ -1690,8 +1704,7 @@ if (shouldRun(18, "map")) {
   }
 }
 
-// Step 19: Custom Vehicle/Data Overrides (handling.cfg, default.ide, carcols.dat, object.dat, GTA3.ZON",
-    "MAP.ZON)
+// Step 19: Custom Vehicle/Data Overrides (handling.cfg, default.ide, carcols.dat, object.dat, GTA3.ZON, MAP.ZON)
 if (shouldRun(19, "handling")) {
   const dataOverrides = [
     "handling.cfg",
@@ -1699,6 +1712,7 @@ if (shouldRun(19, "handling")) {
     "carcols.dat",
     "object.dat",
     "GTA3.ZON",
+    "MAP.ZON",
   ];
   const existingOverrides: string[] = [];
   for (const fileName of dataOverrides) {
