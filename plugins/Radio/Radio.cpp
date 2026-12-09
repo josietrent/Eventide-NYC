@@ -1994,6 +1994,12 @@ void __fastcall Hook_ServiceGameMode(void *self, uintptr_t) {
   g_inOrigServiceGameMode = false;
   g_suppressCarEntryClick = false;
 
+  if (IsCustomHeadActive() && g_currentStation == HEAD_RADIO) {
+    MusicU8(self, OFF_MUSIC_NEXT_TRACK) = RADIO_OFF;
+    MusicU8(self, OFF_MUSIC_PLAYING_TRACK) = RADIO_OFF;
+    StopNativeStreamChannel0();
+  }
+
   if (seamlessCarEntry && presses == pressesBeforeOrig) {
     *reinterpret_cast<int32_t *>(ADDR_RETUNE_COUNTER) = 0;
   }

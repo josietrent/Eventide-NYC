@@ -1195,8 +1195,7 @@ void UpdateCustomRadioStreams() {
   const bool wpsaNativePlaying = (playingNative == GAME_FM);
   const bool obsSelected = IsObservatoryVanillaStation(g_currentStation);
   const bool obsNativePlaying = IsObservatoryVanillaStation(playingNative);
-  const bool nativeSignalSelected =
-      (headSelected && !headCustomActive) || wpsaSelected || obsSelected;
+  const bool nativeSignalSelected = headSelected || wpsaSelected || obsSelected;
   const bool nativeSignalPlaying = (!headCustomActive && headNativePlaying) ||
                                    wpsaNativePlaying || obsNativePlaying;
 
@@ -1211,7 +1210,7 @@ void UpdateCustomRadioStreams() {
     nativeStaticGain = 0.0f;
   } else if (inGame && !inSoundSettings && !inBus &&
              (nativeSignalSelected || nativeSignalPlaying)) {
-    if (headSelected && !headCustomActive) {
+    if (headSelected) {
       ComputeHeadRadioSignalMix(&nativeProgGain, &nativeStaticGain);
     } else if (wpsaSelected) {
       ComputeWpsaSignalMix(&nativeProgGain, &nativeStaticGain);
@@ -1293,10 +1292,10 @@ void UpdateCustomRadioStreams() {
 
   if (wantHeadCustom) {
     ServiceActiveStation(g_headState, now, 7u, paused, musicVol, envScale,
-                         nativeProgGain, nativeStaticGain * 0.78f);
+                         nativeProgGain, nativeStaticGain * 0.92f);
   } else if (wantNativeStatic) {
     ServiceStaticOnlyStream(g_headState, now, paused, musicVol, envScale,
-                            nativeStaticGain * 0.78f);
+                            nativeStaticGain * 0.92f);
   }
 
   if (inGame && !inSoundSettings && !inBus && !paused && nativeSignalSelected &&
