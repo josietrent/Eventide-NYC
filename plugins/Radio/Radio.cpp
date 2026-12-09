@@ -174,7 +174,7 @@ constexpr int32_t EMERGENCY_GAME_FM_POS_MS = (18 * 60 + 39) * 1000;
 
 // WKWS / Head Radio studio / broadcast tower in northern Portland (ind_newradio
 // on REDLIGH / HARWOOD border in industNW.ipl)
-constexpr float HEAD_TX_X = 1010.29f;
+constexpr float HEAD_TX_X = 1015.29f;
 constexpr float HEAD_TX_Y = -48.0967f;
 
 // WLSU 88.5 transmitter coordinates (rooftop antenna on Liberty Campus /

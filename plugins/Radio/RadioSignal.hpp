@@ -141,44 +141,109 @@ inline void ComputeHeadRadioSignalMix(float *outProgGain,
   const float dy = py - HEAD_TX_Y;
   const float dist = std::sqrt(dx * dx + dy * dy);
 
-  // Sabotaged rooftop antenna at Harwood studio (1010.29, -48.10): strong in
-  // Portland, progressively degraded across Staunton, and heavily shadowed in
-  // Upstate (Shoreside Vale) valleys unless climbing onto high ridges.
-  const float elev = Clamp01((pz - 18.0f) / 62.0f);
-  const float effDist = dist * (1.06f - 0.16f * elev);
+  // Sabotaged rooftop antenna on ind_newradio at (1015.29, -48.09), beacon tip
+  // Z = 225.80 m: high elevation keeps the East River corridor listenable down
+  // to southern Torrington, while deep mid-island canyons and Upstate valleys
+  // suffer heavy static.
+  const float elev = Clamp01((pz - 16.0f) / 65.0f);
+  const float effDist = dist * (1.03f - 0.15f * elev);
 
-  if (effDist <= 520.0f) {
+  if (effDist <= 620.0f) {
     *outProgGain = 1.0f;
     *outStaticGain = 0.0f;
-  } else if (effDist <= 950.0f) {
-    const float t = (effDist - 520.0f) / 430.0f;
-    *outProgGain = 1.0f - 0.16f * t;
-    *outStaticGain = 0.22f * t;
-  } else if (effDist <= 1450.0f) {
-    const float t = (effDist - 950.0f) / 500.0f;
-    *outProgGain = 0.84f - 0.28f * t;
-    *outStaticGain = 0.22f + 0.34f * t;
-  } else if (effDist <= 1950.0f) {
-    const float t = (effDist - 1450.0f) / 500.0f;
-    *outProgGain = 0.56f - 0.30f * t;
-    *outStaticGain = 0.56f + 0.30f * t;
+  } else if (effDist <= 1150.0f) {
+    const float t = (effDist - 620.0f) / 530.0f;
+    *outProgGain = 1.0f - 0.14f * t;
+    *outStaticGain = 0.18f * t;
+  } else if (effDist <= 1700.0f) {
+    const float t = (effDist - 1150.0f) / 550.0f;
+    *outProgGain = 0.86f - 0.24f * t;
+    *outStaticGain = 0.18f + 0.28f * t;
+  } else if (effDist <= 2200.0f) {
+    const float t = (effDist - 1700.0f) / 500.0f;
+    *outProgGain = 0.62f - 0.32f * t;
+    *outStaticGain = 0.46f + 0.34f * t;
   } else {
-    const float t = Clamp01((effDist - 1950.0f) / 450.0f);
-    *outProgGain = 0.26f - 0.14f * t;
-    *outStaticGain = 0.86f + 0.10f * t;
+    const float t = Clamp01((effDist - 2200.0f) / 450.0f);
+    *outProgGain = 0.30f - 0.16f * t;
+    *outStaticGain = 0.80f + 0.14f * t;
   }
 
   if (coll == LEVEL_COMMERCIAL) {
-    // Mid/south Staunton skyscraper shadow west of the East River waterfront
-    const float westOfShore = Clamp01((430.0f - px) / 95.0f);
-    const float southOfNewport = Clamp01((-320.0f - py) / 140.0f);
+    // Mid/south Staunton skyscraper shadow (strongest west of X = 395, lighter
+    // along the eastern waterfront edge at X = 395..450)
+    const float westOfShore = Clamp01((435.0f - px) / 95.0f);
+    const float southOfNewport = Clamp01((-350.0f - py) / 140.0f);
     const float roofRelief = 1.0f - Clamp01((pz - 30.0f) / 45.0f);
     const float stauntonCanyon = westOfShore * southOfNewport * roofRelief;
     if (stauntonCanyon > 0.0f) {
-      *outProgGain *= (1.0f - 0.32f * stauntonCanyon);
+      *outProgGain *= (1.0f - 0.24f * stauntonCanyon);
       *outStaticGain =
-          *outStaticGain + (0.86f - *outStaticGain) * (0.45f * stauntonCanyon);
+          *outStaticGain + (0.78f - *outStaticGain) * (0.36f * stauntonCanyon);
     }
+    // Belleville Park open basin & hill (X = -45..95, Y = -890..-480):
+    // reduces canyon attenuation inside the open park and clears on the ridge.
+    const float parkX =
+        Clamp01((px - (-48.0f)) / 18.0f) * Clamp01((98.0f - px) / 18.0f);
+    const float parkY =
+        Clamp01((py - (-892.0f)) / 22.0f) * Clamp01((-475.0f - py) / 25.0f);
+    const float parkHill = Clamp01((pz - 25.0f) / 10.0f);
+    const float parkRelief = parkX * parkY * (0.40f + 0.50f * parkHill);
+    if (parkRelief > 0.0f) {
+      *outProgGain =
+          *outProgGain + (0.88f - *outProgGain) * (0.45f * parkRelief);
+      *outStaticGain *= (1.0f - 0.55f * parkRelief);
+    }
+    // Liberty Memorial Coliseum (top Z = 80.86 m) blocks the direct ENE/E ray
+    // from Harwood along the western stadium loop road (e.g. (-166.37, -99.73))
+    const float stadLineX = 95.0f + 0.50f * (py - 80.0f);
+    const float stadWest = Clamp01((stadLineX + 25.0f - px) / 55.0f);
+    const float stadNorth = Clamp01((105.0f - py) / 45.0f);
+    const float stadSouth = Clamp01((py - (-315.0f)) / 50.0f);
+    const float stadElev = 1.0f - Clamp01((pz - 20.0f) / 45.0f);
+    const float headStadiumShadow = stadWest * stadNorth * stadSouth * stadElev;
+    if (headStadiumShadow > 0.0f) {
+      *outProgGain *= (1.0f - 0.28f * headStadiumShadow);
+      *outStaticGain = *outStaticGain +
+                       (0.76f - *outStaticGain) * (0.48f * headStadiumShadow);
+    }
+
+    // Tall brick towers east of the avenue & Liberty Campus courtyard
+    // (X = 35..265, Y = -425..-220) block the ENE sightline from Harwood
+    // (1015.29, -48.09), feathering stereo into mono along (45.86, -277.64)
+    // and (91.78, -280.88) and collapsing to mono inside the campus alleys.
+    const float headCampusEast = Clamp01((265.0f - px) / 25.0f);
+    const float headCampusWest = Clamp01((px - 30.0f) / 25.0f);
+    const float headCampusNorth = Clamp01((-215.0f - py) / 25.0f);
+    const float headCampusSouth = Clamp01((py - (-425.0f)) / 25.0f);
+    const float headCampusElev = 1.0f - Clamp01((pz - 28.0f) / 10.0f);
+    const float headCampusShadow = headCampusEast * headCampusWest *
+                                   headCampusNorth * headCampusSouth *
+                                   headCampusElev;
+    if (headCampusShadow > 0.0f) {
+      *outProgGain *= (1.0f - 0.18f * headCampusShadow);
+      *outStaticGain = *outStaticGain +
+                       (0.64f - *outStaticGain) * (0.40f * headCampusShadow);
+    }
+
+    // Sunken Fort Staunton retaining-wall pocket (426.69, -410.15, Z = 20.53 m)
+    // and Callahan Bridge overpass underpass in Newport (422.37, -1004.72)
+    const float fortPocket =
+        Clamp01((460.0f - px) / 35.0f) * Clamp01((px - 375.0f) / 35.0f) *
+        Clamp01((-365.0f - py) / 30.0f) * Clamp01((py - (-455.0f)) / 30.0f) *
+        Clamp01((23.5f - pz) / 3.5f);
+    const float callahanOverpass =
+        Clamp01((465.0f - px) / 35.0f) * Clamp01((px - 365.0f) / 35.0f) *
+        (1.0f - Clamp01((std::fabs(py - (-1000.0f)) - 22.0f) / 18.0f)) *
+        (1.0f - Clamp01((pz - 27.5f) / 4.0f));
+    const float localDip =
+        (callahanOverpass > fortPocket) ? callahanOverpass : fortPocket;
+    if (localDip > 0.0f) {
+      *outProgGain *= (1.0f - 0.16f * localDip);
+      *outStaticGain =
+          *outStaticGain + (0.58f - *outStaticGain) * (0.34f * localDip);
+    }
+
   } else if (coll == LEVEL_SUBURBAN) {
     // Upstate (Shoreside Vale) valley dead-zone penalty from the sabotaged
     // antenna: Wichita Gardens, Pike Creek basin, Airport, and Dam floor sit in
@@ -580,12 +645,16 @@ inline void ComputeWtokSignalMix(float *outProgGain, float *outStaticGain) {
         ComputeWtokRadialMix(px, py, outProgGain, outStaticGain);
 
         // East Staunton waterfront promenade keeps clear line-of-sight across
-        // the East River (px >= 425 in mid/north Staunton; px >= 535 south of Y
-        // = -1140 where Kenji's Casino and Torrington towers sit further east).
-        const float southShoreShift = 110.0f * Clamp01((-1140.0f - py) / 90.0f);
+        // the East River (px >= 425 north of Y = -1310.2 and south of Y =
+        // -1527; shifted east to px >= 535 only alongside Kenji's Casino
+        // between its NE corner (421.84, -1310.18) and south edge (417.42,
+        // -1526.63)).
+        const float southShoreShift = 110.0f *
+                                      Clamp01((py - (-1555.0f)) / 30.0f) *
+                                      Clamp01((-1310.0f - py) / 25.0f);
         const float eastShadow =
             Clamp01((425.0f + southShoreShift - px) / 85.0f);
-        const float southShadow = Clamp01((-235.0f - py) / 35.0f);
+        const float southShadow = Clamp01((-265.0f - py) / 35.0f);
         const float ewDist = std::fabs(py - (-935.0f));
         const float corridorSurface = Clamp01((pz - 20.5f) / 3.5f);
         // Keep the open E-W avenue clear west of X = 275, beginning to fade
@@ -737,9 +806,24 @@ inline void ComputeWtokSignalMix(float *outProgGain, float *outStaticGain) {
           rawBuildingShadow = callahanBaseShadow;
         }
         const float cliffFloorShadow = 0.85f * westCliffShadow;
-        const float buildingShadow = (cliffFloorShadow > rawBuildingShadow)
-                                         ? cliffFloorShadow
-                                         : rawBuildingShadow;
+        float buildingShadow = (cliffFloorShadow > rawBuildingShadow)
+                                   ? cliffFloorShadow
+                                   : rawBuildingShadow;
+        // Belleville Park open basin & raised hill (X = -45..95, Y =
+        // -890..-480): sits west of the central skyscraper spine, so
+        // street-level diffraction still softens the signal in the hollow (Z
+        // ~ 25.8 m), while climbing the southern park ridge (Z ~ 34 m at
+        // (47.20, -879.95)) lifts out of the canyon shadow.
+        const float parkX =
+            Clamp01((px - (-48.0f)) / 18.0f) * Clamp01((98.0f - px) / 18.0f);
+        const float parkY =
+            Clamp01((py - (-892.0f)) / 22.0f) * Clamp01((-475.0f - py) / 25.0f);
+        const float parkHill = Clamp01((pz - 25.0f) / 10.0f);
+        const float parkRelief = parkX * parkY * (0.35f + 0.50f * parkHill);
+        if (parkRelief > 0.0f) {
+          buildingShadow *= (1.0f - parkRelief);
+          doubleShadow *= (1.0f - 0.85f * parkRelief);
+        }
 
         *outProgGain *= (1.0f - 0.45f * buildingShadow);
         *outStaticGain = *outStaticGain +
