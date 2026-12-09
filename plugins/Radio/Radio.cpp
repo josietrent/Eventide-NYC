@@ -187,6 +187,15 @@ constexpr float WLSU_TX_Y = -300.0f;
 constexpr float WTOK_TX_X = 1031.92f;
 constexpr float WTOK_TX_Y = -552.36f;
 
+// WPSA (Upstate Psychiatric Institution / Westchester ridge) transmitter
+// coordinate
+constexpr float WPSA_TX_X = 814.43f;
+constexpr float WPSA_TX_Y = 1141.53f;
+
+// vanilla Stations Transmitter coordinates
+constexpr float OBS_TX_X = -578.87f;
+constexpr float OBS_TX_Y = 546.74f;
+
 constexpr double kPi = 3.14159265358979323846;
 
 struct CRGBA {
@@ -528,6 +537,8 @@ uint64_t g_radioActivePlayMs = 0;
 DWORD g_radioLastServiceTick = 0;
 DWORD g_radioResolveRetryTick = 0;
 
+float g_nativeProgGain = 1.0f;
+float g_nativeStaticGain = 0.0f;
 float g_headProgGain = 1.0f;
 float g_headStaticGain = 0.0f;
 uint8_t g_lastNativeCh0Vol = 100;
@@ -540,7 +551,7 @@ CustomStationState g_headState = {"HEAD"};
 DspChannelSlot g_dspSlots[DSP_SLOT_COUNT] = {};
 
 const wchar_t kWkwsLabel[] = L"WKWS 94.8";
-const wchar_t kKpsaLabel[] = L"KPSA 109.1";
+const wchar_t kKpsaLabel[] = L"WPSA 109.1";
 const wchar_t kPoliceScannerLabel[] = L"Police Scanner";
 const wchar_t kRadioOffLabel[] = L"Radio Off";
 const wchar_t kWlsuLabel[] = L"WLSU 88.5";
@@ -2072,6 +2083,8 @@ void __fastcall Hook_ResetMusicAfterReload(void *self, uintptr_t) {
   g_pressesAtOrigEntry = 0;
   g_wrappedRetuneBonus = 0;
   g_frontendCustomHeadActive = false;
+  g_nativeProgGain = 1.0f;
+  g_nativeStaticGain = 0.0f;
   g_headProgGain = 1.0f;
   g_headStaticGain = 0.0f;
   g_lastNativeCh0Vol = 100;

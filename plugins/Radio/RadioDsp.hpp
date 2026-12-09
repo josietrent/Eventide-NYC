@@ -407,10 +407,31 @@ void __fastcall Hook_SetStreamedVolume(void *self, uintptr_t, uint8_t vol,
     g_lastNativeCh0Pan = pan;
     const uint8_t playing = MusicU8(
         reinterpret_cast<void *>(ADDR_MUSIC_MANAGER), OFF_MUSIC_PLAYING_TRACK);
-    if (playing == HEAD_RADIO || (g_currentStation == HEAD_RADIO &&
-                                  playing > STREAMED_SOUND_WATER_AMBIENT)) {
-      int32_t scaled =
-          static_cast<int32_t>(static_cast<float>(vol) * g_headProgGain + 0.5f);
+
+    const auto isObsTrack = [](uint8_t id) -> bool {
+      // Stations 1..4 (Double Clef, K-Jah, Rise, Lips 106) and 6..8 (MSX,
+      // Flashback, Chatterbox)
+      return (id > 0 && id != GAME_FM && id <= 8);
+    };
+
+    const bool isHeadNative =
+        (playing == HEAD_RADIO || (g_currentStation == HEAD_RADIO &&
+                                   playing > STREAMED_SOUND_WATER_AMBIENT)) &&
+        !IsCustomHeadActive();
+
+    const bool isGameFm =
+        (playing == GAME_FM || (g_currentStation == GAME_FM &&
+                                playing > STREAMED_SOUND_WATER_AMBIENT));
+
+    const bool isObsNative =
+        isObsTrack(playing) || (isObsTrack(g_currentStation) &&
+                                playing > STREAMED_SOUND_WATER_AMBIENT);
+
+    const bool nativeSignalStation = isHeadNative || isGameFm || isObsNative;
+
+    if (nativeSignalStation) {
+      int32_t scaled = static_cast<int32_t>(
+          static_cast<float>(vol) * g_nativeProgGain + 0.5f);
       if (scaled < 0) {
         scaled = 0;
       }
