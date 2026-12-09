@@ -134,32 +134,93 @@ inline void ComputeHeadRadioSignalMix(float *outProgGain,
   const float px = GetEntityPosX(entity);
   const float py = GetEntityPosY(entity);
   const float pz = GetEntityPosZ(entity);
+  const int32_t coll =
+      *reinterpret_cast<const int32_t *>(ADDR_COLLISION_IN_MEMORY);
+
   const float dx = px - HEAD_TX_X;
   const float dy = py - HEAD_TX_Y;
   const float dist = std::sqrt(dx * dx + dy * dy);
 
-  const float elev = Clamp01((pz - 22.0f) / 45.0f);
-  const float effDist = dist * (1.0f - 0.14f * elev);
+  // Sabotaged rooftop antenna at Harwood studio (1010.29, -48.10): strong in
+  // Portland, progressively degraded across Staunton, and heavily shadowed in
+  // Upstate (Shoreside Vale) valleys unless climbing onto high ridges.
+  const float elev = Clamp01((pz - 18.0f) / 62.0f);
+  const float effDist = dist * (1.06f - 0.16f * elev);
 
-  if (effDist <= 550.0f) {
+  if (effDist <= 520.0f) {
     *outProgGain = 1.0f;
     *outStaticGain = 0.0f;
   } else if (effDist <= 950.0f) {
-    const float t = (effDist - 550.0f) / 400.0f;
-    *outProgGain = 1.0f - 0.12f * t;
-    *outStaticGain = 0.18f * t;
+    const float t = (effDist - 520.0f) / 430.0f;
+    *outProgGain = 1.0f - 0.16f * t;
+    *outStaticGain = 0.22f * t;
   } else if (effDist <= 1450.0f) {
     const float t = (effDist - 950.0f) / 500.0f;
-    *outProgGain = 0.88f - 0.22f * t;
-    *outStaticGain = 0.18f + 0.26f * t;
+    *outProgGain = 0.84f - 0.28f * t;
+    *outStaticGain = 0.22f + 0.34f * t;
   } else if (effDist <= 1950.0f) {
     const float t = (effDist - 1450.0f) / 500.0f;
-    *outProgGain = 0.66f - 0.26f * t;
-    *outStaticGain = 0.44f + 0.28f * t;
+    *outProgGain = 0.56f - 0.30f * t;
+    *outStaticGain = 0.56f + 0.30f * t;
   } else {
-    const float t = Clamp01((effDist - 1950.0f) / 600.0f);
-    *outProgGain = 0.40f - 0.16f * t;
-    *outStaticGain = 0.72f + 0.16f * t;
+    const float t = Clamp01((effDist - 1950.0f) / 450.0f);
+    *outProgGain = 0.26f - 0.14f * t;
+    *outStaticGain = 0.86f + 0.10f * t;
+  }
+
+  if (coll == LEVEL_COMMERCIAL) {
+    // Mid/south Staunton skyscraper shadow west of the East River waterfront
+    const float westOfShore = Clamp01((430.0f - px) / 95.0f);
+    const float southOfNewport = Clamp01((-320.0f - py) / 140.0f);
+    const float roofRelief = 1.0f - Clamp01((pz - 30.0f) / 45.0f);
+    const float stauntonCanyon = westOfShore * southOfNewport * roofRelief;
+    if (stauntonCanyon > 0.0f) {
+      *outProgGain *= (1.0f - 0.32f * stauntonCanyon);
+      *outStaticGain =
+          *outStaticGain + (0.86f - *outStaticGain) * (0.45f * stauntonCanyon);
+    }
+  } else if (coll == LEVEL_SUBURBAN) {
+    // Upstate (Shoreside Vale) valley dead-zone penalty from the sabotaged
+    // antenna: Wichita Gardens, Pike Creek basin, Airport, and Dam floor sit in
+    // thick "frying bacon" static below Z = 38 m, while climbing Cedar Grove's
+    // ridge (Z = 55..90 m) or crossing the Lift Bridge deck recovers reception.
+    const float valleyDepth = Clamp01((38.0f - pz) / 30.0f);
+    const float ridgeClimb = Clamp01((pz - 42.0f) / 46.0f);
+
+    *outProgGain *= (1.0f - 0.58f * valleyDepth);
+    *outStaticGain =
+        *outStaticGain + (0.96f - *outStaticGain) * (0.72f * valleyDepth);
+
+    // Climbing the Cedar Grove ridge restores listenable mono/blended signal
+    *outProgGain = *outProgGain + (0.78f - *outProgGain) * (0.75f * ridgeClimb);
+    *outStaticGain *= (1.0f - 0.68f * ridgeClimb);
+
+    // Shoreside Lift Bridge deck sits above the valley clutter
+    float bridgeW = 0.0f;
+    if (IsOnLiftBridgeAfterLoop(px, py, pz)) {
+      bridgeW = 1.0f;
+    } else if (px >= -605.0f && px < -575.0f && py >= -662.0f &&
+               py <= -560.0f && pz >= 24.0f) {
+      bridgeW = Clamp01((px - (-605.0f)) / 30.0f);
+    }
+    if (bridgeW > 0.0f) {
+      const float bridgeProg = 0.52f;
+      const float bridgeStatic = 0.48f;
+      *outProgGain = *outProgGain + (bridgeProg - *outProgGain) * bridgeW;
+      *outStaticGain =
+          *outStaticGain + (bridgeStatic - *outStaticGain) * bridgeW;
+    }
+
+    // Pocket radio on foot gets hit even harder in the Upstate valleys
+    const bool onFoot =
+        !IsPlayerInCityBus() &&
+        !Hook_PlayerInCar(reinterpret_cast<void *>(ADDR_MUSIC_MANAGER), 0);
+    if (onFoot && valleyDepth > 0.15f) {
+      const float footValley = Clamp01((valleyDepth - 0.15f) / 0.65f);
+      *outProgGain *= (1.0f - 0.65f * footValley);
+      *outStaticGain =
+          *outStaticGain + (0.98f - *outStaticGain) * (0.55f * footValley);
+    }
   }
 
   ApplyUndergroundFade(px, py, pz, true, outProgGain, outStaticGain);
@@ -789,6 +850,51 @@ inline void ComputeWtokSignalMix(float *outProgGain, float *outStaticGain) {
           *outProgGain *= (1.0f - 0.16f * offShadow);
           *outStaticGain =
               *outStaticGain + (0.62f - *outStaticGain) * (0.45f * offShadow);
+        }
+        // Wichita Gardens tenement cluster (eastern towers at X ~ -463,
+        // Z = 3.86 m rising ~42-45 m; upper NW block SW corner at (-632.30,
+        // 5.98, 18.86)) + concrete overpass bridge at (-595.00, -59.23, 18.30).
+        // Casts an ESE shadow (toward WTOK at (1031.92, -552.36)) across the
+        // lower courtyard (X = -650..-465, Y = -85..+75, Z < 47 m) and behind
+        // the upper NW tenement (X = -690..-625, Y = -5..+85, Z < 62 m).
+        const float wgLowerX =
+            Clamp01((px - (-650.0f)) / 30.0f) * Clamp01((-462.0f - px) / 14.0f);
+        const float wgLowerY =
+            Clamp01((py - (-85.0f)) / 22.0f) * Clamp01((75.0f - py) / 22.0f);
+        const float wgLowerElev = 1.0f - Clamp01((pz - 36.0f) / 11.0f);
+        const float wgLowerShadow = wgLowerX * wgLowerY * wgLowerElev;
+
+        const float wgUpperX =
+            Clamp01((px - (-690.0f)) / 25.0f) * Clamp01((-625.0f - px) / 15.0f);
+        const float wgUpperY =
+            Clamp01((py - (-5.0f)) / 18.0f) * Clamp01((85.0f - py) / 20.0f);
+        const float wgUpperElev = 1.0f - Clamp01((pz - 50.0f) / 12.0f);
+        const float wgUpperShadow = wgUpperX * wgUpperY * wgUpperElev;
+
+        // Concrete overpass bridge deck overhead in the lower courtyard
+        // (ground (-502.92, -16.02, 3.86), deck (-595.00, -59.23, 18.30))
+        const float wgBridgeX =
+            Clamp01((px - (-605.0f)) / 20.0f) * Clamp01((-490.0f - px) / 20.0f);
+        const float wgBridgeY =
+            Clamp01((py - (-72.0f)) / 16.0f) * Clamp01((-5.0f - py) / 16.0f);
+        const float wgBridgeElev = 1.0f - Clamp01((pz - 14.5f) / 3.5f);
+        const float wgBridgeUnder =
+            0.35f * wgBridgeX * wgBridgeY * wgBridgeElev;
+
+        float wichitaShadow =
+            (wgUpperShadow > wgLowerShadow) ? wgUpperShadow : wgLowerShadow;
+        wichitaShadow = Clamp01(wichitaShadow + wgBridgeUnder);
+
+        if (wichitaShadow > 0.0f) {
+          const bool onFoot =
+              !IsPlayerInCityBus() &&
+              !Hook_PlayerInCar(reinterpret_cast<void *>(ADDR_MUSIC_MANAGER),
+                                0);
+          const float footBoost = onFoot ? 1.32f : 1.0f;
+          const float effWichita = Clamp01(wichitaShadow * footBoost);
+          *outProgGain *= (1.0f - 0.56f * effWichita);
+          *outStaticGain =
+              *outStaticGain + (0.94f - *outStaticGain) * (0.62f * effWichita);
         }
 
         const float elevClear = Clamp01((pz - 10.0f) / 82.0f);
