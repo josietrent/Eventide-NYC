@@ -1,0 +1,959 @@
+/**
+ * scripts/north-routes.ts
+ *
+ * Route, tunnel connector, viaduct, and Hospital spur generator for northern
+ * Shoreside Vale & Westchester County. Bridges the cleaned vanilla tunnels
+ * (hill_tunnel1 / hill_tunnel2) into the I-287 upland ribbon and provides the
+ * terrain trench hook, grid densification, barrier stripping, and verification.
+ */
+
+import {
+  lerp,
+  registerSpec,
+  ROUTE_ID_BASE,
+  smoothstep,
+  type Vec3,
+} from "./ns/core.ts";
+import {
+  closestOnPolyline2D,
+  type DensePath,
+  densifyRoadPath,
+  distToSegment2D,
+  sampleAtX,
+} from "./ns/geom.ts";
+import type { RouteHooks, TerrainField } from "./ns/terrain.ts";
+import type { CleanTunnel } from "./north-tunnels.ts";
+
+// Upland I-287 control knots from above Cedar Grove tunnel into Westchester County
+export const UPLAND_ROAD_KNOTS: Vec3[] = [
+  [-256.0, 680.0, 171.5],
+  [-244.0, 740.0, 171.2],
+  [-222.0, 800.0, 167.5],
+  [-192.0, 850.0, 164.2],
+  [-150.0, 900.0, 161.8],
+  [-100.0, 952.0, 160.5],
+  [-42.16, 1000.0, 160.0],
+  [31.51, 1020.0, 160.0],
+  [150.0, 1032.0, 160.0],
+  [240.0, 1033.0, 160.0],
+  [276.0, 1037.0, 160.0],
+  [316.0, 1042.0, 160.0],
+  [390.0, 1060.0, 160.0],
+  [475.0, 1098.0, 161.5],
+  [541.66, 1148.0, 164.0],
+  [600.0, 1224.0, 167.0],
+];
+
+export interface RouteMeshBuilder {
+  addTexturedTri(
+    v0: { p: Vec3; uv: [number, number]; col: number },
+    v1: { p: Vec3; uv: [number, number]; col: number },
+    v2: { p: Vec3; uv: [number, number]; col: number },
+    hint: Vec3,
+    mat: number,
+  ): void;
+}
+
+export interface RouteTileSpec {
+  id: number;
+  name: string;
+  txd: string;
+  drawDist: number;
+  lod: boolean;
+  origin: Vec3;
+  build: (mb: RouteMeshBuilder, field: TerrainField) => void;
+}
+
+export interface NorthRoutesPlan {
+  hooks: RouteHooks;
+  roadPath: DensePath;
+  westTunnelPath: DensePath;
+  eastTunnelPath: DensePath;
+  appendRoadBandYs(
+    x: number,
+    yLoBound: number,
+    yHiBound: number,
+    ys: number[],
+  ): void;
+  routeTileSpecs(): RouteTileSpec[];
+  barrierPlacements(): string[];
+  isStaleBarrier(id: number, x: number, y: number): boolean;
+  verifyRoutes(
+    grassWorldTris: [Vec3, Vec3, Vec3][],
+    field: TerrainField,
+  ): void;
+}
+
+const ROAD_PRELIT = 0xffb8b8b8;
+
+function emitQuad(
+  mb: RouteMeshBuilder,
+  a0: Vec3,
+  b0: Vec3,
+  b1: Vec3,
+  a1: Vec3,
+  u0: number,
+  u1: number,
+  v0: number,
+  v1: number,
+  col0: number,
+  col1: number,
+  mat: number,
+  hint: Vec3 = [0, 0, 1],
+): void {
+  mb.addTexturedTri(
+    { p: a0, uv: [u0, v0], col: col0 },
+    { p: b0, uv: [u1, v0], col: col0 },
+    { p: b1, uv: [u1, v1], col: col1 },
+    hint,
+    mat,
+  );
+  mb.addTexturedTri(
+    { p: a0, uv: [u0, v0], col: col0 },
+    { p: b1, uv: [u1, v1], col: col1 },
+    { p: a1, uv: [u0, v1], col: col1 },
+    hint,
+    mat,
+  );
+}
+
+/**
+ * Builds a smooth swept connector from an open vanilla tunnel portal frame
+ * up to a junction point on the upland highway.
+ */
+function buildTunnelConnectorKnots(
+  tunnel: CleanTunnel,
+  portalTarget: Vec3,
+  approachDir: [number, number],
+  isWest: boolean,
+): Vec3[] {
+  const [px, py, pz] = tunnel.frame.pos;
+  const [hx, hy] = tunnel.frame.heading;
+  const [tx, ty, tz] = portalTarget;
+
+  if (isWest) {
+    // hill_tunnel1 opens NE around (-861.76, 632.81, 77.07) -> climbs up to (-256, 680, 171.5)
+    const p1: Vec3 = [px + hx * 28.0, py + hy * 28.0, pz + 2.5];
+    const p2: Vec3 = [-815.0, 710.0, lerp(pz, 128.0, 0.45)];
+    const p3: Vec3 = [-765.0, 815.0, 134.0];
+    const p4: Vec3 = [-695.0, 875.0, 148.0];
+    const p5: Vec3 = [-560.0, 880.0, 159.0];
+    const p6: Vec3 = [-410.0, 820.0, 166.5];
+    const p7: Vec3 = [
+      tx - approachDir[0] * 35.0,
+      ty - approachDir[1] * 35.0,
+      lerp(166.5, tz, 0.65),
+    ];
+    return [[px, py, pz], p1, p2, p3, p4, p5, p6, p7, [tx, ty, tz]];
+  } else {
+    // hill_tunnel2 opens WNW around (-310.67, 487.43, 87.52) -> climbs inside enclosed mountain tube to (-256, 680, 171.5)
+    const p1: Vec3 = [px + hx * 26.0, py + hy * 26.0, pz + 2.5];
+    const p2: Vec3 = [-365.0, 520.0, 108.0];
+    const p3: Vec3 = [-395.0, 585.0, 132.0];
+    const p4: Vec3 = [-355.0, 645.0, 154.0];
+    const p5: Vec3 = [
+      tx - approachDir[0] * 28.0,
+      ty - approachDir[1] * 28.0,
+      lerp(154.0, tz, 0.7),
+    ];
+    return [[px, py, pz], p1, p2, p3, p4, p5, [tx, ty, tz]];
+  }
+}
+
+export function buildNorthRoutesPlan(
+  tunnels: Map<string, CleanTunnel>,
+): NorthRoutesPlan {
+  const tunnel1 = tunnels.get("hill_tunnel1");
+  const tunnel2 = tunnels.get("hill_tunnel2");
+  if (!tunnel1 || !tunnel2) {
+    throw new Error("buildNorthRoutesPlan requires cleaned hill_tunnel1 and hill_tunnel2");
+  }
+
+  const uplandPath = densifyRoadPath(UPLAND_ROAD_KNOTS, 10.0);
+  const westJoin = uplandPath.pts[0];
+  const westTan = uplandPath.tangents[0];
+
+  const westKnots = buildTunnelConnectorKnots(tunnel1, westJoin, westTan, true);
+  const eastKnots = buildTunnelConnectorKnots(tunnel2, westJoin, westTan, false);
+
+  const westTunnelPath = densifyRoadPath(westKnots, 10.0);
+  const eastTunnelPath = densifyRoadPath(eastKnots, 10.0);
+
+  // Monotonic-in-X I-287 centerline for terrain height hook
+  const i287MonoKnots: Vec3[] = [
+    [-765.0, 815.0, 134.0],
+    [-695.0, 875.0, 148.0],
+    [-560.0, 880.0, 159.0],
+    [-410.0, 820.0, 166.5],
+    ...UPLAND_ROAD_KNOTS,
+  ];
+
+  const allCorridorPaths: DensePath[] = [
+    uplandPath,
+    westTunnelPath,
+    eastTunnelPath,
+  ];
+
+  // Carve a flat-bottomed trench wider than the +/-9.2m road+sidewalk deck so grass never pokes through
+  const trench = (x: number, y: number, z: number, isLod: boolean): number => {
+    if (isLod) return z;
+
+    let bestDist = Infinity;
+    let bestTargetZ = z;
+
+    for (const path of allCorridorPaths) {
+      const hit = closestOnPolyline2D(x, y, path.pts);
+      if (hit.dist < bestDist) {
+        bestDist = hit.dist;
+        bestTargetZ = hit.z;
+      }
+    }
+
+    // Hospital spur (X = 276, Y = 945..1037) and portico apron (X = 276..291.5, Y = 945..974)
+    const dSpur = distToSegment2D(x, y, 276.0, 945.0, 276.0, 1037.0);
+    if (dSpur < bestDist) {
+      bestDist = dSpur;
+      bestTargetZ = 160.0;
+    }
+    const dCourt = Math.hypot(
+      Math.max(0, 276.0 - x, x - 291.5),
+      Math.max(0, 945.0 - y, y - 974.0),
+    );
+    if (dCourt < bestDist) {
+      bestDist = dCourt;
+      bestTargetZ = 160.0;
+    }
+
+    if (bestDist < 16.0) {
+      const w = 1.0 - smoothstep(10.8, 16.0, bestDist);
+      return lerp(z, bestTargetZ - 0.45, w);
+    }
+    return z;
+  };
+
+  // Insert terrain grid rows right outside the +/-9.2m sidewalk edges so triangles never span diagonally across the road
+  const appendRoadBandYs = (
+    x: number,
+    yLoBound: number,
+    yHiBound: number,
+    ys: number[],
+  ): void => {
+    const r = sampleAtX(i287MonoKnots, x);
+    if (r && r.y > yLoBound + 1.5 && r.y < yHiBound - 1.5) {
+      for (const dy of [-13.0, -9.6, 0.0, 9.6, 13.0]) {
+        const candidate = r.y + dy;
+        if (candidate > yLoBound + 1.2 && candidate < yHiBound - 1.2) {
+          ys.push(candidate);
+        }
+      }
+    }
+
+    let minRY = Infinity;
+    let maxRY = -Infinity;
+    for (const path of allCorridorPaths) {
+      for (const p of path.pts) {
+        if (p[0] >= x - 45 && p[0] <= x + 45) {
+          if (p[1] < minRY) minRY = p[1];
+          if (p[1] > maxRY) maxRY = p[1];
+        }
+      }
+    }
+    if (minRY <= maxRY) {
+      const bandLo = Math.max(yLoBound + 1.5, minRY - 15.0);
+      const bandHi = Math.min(yHiBound - 1.5, maxRY + 15.0);
+      for (let by = Math.ceil(bandLo / 8.0) * 8.0; by <= bandHi; by += 8.0) {
+        ys.push(by);
+      }
+    }
+  };
+
+  const renderRibbon = (
+    mb: RouteMeshBuilder,
+    field: TerrainField,
+    path: DensePath,
+    iStart: number,
+    iEnd: number,
+    opts: {
+      skipLeftCurb?: (p: Vec3) => boolean;
+      skipRightCurb?: (p: Vec3) => boolean;
+      enclosedTube?: boolean;
+      alwaysEnclosed?: boolean;
+      isLod?: boolean;
+    } = {},
+  ): void => {
+    const UP: Vec3 = [0, 0, 1];
+    const { pts, s: sArr, tangents } = path;
+    const off = (
+      p: Vec3,
+      n: [number, number],
+      distLeft: number,
+      dz = 0,
+    ): Vec3 => [p[0] + n[0] * distLeft, p[1] + n[1] * distLeft, p[2] + dz];
+
+    for (let i = iStart; i < iEnd; i++) {
+      const p0 = pts[i];
+      const p1 = pts[i + 1];
+      const s0 = sArr[i];
+      const s1 = sArr[i + 1];
+      const t0 = tangents[i];
+      const t1 = tangents[i + 1];
+      const n0L: [number, number] = [-t0[1], t0[0]];
+      const n1L: [number, number] = [-t1[1], t1[0]];
+      const vRoad0 = -s0 / 5.0;
+      const vRoad1 = -s1 / 5.0;
+
+      // 2-lane carriageway (+/-6.0m)
+      emitQuad(
+        mb,
+        p0,
+        off(p0, n0L, 6.0),
+        off(p1, n1L, 6.0),
+        p1,
+        0,
+        1,
+        vRoad0,
+        vRoad1,
+        ROAD_PRELIT,
+        ROAD_PRELIT,
+        0,
+        UP,
+      );
+      emitQuad(
+        mb,
+        off(p0, n0L, -6.0),
+        p0,
+        p1,
+        off(p1, n1L, -6.0),
+        1,
+        0,
+        vRoad0,
+        vRoad1,
+        ROAD_PRELIT,
+        ROAD_PRELIT,
+        0,
+        UP,
+      );
+
+      if (opts.isLod) continue;
+
+      const midP: Vec3 = [
+        (p0[0] + p1[0]) * 0.5,
+        (p0[1] + p1[1]) * 0.5,
+        (p0[2] + p1[2]) * 0.5,
+      ];
+      const skipLeft = opts.skipLeftCurb?.(midP) ?? false;
+      const skipRight = opts.skipRightCurb?.(midP) ?? false;
+      const uCurb0 = s0 / 5.0;
+      const uCurb1 = s1 / 5.0;
+      const uPave0 = s0 / 6.25;
+      const uPave1 = s1 / 6.25;
+
+      // Seal enclosed mountain tunnels so players never see the underside of clif12/hills
+      const gZ = field.groundZ(midP[0], midP[1], false);
+      const underground =
+        opts.alwaysEnclosed || (opts.enclosedTube && gZ > midP[2] + 2.0);
+
+      if (underground) {
+        const wallH = 6.8;
+        const halfW = 9.5; // matches vanilla hill_tunnel2 ~19m span so walls join flush
+        const lWall0 = off(p0, n0L, halfW, wallH);
+        const lWall1 = off(p1, n1L, halfW, wallH);
+        const rWall0 = off(p0, n0L, -halfW, wallH);
+        const rWall1 = off(p1, n1L, -halfW, wallH);
+        // Shoulder strips from +/-6.0m out to +/-9.5m
+        emitQuad(
+          mb,
+          off(p0, n0L, 6.0),
+          off(p0, n0L, halfW),
+          off(p1, n1L, halfW),
+          off(p1, n1L, 6.0),
+          0,
+          1,
+          uPave0,
+          uPave1,
+          0xff888888,
+          0xff888888,
+          2,
+          UP,
+        );
+        emitQuad(
+          mb,
+          off(p0, n0L, -halfW),
+          off(p0, n0L, -6.0),
+          off(p1, n1L, -6.0),
+          off(p1, n1L, -halfW),
+          0,
+          1,
+          uPave0,
+          uPave1,
+          0xff888888,
+          0xff888888,
+          2,
+          UP,
+        );
+        // Left wall
+        emitQuad(
+          mb,
+          off(p0, n0L, halfW),
+          lWall0,
+          lWall1,
+          off(p1, n1L, halfW),
+          0,
+          1,
+          uCurb0,
+          uCurb1,
+          0xff7a7a7a,
+          0xff7a7a7a,
+          1,
+          [-n0L[0], -n0L[1], 0],
+        );
+        // Right wall
+        emitQuad(
+          mb,
+          rWall0,
+          off(p0, n0L, -halfW),
+          off(p1, n1L, -halfW),
+          rWall1,
+          0,
+          1,
+          uCurb0,
+          uCurb1,
+          0xff7a7a7a,
+          0xff7a7a7a,
+          1,
+          [n0L[0], n0L[1], 0],
+        );
+        // Tunnel ceiling
+        emitQuad(
+          mb,
+          lWall0,
+          rWall0,
+          rWall1,
+          lWall1,
+          0,
+          3,
+          uPave0,
+          uPave1,
+          0xff626262,
+          0xff626262,
+          1,
+          [0, 0, -1],
+        );
+        continue;
+      }
+
+      if (!skipLeft) {
+        const l6u0 = off(p0, n0L, 6.0, 0.16);
+        const l6u1 = off(p1, n1L, 6.0, 0.16);
+        const l64_0 = off(p0, n0L, 6.4, 0.16);
+        const l64_1 = off(p1, n1L, 6.4, 0.16);
+        const l92_0 = off(p0, n0L, 9.2, 0.16);
+        const l92_1 = off(p1, n1L, 9.2, 0.16);
+        const lOut0: Vec3 = [
+          p0[0] + n0L[0] * 11.4,
+          p0[1] + n0L[1] * 11.4,
+          field.groundZ(p0[0] + n0L[0] * 11.4, p0[1] + n0L[1] * 11.4) - 0.6,
+        ];
+        const lOut1: Vec3 = [
+          p1[0] + n1L[0] * 11.4,
+          p1[1] + n1L[1] * 11.4,
+          field.groundZ(p1[0] + n1L[0] * 11.4, p1[1] + n1L[1] * 11.4) - 0.6,
+        ];
+        emitQuad(
+          mb,
+          off(p0, n0L, 6.0),
+          l6u0,
+          l6u1,
+          off(p1, n1L, 6.0),
+          0,
+          0.5,
+          uCurb0,
+          uCurb1,
+          ROAD_PRELIT,
+          ROAD_PRELIT,
+          1,
+          [-n0L[0], -n0L[1], 0.2],
+        );
+        emitQuad(
+          mb,
+          l6u0,
+          l64_0,
+          l64_1,
+          l6u1,
+          0.5,
+          1.0,
+          uCurb0,
+          uCurb1,
+          ROAD_PRELIT,
+          ROAD_PRELIT,
+          1,
+          UP,
+        );
+        emitQuad(
+          mb,
+          l64_0,
+          l92_0,
+          l92_1,
+          l64_1,
+          0,
+          1,
+          uPave0,
+          uPave1,
+          ROAD_PRELIT,
+          ROAD_PRELIT,
+          2,
+          UP,
+        );
+        const gc0 = field.prelitAt(lOut0[0], lOut0[1], lOut0[2], false);
+        const gc1 = field.prelitAt(lOut1[0], lOut1[1], lOut1[2], false);
+        mb.addTexturedTri(
+          { p: l92_0, uv: [l92_0[0] / 16, l92_0[1] / 16], col: gc0 },
+          { p: lOut0, uv: [lOut0[0] / 16, lOut0[1] / 16], col: gc0 },
+          { p: lOut1, uv: [lOut1[0] / 16, lOut1[1] / 16], col: gc1 },
+          [n0L[0], n0L[1], 0.6],
+          3,
+        );
+        mb.addTexturedTri(
+          { p: l92_0, uv: [l92_0[0] / 16, l92_0[1] / 16], col: gc0 },
+          { p: lOut1, uv: [lOut1[0] / 16, lOut1[1] / 16], col: gc1 },
+          { p: l92_1, uv: [l92_1[0] / 16, l92_1[1] / 16], col: gc1 },
+          [n0L[0], n0L[1], 0.6],
+          3,
+        );
+      }
+
+      if (!skipRight) {
+        const r6u0 = off(p0, n0L, -6.0, 0.16);
+        const r6u1 = off(p1, n1L, -6.0, 0.16);
+        const r64_0 = off(p0, n0L, -6.4, 0.16);
+        const r64_1 = off(p1, n1L, -6.4, 0.16);
+        const r92_0 = off(p0, n0L, -9.2, 0.16);
+        const r92_1 = off(p1, n1L, -9.2, 0.16);
+        const rOut0: Vec3 = [
+          p0[0] - n0L[0] * 11.4,
+          p0[1] - n0L[1] * 11.4,
+          field.groundZ(p0[0] - n0L[0] * 11.4, p0[1] - n0L[1] * 11.4) - 0.6,
+        ];
+        const rOut1: Vec3 = [
+          p1[0] - n1L[0] * 11.4,
+          p1[1] - n1L[1] * 11.4,
+          field.groundZ(p1[0] - n1L[0] * 11.4, p1[1] - n1L[1] * 11.4) - 0.6,
+        ];
+        emitQuad(
+          mb,
+          r6u0,
+          off(p0, n0L, -6.0),
+          off(p1, n1L, -6.0),
+          r6u1,
+          0.5,
+          0,
+          uCurb0,
+          uCurb1,
+          ROAD_PRELIT,
+          ROAD_PRELIT,
+          1,
+          [n0L[0], n0L[1], 0.2],
+        );
+        emitQuad(
+          mb,
+          r64_0,
+          r6u0,
+          r6u1,
+          r64_1,
+          1.0,
+          0.5,
+          uCurb0,
+          uCurb1,
+          ROAD_PRELIT,
+          ROAD_PRELIT,
+          1,
+          UP,
+        );
+        emitQuad(
+          mb,
+          r92_0,
+          r64_0,
+          r64_1,
+          r92_1,
+          1,
+          0,
+          uPave0,
+          uPave1,
+          ROAD_PRELIT,
+          ROAD_PRELIT,
+          2,
+          UP,
+        );
+        const gc0 = field.prelitAt(rOut0[0], rOut0[1], rOut0[2], false);
+        const gc1 = field.prelitAt(rOut1[0], rOut1[1], rOut1[2], false);
+        mb.addTexturedTri(
+          { p: rOut0, uv: [rOut0[0] / 16, rOut0[1] / 16], col: gc0 },
+          { p: r92_0, uv: [r92_0[0] / 16, r92_0[1] / 16], col: gc0 },
+          { p: r92_1, uv: [r92_1[0] / 16, r92_1[1] / 16], col: gc1 },
+          [-n0L[0], -n0L[1], 0.6],
+          3,
+        );
+        mb.addTexturedTri(
+          { p: rOut0, uv: [rOut0[0] / 16, rOut0[1] / 16], col: gc0 },
+          { p: r92_1, uv: [r92_1[0] / 16, r92_1[1] / 16], col: gc1 },
+          { p: rOut1, uv: [rOut1[0] / 16, rOut1[1] / 16], col: gc1 },
+          [-n0L[0], -n0L[1], 0.6],
+          3,
+        );
+      }
+    }
+  };
+
+  // Register generated tunnel connector tiles in reserved ID range (3174+)
+  let nextId = ROUTE_ID_BASE;
+  const westConn1Spec = {
+    id: nextId++,
+    name: "nshore_tunw1",
+    txd: "generic",
+    drawDist: 299,
+    lod: false,
+  };
+  const westConn2Spec = {
+    id: nextId++,
+    name: "nshore_tunw2",
+    txd: "generic",
+    drawDist: 299,
+    lod: false,
+  };
+  const eastConnSpec = {
+    id: nextId++,
+    name: "nshore_tune",
+    txd: "generic",
+    drawDist: 299,
+    lod: false,
+  };
+  registerSpec(westConn1Spec);
+  registerSpec(westConn2Spec);
+  registerSpec(eastConnSpec);
+
+  const routeTileSpecs = (): RouteTileSpec[] => {
+    const { pts: rPts, s: rS } = uplandPath;
+    const idxS = (targetS: number) => {
+      let best = 0;
+      let bestD = Infinity;
+      for (let i = 0; i < rS.length; i++) {
+        const d = Math.abs(rS[i] - targetS);
+        if (d < bestD) {
+          bestD = d;
+          best = i;
+        }
+      }
+      return best;
+    };
+    const iCut1 = idxS(350);
+    const iCut2 = idxS(640);
+    const iCut3 = idxS(900);
+    const iEnd = rPts.length - 1;
+    const iWestMid = Math.floor((westTunnelPath.pts.length - 1) / 2);
+    const westMidPt = westTunnelPath.pts[iWestMid];
+
+    return [
+      {
+        id: westConn1Spec.id,
+        name: westConn1Spec.name,
+        txd: westConn1Spec.txd,
+        drawDist: westConn1Spec.drawDist,
+        lod: false,
+        origin: [
+          (westTunnelPath.pts[0][0] + westMidPt[0]) * 0.5,
+          (westTunnelPath.pts[0][1] + westMidPt[1]) * 0.5,
+          (westTunnelPath.pts[0][2] + westMidPt[2]) * 0.5,
+        ],
+        build: (mb, field) => {
+          renderRibbon(mb, field, westTunnelPath, 0, iWestMid, {
+            enclosedTube: true,
+          });
+        },
+      },
+      {
+        id: westConn2Spec.id,
+        name: westConn2Spec.name,
+        txd: westConn2Spec.txd,
+        drawDist: westConn2Spec.drawDist,
+        lod: false,
+        origin: [
+          (westMidPt[0] + westJoin[0]) * 0.5,
+          (westMidPt[1] + westJoin[1]) * 0.5,
+          (westMidPt[2] + westJoin[2]) * 0.5,
+        ],
+        build: (mb, field) => {
+          renderRibbon(
+            mb,
+            field,
+            westTunnelPath,
+            iWestMid,
+            westTunnelPath.pts.length - 1,
+            {
+              enclosedTube: true,
+            },
+          );
+        },
+      },
+      {
+        id: eastConnSpec.id,
+        name: eastConnSpec.name,
+        txd: eastConnSpec.txd,
+        drawDist: eastConnSpec.drawDist,
+        lod: false,
+        origin: [-325.0, 585.0, 132.0],
+        build: (mb, field) => {
+          renderRibbon(mb, field, eastTunnelPath, 0, eastTunnelPath.pts.length - 1, {
+            alwaysEnclosed: true,
+          });
+        },
+      },
+      {
+        id: 3167,
+        name: "nshore_rd01",
+        txd: "generic",
+        drawDist: 299,
+        lod: false,
+        origin: [-200.0, 840.0, 164.0],
+        build: (mb, field) => {
+          renderRibbon(mb, field, uplandPath, 0, iCut1);
+        },
+      },
+      {
+        id: 3168,
+        name: "nshore_rd02",
+        txd: "generic",
+        drawDist: 299,
+        lod: false,
+        origin: [55.0, 1005.0, 160.0],
+        build: (mb, field) => {
+          renderRibbon(mb, field, uplandPath, iCut1, iCut2);
+        },
+      },
+      {
+        id: 3169,
+        name: "nshore_rd03",
+        txd: "generic",
+        drawDist: 299,
+        lod: false,
+        origin: [305.0, 1005.0, 160.0],
+        build: (mb, field) => {
+          renderRibbon(mb, field, uplandPath, iCut2, iCut3, {
+            skipRightCurb: (p) => p[0] >= 269.5 && p[0] <= 282.5,
+          });
+          const spPath = densifyRoadPath(
+            [
+              [276.0, 1037.0, 160.0],
+              [276.0, 1000.0, 160.0],
+              [276.0, 945.0, 160.0],
+            ],
+            12.0,
+          );
+          renderRibbon(mb, field, spPath, 0, spPath.pts.length - 1, {
+            skipLeftCurb: (p) =>
+              p[1] >= 1028.0 || (p[1] >= 945.0 && p[1] <= 974.0),
+            skipRightCurb: (p) => p[1] >= 1028.0,
+          });
+          // Hospital Portico Courtyard Apron (X = 282.0..291.5, Y = 945.0..974.0, Z = 160.00m)
+          emitQuad(
+            mb,
+            [282.0, 945.0, 160.0],
+            [291.5, 945.0, 160.0],
+            [291.5, 974.0, 160.0],
+            [282.0, 974.0, 160.0],
+            0,
+            1.5,
+            0,
+            4.6,
+            ROAD_PRELIT,
+            ROAD_PRELIT,
+            2,
+            [0, 0, 1],
+          );
+          // South dead-end sidewalk cap closing spur Y = 945.0
+          emitQuad(
+            mb,
+            [266.8, 945.0, 160.16],
+            [285.2, 945.0, 160.16],
+            [285.2, 942.0, 160.16],
+            [266.8, 942.0, 160.16],
+            0,
+            3,
+            0,
+            0.5,
+            ROAD_PRELIT,
+            ROAD_PRELIT,
+            2,
+            [0, 0, 1],
+          );
+        },
+      },
+      {
+        id: 3170,
+        name: "nshore_rd04",
+        txd: "generic",
+        drawDist: 299,
+        lod: false,
+        origin: [520.0, 1145.0, 164.0],
+        build: (mb, field) => {
+          renderRibbon(mb, field, uplandPath, iCut3, iEnd);
+          const pe = rPts[iEnd];
+          const te = uplandPath.tangents[iEnd];
+          const nL: [number, number] = [-te[1], te[0]];
+          emitQuad(
+            mb,
+            [pe[0] - nL[0] * 6.4, pe[1] - nL[1] * 6.4, pe[2] + 0.16],
+            [pe[0] + nL[0] * 6.4, pe[1] + nL[1] * 6.4, pe[2] + 0.16],
+            [pe[0] + nL[0] * 6.4, pe[1] + nL[1] * 6.4, pe[2] - 0.5],
+            [pe[0] - nL[0] * 6.4, pe[1] - nL[1] * 6.4, pe[2] - 0.5],
+            0,
+            2,
+            0,
+            1,
+            ROAD_PRELIT,
+            ROAD_PRELIT,
+            1,
+            [te[0], te[1], 0],
+          );
+        },
+      },
+      {
+        id: 3171,
+        name: "LODnshorrd",
+        txd: "generic",
+        drawDist: 2000,
+        lod: true,
+        origin: [175.0, 955.0, 162.0],
+        build: (mb, field) => {
+          renderRibbon(mb, field, uplandPath, 0, iEnd, { isLod: true });
+          renderRibbon(
+            mb,
+            field,
+            westTunnelPath,
+            0,
+            westTunnelPath.pts.length - 1,
+            { isLod: true },
+          );
+          emitQuad(
+            mb,
+            [270.0, 945.0, 160.0],
+            [282.0, 945.0, 160.0],
+            [282.0, 1037.0, 160.0],
+            [270.0, 1037.0, 160.0],
+            1,
+            0,
+            0,
+            18,
+            ROAD_PRELIT,
+            ROAD_PRELIT,
+            0,
+            [0, 0, 1],
+          );
+        },
+      },
+    ];
+  };
+
+  // Only cap the unfinished eastern Westchester highway terminus
+  const barrierPlacements = (): string[] => {
+    const lines: string[] = [];
+    const idx = uplandPath.pts.length - 1;
+    const p = uplandPath.pts[idx];
+    const t = uplandPath.tangents[idx];
+    const nL: [number, number] = [-t[1], t[0]];
+    const angle = Math.atan2(-t[1], t[0]);
+    const qz = (-Math.sin(angle / 2)).toFixed(6);
+    const qw = Math.cos(angle / 2).toFixed(6);
+    for (const d of [-4.6, -2.8, -1.0, 1.0, 2.8, 4.6]) {
+      const bx = (p[0] + nL[0] * d - t[0] * 1.5).toFixed(2);
+      const by = (p[1] + nL[1] * d - t[1] * 1.5).toFixed(2);
+      lines.push(
+        `1349, roadworkbarrier1, ${bx}, ${by}, ${(p[2] + 0.41).toFixed(3)}, 1, 1, 1, 0, 0, ${qz}, ${qw}`,
+      );
+    }
+    for (const d of [-3.7, 0.0, 3.7]) {
+      const cx = (p[0] + nL[0] * d - t[0] * 3.0).toFixed(2);
+      const cy = (p[1] + nL[1] * d - t[1] * 3.0).toFixed(2);
+      lines.push(
+        `1360, trafficcone, ${cx}, ${cy}, ${(p[2] + 0.32).toFixed(3)}, 1, 1, 1, 0, 0, ${qz}, ${qw}`,
+      );
+    }
+    return lines;
+  };
+
+  // Strip all vanilla tunnel-mouth barricades/barrels/cones + old (-256, 680) dead-end barriers
+  const isStaleBarrier = (_id: number, x: number, y: number): boolean => {
+    return (
+      Math.hypot(x - -256.0, y - 680.0) < 20.0 ||
+      Math.hypot(x - 600.0, y - 1224.0) < 20.0 ||
+      Math.hypot(x - tunnel1.frame.pos[0], y - tunnel1.frame.pos[1]) < 35.0 ||
+      Math.hypot(x - -895.0, y - 595.0) < 35.0 ||
+      Math.hypot(x - tunnel2.frame.pos[0], y - tunnel2.frame.pos[1]) < 35.0 ||
+      Math.hypot(x - -284.0, y - 428.0) < 35.0
+    );
+  };
+
+  const pointInTri2D = (
+    px: number,
+    py: number,
+    a: Vec3,
+    b: Vec3,
+    c: Vec3,
+  ): number | null => {
+    const v0x = c[0] - a[0];
+    const v0y = c[1] - a[1];
+    const v1x = b[0] - a[0];
+    const v1y = b[1] - a[1];
+    const v2x = px - a[0];
+    const v2y = py - a[1];
+    const den = v0x * v1y - v1x * v0y;
+    if (Math.abs(den) < 1e-8) return null;
+    const u = (v2x * v1y - v1x * v2y) / den;
+    const v = (v0x * v2y - v2x * v0y) / den;
+    if (u >= -1e-4 && v >= -1e-4 && u + v <= 1 + 1e-4) {
+      return a[2] + u * (c[2] - a[2]) + v * (b[2] - a[2]);
+    }
+    return null;
+  };
+
+  const verifyRoutes = (
+    grassWorldTris: [Vec3, Vec3, Vec3][],
+    _field: TerrainField,
+  ): void => {
+    const checks: Vec3[] = [...uplandPath.pts];
+    for (let y = 945; y <= 1037; y += 4) checks.push([276.0, y, 160.0]);
+    for (let y = 946; y <= 973; y += 4) checks.push([287.0, y, 160.0]);
+
+    for (const p of checks) {
+      let topGrassZ: number | null = null;
+      for (const [a, b, c] of grassWorldTris) {
+        const z = pointInTri2D(p[0], p[1], a, b, c);
+        if (z !== null && (topGrassZ === null || z > topGrassZ)) topGrassZ = z;
+      }
+      if (topGrassZ === null) {
+        throw new Error(
+          `Highway centerline (${p[0].toFixed(1)}, ${p[1].toFixed(1)}) lies outside grass terrain!`,
+        );
+      }
+      if (topGrassZ > p[2] - 0.12) {
+        throw new Error(
+          `Grass pokes too close/above road at (${p[0].toFixed(1)}, ${p[1].toFixed(1)}): grassZ=${topGrassZ.toFixed(2)} vs roadZ=${p[2].toFixed(2)}`,
+        );
+      }
+    }
+  };
+
+  return {
+    hooks: {
+      i287: i287MonoKnots,
+      trench,
+    },
+    roadPath: uplandPath,
+    westTunnelPath,
+    eastTunnelPath,
+    appendRoadBandYs,
+    routeTileSpecs,
+    barrierPlacements,
+    isStaleBarrier,
+    verifyRoutes,
+  };
+}
