@@ -514,7 +514,7 @@ while true
     if or
         not Char.IsInCar(Driver, Van)
         Car.IsUpsidedown(Van)
-        VanHP < 200
+        VanHP < 450
     then
         jump @Asuka1_Van2_Bailout
     end
@@ -534,42 +534,63 @@ while true
         TIMERA = 0
     end
 
-    // Waypoint chain: Aspatria SB -> Belleville Hill East -> Belleville Park East -> City Hall
-    if and
-        RouteNode == 1
-        Car.Locate3D(Van, 103.16, -403.00, 15.20, 12.0, 12.0, 6.0, False)
-    then
-        Car.GotoCoordinates(Van, 164.30, -403.90, 20.20)
-        RouteNode = 2
-    end
-    if and
-        RouteNode == 2
-        Car.Locate3D(Van, 164.30, -403.90, 20.20, 12.0, 12.0, 6.0, False)
-    then
-        Car.GotoCoordinates(Van, 247.50, -401.40, 25.15)
-        RouteNode = 3
-    end
-    if and
-        RouteNode == 3
-        Car.Locate3D(Van, 247.50, -401.40, 25.15, 12.0, 12.0, 6.0, False)
-    then
-        Car.GotoCoordinates(Van, 247.50, -696.40, 25.15)
-        RouteNode = 4
-    end
-    if and
-        RouteNode == 4
-        Car.Locate3D(Van, 247.50, -696.40, 25.15, 12.0, 12.0, 6.0, False)
-    then
-        Car.GotoCoordinates(Van, 121.81, -696.43, 25.15)
-        RouteNode = 5
-    end
-    if and
-        RouteNode == 5
-        Car.Locate3D(Van, 121.81, -696.43, 25.15, 12.0, 12.0, 6.0, False)
-    then
-        Car.GotoCoordinates(Van, 121.81, -757.56, 25.10)
-        RouteNode = 6
-    end
+    // Waypoint chain: Aspatria SB -> Belleville Hill East -> Counter-clockwise loop around Fort Staunton pit -> City Hall
+        if and
+            RouteNode == 1
+            Car.Locate3D(Van, 103.16, -403.00, 15.20, 12.0, 12.0, 6.0, False)
+        then
+            Car.GotoCoordinates(Van, 164.30, -403.90, 20.20)
+            RouteNode = 2
+        end
+        if and
+            RouteNode == 2
+            Car.Locate3D(Van, 164.30, -403.90, 20.20, 12.0, 12.0, 6.0, False)
+        then
+            Car.GotoCoordinates(Van, 255.39, -624.48, 26.02)
+            RouteNode = 3
+        end
+        if and
+            RouteNode == 3
+            Car.Locate3D(Van, 255.39, -624.48, 26.02, 12.0, 12.0, 6.0, False)
+        then
+            Car.GotoCoordinates(Van, 254.10, -404.56, 26.02)
+            RouteNode = 4
+        end
+        if and
+            RouteNode == 4
+            Car.Locate3D(Van, 254.10, -404.56, 26.02, 12.0, 12.0, 6.0, False)
+        then
+            Car.GotoCoordinates(Van, 449.58, -399.12, 21.25)
+            RouteNode = 5
+        end
+        if and
+            RouteNode == 5
+            Car.Locate3D(Van, 449.58, -399.12, 21.25, 12.0, 12.0, 6.0, False)
+        then
+            Car.GotoCoordinates(Van, 250.23, -209.65, 21.22)
+            RouteNode = 6
+        end
+        if and
+            RouteNode == 6
+            Car.Locate3D(Van, 250.23, -209.65, 21.22, 12.0, 12.0, 6.0, False)
+        then
+            Car.GotoCoordinates(Van, 247.50, -696.40, 25.15)
+            RouteNode = 7
+        end
+        if and
+            RouteNode == 7
+            Car.Locate3D(Van, 247.50, -696.40, 25.15, 12.0, 12.0, 6.0, False)
+        then
+            Car.GotoCoordinates(Van, 121.81, -696.43, 25.15)
+            RouteNode = 8
+        end
+        if and
+            RouteNode == 8
+            Car.Locate3D(Van, 121.81, -696.43, 25.15, 12.0, 12.0, 6.0, False)
+        then
+            Car.GotoCoordinates(Van, 121.81, -757.56, 25.10)
+            RouteNode = 9
+        end
 end
 
 :Asuka1_Van2_Bailout
@@ -581,7 +602,7 @@ then
         Car.LockDoors(Van, CarLock.Unlocked)
         Car.GetHealth(Van, VanHP)
         if or
-            VanHP < 250
+            VanHP < 500
             Car.IsUpsidedown(Van)
         then
             Flags = 1
