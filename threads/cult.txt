@@ -25,6 +25,27 @@ while true
     end
 end
 
+// Debug / Save-repair hotkey (Backspace or Num0): reset Act 2 Cult progression flags
+ if Pad.IsKeyPressed(KeyCode.NumPad0)
+ then
+     $BarrierIND = 0
+     $StauntonContactsCreated = 2
+     $AsukaMissionDone = 4
+     $CultMissionDone = 0
+     $OnCultMission = 0
+     $CultBlip = 0
+     $CultSphere = 0
+     Text.PrintHelpFormatted("Cult chain ~g~RESET~w~ (CultMissionDone = 0).")
+     while Pad.IsKeyPressed(KeyCode.NumPad0)
+         wait 0
+     end
+ end
+
+// Clear stale blip/sphere handles restored from savegame data
+$CultBlip = 0
+$CultSphere = 0
+$OnCultMission = 0
+
 while true
     wait 0
 

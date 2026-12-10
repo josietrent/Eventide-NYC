@@ -15,7 +15,7 @@ namespace {
 // constexpr uintptr_t ADDR_MS_PER_GAME_MINUTE = 0x8F2C60; // uint32_t (vanilla
 // default: 1000)
 constexpr uintptr_t ADDR_MS_PER_GAME_MINUTE =
-    0x8F2C60; // uint32_t (vanilla default: 1000)
+    0x8F2C64; // uint32_t (vanilla default: 1000)
 constexpr uintptr_t ADDR_GAME_CLOCK_HOURS = 0x95CDA6;   // uint8_t (0..23)
 constexpr uintptr_t ADDR_GAME_CLOCK_MINUTES = 0x95CDA7; // uint8_t (0..59)
 constexpr uintptr_t ADDR_GAME_CLOCK_SECONDS = 0x95CDA8; // uint8_t (0..59)

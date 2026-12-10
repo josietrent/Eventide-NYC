@@ -312,6 +312,31 @@ inline void ComputeHeadRadioSignalMix(float *outProgGain,
     *outProgGain = *outProgGain + (0.78f - *outProgGain) * (0.75f * ridgeClimb);
     *outStaticGain *= (1.0f - 0.68f * ridgeClimb);
 
+    // Northern mountain & western Cedar Grove bluff shadow (blind side of the
+    // ridge relative to Harwood at (1015.29, -48.10)):
+    float bluffShadow = 0.0f;
+    if (py > 495.0f && px < -350.0f) {
+      const float northSlope = Clamp01((py - 495.0f) / 45.0f);
+      const float westExtent = Clamp01(((-350.0f) - px) / 300.0f);
+      bluffShadow = northSlope * westExtent;
+    }
+
+    const float westBaseX =
+        Clamp01((px - (-945.0f)) / 25.0f) * Clamp01(((-825.0f) - px) / 35.0f);
+    const float westBaseY =
+        Clamp01((py - 325.0f) / 30.0f) * Clamp01((505.0f - py) / 25.0f);
+    const float westBaseElev = 1.0f - Clamp01((pz - 48.0f) / 26.0f);
+    const float westBluffShadow = westBaseX * westBaseY * westBaseElev;
+    if (westBluffShadow > bluffShadow) {
+      bluffShadow = westBluffShadow;
+    }
+
+    if (bluffShadow > 0.0f) {
+      *outProgGain *= (1.0f - 0.38f * bluffShadow);
+      *outStaticGain =
+          *outStaticGain + (0.90f - *outStaticGain) * (0.48f * bluffShadow);
+    }
+
     // Shoreside Lift Bridge deck sits above the valley clutter
     float bridgeW = 0.0f;
     if (IsOnLiftBridgeAfterLoop(px, py, pz)) {
@@ -559,6 +584,18 @@ inline void ComputeWlsuSignalMix(float *outProgGain, float *outStaticGain) {
                          outStaticGain);
 }
 
+inline float ComputePortlandBeachBluffShadow(float px, float py, float pz) {
+  // Eastern Portland Beach / St. Mark's & Harwood cliff base:
+  // Southern cove (1417.23, -589.43, Z = 11.95) up to northern Harwood point
+  // (1367.28, 11.76, Z = 9.38), shadowed from W/NW transmitters by the ~50 m
+  // bluff.
+  const float cliffWest = Clamp01((px - 1345.0f) / 28.0f);
+  const float cliffSouth = Clamp01((py - (-615.0f)) / 30.0f);
+  const float cliffNorth = Clamp01((45.0f - py) / 35.0f);
+  const float cliffElev = 1.0f - Clamp01((pz - 14.0f) / 12.0f);
+  return cliffWest * cliffSouth * cliffNorth * cliffElev;
+}
+
 inline void ComputeWpsaSignalMix(float *outProgGain, float *outStaticGain) {
   const void *entity = GetPlayerEntity();
   if (!entity) {
@@ -608,6 +645,13 @@ inline void ComputeWpsaSignalMix(float *outProgGain, float *outStaticGain) {
     *outProgGain *= (1.0f - 0.25f * lowClutter);
     *outStaticGain =
         *outStaticGain + (0.94f - *outStaticGain) * (0.30f * lowClutter);
+  }
+
+  const float beachShadow = ComputePortlandBeachBluffShadow(px, py, pz);
+  if (beachShadow > 0.0f) {
+    *outProgGain *= (1.0f - 0.34f * beachShadow);
+    *outStaticGain =
+        *outStaticGain + (0.86f - *outStaticGain) * (0.42f * beachShadow);
   }
 
   ApplyUndergroundFade(px, py, pz, true, outProgGain, outStaticGain);
@@ -675,6 +719,13 @@ inline void ComputeObservatorySignalMix(float *outProgGain,
     *outProgGain *= (1.0f - 0.25f * farMask * lowClutter);
     *outStaticGain = *outStaticGain +
                      (0.94f - *outStaticGain) * (0.30f * farMask * lowClutter);
+  }
+
+  const float beachShadow = ComputePortlandBeachBluffShadow(px, py, pz);
+  if (beachShadow > 0.0f) {
+    *outProgGain *= (1.0f - 0.48f * beachShadow);
+    *outStaticGain =
+        *outStaticGain + (0.92f - *outStaticGain) * (0.58f * beachShadow);
   }
 
   ApplyUndergroundFade(px, py, pz, true, outProgGain, outStaticGain);
@@ -1024,6 +1075,36 @@ inline void ComputeWtokSignalMix(float *outProgGain, float *outStaticGain) {
         const float wgBridgeElev = 1.0f - Clamp01((pz - 14.5f) / 3.5f);
         const float wgBridgeUnder =
             0.35f * wgBridgeX * wgBridgeY * wgBridgeElev;
+
+        // Northern mountain & western Cedar Grove bluff shadow:
+        // 1) North of the main ridge crest (Y > 495, X < -350), including
+        // hill_tunnel1 (-901, 581)
+        float bluffShadow = 0.0f;
+        if (py > 495.0f && px < -350.0f) {
+          const float northSlope = Clamp01((py - 495.0f) / 45.0f);
+          const float westExtent = Clamp01(((-350.0f) - px) / 300.0f);
+          bluffShadow = northSlope * westExtent;
+        }
+
+        // 2) Lower west bluff base along the Dam/Cedar Grove road (-875.84,
+        // 386.76, Z = 39.71 m)
+        //    shadowed by the ~98 m hill immediately to the east, clearing once
+        //    climbing above Z = 72 m
+        const float westBaseX = Clamp01((px - (-945.0f)) / 25.0f) *
+                                Clamp01(((-825.0f) - px) / 35.0f);
+        const float westBaseY =
+            Clamp01((py - 325.0f) / 30.0f) * Clamp01((505.0f - py) / 25.0f);
+        const float westBaseElev = 1.0f - Clamp01((pz - 48.0f) / 26.0f);
+        const float westBluffShadow = westBaseX * westBaseY * westBaseElev;
+        if (westBluffShadow > bluffShadow) {
+          bluffShadow = westBluffShadow;
+        }
+
+        if (bluffShadow > 0.0f) {
+          *outProgGain *= (1.0f - 0.55f * bluffShadow);
+          *outStaticGain =
+              *outStaticGain + (0.92f - *outStaticGain) * (0.65f * bluffShadow);
+        }
 
         float wichitaShadow =
             (wgUpperShadow > wgLowerShadow) ? wgUpperShadow : wgLowerShadow;

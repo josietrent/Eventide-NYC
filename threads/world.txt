@@ -14,6 +14,8 @@ Alloc($DamBlipRES, 4985)
 Alloc($ShoresideTestUnlock, 4986)
 Alloc($HiddenPkgRES3Created, 4987)
 Alloc($HiddenPkgRES4Created, 4988)
+Alloc($BansheeCedarGen, 4989)
+Alloc($BansheeCedarCreated, 4990)
 Alloc($SprayBlipIND, 4994)
 Alloc($SprayBlipCOM, 4995)
 Alloc($SprayBlipRES, 4996)
@@ -138,6 +140,14 @@ then
     $InfernusNewportCreated = 1
 end
 
+// Ensure Cedar Grove Safehouse Banshee exists on older savegames too
+if $BansheeCedarCreated == 0
+then
+    $BansheeCedarGen = CarGenerator.Create(-379.64, 266.14, 62.59, 180.0, #BANSHEE, -1, -1, False, 0, 0, 0, 10000)
+    CarGenerator.Switch($BansheeCedarGen, 101)
+    $BansheeCedarCreated = 1
+end
+
 // Ensure Staunton Newport Pay 'n' Spray exists on older savegames too (vertical roll-up door)
 if $SprayGarageCOMCreated == 0
 then
@@ -179,36 +189,36 @@ TIMERA = 1000
 while true
     wait 0
     if and
-        Player.IsPlaying($player)
-        not Camera.GetFadingStatus()
-        Game.HasSaveGameFinished()
-    then
-        if or
-            Pad.IsKeyPressed(KeyCode.Oem2)
-            Pad.TestCheat("TESTING")
+            Player.IsPlaying($player)
+            not Camera.GetFadingStatus()
+            Game.HasSaveGameFinished()
         then
-            if $BarrierCOM == 1
+            if or
+                Pad.IsKeyPressed(KeyCode.Oem2)
+                Pad.TestCheat("TESTING")
             then
-                $BarrierCOM = 0
-                $ShoresideTestUnlock = 1
-                Memory.Write(0x8F4334, 4, 1, False) // CStats::CommercialPassed = 1 (lower & cycle Shoreside Lift Bridge)
-                TIMERA = 1000
-                Text.PrintHelpFormatted("Shoreside Vale & Lift Bridge ~g~UNLOCKED~w~ for testing. Press ~y~?~w~ or type ~y~TESTING~w~ to re-lock.")
-            else
-                if $ShoresideTestUnlock == 1
+                if $BarrierCOM == 1
                 then
-                    $BarrierCOM = 1
-                    $ShoresideTestUnlock = 0
-                    Memory.Write(0x8F4334, 4, 0, False) // CStats::CommercialPassed = 0 (lock Shoreside Lift Bridge up)
+                    $BarrierCOM = 0
+                    $ShoresideTestUnlock = 1
+                    Memory.Write(0x8F4334, 4, 1, False) // CStats::CommercialPassed = 1 (lower & cycle Shoreside Lift Bridge)
                     TIMERA = 1000
-                    Text.PrintHelpFormatted("Shoreside Vale & Lift Bridge ~r~LOCKED~w~.")
+                    Text.PrintHelpFormatted("Shoreside Vale & Lift Bridge ~g~UNLOCKED~w~ for testing. Press ~y~?~w~ or type ~y~TESTING~w~ to re-lock.")
+                else
+                    if $ShoresideTestUnlock == 1
+                    then
+                        $BarrierCOM = 1
+                        $ShoresideTestUnlock = 0
+                        Memory.Write(0x8F4334, 4, 0, False) // CStats::CommercialPassed = 0 (lock Shoreside Lift Bridge up)
+                        TIMERA = 1000
+                        Text.PrintHelpFormatted("Shoreside Vale & Lift Bridge ~r~LOCKED~w~.")
+                    end
+                end
+                while Pad.IsKeyPressed(KeyCode.Oem2)
+                    wait 0
                 end
             end
-            while Pad.IsKeyPressed(KeyCode.Oem2)
-                wait 0
-            end
         end
-    end
 
     if TIMERA < 1000
     then
@@ -302,6 +312,14 @@ while true
                     $AsukaBlip = Blip.AddSpriteForContactPoint(245.59, -1207.57, 26.67, RadarSprite.Asuka)
                     $AsukaSphere = Sphere.Create(245.59, -1207.57, 26.67, 1.5)
                     $StauntonContactsCreated = 2
+                    if $HorticBlip == 0
+                    then
+                        if $HorticMissionDone == 0
+                        then
+                            $HorticBlip = Blip.AddSpriteForContactPoint(151.72, -757.56, 29.18, RadarSprite.Kenji)
+                            $HorticSphere = Sphere.Create(151.72, -757.56, 29.18, 1.5)
+                        end
+                    end
                 end
             end
         else

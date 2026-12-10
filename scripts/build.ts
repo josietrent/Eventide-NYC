@@ -1044,7 +1044,7 @@ if (shouldRun(10, "hortic")) {
 // Step 10i: Father Ignatius / Cathedral Cult Contact Thread
 if (shouldRun(10, "cult")) {
   const cultInput = join(cwd, "threads", "cult.txt");
-  const cultOutput = join(cwd, "threads", "cult.cm");
+  const cultOutput = join(cwd, "threads", "cult.cs");
   if (await allExist([cultInput])) {
     say.heading("Step 10i (cult): Compiling Cult thread...");
     await compileIfChanged(cultInput, cultOutput);

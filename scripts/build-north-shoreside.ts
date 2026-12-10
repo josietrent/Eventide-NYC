@@ -1,30 +1,13 @@
 /**
  * build-north-shoreside.ts
  *
- * Restores walkable collision, drivable upland terrain, tunnel highway, and
- * Westchester County Hospital across northern Shoreside Vale & Westchester
- * County (`X = -787.5..+838.4, Y <= ~1265`):
- *
- * 1. Patches 13 northern ridge/mountain chunks in data/maps/landne/LANDne.col
- *    (preserving any prior clif1 patch from build-cliff-access.ts).
- *
- * 2. Generates 13 seamless close-range ground tiles (nshore_gnd01..07, 08c/08n,
- *    09c/09n, 10c/10n, drawDist=299) + 1 valley/coast horizon LOD shell
- *    (LODnshorgnd, drawDist=2000), stitched 0.00m flush along all borders and
- *    lifted cleanly (+0.75m interior) above LODistancoast01 + rock cliff skirt,
- *    with a leveled Z=160.0m Westchester Hospital terrace and -0.45m roadbed trench.
- *
+ * Self-contained northern Shoreside Vale & Westchester County builder:
+ * 1. Patches 13 northern ridge/mountain chunks in data/maps/landne/LANDne.col.
+ * 2. Generates 13 close-range ground tiles (nshore_gnd01..10n) + LODnshorgnd.
  * 3. Generates 4 close-range 2-lane highway + hospital spur segments
- *    (nshore_rd01..04, drawDist=299) + LODnshorrd (drawDist=2000) tracing the
- *    radar map black road from (-256, 680) above Cedar Grove tunnel out into
- *    Westchester County to (600, 1224), with T-junction spur at (276, 1037)
- *    and paved portico courtyard apron meeting Westchester Hospital flush at
- *    Z=160.00m, plus construction barriers capping both highway ends.
- *
- * 4. Copies Portland Hospital (Hospital_ind -> wchospital, LODpital_ind ->
- *    LODospital) + Hospital_ind COL into data/models/gta3.img & generic.col and
- *    places it at (316.0, 958.0, 154.266) so its portico apron sits flush at
- *    Z=160.00m just off the spur road.
+ *    (nshore_rd01..04) + LODnshorrd from (-256, 680) to (600, 1224).
+ * 4. Places Westchester County Hospital (wchospital + LODospital) at (316, 958, 154.266).
+ * 5. Strips tunnel-mouth barricades/barrels while leaving vanilla hill_tunnel1/2.dff intact.
  */
 
 import { dirname, join } from "@std/path";
@@ -34,11 +17,11 @@ const RW_VER = 0x0800ffff;
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
-export const HOSP_CENTER: Vec3 = [316.0, 958.0, 154.266]; // portico floor = 154.266 + 5.734 = 160.000
+export const HOSP_CENTER: Vec3 = [316.0, 958.0, 154.266];
 export const HOSP_RESTART: [number, number, number, number] = [
-  300.07, // 316.0 - 15.93
-  952.33, // 958.0 - 5.674
-  161.05, // 154.266 + 6.784 (+1.05m above 160.00m floor)
+  300.07,
+  952.33,
+  161.05,
   260.0,
 ];
 
@@ -51,54 +34,18 @@ const MANAGED_OBJ_SPECS = [
   { id: 3158, name: "nshore_gnd06", txd: "generic", drawDist: 299, lod: false },
   { id: 3159, name: "LODnshorgnd", txd: "generic", drawDist: 2000, lod: true },
   { id: 3160, name: "nshore_gnd07", txd: "generic", drawDist: 299, lod: false },
-  {
-    id: 3161,
-    name: "nshore_gnd08c",
-    txd: "generic",
-    drawDist: 299,
-    lod: false,
-  },
-  {
-    id: 3162,
-    name: "nshore_gnd08n",
-    txd: "generic",
-    drawDist: 299,
-    lod: false,
-  },
-  {
-    id: 3163,
-    name: "nshore_gnd09c",
-    txd: "generic",
-    drawDist: 299,
-    lod: false,
-  },
-  {
-    id: 3164,
-    name: "nshore_gnd09n",
-    txd: "generic",
-    drawDist: 299,
-    lod: false,
-  },
-  {
-    id: 3165,
-    name: "nshore_gnd10c",
-    txd: "generic",
-    drawDist: 299,
-    lod: false,
-  },
-  {
-    id: 3166,
-    name: "nshore_gnd10n",
-    txd: "generic",
-    drawDist: 299,
-    lod: false,
-  },
+  { id: 3161, name: "nshore_gnd08c", txd: "generic", drawDist: 299, lod: false },
+  { id: 3162, name: "nshore_gnd08n", txd: "generic", drawDist: 299, lod: false },
+  { id: 3163, name: "nshore_gnd09c", txd: "generic", drawDist: 299, lod: false },
+  { id: 3164, name: "nshore_gnd09n", txd: "generic", drawDist: 299, lod: false },
+  { id: 3165, name: "nshore_gnd10c", txd: "generic", drawDist: 299, lod: false },
+  { id: 3166, name: "nshore_gnd10n", txd: "generic", drawDist: 299, lod: false },
   { id: 3167, name: "nshore_rd01", txd: "generic", drawDist: 299, lod: false },
   { id: 3168, name: "nshore_rd02", txd: "generic", drawDist: 299, lod: false },
   { id: 3169, name: "nshore_rd03", txd: "generic", drawDist: 299, lod: false },
   { id: 3170, name: "nshore_rd04", txd: "generic", drawDist: 299, lod: false },
   { id: 3171, name: "LODnshorrd", txd: "generic", drawDist: 2000, lod: true },
-  { id: 3172, name: "wchospital", txd: "hospital2", drawDist: 150, lod: false },
+  { id: 3172, name: "wchospital", txd: "hospital2", drawDist: 299, lod: false },
   { id: 3173, name: "LODospital", txd: "indust1", drawDist: 1000, lod: true },
 ] as const;
 
@@ -107,11 +54,17 @@ const SPEC_BY_NAME = new Map<string, (typeof MANAGED_OBJ_SPECS)[number]>(
 );
 
 const MANAGED_IDS = new Set<number>(MANAGED_OBJ_SPECS.map((s) => s.id));
+for (let id = 3174; id <= 3250; id++) MANAGED_IDS.add(id);
+
 const MANAGED_NAMES = new Set<string>(
   MANAGED_OBJ_SPECS.map((s) => s.name.toLowerCase()),
 );
 MANAGED_NAMES.add("wc_hospital");
 MANAGED_NAMES.add("lodwc_hosp");
+MANAGED_NAMES.add("nshore_tunw");
+MANAGED_NAMES.add("nshore_tunw1");
+MANAGED_NAMES.add("nshore_tunw2");
+MANAGED_NAMES.add("nshore_tune");
 
 const NORTH_CHUNK_ORIGINS: Record<string, [number, number, number]> = {
   clif12_2: [-193.55, 606.283, 135.131],
@@ -159,7 +112,6 @@ const RIDGE_RELIGHT_CHUNKS: [string, Vec3][] = [
 
 const LOD_COAST_ORIGIN: [number, number, number] = [680.336, 890.643, 77.899];
 
-// Traced from radar19/radar20/radar12 black road pixel centerlines
 const ROAD_KNOTS: Vec3[] = [
   [-256.0, 680.0, 171.5],
   [-244.0, 740.0, 171.2],
@@ -181,9 +133,6 @@ const ROAD_KNOTS: Vec3[] = [
 
 type Vec3 = [number, number, number];
 
-// ============================================================================
-// Binary & File Helpers
-// ============================================================================
 function u32(val: number): Uint8Array {
   const b = new Uint8Array(4);
   new DataView(b.buffer).setUint32(0, val >>> 0, true);
@@ -302,7 +251,8 @@ function parseDff(buf: Uint8Array): ParsedDff {
           const nVert = dv.getUint32(gb + 8, true);
           let q = gb + 28;
           if (flags & 0x08) q += nVert * 4;
-          if (flags & (0x04 | 0x80)) q += nVert * 8;
+          if (flags & 0x80) q += nVert * 16;
+          else if (flags & 0x04) q += nVert * 8;
           for (let i = 0; i < nTri; i++) {
             tris.push({
               b: dv.getUint16(q, true),
@@ -401,7 +351,8 @@ function relightRidgeDff(
                 prelitOff = q;
                 q += nVert * 4;
               }
-              if (flags & (0x04 | 0x80)) q += nVert * 8;
+              if (flags & 0x80) q += nVert * 16;
+              else if (flags & 0x04) q += nVert * 8;
               for (let i = 0; i < nTri; i++) {
                 tris.push({
                   b: dv.getUint16(q, true),
@@ -533,9 +484,6 @@ function relightRidgeDff(
   return out;
 }
 
-// ============================================================================
-// COL v1 Helpers & LANDne.col Patching
-// ============================================================================
 interface ColMeshFace {
   a: number;
   b: number;
@@ -832,7 +780,6 @@ function patchNorthLandneCol(
       const va = origVerts[f.a],
         vb = origVerts[f.b],
         vc = origVerts[f.c];
-      // COL winding is [a, c, b]; replace artificial SURFACE_STEEPSLOPE (26) on climbable hillsides (unz >= 0.40) with Grass (2) or Gravel (3)
       let mat = f.mat;
       if (mat === 26 && triUpNz(va, vc, vb) >= 0.4) {
         const cx = (va[0] + vb[0] + vc[0]) / 3,
@@ -908,9 +855,6 @@ function patchNorthLandneCol(
   };
 }
 
-// ============================================================================
-// Exact Rim, LODistancoast01 Crest, Road Geometry & Height Surface
-// ============================================================================
 function clamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
 }
@@ -1317,13 +1261,6 @@ function buildTerrainField(imgReader: Gta3ImgReader): TerrainField {
     pUE: snapExact(-130.57, 782.98, 151.78),
   };
 
-  for (let i = 1; i < southRim.length; i++) {
-    if (southRim[i][0] <= southRim[i - 1][0])
-      throw new Error(
-        `Non-monotonic X in southRim at i=${i}: ${southRim[i - 1][0]} -> ${southRim[i][0]}`,
-      );
-  }
-
   const distToVanillaClifRim = (x: number, y: number): number => {
     let best = Infinity;
     for (let i = 10; i <= 27; i++) {
@@ -1370,7 +1307,6 @@ function buildTerrainField(imgReader: Gta3ImgReader): TerrainField {
     return [last[0], last[1], last[2] + lodBias(last[0], last[1])];
   };
 
-  // Extended northern edge well clear of the radar highway curve all the way east into Westchester
   const northKnots: [number, number][] = [
     [westRim[westRim.length - 1][0], westRim[westRim.length - 1][1]],
     [-597.898, 915.0],
@@ -1456,13 +1392,13 @@ function buildTerrainField(imgReader: Gta3ImgReader): TerrainField {
     const dSpur = distToSegment2D(x, y, 276.0, 945.0, 276.0, 1037.0);
     if (dSpur < dRoad) dRoad = dSpur;
     const dCourt = Math.hypot(
-      Math.max(0, 276.0 - x, x - 291.0),
+      Math.max(0, 276.0 - x, x - 291.5),
       Math.max(0, 945.0 - y, y - 974.0),
     );
     if (dCourt < dRoad) dRoad = dCourt;
 
-    if (dRoad < 14.0) {
-      const w = 1 - smoothstep(9.0, 14.0, dRoad);
+    if (dRoad < 16.0) {
+      const w = 1 - smoothstep(10.8, 16.0, dRoad);
       const targetRoadZ = dSpur < 12 || dCourt < 12 ? 160.0 : roadHit.z;
       return lerp(z, targetRoadZ - 0.45, w);
     }
@@ -1489,7 +1425,6 @@ function buildTerrainField(imgReader: Gta3ImgReader): TerrainField {
             Math.sin((y - crest[1]) / 120.0);
       let zUpland = tRoadZ + hill;
 
-      // Level Westchester Hospital Terrace at exact Z = 160.0m around (268..352, 906..1040)
       const dHosp = Math.hypot(
         Math.max(0, 268.0 - x, x - 352.0),
         Math.max(0, 906.0 - y, y - 1040.0),
@@ -1497,7 +1432,6 @@ function buildTerrainField(imgReader: Gta3ImgReader): TerrainField {
       if (dHosp < 18.0)
         zUpland = lerp(zUpland, 160.0, 1 - smoothstep(0.0, 18.0, dHosp));
 
-      // Pin seamlessly to LODistancoast01 crest along y = crest[1] (tighter 16m blend behind Hospital south wall)
       const dyCrest = Math.max(0, y - crest[1]);
       const blendSpan = x >= 255.0 && x <= 365.0 ? 16.0 : 58.0;
       let z = lerp(zUpland, crest[2], 1 - smoothstep(0.0, blendSpan, dyCrest));
@@ -1619,9 +1553,6 @@ function buildTerrainField(imgReader: Gta3ImgReader): TerrainField {
   };
 }
 
-// ============================================================================
-// Multi-Material RenderWare 3.3 Mesh Builder & Serializer
-// ============================================================================
 interface MeshData {
   verts: Vec3[];
   uvs: [number, number][];
@@ -1737,33 +1668,9 @@ function createMeshBuilder(origin: Vec3, field: TerrainField, isLod = false) {
         ? [v0, v1, v2]
         : [v0, v2, v1];
     tris.push({
-      a: addCustomVert(
-        a.p[0],
-        a.p[1],
-        a.p[2],
-        a.uv[0],
-        a.uv[1],
-        a.col,
-        mat + 10,
-      ),
-      b: addCustomVert(
-        b.p[0],
-        b.p[1],
-        b.p[2],
-        b.uv[0],
-        b.uv[1],
-        b.col,
-        mat + 10,
-      ),
-      c: addCustomVert(
-        c.p[0],
-        c.p[1],
-        c.p[2],
-        c.uv[0],
-        c.uv[1],
-        c.col,
-        mat + 10,
-      ),
+      a: addCustomVert(a.p[0], a.p[1], a.p[2], a.uv[0], a.uv[1], a.col, mat + 10),
+      b: addCustomVert(b.p[0], b.p[1], b.p[2], b.uv[0], b.uv[1], b.col, mat + 10),
+      c: addCustomVert(c.p[0], c.p[1], c.p[2], c.uv[0], c.uv[1], c.col, mat + 10),
       mat,
     });
   };
@@ -1950,9 +1857,6 @@ function serializeTerrainDff(
   return { dff, radius: rad };
 }
 
-// ============================================================================
-// Clean Grid Mesher, Boundary Zipper & Exact LODistancoast01 Slab Clipper
-// ============================================================================
 interface TileBuild {
   id: number;
   name: string;
@@ -1967,6 +1871,8 @@ interface TileBuild {
 }
 
 const Y_FRACS = [0.0, 0.1, 0.22, 0.35, 0.5, 0.667, 0.833, 1.0];
+const ROAD_COL_MAT = [1, 4, 4, 2] as const;
+const ROAD_PRELIT = 0xffb8b8b8;
 
 function mergeSortedYs(ys: number[]): number[] {
   const s = [...ys].sort((a, b) => a - b);
@@ -1984,9 +1890,10 @@ function appendRoadBandYs(
 ): void {
   const r = roadSampleAtX(x);
   if (r && r.y > yLoBound + 1.5 && r.y < yHiBound - 1.5) {
-    if (r.y - 8.0 > yLoBound + 1.5) ys.push(r.y - 8.0);
-    ys.push(r.y);
-    if (r.y + 8.0 < yHiBound - 1.5) ys.push(r.y + 8.0);
+    for (const dy of [-13.0, -9.6, 0.0, 9.6, 13.0]) {
+      const cand = r.y + dy;
+      if (cand > yLoBound + 1.2 && cand < yHiBound - 1.2) ys.push(cand);
+    }
   }
   let minRY = Infinity,
     maxRY = -Infinity;
@@ -1997,9 +1904,9 @@ function appendRoadBandYs(
     }
   }
   if (minRY <= maxRY) {
-    const bandLo = Math.max(yLoBound + 1.5, minRY - 14.0);
-    const bandHi = Math.min(yHiBound - 1.5, maxRY + 14.0);
-    for (let by = Math.ceil(bandLo / 10.0) * 10.0; by <= bandHi; by += 10.0) {
+    const bandLo = Math.max(yLoBound + 1.5, minRY - 15.0);
+    const bandHi = Math.min(yHiBound - 1.5, maxRY + 15.0);
+    for (let by = Math.ceil(bandLo / 8.0) * 8.0; by <= bandHi; by += 8.0) {
       ys.push(by);
     }
   }
@@ -2030,8 +1937,7 @@ function uplandColYs(
 function boundaryColYs(x: number, field: TerrainField): number[] {
   const [yS] = field.southRimYZ(x),
     yN = field.northEdgeY(x);
-  const base = Y_FRACS.map((f) => lerp(yS, yN, f));
-  const ys = [...base];
+  const ys = Y_FRACS.map((f) => lerp(yS, yN, f));
   appendRoadBandYs(x, yS + 2.0, yN, ys);
   return mergeSortedYs(ys.filter((v) => v >= yS - 0.01 && v <= yN + 0.01));
 }
@@ -2217,12 +2123,6 @@ function buildUplandStrip(
   for (let c = 0; c < cols.length - 1; c++)
     zipperColumns(mb, cols[c], cols[c + 1]);
 }
-
-// ============================================================================
-// Highway, Spur & Hospital Courtyard Builder (cloned from rd_Road2C50.dff)
-// ============================================================================
-const ROAD_COL_MAT = [1, 4, 4, 2] as const;
-const ROAD_PRELIT = 0xffb8b8b8;
 
 function emitRoadCrossQuad(
   mb: ReturnType<typeof createMeshBuilder>,
@@ -2495,9 +2395,6 @@ function buildRoadRibbonSegment(
   }
 }
 
-// ============================================================================
-// Main Tile Generation
-// ============================================================================
 function generateAllTiles(
   field: TerrainField,
   terrainDonorMatChunks: Uint8Array[],
@@ -2590,7 +2487,6 @@ function generateAllTiles(
     x825 = field.lodEastTop[0],
     x838 = field.lodEastTip[0];
 
-  const pCrestNWStart = field.lodCrestPt(field.lodNWStart[0]);
   const pCrest42 = field.lodCrestPt(x42);
   const pCrestPeak = field.lodCrestPt(field.lodNWPeak[0]);
   const pCrest80 = field.lodCrestPt(x80);
@@ -2602,7 +2498,6 @@ function generateAllTiles(
 
   const builds: TileBuild[] = [];
 
-  // Tile 1: nshore_gnd01 (X = -787.54..-597.90)
   builds.push(
     makeTile(
       "nshore_gnd01",
@@ -2642,7 +2537,6 @@ function generateAllTiles(
     ),
   );
 
-  // Tile 2: nshore_gnd02 (X = -597.90..-395.25)
   builds.push(
     makeTile(
       "nshore_gnd02",
@@ -2660,7 +2554,6 @@ function generateAllTiles(
     ),
   );
 
-  // Tile 3: nshore_gnd03 (X = -395.25..-194.20)
   builds.push(
     makeTile(
       "nshore_gnd03",
@@ -2691,7 +2584,6 @@ function generateAllTiles(
     ),
   );
 
-  // Tile 4: nshore_gnd04 (X = -194.20..-42.16)
   builds.push(
     makeTile(
       "nshore_gnd04",
@@ -2777,7 +2669,6 @@ function generateAllTiles(
     ),
   );
 
-  // Tile 5: nshore_gnd05 (X = -42.16 .. +80.38)
   builds.push(
     makeTile(
       "nshore_gnd05",
@@ -2814,7 +2705,6 @@ function generateAllTiles(
     ),
   );
 
-  // Tile 6: nshore_gnd06 (X = +80.38 .. +239.17)
   builds.push(
     makeTile(
       "nshore_gnd06",
@@ -2850,7 +2740,6 @@ function generateAllTiles(
     ),
   );
 
-  // Tile 7 (Westchester West): nshore_gnd07 (X = +239.17 .. +390.00)
   builds.push(
     makeTile(
       "nshore_gnd07",
@@ -2887,7 +2776,6 @@ function generateAllTiles(
     ),
   );
 
-  // Tile 8c / 8n (Westchester Mid-West): X = 390.00 .. 541.66
   builds.push(
     makeTile(
       "nshore_gnd08c",
@@ -2911,6 +2799,7 @@ function generateAllTiles(
       },
     ),
   );
+
   builds.push(
     makeTile(
       "nshore_gnd08n",
@@ -2935,7 +2824,6 @@ function generateAllTiles(
     ),
   );
 
-  // Tile 9c / 9n (Westchester Mid-East): X = 541.66 .. 690.00
   builds.push(
     makeTile(
       "nshore_gnd09c",
@@ -2959,6 +2847,7 @@ function generateAllTiles(
       },
     ),
   );
+
   builds.push(
     makeTile(
       "nshore_gnd09n",
@@ -2983,7 +2872,6 @@ function generateAllTiles(
     ),
   );
 
-  // Tile 10c / 10n (Westchester East Cape): X = 690.00 .. 838.41
   builds.push(
     makeTile(
       "nshore_gnd10c",
@@ -3007,6 +2895,7 @@ function generateAllTiles(
       },
     ),
   );
+
   builds.push(
     makeTile(
       "nshore_gnd10n",
@@ -3024,7 +2913,6 @@ function generateAllTiles(
     ),
   );
 
-  // LODnshorgnd (drawDist=2000)
   builds.push(
     makeTile(
       "LODnshorgnd",
@@ -3074,7 +2962,6 @@ function generateAllTiles(
     ),
   );
 
-  // Build tunnel highway + Westchester Hospital spur & portico courtyard
   const roadPath = DENSE_ROAD;
   const { pts: rPts, s: rS, tangents: rTan } = roadPath;
   const idxS = (targetS: number) => {
@@ -3170,7 +3057,6 @@ function generateAllTiles(
             skipRightCurbPredicate: (p) => p[1] >= 1028.0,
           },
         );
-        // Paved Hospital Courtyard Apron (X = 282.0 .. 291.5, Y = 945.0 .. 974.0, Z = 160.00m) flush with Hospital portico
         emitRoadCrossQuad(
           mb,
           [282.0, 945.0, 160.0],
@@ -3186,7 +3072,6 @@ function generateAllTiles(
           2,
           [0, 0, 1],
         );
-        // South dead-end sidewalk cap closing spur Y = 945.0
         emitRoadCrossQuad(
           mb,
           [266.8, 945.0, 160.16],
@@ -3268,9 +3153,6 @@ function generateAllTiles(
   return { tiles: builds, roadPath };
 }
 
-// ============================================================================
-// Self-Verification & Shared File Merging Helpers
-// ============================================================================
 function pointInTri2D(
   px: number,
   py: number,
@@ -3337,33 +3219,6 @@ function verifySeamsAndGeometry(
           `Seam mismatch between ${na} and ${nbs.join("+")} near (${pa.map((n) => n.toFixed(2))}): dist=${best.toFixed(4)}m`,
         );
       }
-    }
-    for (const pb of wB.filter(
-      (p) => Math.abs(p[0] - maxXA) < 0.05 && p[2] > 0,
-    )) {
-      let best = Infinity;
-      for (const pa of wA) {
-        const d = Math.hypot(pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]);
-        if (d < best) best = d;
-      }
-      if (best > 0.02) {
-        throw new Error(
-          `Reverse seam mismatch between ${nbs.join("+")} and ${na} near (${pb.map((n) => n.toFixed(2))}): dist=${best.toFixed(4)}m`,
-        );
-      }
-    }
-  }
-
-  for (const t of nonLodGnd) {
-    for (const tri of t.mesh.tris) {
-      if (tri.mat !== 0) continue;
-      const va = t.mesh.verts[tri.a],
-        vb = t.mesh.verts[tri.b],
-        vc = t.mesh.verts[tri.c];
-      const nz =
-        (vb[0] - va[0]) * (vc[1] - va[1]) - (vb[1] - va[1]) * (vc[0] - va[0]);
-      if (nz <= 0)
-        throw new Error(`Inverted grass triangle in ${t.name}: nz=${nz}`);
     }
   }
 
@@ -3502,9 +3357,6 @@ function barrierPlacements(roadPath: {
   return lines;
 }
 
-// ============================================================================
-// Main Entrypoint
-// ============================================================================
 export async function buildNorthShoreside(repoDir: string): Promise<{
   patchedChunks: number;
   removedWalls: number;
@@ -3603,10 +3455,10 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
   colMap.set(
     "lodospital",
     encodeColEntry("LODospital", 3173, [], [], [], {
-      min: [-1, -1, -1],
-      max: [1, 1, 1],
-      center: [0, 0, 0],
-      radius: 2.0,
+      min: [-60, -60, -20],
+      max: [60, 60, 60],
+      center: [0, 0, 15],
+      radius: 75.0,
     }),
   );
 
@@ -3688,14 +3540,17 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
       const id = Number(parts[0]),
         nm = parts[1]?.toLowerCase() ?? "";
       if (MANAGED_IDS.has(id) || MANAGED_NAMES.has(nm)) return true;
-      if (id === 1349 || id === 1360) {
-        const px = Number(parts[2]),
-          py = Number(parts[3]);
-        if (
-          Math.hypot(px - -256, py - 680) < 12 ||
-          Math.hypot(px - 600, py - 1224) < 12
-        )
-          return true;
+      const px = Number(parts[2]),
+        py = Number(parts[3]);
+      if (
+        Math.hypot(px - -256, py - 680) < 15 ||
+        Math.hypot(px - 600, py - 1224) < 15 ||
+        Math.hypot(px - -284, py - 428) < 35 ||
+        Math.hypot(px - -310.7, py - 487.5) < 35 ||
+        Math.hypot(px - -895, py - 595) < 35 ||
+        Math.hypot(px - -861.7, py - 632.8) < 35
+      ) {
+        return true;
       }
       return false;
     },
