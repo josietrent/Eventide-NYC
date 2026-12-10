@@ -220,6 +220,7 @@ Weather.ForceNow(WeatherType.Foggy)
 $CultWeatherActive = 1
 play_audio_stream_1channel "audio/EC/miasma.wav", False, 1.0
 
+02AB: set_char_proofs $scplayer bullet_proof 0 fire_proof 1 explosion_proof 1 collision_proof 0 melee_proof 0
 Player.SetCoordinates($player, 27.50, -1125.00, 25.13)
 Player.SetHeading($player, 270.0)
 Char.GiveWeapon($scplayer, WeaponType.Flamethrower, 450)
@@ -849,7 +850,8 @@ Camera.RestoreJumpcut()
 Hud.SwitchWidescreen(False)
 Camera.DoFade(800, Fade.In)
 wait 800
-
+Text.PrintHelp('FIREP')
+Char.SetProofs($scplayer, False, True, False, False, False)
 Text.PrintWithNumberBig('MISPASS', 22000, 5000, TextStyle.Middle)
 Audio.PlayMissionPassedTune(1)
 Player.AddScore($player, 22000)
@@ -1009,6 +1011,7 @@ gosub @Cult3_ReleaseModels
 
 Camera.RestoreJumpcut()
 Hud.SwitchWidescreen(False)
+Char.SetProofs($scplayer, False, False, False, False, False)
 Camera.DoFade(1500, Fade.In)
 wait 1500
 Player.SetControl($player, True)
