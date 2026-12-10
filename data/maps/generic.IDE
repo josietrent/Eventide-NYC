@@ -356,6 +356,9 @@ objs
 3171, LODnshorrd, generic, 1, 2000, 0
 3172, wchospital, hospital2, 1, 299, 0
 3173, LODospital, indust1, 1, 1000, 0
+3174, nshore_tunw1, generic, 1, 299, 0
+3175, nshore_tunw2, generic, 1, 299, 0
+3176, nshore_tune, generic, 1, 299, 0
 end
 tobj
 end

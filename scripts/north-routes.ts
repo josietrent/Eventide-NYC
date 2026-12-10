@@ -132,7 +132,6 @@ function buildTunnelConnectorKnots(
   const [tx, ty, tz] = portalTarget;
 
   if (isWest) {
-    // hill_tunnel1 opens NE around (-861.76, 632.81, 77.07) -> climbs up to (-256, 680, 171.5)
     const p1: Vec3 = [px + hx * 28.0, py + hy * 28.0, pz + 2.5];
     const p2: Vec3 = [-815.0, 710.0, lerp(pz, 128.0, 0.45)];
     const p3: Vec3 = [-765.0, 815.0, 134.0];
@@ -146,7 +145,6 @@ function buildTunnelConnectorKnots(
     ];
     return [[px, py, pz], p1, p2, p3, p4, p5, p6, p7, [tx, ty, tz]];
   } else {
-    // hill_tunnel2 opens WNW around (-310.67, 487.43, 87.52) -> climbs inside enclosed mountain tube to (-256, 680, 171.5)
     const p1: Vec3 = [px + hx * 26.0, py + hy * 26.0, pz + 2.5];
     const p2: Vec3 = [-365.0, 520.0, 108.0];
     const p3: Vec3 = [-395.0, 585.0, 132.0];
@@ -194,7 +192,6 @@ export function buildNorthRoutesPlan(
     eastTunnelPath,
   ];
 
-  // Carve a flat-bottomed trench wider than the +/-9.2m road+sidewalk deck so grass never pokes through
   const trench = (x: number, y: number, z: number, isLod: boolean): number => {
     if (isLod) return z;
 
@@ -209,7 +206,6 @@ export function buildNorthRoutesPlan(
       }
     }
 
-    // Hospital spur (X = 276, Y = 945..1037) and portico apron (X = 276..291.5, Y = 945..974)
     const dSpur = distToSegment2D(x, y, 276.0, 945.0, 276.0, 1037.0);
     if (dSpur < bestDist) {
       bestDist = dSpur;
@@ -231,7 +227,6 @@ export function buildNorthRoutesPlan(
     return z;
   };
 
-  // Insert terrain grid rows right outside the +/-9.2m sidewalk edges so triangles never span diagonally across the road
   const appendRoadBandYs = (
     x: number,
     yLoBound: number,
@@ -302,7 +297,6 @@ export function buildNorthRoutesPlan(
       const vRoad0 = -s0 / 5.0;
       const vRoad1 = -s1 / 5.0;
 
-      // 2-lane carriageway (+/-6.0m)
       emitQuad(
         mb,
         p0,
@@ -348,19 +342,17 @@ export function buildNorthRoutesPlan(
       const uPave0 = s0 / 6.25;
       const uPave1 = s1 / 6.25;
 
-      // Seal enclosed mountain tunnels so players never see the underside of clif12/hills
       const gZ = field.groundZ(midP[0], midP[1], false);
       const underground =
         opts.alwaysEnclosed || (opts.enclosedTube && gZ > midP[2] + 2.0);
 
       if (underground) {
         const wallH = 6.8;
-        const halfW = 9.5; // matches vanilla hill_tunnel2 ~19m span so walls join flush
+        const halfW = 9.5;
         const lWall0 = off(p0, n0L, halfW, wallH);
         const lWall1 = off(p1, n1L, halfW, wallH);
         const rWall0 = off(p0, n0L, -halfW, wallH);
         const rWall1 = off(p1, n1L, -halfW, wallH);
-        // Shoulder strips from +/-6.0m out to +/-9.5m
         emitQuad(
           mb,
           off(p0, n0L, 6.0),
@@ -391,7 +383,6 @@ export function buildNorthRoutesPlan(
           2,
           UP,
         );
-        // Left wall
         emitQuad(
           mb,
           off(p0, n0L, halfW),
@@ -407,7 +398,6 @@ export function buildNorthRoutesPlan(
           1,
           [-n0L[0], -n0L[1], 0],
         );
-        // Right wall
         emitQuad(
           mb,
           rWall0,
@@ -423,7 +413,6 @@ export function buildNorthRoutesPlan(
           1,
           [n0L[0], n0L[1], 0],
         );
-        // Tunnel ceiling
         emitQuad(
           mb,
           lWall0,
@@ -604,7 +593,6 @@ export function buildNorthRoutesPlan(
     }
   };
 
-  // Register generated tunnel connector tiles in reserved ID range (3174+)
   let nextId = ROUTE_ID_BASE;
   const westConn1Spec = {
     id: nextId++,
@@ -753,7 +741,6 @@ export function buildNorthRoutesPlan(
               p[1] >= 1028.0 || (p[1] >= 945.0 && p[1] <= 974.0),
             skipRightCurb: (p) => p[1] >= 1028.0,
           });
-          // Hospital Portico Courtyard Apron (X = 282.0..291.5, Y = 945.0..974.0, Z = 160.00m)
           emitQuad(
             mb,
             [282.0, 945.0, 160.0],
@@ -769,7 +756,6 @@ export function buildNorthRoutesPlan(
             2,
             [0, 0, 1],
           );
-          // South dead-end sidewalk cap closing spur Y = 945.0
           emitQuad(
             mb,
             [266.8, 945.0, 160.16],
@@ -853,7 +839,6 @@ export function buildNorthRoutesPlan(
     ];
   };
 
-  // Only cap the unfinished eastern Westchester highway terminus
   const barrierPlacements = (): string[] => {
     const lines: string[] = [];
     const idx = uplandPath.pts.length - 1;
@@ -880,7 +865,6 @@ export function buildNorthRoutesPlan(
     return lines;
   };
 
-  // Strip all vanilla tunnel-mouth barricades/barrels/cones + old (-256, 680) dead-end barriers
   const isStaleBarrier = (_id: number, x: number, y: number): boolean => {
     return (
       Math.hypot(x - -256.0, y - 680.0) < 20.0 ||
