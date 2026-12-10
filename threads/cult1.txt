@@ -385,17 +385,45 @@ while KillMask < 2
         then
             VanBailed = 1
         else
+            // Loop through central/south Staunton avenues instead of heading to Callahan Bridge
             if and
                 Flags == 0
                 Car.Locate3D(EscapeVan, 41.81, -941.43, 25.00, 14.0, 14.0, 6.0, False)
             then
-                Car.GotoCoordinates(EscapeVan, 186.81, -941.43, 25.00)
+                Car.GotoCoordinates(EscapeVan, 41.81, -696.43, 25.00)
                 Flags = 1
             end
 
-            if Car.Locate3D(EscapeVan, 186.81, -941.43, 25.00, 12.0, 12.0, 6.0, False)
+            if and
+                Flags == 1
+                Car.Locate3D(EscapeVan, 41.81, -696.43, 25.00, 14.0, 14.0, 6.0, False)
             then
-                jump @Cult1_Fail_Escaped
+                Car.GotoCoordinates(EscapeVan, 251.81, -696.43, 25.00)
+                Flags = 2
+            end
+
+            if and
+                Flags == 2
+                Car.Locate3D(EscapeVan, 251.81, -696.43, 25.00, 14.0, 14.0, 6.0, False)
+            then
+                Car.GotoCoordinates(EscapeVan, 251.81, -1121.43, 25.00)
+                Flags = 3
+            end
+
+            if and
+                Flags == 3
+                Car.Locate3D(EscapeVan, 251.81, -1121.43, 25.00, 14.0, 14.0, 6.0, False)
+            then
+                Car.GotoCoordinates(EscapeVan, 41.81, -1121.43, 25.00)
+                Flags = 4
+            end
+
+            if and
+                Flags == 4
+                Car.Locate3D(EscapeVan, 41.81, -1121.43, 25.00, 14.0, 14.0, 6.0, False)
+            then
+                Car.GotoCoordinates(EscapeVan, 41.81, -941.43, 25.00)
+                Flags = 0
             end
 
             Car.GetHealth(EscapeVan, $CultTmpHP)
@@ -442,10 +470,6 @@ while KillMask < 2
             then
                 Char.SetObjKillCharAnyMeans(Runner1, $scplayer)
             end
-            if Char.LocateOnFoot2D(Runner1, 186.81, -941.43, 10.0, 10.0, False)
-            then
-                jump @Cult1_Fail_Escaped
-            end
         end
         if and
             not Runner2 == 0
@@ -454,10 +478,6 @@ while KillMask < 2
             if not Char.IsInAnyCar(Runner2)
             then
                 Char.SetObjKillCharAnyMeans(Runner2, $scplayer)
-            end
-            if Char.LocateOnFoot2D(Runner2, 186.81, -941.43, 10.0, 10.0, False)
-            then
-                jump @Cult1_Fail_Escaped
             end
         end
     end
@@ -488,17 +508,6 @@ while KillMask < 2
         Char.MarkAsNoLongerNeeded(Runner2)
         Runner2 = 0
     end
-end
-
-if not $CultBlip == 0
-then
-    Blip.Remove($CultBlip)
-    $CultBlip = 0
-end
-if not EscapeVan == 0
-then
-    Car.MarkAsNoLongerNeeded(EscapeVan)
-    EscapeVan = 0
 end
 
 //----------------Stage 3: Lose Heat & Return to Bedford Point Cathedral----------------
