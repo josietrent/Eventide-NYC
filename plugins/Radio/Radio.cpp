@@ -12,6 +12,21 @@
 namespace {
 
 // GTA III v1.0 addresses
+// constexpr uintptr_t ADDR_MS_PER_GAME_MINUTE = 0x8F2C60; // uint32_t (vanilla
+// default: 1000)
+constexpr uintptr_t ADDR_MS_PER_GAME_MINUTE =
+    0x8F2C60; // uint32_t (vanilla default: 1000)
+constexpr uintptr_t ADDR_GAME_CLOCK_HOURS = 0x95CDA6;   // uint8_t (0..23)
+constexpr uintptr_t ADDR_GAME_CLOCK_MINUTES = 0x95CDA7; // uint8_t (0..59)
+constexpr uintptr_t ADDR_GAME_CLOCK_SECONDS = 0x95CDA8; // uint8_t (0..59)
+constexpr uintptr_t ADDR_OLD_WEATHER_TYPE =
+    0x95CDAC; // int16_t (0=Sun, 1=Cloud, 2=Rain, 3=Fog)
+constexpr uintptr_t ADDR_NEW_WEATHER_TYPE = 0x95CDAE; // int16_t
+
+// 5000 ms/min = 5.0 real minutes per in-game hour (2-hour real-time day cycle)
+constexpr uint32_t CUSTOM_MS_PER_GAME_MINUTE = 5000;
+
+// Music Manager
 constexpr uintptr_t ADDR_MUSIC_MANAGER = 0x8F3964;
 constexpr uintptr_t ADDR_AUDIO_MANAGER = 0x880FC0;
 constexpr uintptr_t ADDR_SAMPLE_MANAGER = 0x7341E0;
@@ -2104,6 +2119,8 @@ void __fastcall Hook_ResetMusicAfterReload(void *self, uintptr_t) {
   g_dspMissDiagCount = 0;
   g_lastDspDiagTick = 0;
   *reinterpret_cast<const wchar_t **>(ADDR_CURRENT_STATION_PTR) = nullptr;
+  *reinterpret_cast<uint32_t *>(ADDR_MS_PER_GAME_MINUTE) =
+      CUSTOM_MS_PER_GAME_MINUTE;
   g_origResetMusicAfterReload(self);
 }
 
@@ -2223,6 +2240,8 @@ void InstallDeferredHooks() {
 bool __fastcall Hook_Initialise(void *self, uintptr_t) {
   const bool ok = g_origInitialise(self);
   InstallDeferredHooks();
+  *reinterpret_cast<uint32_t *>(ADDR_MS_PER_GAME_MINUTE) =
+      CUSTOM_MS_PER_GAME_MINUTE;
   return ok;
 }
 

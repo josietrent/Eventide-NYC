@@ -122,6 +122,56 @@ inline void ApplyUndergroundFade(float px, float py, float pz,
   }
 }
 
+inline float ComputeTropoDuctingFactor() {
+  const uint8_t hour =
+      *reinterpret_cast<const uint8_t *>(ADDR_GAME_CLOCK_HOURS);
+  const uint8_t minute =
+      *reinterpret_cast<const uint8_t *>(ADDR_GAME_CLOCK_MINUTES);
+  const uint8_t second =
+      *reinterpret_cast<const uint8_t *>(ADDR_GAME_CLOCK_SECONDS);
+
+  const float timeHours = static_cast<float>(hour) +
+                          static_cast<float>(minute) / 60.0f +
+                          static_cast<float>(second) / 3600.0f;
+
+  // Sunset / dusk temperature inversion window:
+  // Ramps up from 15:30, peaks from 17:00 to 18:30 (sunset), and tapers off
+  // through late evening by 22:30 (plus a weaker dawn lift around 05:00 -
+  // 08:00).
+  float diurnal = 0.0f;
+  if (timeHours >= 15.5f && timeHours <= 22.5f) {
+    if (timeHours < 17.0f) {
+      diurnal = (timeHours - 15.5f) / 1.5f;
+    } else if (timeHours <= 18.5f) {
+      diurnal = 1.0f;
+    } else {
+      diurnal = 1.0f - (timeHours - 18.5f) / 4.0f;
+    }
+  } else if (timeHours >= 5.0f && timeHours <= 8.0f) {
+    // Secondary morning inversion (about 45% of sunset peak)
+    const float dawnT = 1.0f - std::fabs(timeHours - 6.5f) / 1.5f;
+    diurnal = 0.45f * Clamp01(dawnT);
+  }
+
+  // Clear / calm skies favor strong temperature inversions; rain mixes the
+  // boundary layer and suppresses ducting.
+  const int16_t oldW =
+      *reinterpret_cast<const int16_t *>(ADDR_OLD_WEATHER_TYPE);
+  const int16_t newW =
+      *reinterpret_cast<const int16_t *>(ADDR_NEW_WEATHER_TYPE);
+  float weatherScale = 0.70f; // Cloudy / default
+  if (oldW == 0 || newW == 0) {
+    weatherScale =
+        1.0f; // Clear sunny afternoon -> strong sunset cooling inversion
+  } else if (oldW == 2 || newW == 2) {
+    weatherScale = 0.15f; // Rain breaks up the inversion layer
+  } else if (oldW == 3 || newW == 3) {
+    weatherScale = 0.85f; // Coastal fog / marine layer helps over water
+  }
+
+  return Clamp01(diurnal * weatherScale);
+}
+
 inline void ComputeHeadRadioSignalMix(float *outProgGain,
                                       float *outStaticGain) {
   const void *entity = GetPlayerEntity();
@@ -145,8 +195,9 @@ inline void ComputeHeadRadioSignalMix(float *outProgGain,
   // Z = 225.80 m: high elevation keeps the East River corridor listenable down
   // to southern Torrington, while deep mid-island canyons and Upstate valleys
   // suffer heavy static.
+  const float tropo = ComputeTropoDuctingFactor();
   const float elev = Clamp01((pz - 16.0f) / 65.0f);
-  const float effDist = dist * (1.03f - 0.15f * elev);
+  const float effDist = dist * (1.03f - 0.15f * elev - 0.20f * tropo);
 
   if (effDist <= 620.0f) {
     *outProgGain = 1.0f;
@@ -249,7 +300,8 @@ inline void ComputeHeadRadioSignalMix(float *outProgGain,
     // antenna: Wichita Gardens, Pike Creek basin, Airport, and Dam floor sit in
     // thick "frying bacon" static below Z = 38 m, while climbing Cedar Grove's
     // ridge (Z = 55..90 m) or crossing the Lift Bridge deck recovers reception.
-    const float valleyDepth = Clamp01((38.0f - pz) / 30.0f);
+    const float valleyDepth =
+        Clamp01((38.0f - pz) / 30.0f) * (1.0f - 0.48f * tropo);
     const float ridgeClimb = Clamp01((pz - 42.0f) / 46.0f);
 
     *outProgGain *= (1.0f - 0.58f * valleyDepth);
@@ -331,19 +383,21 @@ inline void ComputeWtokRadialMix(float px, float py, float *outProgGain,
   const float dx = px - WTOK_TX_X;
   const float dy = py - WTOK_TX_Y;
   const float dist = std::sqrt(dx * dx + dy * dy);
+  const float tropo = ComputeTropoDuctingFactor();
+  const float effDist = dist * (1.0f - 0.22f * tropo);
 
-  if (dist <= 720.0f) {
+  if (effDist <= 720.0f) {
     *outProgGain = 1.0f;
     *outStaticGain = 0.0f;
-  } else if (dist <= 1250.0f) {
-    const float t = (dist - 720.0f) / 530.0f;
+  } else if (effDist <= 1250.0f) {
+    const float t = (effDist - 720.0f) / 530.0f;
     *outProgGain = 1.0f - 0.14f * t;
     *outStaticGain = 0.18f * t;
-  } else if (dist <= 1850.0f) {
-    const float t = (dist - 1250.0f) / 600.0f;
+  } else if (effDist <= 1850.0f) {
+    const float t = (effDist - 1250.0f) / 600.0f;
     *outProgGain = 0.86f - 0.32f * t;
     *outStaticGain = 0.18f + 0.36f * t;
-  } else if (dist <= 2550.0f) {
+  } else if (effDist <= 2550.0f) {
     const float t = (dist - 1850.0f) / 700.0f;
     *outProgGain = 0.54f - 0.24f * t;
     *outStaticGain = 0.54f + 0.26f * t;
@@ -359,13 +413,14 @@ inline void ComputeWlsuPortlandMix(float px, float py, float pz,
   const float dx = px - WLSU_TX_X;
   const float dy = py - WLSU_TX_Y;
   const float dist = std::sqrt(dx * dx + dy * dy);
+  const float tropo = ComputeTropoDuctingFactor();
 
   // Tie Portland signal reach smoothly to receiver altitude (`pz`): low
   // street/waterfront basins suffer heavy clutter and drop into pure static
   // along the far east shore, while Callahan Bridge, rooftops, St. Mark's
   // crest, and Salvatore's Mansion rooftop lift reception proportionally.
   const float elev = Clamp01((pz - 5.0f) / 65.0f);
-  const float effDist = dist * (1.14f - 0.22f * elev);
+  const float effDist = dist * (1.14f - 0.22f * elev - 0.22f * tropo);
 
   if (effDist <= 150.0f) {
     *outProgGain = 1.0f;
@@ -425,6 +480,7 @@ inline void ComputeWlsuSignalMix(float *outProgGain, float *outStaticGain) {
     const float dx = px - WLSU_TX_X;
     const float dy = py - WLSU_TX_Y;
     const float dist = std::sqrt(dx * dx + dy * dy);
+    const float tropo = ComputeTropoDuctingFactor();
 
     // Shoreside Vale stays buried under thick static across the island,
     // noticeably clearer than Salvatore's Mansion rooftop in Portland
@@ -432,8 +488,9 @@ inline void ComputeWlsuSignalMix(float *outProgGain, float *outStaticGain) {
     // distance from Liberty Campus.
     const float distNorm = Clamp01((dist - 620.0f) / 1080.0f);
     const float elevNorm = Clamp01((pz - 2.0f) / 88.0f);
-    *outProgGain = 0.38f - 0.07f * distNorm + 0.11f * elevNorm;
-    *outStaticGain = 0.71f + 0.06f * distNorm - 0.10f * elevNorm;
+    *outProgGain = 0.38f - 0.07f * distNorm + 0.11f * elevNorm + 0.24f * tropo;
+    *outStaticGain =
+        0.71f + 0.06f * distNorm - 0.10f * elevNorm - 0.28f * tropo;
 
     // Seamless transition across the Shoreside Lift Bridge deck into Staunton.
     float bridgeW = 0.0f;
@@ -516,11 +573,12 @@ inline void ComputeWpsaSignalMix(float *outProgGain, float *outStaticGain) {
   const float dx = px - WPSA_TX_X;
   const float dy = py - WPSA_TX_Y;
   const float dist = std::sqrt(dx * dx + dy * dy);
+  const float tropo = ComputeTropoDuctingFactor();
 
   // High-elevation ridge transmitter: higher receiver altitude improves
   // line-of-sight
   const float elev = Clamp01((pz - 15.0f) / 75.0f);
-  const float effDist = dist * (1.08f - 0.18f * elev);
+  const float effDist = dist * (1.08f - 0.18f * elev - 0.18f * tropo);
 
   if (effDist <= 1200.0f) {
     *outProgGain = 1.0f;
@@ -579,11 +637,12 @@ inline void ComputeObservatorySignalMix(float *outProgGain,
   const float dx = px - OBS_TX_X;
   const float dy = py - OBS_TX_Y;
   const float dist = std::sqrt(dx * dx + dy * dy);
+  const float tropo = ComputeTropoDuctingFactor();
 
   // High-elevation Observatory mast (~207m Z): receiver altitude improves
   // line-of-sight
   const float elev = Clamp01((pz - 15.0f) / 75.0f);
-  const float effDist = dist * (1.08f - 0.18f * elev);
+  const float effDist = dist * (1.08f - 0.18f * elev - 0.18f * tropo);
 
   // Calibrated slightly tighter than WPSA since (-578.87, 546.74) is
   // centrally located
@@ -908,7 +967,7 @@ inline void ComputeWtokSignalMix(float *outProgGain, float *outStaticGain) {
 
       if (coll == LEVEL_SUBURBAN) {
         ComputeWtokRadialMix(px, py, outProgGain, outStaticGain);
-
+        const float tropo = ComputeTropoDuctingFactor();
         // Shoreside Vale reception varies smoothly across the full altitude
         // range from Cedar Grove's upper ridge (-407.36, 364.82, Z = 90.24 m ->
         // ~7% static) down past Wichita-Pike Creek Bridge (Z = 47.7 m -> ~30%
@@ -916,7 +975,8 @@ inline void ComputeWtokSignalMix(float *outProgGain, float *outStaticGain) {
         // m, Cochrane Dam bottom near Pistol pickup (-1142.08, 336.33, Z = 3.41
         // m)
         // -> ~76% static), getting gradually worse with every meter of descent.
-        const float lowShadow = Clamp01((22.0f - pz) / 18.0f);
+        const float lowShadow =
+            Clamp01((22.0f - pz) / 18.0f) * (1.0f - 0.45f * tropo);
         *outProgGain *= (1.0f - 0.24f * lowShadow);
         *outStaticGain =
             *outStaticGain + (0.86f - *outStaticGain) * (0.24f * lowShadow);
