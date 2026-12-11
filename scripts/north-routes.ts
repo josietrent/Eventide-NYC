@@ -145,19 +145,31 @@ function buildTunnelConnectorKnots(
     ];
     return [[px, py, pz], p1, p2, p3, p4, p5, p6, p7, [tx, ty, tz]];
   } else {
-    const p1: Vec3 = [px + hx * 26.0, py + hy * 26.0, pz + 2.5];
-    const p2: Vec3 = [-365.0, 520.0, 108.0];
-    const p3: Vec3 = [-395.0, 585.0, 132.0];
-    const p4: Vec3 = [-355.0, 645.0, 154.0];
-    const p5: Vec3 = [
-      tx - approachDir[0] * 28.0,
-      ty - approachDir[1] * 28.0,
-      lerp(154.0, tz, 0.7),
-    ];
-    return [[px, py, pz], p1, p2, p3, p4, p5, [tx, ty, tz]];
-  }
+    const southStart: Vec3 = [-278.0, 374.5, 77.3];
+      const southMid: Vec3 = [-278.5, 395.0, 80.5];
+      const tunnelMouth: Vec3 = [-280.28, 456.11, 94.0];
+      const p1: Vec3 = [px + hx * 26.0, py + hy * 26.0, pz + 2.5];
+      const p2: Vec3 = [-365.0, 520.0, 108.0];
+      const p3: Vec3 = [-395.0, 585.0, 132.0];
+      const p4: Vec3 = [-355.0, 645.0, 154.0];
+      const p5: Vec3 = [
+        tx - approachDir[0] * 28.0,
+        ty - approachDir[1] * 28.0,
+        lerp(154.0, tz, 0.7),
+      ];
+      return [
+        southStart,
+        tunnelMouth,
+        [px, py, pz],
+        p1,
+        p2,
+        p3,
+        p4,
+        p5,
+        [tx, ty, tz],
+      ];
+    }
 }
-
 export function buildNorthRoutesPlan(
   tunnels: Map<string, CleanTunnel>,
 ): NorthRoutesPlan {
@@ -869,9 +881,9 @@ export function buildNorthRoutesPlan(
     return (
       Math.hypot(x - -256.0, y - 680.0) < 20.0 ||
       Math.hypot(x - 600.0, y - 1224.0) < 20.0 ||
-      Math.hypot(x - tunnel1.frame.pos[0], y - tunnel1.frame.pos[1]) < 35.0 ||
+      Math.hypot(x - tunnel1.frame.pos[0], y - tunnel1.frame.pos[1]) < 45.0 ||
       Math.hypot(x - -895.0, y - 595.0) < 35.0 ||
-      Math.hypot(x - tunnel2.frame.pos[0], y - tunnel2.frame.pos[1]) < 35.0 ||
+      Math.hypot(x - tunnel2.frame.pos[0], y - tunnel2.frame.pos[1]) < 45.0 ||
       Math.hypot(x - -284.0, y - 428.0) < 35.0
     );
   };

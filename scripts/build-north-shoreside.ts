@@ -1038,6 +1038,36 @@ function generateAllTiles(
     }),
   );
 
+  builds.push(
+    makeTile(
+      "nshore_app01",
+      [-280.0, 418.0, 86.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        const appXs = [-312.0, -296.0, -280.0, -264.0];
+        const appYs = [375.0, 395.0, 416.0, 436.0, 456.0];
+        const rampZ = (y: number): number => {
+          const t = Math.max(0, Math.min(1, (y - 375.0) / (456.0 - 375.0)));
+          return lerp(77.3, 94.0, t);
+        };
+        const grid: Vec3[][] = appXs.map((x) =>
+          appYs.map((y) => [x, y, rampZ(y)]),
+        );
+        for (let c = 0; c < grid.length - 1; c++) {
+          for (let r = 0; r < appYs.length - 1; r++) {
+            const p00 = grid[c][r];
+            const p10 = grid[c + 1][r];
+            const p11 = grid[c + 1][r + 1];
+            const p01 = grid[c][r + 1];
+            mb.addUpTri(p00, p10, p11, 0);
+            mb.addUpTri(p00, p11, p01, 0);
+          }
+        }
+      },
+    ),
+  );
+
   // Denser LODnshorgnd grid (drawDist=2000)
   builds.push(
     makeTile("LODnshorgnd", [0.0, 930.0, 150.0], terrainDonorMatChunks, false, (mb) => {
