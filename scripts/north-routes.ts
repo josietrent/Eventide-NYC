@@ -158,8 +158,6 @@ function buildTunnelConnectorKnots(
         lerp(154.0, tz, 0.7),
       ];
       return [
-        southStart,
-        tunnelMouth,
         [px, py, pz],
         p1,
         p2,
@@ -359,7 +357,7 @@ export function buildNorthRoutesPlan(
         opts.alwaysEnclosed || (opts.enclosedTube && gZ > midP[2] + 2.0);
 
       if (underground) {
-        const wallH = 6.8;
+        const wallH = 8.5;
         const halfW = 9.5;
         const lWall0 = off(p0, n0L, halfW, wallH);
         const lWall1 = off(p1, n1L, halfW, wallH);
@@ -377,7 +375,7 @@ export function buildNorthRoutesPlan(
           uPave1,
           0xff888888,
           0xff888888,
-          2,
+          1,
           UP,
         );
         emitQuad(
@@ -392,7 +390,7 @@ export function buildNorthRoutesPlan(
           uPave1,
           0xff888888,
           0xff888888,
-          2,
+          1,
           UP,
         );
         emitQuad(
@@ -695,18 +693,30 @@ export function buildNorthRoutesPlan(
         },
       },
       {
-        id: eastConnSpec.id,
-        name: eastConnSpec.name,
-        txd: eastConnSpec.txd,
-        drawDist: eastConnSpec.drawDist,
-        lod: false,
-        origin: [-325.0, 585.0, 132.0],
-        build: (mb, field) => {
-          renderRibbon(mb, field, eastTunnelPath, 0, eastTunnelPath.pts.length - 1, {
-            alwaysEnclosed: false,
-          });
-        },
-      },
+         id: eastConnSpec.id,
+         name: eastConnSpec.name,
+         txd: eastConnSpec.txd,
+         drawDist: eastConnSpec.drawDist,
+         lod: false,
+         origin: [-325.0, 540.0, 120.0],
+         build: (mb, field) => {
+           const southApproach = densifyRoadPath(
+             [
+               [-280.0, 374.5, 77.5],
+               [-280.15, 400.0, 80.8],
+               [-280.28, 426.0, 84.6],
+             ],
+             8.0,
+           );
+           renderRibbon(mb, field, southApproach, 0, southApproach.pts.length - 1, {
+             skipLeftCurb: () => true,
+             skipRightCurb: () => true,
+           });
+           renderRibbon(mb, field, eastTunnelPath, 0, eastTunnelPath.pts.length - 1, {
+             alwaysEnclosed: true,
+           });
+         },
+       },
       {
         id: 3167,
         name: "nshore_rd01",
@@ -829,6 +839,14 @@ export function buildNorthRoutesPlan(
             westTunnelPath,
             0,
             westTunnelPath.pts.length - 1,
+            { isLod: true },
+          );
+          renderRibbon(
+            mb,
+            field,
+            eastTunnelPath,
+            0,
+            eastTunnelPath.pts.length - 1,
             { isLod: true },
           );
           emitQuad(

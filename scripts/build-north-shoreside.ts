@@ -615,8 +615,7 @@ const clampCorridorEnvelopeZ = (
   z: number,
   pts: readonly Vec3[],
 ): number => {
-  if (x < -375.0 || x > -275.0 || y < 450.0 || y > 535.0) return z;
-  if (pts.length === 0) return z;
+  if (x < -425.0 || x > -235.0 || y < 440.0 || y > 700.0) return z;
 
   let bestDistSq = Infinity;
   let bestZ = pts[0][2];
@@ -640,7 +639,7 @@ const clampCorridorEnvelopeZ = (
     }
   }
 
-  if (bestDistSq > 16.0 * 16.0) return z;
+  if (bestDistSq > 24.0 * 24.0) return z;
   return Math.min(z, bestZ - 1.5);
 };
 
@@ -809,8 +808,20 @@ function generateAllTiles(
   );
 
   builds.push(
-      makeTile("nshore_gnd03", [-295.0, 650.0, 130.0], terrainDonorMatChunks, false, (mb) => {
-        const approachXs = [rim[i395][0], -362.0, -329.38, -296.0, -263.9];
+    makeTile(
+      "nshore_gnd03",
+      [-295.0, 650.0, 130.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        const approachXs = [
+          rim[i395][0],
+          -362.0,
+          -329.38,
+          -296.0,
+          -280.0,
+          -263.9,
+        ];
         const approachYs = [445.0, 480.0, 520.0, 560.0, 595.0];
         const clampPt = (pt: Vec3): Vec3 => [
           pt[0],
@@ -831,19 +842,7 @@ function generateAllTiles(
         buildValleyTileGrid(
           mb,
           rim.slice(i395, i194 + 1),
-          [
-            rim[i395][0],
-            -362.0,
-            -329.38,
-            -296.0,
-            -263.9,
-            -256.0,
-            -244.0,
-            -236.0,
-            -214.0,
-            -204.0,
-            rim[i194][0],
-          ],
+          [rim[i395][0], -362.0, -329.38, -296.0, -280.0, -263.9, rim[i194][0]],
           field,
           routes,
           (x) => (x >= -264 ? 10.0 : 22.0),
@@ -852,275 +851,404 @@ function generateAllTiles(
     );
 
   builds.push(
-    makeTile("nshore_gnd04", [-118.0, 860.0, 130.0], terrainDonorMatChunks, false, (mb) => {
-      const polys4 = collectClippedLodPolys(field, x194, x42);
-      const nwXs = [field.lodNWStart[0], -142.0, -115.0, -80.0, x42];
-      const nwPts: Vec3[] = nwXs.map((x) => field.lodCrestPt(x));
+    makeTile(
+      "nshore_gnd04",
+      [-118.0, 860.0, 130.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        const polys4 = collectClippedLodPolys(field, x194, x42);
+        const nwXs = [field.lodNWStart[0], -142.0, -115.0, -80.0, x42];
+        const nwPts: Vec3[] = nwXs.map((x) => field.lodCrestPt(x));
 
-      for (const poly of polys4) {
-        if (
-          poly.some(
-            (v) =>
-              Math.hypot(v[0] - field.lodNWStart[0], v[1] - field.lodNWStart[1]) < 0.25,
-          )
-        ) {
-          const pB = rim[i130];
-          const pC = poly.find(
-            (v) => Math.abs(v[0] - x42) < 0.05 && v[1] < pCrest42[1] - 0.5,
-          );
-          for (let k = 0; k < nwPts.length - 1; k++) {
-            mb.addUpTri(pB, nwPts[k + 1], nwPts[k], 0);
+        for (const poly of polys4) {
+          if (
+            poly.some(
+              (v) =>
+                Math.hypot(
+                  v[0] - field.lodNWStart[0],
+                  v[1] - field.lodNWStart[1],
+                ) < 0.25,
+            )
+          ) {
+            const pB = rim[i130];
+            const pC = poly.find(
+              (v) => Math.abs(v[0] - x42) < 0.05 && v[1] < pCrest42[1] - 0.5,
+            );
+            for (let k = 0; k < nwPts.length - 1; k++) {
+              mb.addUpTri(pB, nwPts[k + 1], nwPts[k], 0);
+            }
+            if (!pC) {
+              throw new Error(
+                "Missing SE boundary vertex on clipped lodGrass in nshore_gnd04",
+              );
+            }
+            mb.addUpTri(pB, pC, pCrest42, 0);
+          } else {
+            for (let k = 1; k < poly.length - 1; k++) {
+              mb.addUpTri(poly[0], poly[k], poly[k + 1], 0);
+            }
           }
-          if (!pC) {
-            throw new Error("Missing SE boundary vertex on clipped lodGrass in nshore_gnd04");
-          }
-          mb.addUpTri(pB, pC, pCrest42, 0);
-        } else {
+        }
+
+        const nwCols: Vec3[][] = nwXs.map((x, idx) =>
+          uplandColYs(x, nwPts[idx][1], field.northEdgeY(x), routes).map(
+            (y, j) => (j === 0 ? nwPts[idx] : mb.pt(x, y)),
+          ),
+        );
+        for (let c = 0; c < nwCols.length - 1; c++) {
+          zipperColumns(mb, nwCols[c], nwCols[c + 1]);
+        }
+
+        const [yRimNW, zRimNW] = field.southRimYZ(field.lodNWStart[0]);
+        const pRimNW: Vec3 = [field.lodNWStart[0], yRimNW, zRimNW];
+        const colWest = boundaryColYs(x194, field, routes).map((y, j) =>
+          j === 0 ? rim[i194] : mb.pt(x194, y),
+        );
+        const colMid179: Vec3[] = [
+          rim[i179],
+          ...uplandColYs(
+            rim[i179][0],
+            rim[i179][1] + 12.0,
+            field.northEdgeY(rim[i179][0]),
+            routes,
+          ).map((y) => mb.pt(rim[i179][0], y)),
+        ];
+        zipperColumns(mb, colWest.slice(1), colMid179.slice(1));
+        zipperColumns(mb, colMid179.slice(1), nwCols[0]);
+        zipperRimToRow1(
+          mb,
+          [...rim.slice(i194, i179 + 1), pRimNW],
+          [colWest[1], colMid179[1], nwCols[0][0]],
+        );
+
+        mb.addUpTri(pRimNW, rim[i151], nwPts[0], 0);
+        mb.addUpTri(nwPts[0], rim[i151], rim[i130], 0);
+
+        const { pSW, pS, pSE, pUW, pUN, pUE } = field.clif12EastCorner;
+        const mW: Vec3 = [-161.0, 720.0, 151.0];
+        const mE: Vec3 = [-138.0, 740.0, 146.5];
+        mb.addUpTri(pSW, pS, mW, 0);
+        mb.addUpTri(pS, mE, mW, 0);
+        mb.addUpTri(pS, pSE, mE, 0);
+        mb.addUpTri(pSW, mW, pUW, 0);
+        mb.addUpTri(mW, mE, pUN, 0);
+        mb.addUpTri(mW, pUN, pUW, 0);
+        mb.addUpTri(mE, pUE, pUN, 0);
+        mb.addUpTri(mE, pSE, pUE, 0);
+      },
+    ),
+  );
+
+  builds.push(
+    makeTile(
+      "nshore_gnd05",
+      [19.0, 880.0, 100.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        for (const poly of collectClippedLodPolys(field, x42, x80)) {
           for (let k = 1; k < poly.length - 1; k++) {
             mb.addUpTri(poly[0], poly[k], poly[k + 1], 0);
           }
         }
-      }
-
-      const nwCols: Vec3[][] = nwXs.map((x, idx) =>
-        uplandColYs(x, nwPts[idx][1], field.northEdgeY(x), routes).map((y, j) =>
-          j === 0 ? nwPts[idx] : mb.pt(x, y),
-        ),
-      );
-      for (let c = 0; c < nwCols.length - 1; c++) {
-        zipperColumns(mb, nwCols[c], nwCols[c + 1]);
-      }
-
-      const [yRimNW, zRimNW] = field.southRimYZ(field.lodNWStart[0]);
-      const pRimNW: Vec3 = [field.lodNWStart[0], yRimNW, zRimNW];
-      const colWest = boundaryColYs(x194, field, routes).map((y, j) =>
-        j === 0 ? rim[i194] : mb.pt(x194, y),
-      );
-      const colMid179: Vec3[] = [
-        rim[i179],
-        ...uplandColYs(
-          rim[i179][0],
-          rim[i179][1] + 12.0,
-          field.northEdgeY(rim[i179][0]),
+        for (const poly of collectClippedCliffPolys(field, x42, x80)) {
+          for (let k = 1; k < poly.length - 1; k++) {
+            mb.addOrientedTri(
+              poly[0],
+              poly[k],
+              poly[k + 1],
+              [0.4, -0.9, 0.3],
+              1,
+              true,
+            );
+          }
+        }
+        buildUplandStrip(
+          mb,
+          field,
           routes,
-        ).map((y) => mb.pt(rim[i179][0], y)),
-      ];
-      zipperColumns(mb, colWest.slice(1), colMid179.slice(1));
-      zipperColumns(mb, colMid179.slice(1), nwCols[0]);
-      zipperRimToRow1(
-        mb,
-        [...rim.slice(i194, i179 + 1), pRimNW],
-        [colWest[1], colMid179[1], nwCols[0][0]],
-      );
-
-      mb.addUpTri(pRimNW, rim[i151], nwPts[0], 0);
-      mb.addUpTri(nwPts[0], rim[i151], rim[i130], 0);
-
-      const { pSW, pS, pSE, pUW, pUN, pUE } = field.clif12EastCorner;
-      const mW: Vec3 = [-161.0, 720.0, 151.0];
-      const mE: Vec3 = [-138.0, 740.0, 146.5];
-      mb.addUpTri(pSW, pS, mW, 0);
-      mb.addUpTri(pS, mE, mW, 0);
-      mb.addUpTri(pS, pSE, mE, 0);
-      mb.addUpTri(pSW, mW, pUW, 0);
-      mb.addUpTri(mW, mE, pUN, 0);
-      mb.addUpTri(mW, pUN, pUW, 0);
-      mb.addUpTri(mE, pUE, pUN, 0);
-      mb.addUpTri(mE, pSE, pUE, 0);
-    }),
+          [x42, -5.0, field.lodNWPeak[0], 56.0, x80],
+          [
+            pCrest42,
+            field.lodCrestPt(-5.0),
+            pCrestPeak,
+            field.lodCrestPt(56.0),
+            pCrest80,
+          ],
+        );
+      },
+    ),
   );
 
   builds.push(
-    makeTile("nshore_gnd05", [19.0, 880.0, 100.0], terrainDonorMatChunks, false, (mb) => {
-      for (const poly of collectClippedLodPolys(field, x42, x80)) {
-        for (let k = 1; k < poly.length - 1; k++) {
-          mb.addUpTri(poly[0], poly[k], poly[k + 1], 0);
+    makeTile(
+      "nshore_gnd06",
+      [160.0, 910.0, 100.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        for (const poly of collectClippedLodPolys(field, x80, x239)) {
+          for (let k = 1; k < poly.length - 1; k++) {
+            mb.addUpTri(poly[0], poly[k], poly[k + 1], 0);
+          }
         }
-      }
-      for (const poly of collectClippedCliffPolys(field, x42, x80)) {
-        for (let k = 1; k < poly.length - 1; k++) {
-          mb.addOrientedTri(poly[0], poly[k], poly[k + 1], [0.4, -0.9, 0.3], 1, true);
+        for (const poly of collectClippedCliffPolys(field, x80, x239)) {
+          for (let k = 1; k < poly.length - 1; k++) {
+            mb.addOrientedTri(
+              poly[0],
+              poly[k],
+              poly[k + 1],
+              [0.2, -0.95, 0.3],
+              1,
+              true,
+            );
+          }
         }
-      }
-      buildUplandStrip(
-        mb,
-        field,
-        routes,
-        [x42, -5.0, field.lodNWPeak[0], 56.0, x80],
-        [
-          pCrest42,
-          field.lodCrestPt(-5.0),
-          pCrestPeak,
-          field.lodCrestPt(56.0),
-          pCrest80,
-        ],
-      );
-    }),
+        buildUplandStrip(
+          mb,
+          field,
+          routes,
+          [x80, 130.0, 185.0, x239],
+          [
+            pCrest80,
+            field.lodCrestPt(130.0),
+            field.lodCrestPt(185.0),
+            pCrest239,
+          ],
+        );
+      },
+    ),
   );
 
   builds.push(
-    makeTile("nshore_gnd06", [160.0, 910.0, 100.0], terrainDonorMatChunks, false, (mb) => {
-      for (const poly of collectClippedLodPolys(field, x80, x239)) {
-        for (let k = 1; k < poly.length - 1; k++) {
-          mb.addUpTri(poly[0], poly[k], poly[k + 1], 0);
+    makeTile(
+      "nshore_gnd07",
+      [315.0, 930.0, 100.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        for (const poly of collectClippedLodPolys(field, x239, x390)) {
+          for (let k = 1; k < poly.length - 1; k++) {
+            mb.addUpTri(poly[0], poly[k], poly[k + 1], 0);
+          }
         }
-      }
-      for (const poly of collectClippedCliffPolys(field, x80, x239)) {
-        for (let k = 1; k < poly.length - 1; k++) {
-          mb.addOrientedTri(poly[0], poly[k], poly[k + 1], [0.2, -0.95, 0.3], 1, true);
+        for (const poly of collectClippedCliffPolys(field, x239, x390)) {
+          for (let k = 1; k < poly.length - 1; k++) {
+            mb.addOrientedTri(
+              poly[0],
+              poly[k],
+              poly[k + 1],
+              [0.1, -0.95, 0.3],
+              1,
+              true,
+            );
+          }
         }
-      }
-      buildUplandStrip(
-        mb,
-        field,
-        routes,
-        [x80, 130.0, 185.0, x239],
-        [pCrest80, field.lodCrestPt(130.0), field.lodCrestPt(185.0), pCrest239],
-      );
-    }),
-  );
-
-  builds.push(
-    makeTile("nshore_gnd07", [315.0, 930.0, 100.0], terrainDonorMatChunks, false, (mb) => {
-      for (const poly of collectClippedLodPolys(field, x239, x390)) {
-        for (let k = 1; k < poly.length - 1; k++) {
-          mb.addUpTri(poly[0], poly[k], poly[k + 1], 0);
-        }
-      }
-      for (const poly of collectClippedCliffPolys(field, x239, x390)) {
-        for (let k = 1; k < poly.length - 1; k++) {
-          mb.addOrientedTri(poly[0], poly[k], poly[k + 1], [0.1, -0.95, 0.3], 1, true);
-        }
-      }
-      const xs7 = [x239, 266.0, 276.0, 288.0, 316.0, 348.0, x390];
-      const crest7 = xs7.map((x, idx) =>
-        idx === 0
-          ? pCrest239
-          : idx === xs7.length - 1
-            ? pCrest390
-            : field.lodCrestPt(x),
-      );
-      const extra7 = new Map<number, number[]>();
-      for (let i = 1; i <= 5; i++) {
-        extra7.set(i, [908.0, 944.0, 960.0, 974.0, 1020.0]);
-      }
-      buildUplandStrip(mb, field, routes, xs7, crest7, extra7);
-    }),
-  );
-
-  builds.push(
-    makeTile("nshore_gnd08c", [465.0, 825.0, 85.0], terrainDonorMatChunks, false, (mb) => {
-      for (const poly of collectClippedLodPolys(field, x390, x541)) {
-        for (let k = 1; k < poly.length - 1; k++) {
-          mb.addUpTri(poly[0], poly[k], poly[k + 1], 0);
-        }
-      }
-      for (const poly of collectClippedCliffPolys(field, x390, x541)) {
-        for (let k = 1; k < poly.length - 1; k++) {
-          mb.addOrientedTri(poly[0], poly[k], poly[k + 1], [0.0, -0.95, 0.3], 1, true);
-        }
-      }
-    }),
-  );
-
-  builds.push(
-    makeTile("nshore_gnd08n", [465.0, 1050.0, 175.0], terrainDonorMatChunks, false, (mb) => {
-      const xs8 = [x390, 415.0, 440.0, 465.0, 490.0, 515.0, x541];
-      buildUplandStrip(
-        mb,
-        field,
-        routes,
-        xs8,
-        xs8.map((x, idx) =>
+        const xs7 = [x239, 266.0, 276.0, 288.0, 316.0, 348.0, x390];
+        const crest7 = xs7.map((x, idx) =>
           idx === 0
-            ? pCrest390
-            : idx === xs8.length - 1
+            ? pCrest239
+            : idx === xs7.length - 1
+              ? pCrest390
+              : field.lodCrestPt(x),
+        );
+        const extra7 = new Map<number, number[]>();
+        for (let i = 1; i <= 5; i++) {
+          extra7.set(i, [908.0, 944.0, 960.0, 974.0, 1020.0]);
+        }
+        buildUplandStrip(mb, field, routes, xs7, crest7, extra7);
+      },
+    ),
+  );
+
+  builds.push(
+    makeTile(
+      "nshore_gnd08c",
+      [465.0, 825.0, 85.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        for (const poly of collectClippedLodPolys(field, x390, x541)) {
+          for (let k = 1; k < poly.length - 1; k++) {
+            mb.addUpTri(poly[0], poly[k], poly[k + 1], 0);
+          }
+        }
+        for (const poly of collectClippedCliffPolys(field, x390, x541)) {
+          for (let k = 1; k < poly.length - 1; k++) {
+            mb.addOrientedTri(
+              poly[0],
+              poly[k],
+              poly[k + 1],
+              [0.0, -0.95, 0.3],
+              1,
+              true,
+            );
+          }
+        }
+      },
+    ),
+  );
+
+  builds.push(
+    makeTile(
+      "nshore_gnd08n",
+      [465.0, 1050.0, 175.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        const xs8 = [x390, 415.0, 440.0, 465.0, 490.0, 515.0, x541];
+        buildUplandStrip(
+          mb,
+          field,
+          routes,
+          xs8,
+          xs8.map((x, idx) =>
+            idx === 0
+              ? pCrest390
+              : idx === xs8.length - 1
+                ? pCrest541
+                : field.lodCrestPt(x),
+          ),
+        );
+      },
+    ),
+  );
+
+  builds.push(
+    makeTile(
+      "nshore_gnd09c",
+      [615.0, 850.0, 85.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        for (const poly of collectClippedLodPolys(field, x541, x690)) {
+          for (let k = 1; k < poly.length - 1; k++) {
+            mb.addUpTri(poly[0], poly[k], poly[k + 1], 0);
+          }
+        }
+        for (const poly of collectClippedCliffPolys(field, x541, x690)) {
+          for (let k = 1; k < poly.length - 1; k++) {
+            mb.addOrientedTri(
+              poly[0],
+              poly[k],
+              poly[k + 1],
+              [-0.2, -0.95, 0.3],
+              1,
+              true,
+            );
+          }
+        }
+      },
+    ),
+  );
+
+  builds.push(
+    makeTile(
+      "nshore_gnd09n",
+      [615.0, 1080.0, 180.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        const xs9 = [x541, 560.0, 580.0, 600.0, 645.0, x690];
+        buildUplandStrip(
+          mb,
+          field,
+          routes,
+          xs9,
+          xs9.map((x, idx) =>
+            idx === 0
               ? pCrest541
-              : field.lodCrestPt(x),
-        ),
-      );
-    }),
+              : idx === xs9.length - 1
+                ? pCrest690
+                : field.lodCrestPt(x),
+          ),
+        );
+      },
+    ),
   );
 
   builds.push(
-    makeTile("nshore_gnd09c", [615.0, 850.0, 85.0], terrainDonorMatChunks, false, (mb) => {
-      for (const poly of collectClippedLodPolys(field, x541, x690)) {
-        for (let k = 1; k < poly.length - 1; k++) {
-          mb.addUpTri(poly[0], poly[k], poly[k + 1], 0);
+    makeTile(
+      "nshore_gnd10c",
+      [764.0, 895.0, 85.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        for (const poly of collectClippedLodPolys(field, x690, x838)) {
+          for (let k = 1; k < poly.length - 1; k++) {
+            mb.addUpTri(poly[0], poly[k], poly[k + 1], 0);
+          }
         }
-      }
-      for (const poly of collectClippedCliffPolys(field, x541, x690)) {
-        for (let k = 1; k < poly.length - 1; k++) {
-          mb.addOrientedTri(poly[0], poly[k], poly[k + 1], [-0.2, -0.95, 0.3], 1, true);
+        for (const poly of collectClippedCliffPolys(field, x690, x838)) {
+          for (let k = 1; k < poly.length - 1; k++) {
+            mb.addOrientedTri(
+              poly[0],
+              poly[k],
+              poly[k + 1],
+              [-0.4, -0.9, 0.3],
+              1,
+              true,
+            );
+          }
         }
-      }
-    }),
+      },
+    ),
   );
 
   builds.push(
-    makeTile("nshore_gnd09n", [615.0, 1080.0, 180.0], terrainDonorMatChunks, false, (mb) => {
-      const xs9 = [x541, 560.0, 580.0, 600.0, 645.0, x690];
-      buildUplandStrip(
-        mb,
-        field,
-        routes,
-        xs9,
-        xs9.map((x, idx) =>
-          idx === 0
-            ? pCrest541
-            : idx === xs9.length - 1
-              ? pCrest690
-              : field.lodCrestPt(x),
-        ),
-      );
-    }),
-  );
-
-  builds.push(
-    makeTile("nshore_gnd10c", [764.0, 895.0, 85.0], terrainDonorMatChunks, false, (mb) => {
-      for (const poly of collectClippedLodPolys(field, x690, x838)) {
-        for (let k = 1; k < poly.length - 1; k++) {
-          mb.addUpTri(poly[0], poly[k], poly[k + 1], 0);
-        }
-      }
-      for (const poly of collectClippedCliffPolys(field, x690, x838)) {
-        for (let k = 1; k < poly.length - 1; k++) {
-          mb.addOrientedTri(poly[0], poly[k], poly[k + 1], [-0.4, -0.9, 0.3], 1, true);
-        }
-      }
-    }),
-  );
-
-  builds.push(
-    makeTile("nshore_gnd10n", [758.0, 1105.0, 185.0], terrainDonorMatChunks, false, (mb) => {
-      buildUplandStrip(
-        mb,
-        field,
-        routes,
-        [x690, 758.0, x825],
-        [pCrest690, field.lodCrestPt(758.0), pCrest825],
-      );
-    }),
+    makeTile(
+      "nshore_gnd10n",
+      [758.0, 1105.0, 185.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        buildUplandStrip(
+          mb,
+          field,
+          routes,
+          [x690, 758.0, x825],
+          [pCrest690, field.lodCrestPt(758.0), pCrest825],
+        );
+      },
+    ),
   );
 
   builds.push(
     makeTile(
       "nshore_app01",
-      [-280.0, 418.0, 86.0],
+      [-345.0, 425.0, 95.0],
       terrainDonorMatChunks,
       false,
       (mb) => {
-        const appXs = [-312.0, -296.0, -280.0, -264.0];
-        const appYs = [375.0, 395.0, 416.0, 436.0, 456.0];
-        const rampZ = (y: number): number => {
-          const t = Math.max(0, Math.min(1, (y - 375.0) / (456.0 - 375.0)));
-          return lerp(77.3, 94.0, t);
+        const appXs = [-435.0, -405.8, -375.0, -345.7, -317.0, -304.0, -291.5];
+        const southEdgeYZ = (x: number): [number, number] => {
+          if (x <= -345.7) {
+            const t = Math.max(
+              0,
+              Math.min(1, (x - -430.0) / (-345.7 - -430.0)),
+            );
+            return [lerp(364.5, 366.5, t), lerp(88.2, 82.9, t)];
+          }
+          if (x <= -317.0) {
+            const t = (x - -345.7) / (-317.0 - -345.7);
+            return [lerp(366.5, 375.2, t), lerp(82.9, 78.9, t)];
+          }
+          const t = Math.max(0, Math.min(1, (x - -317.0) / (-291.5 - -317.0)));
+          return [lerp(375.2, 375.5, t), lerp(78.9, 78.2, t)];
         };
-        const grid: Vec3[][] = appXs.map((x) =>
-          appYs.map((y) => [x, y, rampZ(y)]),
-        );
+
+        const rowFracs = [0.0, 0.25, 0.5, 0.75, 1.0];
+        const grid: Vec3[][] = appXs.map((x) => {
+          const [yS, zS] = southEdgeYZ(x);
+          const [yRim, zRim] = field.southRimYZ(x);
+          const yN = x >= -317.0 ? 462.0 : yRim;
+          const zN = x >= -317.0 ? 96.0 : Math.min(zRim, 118.0);
+          return rowFracs.map((f) => [x, lerp(yS, yN, f), lerp(zS, zN, f)]);
+        });
+
         for (let c = 0; c < grid.length - 1; c++) {
-          for (let r = 0; r < appYs.length - 1; r++) {
+          for (let r = 0; r < rowFracs.length - 1; r++) {
             const p00 = grid[c][r];
             const p10 = grid[c + 1][r];
             const p11 = grid[c + 1][r + 1];
@@ -1128,6 +1256,20 @@ function generateAllTiles(
             mb.addUpTri(p00, p10, p11, 0);
             mb.addUpTri(p00, p11, p01, 0);
           }
+        }
+        // East flank of southern tunnel approach (-269.0 to -263.9)
+        const eastXs = [-269.0, -263.9];
+        const eastGrid: Vec3[][] = eastXs.map((x) =>
+          rowFracs.map((f) => [x, lerp(375.0, 462.0, f), lerp(77.5, 96.0, f)]),
+        );
+        for (let r = 0; r < rowFracs.length - 1; r++) {
+          mb.addUpTri(eastGrid[0][r], eastGrid[1][r], eastGrid[1][r + 1], 0);
+          mb.addUpTri(
+            eastGrid[0][r],
+            eastGrid[1][r + 1],
+            eastGrid[0][r + 1],
+            0,
+          );
         }
       },
     ),

@@ -200,6 +200,7 @@ while true
                 if $BarrierCOM == 1
                 then
                     $BarrierCOM = 0
+                    $ENDGAME = 0
                     $ShoresideTestUnlock = 1
                     Memory.Write(0x8F4334, 4, 1, False) // CStats::CommercialPassed = 1 (lower & cycle Shoreside Lift Bridge)
                     TIMERA = 1000
@@ -208,6 +209,7 @@ while true
                     if $ShoresideTestUnlock == 1
                     then
                         $BarrierCOM = 1
+                        $ENDGAME = 0
                         $ShoresideTestUnlock = 0
                         Memory.Write(0x8F4334, 4, 0, False) // CStats::CommercialPassed = 0 (lock Shoreside Lift Bridge up)
                         TIMERA = 1000
