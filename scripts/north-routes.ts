@@ -701,17 +701,59 @@ export function buildNorthRoutesPlan(
          origin: [-325.0, 540.0, 120.0],
          build: (mb, field) => {
            const southApproach = densifyRoadPath(
-             [
-               [-280.0, 374.5, 77.5],
-               [-280.15, 400.0, 80.8],
-               [-280.28, 426.0, 84.6],
-             ],
-             8.0,
-           );
-           renderRibbon(mb, field, southApproach, 0, southApproach.pts.length - 1, {
-             skipLeftCurb: () => true,
-             skipRightCurb: () => true,
-           });
+                       [
+                         [-280.0, 374.5, 77.5],
+                         [-280.12, 402.0, 81.6],
+                         [-280.24, 428.0, 87.3],
+                         [-280.28, 433.2, 88.22],
+                       ],
+                       5.0,
+                     );
+                     renderRibbon(mb, field, southApproach, 0, southApproach.pts.length - 1, {
+                       skipLeftCurb: () => true,
+                       skipRightCurb: () => true,
+                     });
+                     // Wide asphalt shoulders bridging road edge (±6.0m) to tunnel walls (±10.6m)
+                     for (let i = 0; i < southApproach.pts.length - 1; i++) {
+                       const p0 = southApproach.pts[i];
+                       const p1 = southApproach.pts[i + 1];
+                       const t0 = southApproach.tangents[i];
+                       const t1 = southApproach.tangents[i + 1];
+                       const n0L: [number, number] = [-t0[1], t0[0]];
+                       const n1L: [number, number] = [-t1[1], t1[0]];
+                       const v0 = -southApproach.s[i] / 6.25;
+                       const v1 = -southApproach.s[i + 1] / 6.25;
+                       emitQuad(
+                         mb,
+                         [p0[0] + n0L[0] * 6.0, p0[1] + n0L[1] * 6.0, p0[2]],
+                         [p0[0] + n0L[0] * 10.6, p0[1] + n0L[1] * 10.6, p0[2]],
+                         [p1[0] + n1L[0] * 10.6, p1[1] + n1L[1] * 10.6, p1[2]],
+                         [p1[0] + n1L[0] * 6.0, p1[1] + n1L[1] * 6.0, p1[2]],
+                         0,
+                         1,
+                         v0,
+                         v1,
+                         ROAD_PRELIT,
+                         ROAD_PRELIT,
+                         2,
+                         [0, 0, 1],
+                       );
+                       emitQuad(
+                         mb,
+                         [p0[0] - n0L[0] * 10.6, p0[1] - n0L[1] * 10.6, p0[2]],
+                         [p0[0] - n0L[0] * 6.0, p0[1] - n0L[1] * 6.0, p0[2]],
+                         [p1[0] - n1L[0] * 6.0, p1[1] - n1L[1] * 6.0, p1[2]],
+                         [p1[0] - n1L[0] * 10.6, p1[1] - n1L[1] * 10.6, p1[2]],
+                         0,
+                         1,
+                         v0,
+                         v1,
+                         ROAD_PRELIT,
+                         ROAD_PRELIT,
+                         2,
+                         [0, 0, 1],
+                       );
+                     }
            renderRibbon(mb, field, eastTunnelPath, 0, eastTunnelPath.pts.length - 1, {
              alwaysEnclosed: true,
            });
@@ -881,15 +923,20 @@ export function buildNorthRoutesPlan(
     for (const d of [-4.6, -2.8, -1.0, 1.0, 2.8, 4.6]) {
       const bx = (p[0] + nL[0] * d - t[0] * 1.5).toFixed(2);
       const by = (p[1] + nL[1] * d - t[1] * 1.5).toFixed(2);
-      lines.push(
-        `1349, roadworkbarrier1, ${bx}, ${by}, ${(p[2] + 0.41).toFixed(3)}, 1, 1, 1, 0, 0, ${qz}, ${qw}`,
-      );
+      // Cedar Grove tunnel entrance construction barriers (left/right lane chicane)
+          lines.push(
+            `1349, roadworkbarrier1, -283.60, 418.00, 84.85, 1, 1, 1, 0, 0, 0, 1`,
+            `1349, roadworkbarrier1, -281.80, 418.00, 84.85, 1, 1, 1, 0, 0, 0, 1`,
+            `1349, roadworkbarrier1, -276.60, 424.00, 85.95, 1, 1, 1, 0, 0, 0, 1`,
+            `1349, roadworkbarrier1, -279.40, 438.28, 88.95, 1, 1, 1, 0, 0, 0, 1`,
+          );
     }
     for (const d of [-3.7, 0.0, 3.7]) {
       const cx = (p[0] + nL[0] * d - t[0] * 3.0).toFixed(2);
       const cy = (p[1] + nL[1] * d - t[1] * 3.0).toFixed(2);
       lines.push(
-        `1360, trafficcone, ${cx}, ${cy}, ${(p[2] + 0.32).toFixed(3)}, 1, 1, 1, 0, 0, ${qz}, ${qw}`,
+         `1360, trafficcone, -280.29, 452.00, 90.76, 1, 1, 1, 0, 0, 0, 1`,
+         `1360, trafficcone, -280.10, 424.00, 85.86, 1, 1, 1, 0, 0, 0, 1`,
       );
     }
     return lines;

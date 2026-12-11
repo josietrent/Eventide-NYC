@@ -487,7 +487,11 @@ function buildValleyTileGrid(
   routes: NorthRoutesPlan,
   row1ClearanceFn: (x: number) => number = () => 22.0,
 ) {
-  const corridorPts = routes.eastTunnelPath.pts;
+  const corridorPts: Vec3[] = [
+    [-280.28, 456.11, 88.2],
+    [-295.5, 471.8, 88.2],
+    ...routes.eastTunnelPath.pts,
+  ];
   const pt = (px: number, py: number): Vec3 => {
     const p = mb.pt(px, py);
     return [p[0], p[1], clampCorridorEnvelopeZ(p[0], p[1], p[2], corridorPts)];
@@ -740,7 +744,11 @@ function generateAllTiles(
   const pCrest541 = field.lodCrestPt(x541);
   const pCrest690 = field.lodCrestPt(x690);
   const pCrest825 = field.lodCrestPt(x825);
-  const corridorPts = routes.eastTunnelPath.pts;
+  const corridorPts: Vec3[] = [
+    [-280.28, 456.11, 88.2],
+    [-295.5, 471.8, 88.2],
+    ...routes.eastTunnelPath.pts,
+  ];
   const builds: TileBuild[] = [];
 
   // Tile 1..10c/n close-range ground tiles
@@ -1221,29 +1229,44 @@ function generateAllTiles(
       terrainDonorMatChunks,
       false,
       (mb) => {
-        const appXs = [-435.0, -405.8, -375.0, -345.7, -317.0, -304.0, -291.5];
+        const appXs = [
+          -429.4, -424.4, -390.8, -377.9, -355.2, -325.5, -308.0, -293.1,
+          -290.5,
+        ];
+        const curbKnots: [number, number, number][] = [
+          [-429.4, 364.55, 89.15],
+          [-424.4, 363.6, 89.35],
+          [-390.8, 361.9, 89.25],
+          [-377.9, 362.9, 88.15],
+          [-355.2, 366.4, 85.45],
+          [-325.5, 373.2, 81.2],
+          [-308.0, 376.3, 79.15],
+          [-293.1, 381.6, 77.35],
+          [-290.5, 382.4, 77.25],
+        ];
         const southEdgeYZ = (x: number): [number, number] => {
-          if (x <= -345.7) {
-            const t = Math.max(
-              0,
-              Math.min(1, (x - -430.0) / (-345.7 - -430.0)),
-            );
-            return [lerp(364.5, 366.5, t), lerp(88.2, 82.9, t)];
+          for (let i = 0; i < curbKnots.length - 1; i++) {
+            const [x0, y0, z0] = curbKnots[i];
+            const [x1, y1, z1] = curbKnots[i + 1];
+            if (x <= x1) {
+              const t = Math.max(0, Math.min(1, (x - x0) / (x1 - x0)));
+              return [lerp(y0, y1, t), lerp(z0, z1, t)];
+            }
           }
-          if (x <= -317.0) {
-            const t = (x - -345.7) / (-317.0 - -345.7);
-            return [lerp(366.5, 375.2, t), lerp(82.9, 78.9, t)];
-          }
-          const t = Math.max(0, Math.min(1, (x - -317.0) / (-291.5 - -317.0)));
-          return [lerp(375.2, 375.5, t), lerp(78.9, 78.2, t)];
+          const last = curbKnots[curbKnots.length - 1];
+          return [last[1], last[2]];
         };
 
         const rowFracs = [0.0, 0.25, 0.5, 0.75, 1.0];
         const grid: Vec3[][] = appXs.map((x) => {
           const [yS, zS] = southEdgeYZ(x);
           const [yRim, zRim] = field.southRimYZ(x);
-          const yN = x >= -317.0 ? 462.0 : yRim;
-          const zN = x >= -317.0 ? 96.0 : Math.min(zRim, 118.0);
+          const blend = Math.max(
+            0,
+            Math.min(1, (x - -375.0) / (-317.0 - -375.0)),
+          );
+          const yN = lerp(yRim, 456.0, blend);
+          const zN = lerp(Math.min(zRim, 114.0), 94.0, blend);
           return rowFracs.map((f) => [x, lerp(yS, yN, f), lerp(zS, zN, f)]);
         });
 
@@ -1257,10 +1280,11 @@ function generateAllTiles(
             mb.addUpTri(p00, p11, p01, 0);
           }
         }
+        // See: https://youtu.be/7o4EI_-5reA
         // East flank of southern tunnel approach (-269.0 to -263.9)
-        const eastXs = [-269.0, -263.9];
+        const eastXs = [-269.7, -263.9];
         const eastGrid: Vec3[][] = eastXs.map((x) =>
-          rowFracs.map((f) => [x, lerp(375.0, 462.0, f), lerp(77.5, 96.0, f)]),
+          rowFracs.map((f) => [x, lerp(382.4, 432.5, f), lerp(77.5, 88.0, f)]),
         );
         for (let r = 0; r < rowFracs.length - 1; r++) {
           mb.addUpTri(eastGrid[0][r], eastGrid[1][r], eastGrid[1][r + 1], 0);
