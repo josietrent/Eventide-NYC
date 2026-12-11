@@ -145,8 +145,8 @@ function buildTunnelConnectorKnots(
     ];
     return [[px, py, pz], p1, p2, p3, p4, p5, p6, p7, [tx, ty, tz]];
   } else {
-    const southStart: Vec3 = [-278.0, 374.5, 77.3];
-      const southMid: Vec3 = [-278.5, 395.0, 80.5];
+    const southStart: Vec3 = [-279.5, 374.5, 77.3];
+      const southMid: Vec3 = [-279.6, 395.0, 80.5];
       const tunnelMouth: Vec3 = [-280.28, 456.11, 94.0];
       const p1: Vec3 = [px + hx * 26.0, py + hy * 26.0, pz + 2.5];
       const p2: Vec3 = [-365.0, 520.0, 108.0];
@@ -232,10 +232,10 @@ export function buildNorthRoutesPlan(
       bestTargetZ = 160.0;
     }
 
-    if (bestDist < 16.0) {
-      const w = 1.0 - smoothstep(10.8, 16.0, bestDist);
-      return lerp(z, bestTargetZ - 0.45, w);
-    }
+    if (bestDist < 22.0) {
+          const w = 1.0 - smoothstep(12.0, 22.0, bestDist);
+          return lerp(z, bestTargetZ - 0.45, w);
+        }
     return z;
   };
 
