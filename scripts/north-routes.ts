@@ -703,7 +703,7 @@ export function buildNorthRoutesPlan(
         origin: [-325.0, 585.0, 132.0],
         build: (mb, field) => {
           renderRibbon(mb, field, eastTunnelPath, 0, eastTunnelPath.pts.length - 1, {
-            alwaysEnclosed: true,
+            alwaysEnclosed: false,
           });
         },
       },

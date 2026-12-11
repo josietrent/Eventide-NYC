@@ -180,7 +180,6 @@ function createMeshBuilder(origin: Vec3, field: TerrainField, isLod = false) {
       mat,
     });
   };
-
   const pt = (x: number, y: number): Vec3 => [x, y, field.groundZ(x, y, isLod)];
   return {
     mesh: { verts, uvs, prelit, tris } as MeshData,
@@ -488,6 +487,12 @@ function buildValleyTileGrid(
   routes: NorthRoutesPlan,
   row1ClearanceFn: (x: number) => number = () => 22.0,
 ) {
+  const corridorPts = routes.eastTunnelPath.pts;
+  const pt = (px: number, py: number): Vec3 => {
+    const p = mb.pt(px, py);
+    return [p[0], p[1], clampCorridorEnvelopeZ(p[0], p[1], p[2], corridorPts)];
+  };
+
   const cols: Vec3[][] = gridXs.map((x, idx) => {
     const isLeft = idx === 0;
     const isRight = idx === gridXs.length - 1;
@@ -498,7 +503,7 @@ function buildValleyTileGrid(
           ? isLeft
             ? rimSlice[0]
             : rimSlice[rimSlice.length - 1]
-          : mb.pt(x, y),
+          : pt(x, y),
       );
     }
     const [yLocalRim] = field.southRimYZ(x);
@@ -514,7 +519,7 @@ function buildValleyTileGrid(
     innerYs[0] = yRow1;
     routes.appendRoadBandYs(x, yRow1 + 1.5, yN, innerYs);
     const sorted = mergeSortedYs(innerYs.filter((v) => v >= yRow1 - 0.01));
-    return [mb.pt(x, yLocalRim), ...sorted.map((y) => mb.pt(x, y))];
+    return [pt(x, yLocalRim), ...sorted.map((y) => pt(x, y))];
   });
   for (let c = 0; c < cols.length - 1; c++) {
     zipperColumns(mb, cols[c].slice(1), cols[c + 1].slice(1));
@@ -604,6 +609,41 @@ function buildUplandStrip(
 // ============================================================================
 // Tile Generation
 // ============================================================================
+const clampCorridorEnvelopeZ = (
+  x: number,
+  y: number,
+  z: number,
+  pts: readonly Vec3[],
+): number => {
+  if (x < -375.0 || x > -275.0 || y < 450.0 || y > 535.0) return z;
+  if (pts.length === 0) return z;
+
+  let bestDistSq = Infinity;
+  let bestZ = pts[0][2];
+
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [ax, ay, az] = pts[i];
+    const [bx, by, bz] = pts[i + 1];
+    const dx = bx - ax;
+    const dy = by - ay;
+    const lenSq = dx * dx + dy * dy;
+    const t =
+      lenSq > 0
+        ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / lenSq))
+        : 0;
+    const px = ax + dx * t;
+    const py = ay + dy * t;
+    const distSq = (x - px) * (x - px) + (y - py) * (y - py);
+    if (distSq < bestDistSq) {
+      bestDistSq = distSq;
+      bestZ = az + (bz - az) * t;
+    }
+  }
+
+  if (bestDistSq > 16.0 * 16.0) return z;
+  return Math.min(z, bestZ - 1.5);
+};
+
 function generateAllTiles(
   field: TerrainField,
   routes: NorthRoutesPlan,
@@ -701,68 +741,93 @@ function generateAllTiles(
   const pCrest541 = field.lodCrestPt(x541);
   const pCrest690 = field.lodCrestPt(x690);
   const pCrest825 = field.lodCrestPt(x825);
-
+  const corridorPts = routes.eastTunnelPath.pts;
   const builds: TileBuild[] = [];
 
   // Tile 1..10c/n close-range ground tiles
   builds.push(
-    makeTile("nshore_gnd01", [-692.0, 778.0, 140.0], terrainDonorMatChunks, false, (mb) => {
-      const wRim = field.westRim;
-      const x0 = rim[i754][0];
-      const col0Pts = boundaryColYs(x0, field, routes).map((y, j) =>
-        j === 0 ? rim[i754] : mb.pt(x0, y),
-      );
-      let wi = 0, ci = 0;
-      while (wi < wRim.length - 1 || ci < col0Pts.length - 1) {
-        if (wi === wRim.length - 1) {
-          mb.addUpTri(wRim[wi], col0Pts[ci], col0Pts[ci + 1], 0);
-          ci++;
-        } else if (ci === col0Pts.length - 1) {
-          mb.addUpTri(wRim[wi], col0Pts[ci], wRim[wi + 1], 0);
-          wi++;
-        } else if (wRim[wi + 1][1] <= col0Pts[ci + 1][1]) {
-          mb.addUpTri(wRim[wi], col0Pts[ci], wRim[wi + 1], 0);
-          wi++;
-        } else {
-          mb.addUpTri(wRim[wi], col0Pts[ci], col0Pts[ci + 1], 0);
-          ci++;
+    makeTile(
+      "nshore_gnd01",
+      [-692.0, 778.0, 140.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        const wRim = field.westRim;
+        const x0 = rim[i754][0];
+        const col0Pts: Vec3[] = boundaryColYs(x0, field, routes).map((y, j) => {
+          const pt = j === 0 ? rim[i754] : mb.pt(x0, y);
+          return [
+            pt[0],
+            pt[1],
+            clampCorridorEnvelopeZ(pt[0], pt[1], pt[2], corridorPts),
+          ];
+        });
+        let wi = 0,
+          ci = 0;
+        while (wi < wRim.length - 1 || ci < col0Pts.length - 1) {
+          if (wi === wRim.length - 1) {
+            mb.addUpTri(wRim[wi], col0Pts[ci], col0Pts[ci + 1], 0);
+            ci++;
+          } else if (ci === col0Pts.length - 1) {
+            mb.addUpTri(wRim[wi], col0Pts[ci], wRim[wi + 1], 0);
+            wi++;
+          } else if (wRim[wi + 1][1] <= col0Pts[ci + 1][1]) {
+            mb.addUpTri(wRim[wi], col0Pts[ci], wRim[wi + 1], 0);
+            wi++;
+          } else {
+            mb.addUpTri(wRim[wi], col0Pts[ci], col0Pts[ci + 1], 0);
+            ci++;
+          }
         }
-      }
-      buildValleyTileGrid(
-        mb,
-        rim.slice(i754, i597 + 1),
-        [rim[i754][0], rim[i754 + 1][0], rim[i754 + 2][0], rim[i597][0]],
-        field,
-        routes,
-      );
-    }),
+        buildValleyTileGrid(
+          mb,
+          rim.slice(i754, i597 + 1),
+          [rim[i754][0], rim[i754 + 1][0], rim[i754 + 2][0], rim[i597][0]],
+          field,
+          routes,
+        );
+      },
+    ),
   );
 
   builds.push(
-    makeTile("nshore_gnd02", [-496.0, 766.0, 150.0], terrainDonorMatChunks, false, (mb) => {
-      buildValleyTileGrid(
-        mb,
-        rim.slice(i597, i395 + 1),
-        [rim[i597][0], -527.01, -466.58, rim[i395][0]],
-        field,
-        routes,
-      );
-    }),
+    makeTile(
+      "nshore_gnd02",
+      [-496.0, 766.0, 150.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        buildValleyTileGrid(
+          mb,
+          rim.slice(i597, i395 + 1),
+          [rim[i597][0], -527.01, -466.58, rim[i395][0]],
+          field,
+          routes,
+        );
+      },
+    ),
   );
 
   builds.push(
       makeTile("nshore_gnd03", [-295.0, 650.0, 130.0], terrainDonorMatChunks, false, (mb) => {
         const approachXs = [rim[i395][0], -362.0, -329.38, -296.0, -263.9];
         const approachYs = [445.0, 480.0, 520.0, 560.0, 595.0];
+        const clampPt = (pt: Vec3): Vec3 => [
+          pt[0],
+          pt[1],
+          clampCorridorEnvelopeZ(pt[0], pt[1], pt[2], corridorPts),
+        ];
         const appCols: Vec3[][] = approachXs.map((x) => {
           const [yRimX] = field.southRimYZ(x);
           const ys = approachYs.filter((y) => y < yRimX - 4.0);
-          return [...ys.map((y) => mb.pt(x, y)), mb.pt(x, yRimX)];
+          return [
+            ...ys.map((y) => clampPt(mb.pt(x, y))),
+            clampPt(mb.pt(x, yRimX)),
+          ];
         });
         for (let c = 0; c < appCols.length - 1; c++) {
           zipperColumns(mb, appCols[c], appCols[c + 1]);
         }
-
         buildValleyTileGrid(
           mb,
           rim.slice(i395, i194 + 1),
@@ -1070,46 +1135,59 @@ function generateAllTiles(
 
   // Denser LODnshorgnd grid (drawDist=2000)
   builds.push(
-    makeTile("LODnshorgnd", [0.0, 930.0, 150.0], terrainDonorMatChunks, false, (mb) => {
-      const lodXs = [
-        rim[0][0],
-        -689.357,
-        -597.898,
-        -496.5,
-        -395.251,
-        -295.0,
-        -194.2,
-        -115.0,
-        -42.16,
-        31.51,
-        130.0,
-        239.17,
-        316.0,
-        390.0,
-        541.66,
-        690.0,
-        825.18,
-      ];
-      const lodFracs = [0.0, 0.16, 0.33, 0.5, 0.67, 0.84, 1.0];
-      const lodSouthY = (x: number): number =>
-        x <= -167.45 ? field.southRimYZ(x)[0] : field.lodCrestPt(x)[1];
-      for (let c = 0; c < lodXs.length - 1; c++) {
-        const x0 = lodXs[c];
-        const x1 = lodXs[c + 1];
-        const ys0 = lodSouthY(x0);
-        const yn0 = field.northEdgeY(x0);
-        const ys1 = lodSouthY(x1);
-        const yn1 = field.northEdgeY(x1);
-        for (let r = 0; r < lodFracs.length - 1; r++) {
-          const p0 = mb.pt(x0, lerp(ys0, yn0, lodFracs[r]));
-          const p1 = mb.pt(x1, lerp(ys1, yn1, lodFracs[r]));
-          const p2 = mb.pt(x1, lerp(ys1, yn1, lodFracs[r + 1]));
-          const p3 = mb.pt(x0, lerp(ys0, yn0, lodFracs[r + 1]));
-          mb.addUpTri(p0, p1, p2, 0);
-          mb.addUpTri(p0, p2, p3, 0);
+    makeTile(
+      "LODnshorgnd",
+      [0.0, 930.0, 150.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        const lodXs = [
+          rim[0][0],
+          -689.357,
+          -597.898,
+          -496.5,
+          -395.251,
+          -295.0,
+          -194.2,
+          -115.0,
+          -42.16,
+          31.51,
+          130.0,
+          239.17,
+          316.0,
+          390.0,
+          541.66,
+          690.0,
+          825.18,
+        ];
+        const lodFracs = [0.0, 0.16, 0.33, 0.5, 0.67, 0.84, 1.0];
+        const lodSouthY = (x: number): number =>
+          x <= -167.45 ? field.southRimYZ(x)[0] : field.lodCrestPt(x)[1];
+        const clampPt = (pt: Vec3): Vec3 => [
+          pt[0],
+          pt[1],
+          clampCorridorEnvelopeZ(pt[0], pt[1], pt[2], corridorPts),
+        ];
+
+        for (let c = 0; c < lodXs.length - 1; c++) {
+          const x0 = lodXs[c];
+          const x1 = lodXs[c + 1];
+          const ys0 = lodSouthY(x0);
+          const yn0 = field.northEdgeY(x0);
+          const ys1 = lodSouthY(x1);
+          const yn1 = field.northEdgeY(x1);
+
+          for (let r = 0; r < lodFracs.length - 1; r++) {
+            const p0 = clampPt(mb.pt(x0, lerp(ys0, yn0, lodFracs[r])));
+            const p1 = clampPt(mb.pt(x1, lerp(ys1, yn1, lodFracs[r])));
+            const p2 = clampPt(mb.pt(x1, lerp(ys1, yn1, lodFracs[r + 1])));
+            const p3 = clampPt(mb.pt(x0, lerp(ys0, yn0, lodFracs[r + 1])));
+            mb.addUpTri(p0, p1, p2, 0);
+            mb.addUpTri(p0, p2, p3, 0);
+          }
         }
-      }
-    }),
+      },
+    ),
   );
 
   // Route & tunnel connector tiles from north-routes.ts
