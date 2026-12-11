@@ -357,89 +357,132 @@ export function buildNorthRoutesPlan(
         opts.alwaysEnclosed || (opts.enclosedTube && gZ > midP[2] + 2.0);
 
       if (underground) {
-        const wallH = 8.5;
-        const halfW = 9.5;
-        const lWall0 = off(p0, n0L, halfW, wallH);
-        const lWall1 = off(p1, n1L, halfW, wallH);
-        const rWall0 = off(p0, n0L, -halfW, wallH);
-        const rWall1 = off(p1, n1L, -halfW, wallH);
-        emitQuad(
-          mb,
-          off(p0, n0L, 6.0),
-          off(p0, n0L, halfW),
-          off(p1, n1L, halfW),
-          off(p1, n1L, 6.0),
-          0,
-          1,
-          uPave0,
-          uPave1,
-          0xff888888,
-          0xff888888,
-          1,
-          UP,
-        );
-        emitQuad(
-          mb,
-          off(p0, n0L, -halfW),
-          off(p0, n0L, -6.0),
-          off(p1, n1L, -6.0),
-          off(p1, n1L, -halfW),
-          0,
-          1,
-          uPave0,
-          uPave1,
-          0xff888888,
-          0xff888888,
-          1,
-          UP,
-        );
-        emitQuad(
-          mb,
-          off(p0, n0L, halfW),
-          lWall0,
-          lWall1,
-          off(p1, n1L, halfW),
-          0,
-          1,
-          uCurb0,
-          uCurb1,
-          0xff7a7a7a,
-          0xff7a7a7a,
-          1,
-          [-n0L[0], -n0L[1], 0],
-        );
-        emitQuad(
-          mb,
-          rWall0,
-          off(p0, n0L, -halfW),
-          off(p1, n1L, -halfW),
-          rWall1,
-          0,
-          1,
-          uCurb0,
-          uCurb1,
-          0xff7a7a7a,
-          0xff7a7a7a,
-          1,
-          [n0L[0], n0L[1], 0],
-        );
-        emitQuad(
-          mb,
-          lWall0,
-          rWall0,
-          rWall1,
-          lWall1,
-          0,
-          3,
-          uPave0,
-          uPave1,
-          0xff626262,
-          0xff626262,
-          1,
-          [0, 0, -1],
-        );
-        continue;
-      }
+              const wallKneeH = 4.6;
+              const wallH = 8.5;
+              const halfW = 9.5;
+              const crownHalfW = 5.2;
+      
+              const lKnee0 = off(p0, n0L, halfW, wallKneeH);
+              const lKnee1 = off(p1, n1L, halfW, wallKneeH);
+              const rKnee0 = off(p0, n0L, -halfW, wallKneeH);
+              const rKnee1 = off(p1, n1L, -halfW, wallKneeH);
+      
+              const lCrown0 = off(p0, n0L, crownHalfW, wallH);
+              const lCrown1 = off(p1, n1L, crownHalfW, wallH);
+              const rCrown0 = off(p0, n0L, -crownHalfW, wallH);
+              const rCrown1 = off(p1, n1L, -crownHalfW, wallH);
+      
+              // Shoulders
+              emitQuad(
+                mb,
+                off(p0, n0L, 6.0),
+                off(p0, n0L, halfW),
+                off(p1, n1L, halfW),
+                off(p1, n1L, 6.0),
+                0,
+                1,
+                uPave0,
+                uPave1,
+                0xff888888,
+                0xff888888,
+                1,
+                UP,
+              );
+              emitQuad(
+                mb,
+                off(p0, n0L, -halfW),
+                off(p0, n0L, -6.0),
+                off(p1, n1L, -6.0),
+                off(p1, n1L, -halfW),
+                0,
+                1,
+                uPave0,
+                uPave1,
+                0xff888888,
+                0xff888888,
+                1,
+                UP,
+              );
+              // Lower vertical walls
+              emitQuad(
+                mb,
+                off(p0, n0L, halfW),
+                lKnee0,
+                lKnee1,
+                off(p1, n1L, halfW),
+                0,
+                1,
+                uCurb0,
+                uCurb1,
+                0xff7a7a7a,
+                0xff7a7a7a,
+                1,
+                [-n0L[0], -n0L[1], 0],
+              );
+              emitQuad(
+                mb,
+                rKnee0,
+                off(p0, n0L, -halfW),
+                off(p1, n1L, -halfW),
+                rKnee1,
+                0,
+                1,
+                uCurb0,
+                uCurb1,
+                0xff7a7a7a,
+                0xff7a7a7a,
+                1,
+                [n0L[0], n0L[1], 0],
+              );
+              // Upper chamfered corner bevels
+              emitQuad(
+                mb,
+                lKnee0,
+                lCrown0,
+                lCrown1,
+                lKnee1,
+                0,
+                1,
+                uCurb0,
+                uCurb1,
+                0xff6e6e6e,
+                0xff6e6e6e,
+                1,
+                [-n0L[0] * 0.7, -n0L[1] * 0.7, -0.7],
+              );
+              emitQuad(
+                mb,
+                rCrown0,
+                rKnee0,
+                rKnee1,
+                rCrown1,
+                0,
+                1,
+                uCurb0,
+                uCurb1,
+                0xff6e6e6e,
+                0xff6e6e6e,
+                1,
+                [n0L[0] * 0.7, n0L[1] * 0.7, -0.7],
+              );
+              // Top crown ceiling
+              emitQuad(
+                mb,
+                lCrown0,
+                rCrown0,
+                rCrown1,
+                lCrown1,
+                0,
+                2,
+                uPave0,
+                uPave1,
+                0xff626262,
+                0xff626262,
+                1,
+                [0, 0, -1],
+              );
+              continue;
+            }
 
       if (!skipLeft) {
         const l6u0 = off(p0, n0L, 6.0, 0.16);
@@ -703,9 +746,9 @@ export function buildNorthRoutesPlan(
            const southApproach = densifyRoadPath(
                        [
                          [-280.0, 374.5, 77.5],
-                         [-280.12, 402.0, 81.6],
-                         [-280.24, 428.0, 87.3],
-                         [-280.28, 433.2, 88.22],
+                         [-280.12, 402.0, 81.4],
+                         [-280.24, 428.0, 86.5],
+                         [-280.28, 434.5, 87.55],
                        ],
                        5.0,
                      );

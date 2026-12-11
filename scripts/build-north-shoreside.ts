@@ -490,6 +490,9 @@ function buildValleyTileGrid(
   const corridorPts: Vec3[] = [
     [-280.28, 456.11, 88.2],
     [-295.5, 471.8, 88.2],
+    [-310.7, 487.5, 88.2],
+    [-325.0, 490.0, 88.8],
+    [-336.0, 493.0, 90.0],
     ...routes.eastTunnelPath.pts,
   ];
   const pt = (px: number, py: number): Vec3 => {
@@ -643,7 +646,9 @@ const clampCorridorEnvelopeZ = (
     }
   }
 
-  if (bestDistSq > 24.0 * 24.0) return z;
+  // Keep narrow walking squeeze between y=512 and y=620; clear roadbed before y=512 and after y=620
+  const maxRadius = y >= 512.0 && y <= 620.0 ? 14.5 : 24.0;
+  if (bestDistSq > maxRadius * maxRadius) return z;
   return Math.min(z, bestZ - 1.5);
 };
 
@@ -751,6 +756,29 @@ function generateAllTiles(
   ];
   const builds: TileBuild[] = [];
 
+  builds.push(
+    makeTile(
+      "nshore_plug",
+      [-368.08, 635.21, 150.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
+        // Angled grass mound sealing the upper tunnel exit until $ENDGAME == 1
+        const pts: Vec3[] = [
+          [-11.0, -7.0, -0.5],
+          [11.0, -7.0, -0.5],
+          [11.0, 7.0, -0.5],
+          [-11.0, 7.0, -0.5],
+          [-11.0, 0.0, 8.5],
+          [11.0, 0.0, 8.5],
+        ];
+        mb.addUpTri(pts[0], pts[1], pts[5], 0);
+        mb.addUpTri(pts[0], pts[5], pts[4], 0);
+        mb.addUpTri(pts[4], pts[5], pts[2], 0);
+        mb.addUpTri(pts[4], pts[2], pts[3], 0);
+      },
+    ),
+  );
   // Tile 1..10c/n close-range ground tiles
   builds.push(
     makeTile(
@@ -825,12 +853,15 @@ function generateAllTiles(
         const approachXs = [
           rim[i395][0],
           -362.0,
+          -346.0,
           -329.38,
           -296.0,
           -280.0,
           -263.9,
         ];
-        const approachYs = [445.0, 480.0, 520.0, 560.0, 595.0];
+        const approachYs = [
+          445.0, 480.0, 493.0, 502.0, 520.0, 560.0, 595.0, 635.0,
+        ];
         const clampPt = (pt: Vec3): Vec3 => [
           pt[0],
           pt[1],
@@ -850,7 +881,21 @@ function generateAllTiles(
         buildValleyTileGrid(
           mb,
           rim.slice(i395, i194 + 1),
-          [rim[i395][0], -362.0, -329.38, -296.0, -280.0, -263.9, rim[i194][0]],
+          [
+            rim[i395][0],
+            -362.0,
+            -346.0,
+            -329.38,
+            -296.0,
+            -280.0,
+            -263.9,
+            -256.0,
+            -244.0,
+            -236.0,
+            -214.0,
+            -204.0,
+            rim[i194][0],
+          ],
           field,
           routes,
           (x) => (x >= -264 ? 10.0 : 22.0),
@@ -1265,9 +1310,13 @@ function generateAllTiles(
             0,
             Math.min(1, (x - -375.0) / (-317.0 - -375.0)),
           );
-          const yN = lerp(yRim, 456.0, blend);
-          const zN = lerp(Math.min(zRim, 114.0), 94.0, blend);
-          return rowFracs.map((f) => [x, lerp(yS, yN, f), lerp(zS, zN, f)]);
+          const yN = lerp(yRim, 434.5, blend);
+          const zN = lerp(Math.min(zRim, 114.0), 87.55, blend);
+          return rowFracs.map((f) => {
+            const wy = lerp(yS, yN, f);
+            const wz = lerp(zS, zN, f);
+            return [x, wy, clampCorridorEnvelopeZ(x, wy, wz, corridorPts)];
+          });
         });
 
         for (let c = 0; c < grid.length - 1; c++) {

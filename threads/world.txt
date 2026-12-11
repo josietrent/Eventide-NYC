@@ -16,6 +16,7 @@ Alloc($HiddenPkgRES3Created, 4987)
 Alloc($HiddenPkgRES4Created, 4988)
 Alloc($BansheeCedarGen, 4989)
 Alloc($BansheeCedarCreated, 4990)
+Alloc($ShorsesideOpen, 4991)
 Alloc($SprayBlipIND, 4994)
 Alloc($SprayBlipCOM, 4995)
 Alloc($SprayBlipRES, 4996)
@@ -30,11 +31,16 @@ int DamSphereRES = 0
 int SprayNeed = 0
 int SprayCar = 0
 int SprayCarHP = 0
+int TunnelPlugObj = 0
+int TunnelPlugHelpShown = 0
+float PlayerX = 0.0
+float PlayerY = 0.0
+float PlayerZ = 0.0
 
 while not Player.IsPlaying($player)
     wait 0
 end
-
+$ShorsesideOpen = 0
 Camera.SetFadingColor(40, 0, 70)
 if $BarrierIND == 0
 then
@@ -603,6 +609,75 @@ while true
                 Blip.Remove($AK47RoofRESBlip)
                 $AK47RoofRESBlip = 0
             end
+        end
+        // North Shoreside tunnel overgrowth plug (model 3174 = nshore_plug):
+        // Active while $ENDGAME == 0; removed once $ENDGAME == 1
+        if $ENDGAME == 0
+        then
+            if TunnelPlugObj == 0
+            then
+                if Streaming.IsCollisionInMemory(LevelName.Suburban)
+                then
+                    Streaming.RequestModel(3174)
+                    Streaming.LoadAllModelsNow()
+                    if Streaming.HasModelLoaded(3174)
+                    then
+                        TunnelPlugObj = Object.Create(3174, -368.08, 635.21, 150.0)
+                        Object.SetHeading(TunnelPlugObj, 330.0)
+                        Streaming.MarkModelAsNoLongerNeeded(3174)
+                    end
+                end
+            else
+                if not Streaming.IsCollisionInMemory(LevelName.Suburban)
+                then
+                    if Object.DoesExist(TunnelPlugObj)
+                    then
+                        Object.Delete(TunnelPlugObj)
+                    end
+                    TunnelPlugObj = 0
+                end
+            end
+
+            // Print Help Message once when approaching the overgrown plug before Shoreside is done
+            if and
+                $ShorsesideOpen == 0
+                Streaming.IsCollisionInMemory(LevelName.Suburban)
+            then
+                Player.GetCoordinates($player, PlayerX, PlayerY, PlayerZ)
+                if and
+                    PlayerX > -390.0
+                    PlayerX < -346.0
+                    PlayerY > 613.0
+                    PlayerY < 657.0
+                    PlayerZ > 142.0
+                    PlayerZ < 162.0
+                then
+                    if TunnelPlugHelpShown == 0
+                    then
+                        Text.PrintHelpFormatted("It looks like the tunnel has become ~g~overgrown~w~ with Eventide Flora~w~.")
+                        TunnelPlugHelpShown = 1
+                    end
+                else
+                    if or
+                        PlayerX < -400.0
+                        PlayerX > -336.0
+                        PlayerY < 603.0
+                        PlayerY > 667.0
+                    then
+                        TunnelPlugHelpShown = 0
+                    end
+                end
+            end
+        else
+            if not TunnelPlugObj == 0
+            then
+                if Object.DoesExist(TunnelPlugObj)
+                then
+                    Object.Delete(TunnelPlugObj)
+                end
+                TunnelPlugObj = 0
+            end
+            TunnelPlugHelpShown = 0
         end
 
         // Vice-City-style food vendor healing at Dong's Noodle Shop (Chinatown) in freeroam
