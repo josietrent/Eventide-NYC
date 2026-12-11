@@ -226,6 +226,22 @@ while true
                     wait 0
                 end
             end
+            if Pad.IsKeyPressed(KeyCode.G)
+            then
+                if $ENDGAME == 0
+                then
+                    $ENDGAME = 1
+                    TIMERA = 1000
+                    Text.PrintHelp('GRASS')
+                else
+                    $ENDGAME = 0
+                    TIMERA = 1000
+                    Text.PrintHelp('GRASS')
+                end
+                while Pad.IsKeyPressed(KeyCode.G)
+                    wait 0
+                end
+            end
         end
 
     if TIMERA < 1000
