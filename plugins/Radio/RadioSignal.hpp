@@ -172,6 +172,120 @@ inline float ComputeTropoDuctingFactor() {
   return Clamp01(diurnal * weatherScale);
 }
 
+struct TerrainRidge {
+  float x1, y1;
+  float x2, y2;
+  float zCrest;
+  float endFeather; // meters of soft taper past segment endpoints
+  float maxStatic;  // peak static target when deeply shadowed (0..1)
+  float progAtten;  // peak program gain reduction (0..1)
+};
+
+inline void ApplyTerrainLineOfSightShadow(float txX, float txY, float txZ,
+                                          float px, float py, float pz,
+                                          float *outProgGain,
+                                          float *outStaticGain) {
+  static constexpr TerrainRidge kRidges[] = {
+      // 1. Portland East Beach / St. Mark's & Harwood coastal bluff (~52 m)
+      {1335.0f, -595.0f, 1315.0f, 25.0f, 52.0f, 45.0f, 0.86f, 0.44f},
+      // 2. Staunton West Aspatria / Rockford coastal bluff (~36 m)
+      {-145.0f, -410.0f, -95.0f, 130.0f, 36.0f, 45.0f, 0.84f, 0.48f},
+      // 3. Liberty Memorial Coliseum (Clnm_stadium, ~81 m)
+      {35.0f, -245.0f, 55.0f, 35.0f, 81.0f, 35.0f, 0.80f, 0.42f},
+      // 4. Shoreside Cedar Grove northern mountain ridge (~95 m)
+      {-930.0f, 495.0f, -260.0f, 465.0f, 95.0f, 65.0f, 0.92f, 0.56f},
+      // 5. Cochrane Dam eastern rock wall (~94 m)
+      {-845.0f, 260.0f, -865.0f, 510.0f, 94.0f, 45.0f, 0.90f, 0.54f},
+      // 6. Wichita Gardens / Pike Creek bluff (~48 m)
+      {-680.0f, -140.0f, -460.0f, 90.0f, 48.0f, 40.0f, 0.78f, 0.36f},
+      // 7. Francis Intl Airport terminal / southern seawall (~34 m)
+      {-1180.0f, -680.0f, -820.0f, -490.0f, 34.0f, 50.0f, 0.68f, 0.24f},
+  };
+
+  const float rx = px - txX;
+  const float ry = py - txY;
+  const float rayLen = std::hypot(rx, ry);
+  if (rayLen < 1.0f) {
+    return;
+  }
+
+  float peakShadow = 0.0f;
+  float peakStaticTarget = 0.0f;
+  float peakProgAtten = 0.0f;
+
+  for (const auto &r : kRidges) {
+    const float sx = r.x2 - r.x1;
+    const float sy = r.y2 - r.y1;
+    const float segLen = std::hypot(sx, sy);
+    if (segLen < 1.0f) {
+      continue;
+    }
+
+    const float denom = rx * sy - ry * sx;
+    if (std::fabs(denom) < 1e-4f) {
+      continue; // Ray parallel to ridge
+    }
+
+    const float qpx = r.x1 - txX;
+    const float qpy = r.y1 - txY;
+    const float s = (qpx * sy - qpy * sx) / denom; // 0..1 along tx -> player
+    const float t = (qpx * ry - qpy * rx) / denom; // 0..1 along ridge segment
+
+    // Ridge must lie strictly between transmitter and receiver
+    if (s <= 0.02f || s >= 0.995f) {
+      continue;
+    }
+
+    // Smooth feathering past segment endpoints (capes/coves)
+    const float endMargin = r.endFeather / segLen;
+    if (t < -endMargin || t > 1.0f + endMargin) {
+      continue;
+    }
+    float endWeight = 1.0f;
+    if (t < 0.0f) {
+      endWeight = 1.0f - (-t / endMargin);
+    } else if (t > 1.0f) {
+      endWeight = 1.0f - ((t - 1.0f) / endMargin);
+    }
+    endWeight = Clamp01(endWeight);
+
+    // True geometric angles from transmitter -> crest and crest -> receiver
+    const float dTxToCrest = s * rayLen;
+    const float dCrestToRx = (1.0f - s) * rayLen;
+    if (dTxToCrest < 1.0f || dCrestToRx < 1.0f) {
+      continue;
+    }
+
+    // Angle of ray from TX to ridge crest vs. ray from crest to RX (radians)
+    const float slopeTxToCrest = (r.zCrest - txZ) / dTxToCrest;
+    const float slopeCrestToRx = (pz - r.zCrest) / dCrestToRx;
+    const float diffAngle = slopeTxToCrest - slopeCrestToRx; // > 0 when blocked
+
+    // Grazing Fresnel zone starts ~0.015 rad (~0.85 deg) before geometric
+    // shadow
+    if (diffAngle <= -0.015f) {
+      continue;
+    }
+
+    // Sharp knife-edge loss close to the mountain wall (steep diffAngle) that
+    // naturally recovers into listenable diffracted mono as dCrestToRx grows
+    // and diffAngle flattens out
+    const float knifeEdge = Clamp01((diffAngle + 0.015f) / 0.16f);
+    const float w = knifeEdge * endWeight;
+    if (w > peakShadow) {
+      peakShadow = w;
+      peakStaticTarget = r.maxStatic;
+      peakProgAtten = r.progAtten;
+    }
+  }
+
+  if (peakShadow > 0.0f) {
+    *outProgGain *= (1.0f - peakProgAtten * peakShadow);
+    *outStaticGain = *outStaticGain +
+                     (peakStaticTarget - *outStaticGain) * (0.82f * peakShadow);
+  }
+}
+
 inline void ComputeHeadRadioSignalMix(float *outProgGain,
                                       float *outStaticGain) {
   const void *entity = GetPlayerEntity();
@@ -186,6 +300,7 @@ inline void ComputeHeadRadioSignalMix(float *outProgGain,
   const float pz = GetEntityPosZ(entity);
   const int32_t coll =
       *reinterpret_cast<const int32_t *>(ADDR_COLLISION_IN_MEMORY);
+  const bool inBoat = IsPlayerInRadioBoat();
 
   const float dx = px - HEAD_TX_X;
   const float dy = py - HEAD_TX_Y;
@@ -197,7 +312,9 @@ inline void ComputeHeadRadioSignalMix(float *outProgGain,
   // suffer heavy static.
   const float tropo = ComputeTropoDuctingFactor();
   const float elev = Clamp01((pz - 16.0f) / 65.0f);
-  const float effDist = dist * (1.03f - 0.15f * elev - 0.20f * tropo);
+  const float seaFactor = inBoat ? 0.08f : 0.0f;
+  const float effDist =
+      dist * (1.03f - 0.15f * elev - 0.20f * tropo - seaFactor);
 
   if (effDist <= 620.0f) {
     *outProgGain = 1.0f;
@@ -220,7 +337,7 @@ inline void ComputeHeadRadioSignalMix(float *outProgGain,
     *outStaticGain = 0.80f + 0.14f * t;
   }
 
-  if (coll == LEVEL_COMMERCIAL) {
+  if (coll == LEVEL_COMMERCIAL && !inBoat) {
     // Mid/south Staunton skyscraper shadow (strongest west of X = 395, lighter
     // along the eastern waterfront edge at X = 395..450)
     const float westOfShore = Clamp01((435.0f - px) / 95.0f);
@@ -232,6 +349,7 @@ inline void ComputeHeadRadioSignalMix(float *outProgGain,
       *outStaticGain =
           *outStaticGain + (0.78f - *outStaticGain) * (0.36f * stauntonCanyon);
     }
+
     // Belleville Park open basin & hill (X = -45..95, Y = -890..-480):
     // reduces canyon attenuation inside the open park and clears on the ridge.
     const float parkX =
@@ -244,19 +362,6 @@ inline void ComputeHeadRadioSignalMix(float *outProgGain,
       *outProgGain =
           *outProgGain + (0.88f - *outProgGain) * (0.45f * parkRelief);
       *outStaticGain *= (1.0f - 0.55f * parkRelief);
-    }
-    // Liberty Memorial Coliseum (top Z = 80.86 m) blocks the direct ENE/E ray
-    // from Harwood along the western stadium loop road (e.g. (-166.37, -99.73))
-    const float stadLineX = 95.0f + 0.50f * (py - 80.0f);
-    const float stadWest = Clamp01((stadLineX + 25.0f - px) / 55.0f);
-    const float stadNorth = Clamp01((105.0f - py) / 45.0f);
-    const float stadSouth = Clamp01((py - (-315.0f)) / 50.0f);
-    const float stadElev = 1.0f - Clamp01((pz - 20.0f) / 45.0f);
-    const float headStadiumShadow = stadWest * stadNorth * stadSouth * stadElev;
-    if (headStadiumShadow > 0.0f) {
-      *outProgGain *= (1.0f - 0.28f * headStadiumShadow);
-      *outStaticGain = *outStaticGain +
-                       (0.76f - *outStaticGain) * (0.48f * headStadiumShadow);
     }
 
     // Tall brick towers east of the avenue & Liberty Campus courtyard
@@ -295,7 +400,7 @@ inline void ComputeHeadRadioSignalMix(float *outProgGain,
           *outStaticGain + (0.58f - *outStaticGain) * (0.34f * localDip);
     }
 
-  } else if (coll == LEVEL_SUBURBAN) {
+  } else if (coll == LEVEL_SUBURBAN && !inBoat) {
     // Upstate (Shoreside Vale) valley dead-zone penalty from the sabotaged
     // antenna: Wichita Gardens, Pike Creek basin, Airport, and Dam floor sit in
     // thick "frying bacon" static below Z = 38 m, while climbing Cedar Grove's
@@ -311,31 +416,6 @@ inline void ComputeHeadRadioSignalMix(float *outProgGain,
     // Climbing the Cedar Grove ridge restores listenable mono/blended signal
     *outProgGain = *outProgGain + (0.78f - *outProgGain) * (0.75f * ridgeClimb);
     *outStaticGain *= (1.0f - 0.68f * ridgeClimb);
-
-    // Northern mountain & western Cedar Grove bluff shadow (blind side of the
-    // ridge relative to Harwood at (1015.29, -48.10)):
-    float bluffShadow = 0.0f;
-    if (py > 495.0f && px < -350.0f) {
-      const float northSlope = Clamp01((py - 495.0f) / 45.0f);
-      const float westExtent = Clamp01(((-350.0f) - px) / 300.0f);
-      bluffShadow = northSlope * westExtent;
-    }
-
-    const float westBaseX =
-        Clamp01((px - (-945.0f)) / 25.0f) * Clamp01(((-825.0f) - px) / 35.0f);
-    const float westBaseY =
-        Clamp01((py - 325.0f) / 30.0f) * Clamp01((505.0f - py) / 25.0f);
-    const float westBaseElev = 1.0f - Clamp01((pz - 48.0f) / 26.0f);
-    const float westBluffShadow = westBaseX * westBaseY * westBaseElev;
-    if (westBluffShadow > bluffShadow) {
-      bluffShadow = westBluffShadow;
-    }
-
-    if (bluffShadow > 0.0f) {
-      *outProgGain *= (1.0f - 0.38f * bluffShadow);
-      *outStaticGain =
-          *outStaticGain + (0.90f - *outStaticGain) * (0.48f * bluffShadow);
-    }
 
     // Shoreside Lift Bridge deck sits above the valley clutter
     float bridgeW = 0.0f;
@@ -365,11 +445,14 @@ inline void ComputeHeadRadioSignalMix(float *outProgGain,
     }
   }
 
+  ApplyTerrainLineOfSightShadow(HEAD_TX_X, HEAD_TX_Y, 225.80f, px, py, pz,
+                                outProgGain, outStaticGain);
   ApplyUndergroundFade(px, py, pz, true, outProgGain, outStaticGain);
 }
 
 inline void ComputeRadialSignalMix(float px, float py, float pz, float txX,
-                                   float txY, bool useStauntonTunnelSpline,
+                                   float txY, float txZ,
+                                   bool useStauntonTunnelSpline,
                                    float *outProgGain, float *outStaticGain) {
   const float dx = px - txX;
   const float dy = py - txY;
@@ -399,6 +482,8 @@ inline void ComputeRadialSignalMix(float px, float py, float pz, float txX,
     *outStaticGain = 0.90f + 0.10f * t;
   }
 
+  ApplyTerrainLineOfSightShadow(txX, txY, txZ, px, py, pz, outProgGain,
+                                outStaticGain);
   ApplyUndergroundFade(px, py, pz, useStauntonTunnelSpline, outProgGain,
                        outStaticGain);
 }
@@ -409,7 +494,8 @@ inline void ComputeWtokRadialMix(float px, float py, float *outProgGain,
   const float dy = py - WTOK_TX_Y;
   const float dist = std::sqrt(dx * dx + dy * dy);
   const float tropo = ComputeTropoDuctingFactor();
-  const float effDist = dist * (1.0f - 0.22f * tropo);
+  const float seaFactor = IsPlayerInRadioBoat() ? 0.08f : 0.0f;
+  const float effDist = dist * (1.0f - 0.22f * tropo - seaFactor);
 
   if (effDist <= 720.0f) {
     *outProgGain = 1.0f;
@@ -423,11 +509,11 @@ inline void ComputeWtokRadialMix(float px, float py, float *outProgGain,
     *outProgGain = 0.86f - 0.32f * t;
     *outStaticGain = 0.18f + 0.36f * t;
   } else if (effDist <= 2550.0f) {
-    const float t = (dist - 1850.0f) / 700.0f;
+    const float t = (effDist - 1850.0f) / 700.0f;
     *outProgGain = 0.54f - 0.24f * t;
     *outStaticGain = 0.54f + 0.26f * t;
   } else {
-    const float t = Clamp01((dist - 2550.0f) / 400.0f);
+    const float t = Clamp01((effDist - 2550.0f) / 400.0f);
     *outProgGain = 0.30f - 0.10f * t;
     *outStaticGain = 0.80f + 0.08f * t;
   }
@@ -439,13 +525,16 @@ inline void ComputeWlsuPortlandMix(float px, float py, float pz,
   const float dy = py - WLSU_TX_Y;
   const float dist = std::sqrt(dx * dx + dy * dy);
   const float tropo = ComputeTropoDuctingFactor();
+  const bool inBoat = IsPlayerInRadioBoat();
 
   // Tie Portland signal reach smoothly to receiver altitude (`pz`): low
   // street/waterfront basins suffer heavy clutter and drop into pure static
   // along the far east shore, while Callahan Bridge, rooftops, St. Mark's
   // crest, and Salvatore's Mansion rooftop lift reception proportionally.
   const float elev = Clamp01((pz - 5.0f) / 65.0f);
-  const float effDist = dist * (1.14f - 0.22f * elev - 0.22f * tropo);
+  const float seaFactor = inBoat ? 0.10f : 0.0f;
+  const float effDist =
+      dist * (1.14f - 0.22f * elev - 0.22f * tropo - seaFactor);
 
   if (effDist <= 150.0f) {
     *outProgGain = 1.0f;
@@ -468,11 +557,15 @@ inline void ComputeWlsuPortlandMix(float px, float py, float pz,
     *outStaticGain = 0.87f + 0.13f * t;
   }
 
-  const float lowClutter = Clamp01((24.0f - pz) / 20.0f);
-  *outProgGain *= (1.0f - 0.42f * lowClutter);
-  *outStaticGain =
-      *outStaticGain + (0.98f - *outStaticGain) * (0.48f * lowClutter);
+  if (!inBoat) {
+    const float lowClutter = Clamp01((24.0f - pz) / 20.0f);
+    *outProgGain *= (1.0f - 0.42f * lowClutter);
+    *outStaticGain =
+        *outStaticGain + (0.98f - *outStaticGain) * (0.48f * lowClutter);
+  }
 
+  ApplyTerrainLineOfSightShadow(WLSU_TX_X, WLSU_TX_Y, 68.0f, px, py, pz,
+                                outProgGain, outStaticGain);
   ApplyUndergroundFade(px, py, pz, false, outProgGain, outStaticGain);
 }
 
@@ -496,8 +589,8 @@ inline void ComputeWlsuSignalMix(float *outProgGain, float *outStaticGain) {
   }
 
   if (coll == LEVEL_COMMERCIAL) {
-    ComputeRadialSignalMix(px, py, pz, WLSU_TX_X, WLSU_TX_Y, true, outProgGain,
-                           outStaticGain);
+    ComputeRadialSignalMix(px, py, pz, WLSU_TX_X, WLSU_TX_Y, 68.0f, true,
+                           outProgGain, outStaticGain);
     return;
   }
 
@@ -512,7 +605,8 @@ inline void ComputeWlsuSignalMix(float *outProgGain, float *outStaticGain) {
     // (0.19..0.28 prog / 0.88..0.78 static) and tied smoothly to elevation +
     // distance from Liberty Campus.
     const float distNorm = Clamp01((dist - 620.0f) / 1080.0f);
-    const float elevNorm = Clamp01((pz - 2.0f) / 88.0f);
+    const float elevNorm =
+        IsPlayerInRadioBoat() ? 0.35f : Clamp01((pz - 2.0f) / 88.0f);
     *outProgGain = 0.38f - 0.07f * distNorm + 0.11f * elevNorm + 0.24f * tropo;
     *outStaticGain =
         0.71f + 0.06f * distNorm - 0.10f * elevNorm - 0.28f * tropo;
@@ -528,7 +622,7 @@ inline void ComputeWlsuSignalMix(float *outProgGain, float *outStaticGain) {
     if (bridgeW > 0.0f) {
       float bridgeProg = 1.0f;
       float bridgeStatic = 0.0f;
-      ComputeRadialSignalMix(px, py, pz, WLSU_TX_X, WLSU_TX_Y, false,
+      ComputeRadialSignalMix(px, py, pz, WLSU_TX_X, WLSU_TX_Y, 68.0f, false,
                              &bridgeProg, &bridgeStatic);
       *outProgGain = *outProgGain + (bridgeProg - *outProgGain) * bridgeW;
       *outStaticGain =
@@ -576,24 +670,14 @@ inline void ComputeWlsuSignalMix(float *outProgGain, float *outStaticGain) {
       }
     }
 
+    ApplyTerrainLineOfSightShadow(WLSU_TX_X, WLSU_TX_Y, 68.0f, px, py, pz,
+                                  outProgGain, outStaticGain);
     ApplyUndergroundFade(px, py, pz, false, outProgGain, outStaticGain);
     return;
   }
 
-  ComputeRadialSignalMix(px, py, pz, WLSU_TX_X, WLSU_TX_Y, false, outProgGain,
-                         outStaticGain);
-}
-
-inline float ComputePortlandBeachBluffShadow(float px, float py, float pz) {
-  // Eastern Portland Beach / St. Mark's & Harwood cliff base:
-  // Southern cove (1417.23, -589.43, Z = 11.95) up to northern Harwood point
-  // (1367.28, 11.76, Z = 9.38), shadowed from W/NW transmitters by the ~50 m
-  // bluff.
-  const float cliffWest = Clamp01((px - 1345.0f) / 28.0f);
-  const float cliffSouth = Clamp01((py - (-615.0f)) / 30.0f);
-  const float cliffNorth = Clamp01((45.0f - py) / 35.0f);
-  const float cliffElev = 1.0f - Clamp01((pz - 14.0f) / 12.0f);
-  return cliffWest * cliffSouth * cliffNorth * cliffElev;
+  ComputeRadialSignalMix(px, py, pz, WLSU_TX_X, WLSU_TX_Y, 68.0f, false,
+                         outProgGain, outStaticGain);
 }
 
 inline void ComputeWpsaSignalMix(float *outProgGain, float *outStaticGain) {
@@ -611,11 +695,14 @@ inline void ComputeWpsaSignalMix(float *outProgGain, float *outStaticGain) {
   const float dy = py - WPSA_TX_Y;
   const float dist = std::sqrt(dx * dx + dy * dy);
   const float tropo = ComputeTropoDuctingFactor();
+  const bool inBoat = IsPlayerInRadioBoat();
 
   // High-elevation ridge transmitter: higher receiver altitude improves
   // line-of-sight
   const float elev = Clamp01((pz - 15.0f) / 75.0f);
-  const float effDist = dist * (1.08f - 0.18f * elev - 0.18f * tropo);
+  const float seaFactor = inBoat ? 0.08f : 0.0f;
+  const float effDist =
+      dist * (1.08f - 0.18f * elev - 0.18f * tropo - seaFactor);
 
   if (effDist <= 1200.0f) {
     *outProgGain = 1.0f;
@@ -638,8 +725,8 @@ inline void ComputeWpsaSignalMix(float *outProgGain, float *outStaticGain) {
     *outStaticGain = 0.80f + 0.12f * t;
   }
 
-  // Low waterfront/valley clutter penalty when far from the northern ridge
-  if (dist > 800.0f) {
+  // Low waterfront/valley clutter penalty on land when far from northern ridge
+  if (!inBoat && dist > 800.0f) {
     const float farMask = Clamp01((dist - 800.0f) / 600.0f);
     const float lowClutter = Clamp01((22.0f - pz) / 18.0f) * farMask;
     *outProgGain *= (1.0f - 0.25f * lowClutter);
@@ -647,13 +734,8 @@ inline void ComputeWpsaSignalMix(float *outProgGain, float *outStaticGain) {
         *outStaticGain + (0.94f - *outStaticGain) * (0.30f * lowClutter);
   }
 
-  const float beachShadow = ComputePortlandBeachBluffShadow(px, py, pz);
-  if (beachShadow > 0.0f) {
-    *outProgGain *= (1.0f - 0.34f * beachShadow);
-    *outStaticGain =
-        *outStaticGain + (0.86f - *outStaticGain) * (0.42f * beachShadow);
-  }
-
+  ApplyTerrainLineOfSightShadow(WPSA_TX_X, WPSA_TX_Y, 165.0f, px, py, pz,
+                                outProgGain, outStaticGain);
   ApplyUndergroundFade(px, py, pz, true, outProgGain, outStaticGain);
 }
 
@@ -682,11 +764,14 @@ inline void ComputeObservatorySignalMix(float *outProgGain,
   const float dy = py - OBS_TX_Y;
   const float dist = std::sqrt(dx * dx + dy * dy);
   const float tropo = ComputeTropoDuctingFactor();
+  const bool inBoat = IsPlayerInRadioBoat();
 
   // High-elevation Observatory mast (~207m Z): receiver altitude improves
   // line-of-sight
   const float elev = Clamp01((pz - 15.0f) / 75.0f);
-  const float effDist = dist * (1.08f - 0.18f * elev - 0.18f * tropo);
+  const float seaFactor = inBoat ? 0.08f : 0.0f;
+  const float effDist =
+      dist * (1.08f - 0.18f * elev - 0.18f * tropo - seaFactor);
 
   // Calibrated slightly tighter than WPSA since (-578.87, 546.74) is
   // centrally located
@@ -713,7 +798,7 @@ inline void ComputeObservatorySignalMix(float *outProgGain,
 
   // Ground-clutter penalty in low-lying river valleys and dense downtown
   // streets
-  if (dist > 800.0f && pz < 22.0f) {
+  if (!inBoat && dist > 800.0f && pz < 22.0f) {
     const float farMask = Clamp01((dist - 800.0f) / 400.0f);
     const float lowClutter = (22.0f - pz) / 18.0f;
     *outProgGain *= (1.0f - 0.25f * farMask * lowClutter);
@@ -721,434 +806,408 @@ inline void ComputeObservatorySignalMix(float *outProgGain,
                      (0.94f - *outStaticGain) * (0.30f * farMask * lowClutter);
   }
 
-  const float beachShadow = ComputePortlandBeachBluffShadow(px, py, pz);
-  if (beachShadow > 0.0f) {
-    *outProgGain *= (1.0f - 0.48f * beachShadow);
-    *outStaticGain =
-        *outStaticGain + (0.92f - *outStaticGain) * (0.58f * beachShadow);
-  }
-
+  ApplyTerrainLineOfSightShadow(OBS_TX_X, OBS_TX_Y, 207.0f, px, py, pz,
+                                outProgGain, outStaticGain);
   ApplyUndergroundFade(px, py, pz, true, outProgGain, outStaticGain);
 }
 
 inline void ComputeWtokSignalMix(float *outProgGain, float *outStaticGain) {
-      const void *entity = GetPlayerEntity();
-      if (!entity) {
-        *outProgGain = 1.0f;
-        *outStaticGain = 0.0f;
-        return;
-      }
+  const void *entity = GetPlayerEntity();
+  if (!entity) {
+    *outProgGain = 1.0f;
+    *outStaticGain = 0.0f;
+    return;
+  }
 
-      const float px = GetEntityPosX(entity);
-      const float py = GetEntityPosY(entity);
-      const float pz = GetEntityPosZ(entity);
-      const int32_t coll =
-          *reinterpret_cast<const int32_t *>(ADDR_COLLISION_IN_MEMORY);
+  const float px = GetEntityPosX(entity);
+  const float py = GetEntityPosY(entity);
+  const float pz = GetEntityPosZ(entity);
+  const int32_t coll =
+      *reinterpret_cast<const int32_t *>(ADDR_COLLISION_IN_MEMORY);
+  const bool inBoat = IsPlayerInRadioBoat();
 
-      if (coll == LEVEL_INDUSTRIAL) {
-        ComputeWtokRadialMix(px, py, outProgGain, outStaticGain);
-        ApplyUndergroundFade(px, py, pz, false, outProgGain, outStaticGain);
-        return;
-      }
+  if (coll == LEVEL_INDUSTRIAL) {
+    ComputeWtokRadialMix(px, py, outProgGain, outStaticGain);
+    ApplyTerrainLineOfSightShadow(WTOK_TX_X, WTOK_TX_Y, 225.80f, px, py, pz,
+                                  outProgGain, outStaticGain);
+    ApplyUndergroundFade(px, py, pz, false, outProgGain, outStaticGain);
+    return;
+  }
 
-      if (coll == LEVEL_COMMERCIAL) {
-        ComputeWtokRadialMix(px, py, outProgGain, outStaticGain);
+  if (coll == LEVEL_COMMERCIAL) {
+    ComputeWtokRadialMix(px, py, outProgGain, outStaticGain);
 
-        // East Staunton waterfront promenade keeps clear line-of-sight across
-        // the East River (px >= 425 north of Y = -1310.2 and south of Y =
-        // -1527; shifted east to px >= 535 only alongside Kenji's Casino
-        // between its NE corner (421.84, -1310.18) and south edge (417.42,
-        // -1526.63)).
-        const float southShoreShift = 110.0f *
-                                      Clamp01((py - (-1555.0f)) / 30.0f) *
-                                      Clamp01((-1310.0f - py) / 25.0f);
-        const float eastShadow =
-            Clamp01((425.0f + southShoreShift - px) / 85.0f);
-        const float southShadow = Clamp01((-265.0f - py) / 35.0f);
-        const float ewDist = std::fabs(py - (-935.0f));
-        const float corridorSurface = Clamp01((pz - 20.5f) / 3.5f);
-        // Keep the open E-W avenue clear west of X = 275, beginning to fade
-        // north of Y = -912.0 (|-912.0 - (-935.0)| = 23.0 m), without clearing
-        // the brick Callahan underpass at X = 290..350 (Z = 23..25 m).
-        const float corridorEastCap = Clamp01((285.0f - px) / 25.0f);
-        const float mainAveClear = (1.0f - Clamp01((ewDist - 23.0f) / 14.0f)) *
-                                   corridorSurface * corridorEastCap;
-        // Cross-street opening between the Y = -812.0 building corner and the
-        // next block at Y = -791.0 (21 m gap centered at Y = -801.5, west of
-        // X = 285).
-        const float northGapDist = std::fabs(py - (-801.5f));
-        const float northGapClear =
-            (1.0f - Clamp01((northGapDist - 6.5f) / 5.0f)) * corridorSurface *
-            corridorEastCap;
-        const float corridorClear =
-            (northGapClear > mainAveClear) ? northGapClear : mainAveClear;
-        const float corridorMask = 1.0f - 0.68f * corridorClear;
-        const float elevRelief = Clamp01((pz - 30.0f) / 60.0f);
-        const float urbanShadow = eastShadow * southShadow * corridorMask *
-                                  (1.0f - 0.85f * elevRelief);
+    if (inBoat) {
+      ApplyTerrainLineOfSightShadow(WTOK_TX_X, WTOK_TX_Y, 225.80f, px, py, pz,
+                                    outProgGain, outStaticGain);
+      ApplyUndergroundFade(px, py, pz, false, outProgGain, outStaticGain);
+      return;
+    }
 
-        // Liberty Memorial Coliseum (Clnm_stadium, top Z = 80.86 m) shadows the
-        // western/NW/SW loop road bounded by (87.27, 80.25), (-92.46, -277.56),
-        // and (-187.10, -96.99).
-        const float stadLineX = 95.0f + 0.50f * (py - 80.0f);
-        const float stadWest = Clamp01((stadLineX + 25.0f - px) / 55.0f);
-        const float stadNorth = Clamp01((105.0f - py) / 45.0f);
-        const float stadSouth = Clamp01((py - (-315.0f)) / 50.0f);
-        const float stadiumShadow =
-            stadWest * stadNorth * stadSouth * (1.0f - 0.85f * elevRelief);
+    // East Staunton waterfront promenade keeps clear line-of-sight across
+    // the East River (px >= 425 north of Y = -1310.2 and south of Y =
+    // -1527; shifted east to px >= 535 only alongside Kenji's Casino
+    // between its NE corner (421.84, -1310.18) and south edge (417.42,
+    // -1526.63)).
+    const float southShoreShift = 110.0f * Clamp01((py - (-1555.0f)) / 30.0f) *
+                                  Clamp01((-1310.0f - py) / 25.0f);
+    const float eastShadow = Clamp01((425.0f + southShoreShift - px) / 85.0f);
+    const float southShadow = Clamp01((-265.0f - py) / 35.0f);
+    const float ewDist = std::fabs(py - (-935.0f));
+    const float corridorSurface = Clamp01((pz - 20.5f) / 3.5f);
+    // Keep the open E-W avenue clear west of X = 275, beginning to fade
+    // north of Y = -912.0 (|-912.0 - (-935.0)| = 23.0 m), without clearing
+    // the brick Callahan underpass at X = 290..350 (Z = 23..25 m).
+    const float corridorEastCap = Clamp01((285.0f - px) / 25.0f);
+    const float mainAveClear = (1.0f - Clamp01((ewDist - 23.0f) / 14.0f)) *
+                               corridorSurface * corridorEastCap;
+    // Cross-street opening between the Y = -812.0 building corner and the
+    // next block at Y = -791.0 (21 m gap centered at Y = -801.5, west of
+    // X = 285).
+    const float northGapDist = std::fabs(py - (-801.5f));
+    const float northGapClear = (1.0f - Clamp01((northGapDist - 6.5f) / 5.0f)) *
+                                corridorSurface * corridorEastCap;
+    const float corridorClear =
+        (northGapClear > mainAveClear) ? northGapClear : mainAveClear;
+    const float corridorMask = 1.0f - 0.68f * corridorClear;
+    const float elevRelief = Clamp01((pz - 30.0f) / 60.0f);
+    const float urbanShadow =
+        eastShadow * southShadow * corridorMask * (1.0f - 0.85f * elevRelief);
 
-        // Lower west/NW Aspatria coastal path (from (-160.8, -414.8, Z = 15.0
-        // m) down past (-163.8, -351.9, Z = 4.0 m) and (-225.5, -29.9, Z = 2.7
-        // m) to (-126.7, 95.1, Z = 2.4 m)) hugs the base of the grassy bluff /
-        // rock cliff face directly west of the ridge and stadium.
-        const float westDipX = Clamp01((40.0f - px) / 110.0f);
-        const float westDipSouth = Clamp01((py - (-425.0f)) / 45.0f);
-        const float westDipNorth = Clamp01((155.0f - py) / 45.0f);
-        const float westDipElev = Clamp01((14.5f - pz) / 9.5f);
-        const float westCliffShadow =
-            westDipX * westDipSouth * westDipNorth * westDipElev;
+    // Newport -> Belleville Park E-W sunken corridor & central N-S avenue
+    // flanked by tall eastern buildings from Liberty Campus down to the
+    // Callahan Bridge intersection at Y ~ -900:
+    // 1) E-W Liberty Campus southern perimeter (X = -240..315, Y =
+    // -465..-340)
+    const float trenchEast = Clamp01((315.0f - px) / 35.0f);
+    const float trenchWest = Clamp01((px - (-240.0f)) / 40.0f);
+    const float trenchNorth = Clamp01((-340.0f - py) / 22.0f);
+    const float trenchSouth = Clamp01((py - (-465.0f)) / 24.0f);
+    const float trenchRoofRelief = 1.0f - Clamp01((pz - 29.0f) / 18.0f);
+    const float trenchDip = Clamp01((27.0f - pz) / 11.0f);
+    const float ewTrench = trenchEast * trenchWest * trenchNorth * trenchSouth;
 
-        // Newport -> Belleville Park E-W sunken corridor & central N-S avenue
-        // flanked by tall eastern buildings from Liberty Campus down to the
-        // Callahan Bridge intersection at Y ~ -900:
-        // 1) E-W Liberty Campus southern perimeter (X = -240..315, Y =
-        // -465..-340)
-        const float trenchEast = Clamp01((315.0f - px) / 35.0f);
-        const float trenchWest = Clamp01((px - (-240.0f)) / 40.0f);
-        const float trenchNorth = Clamp01((-340.0f - py) / 22.0f);
-        const float trenchSouth = Clamp01((py - (-465.0f)) / 24.0f);
-        const float trenchRoofRelief = 1.0f - Clamp01((pz - 29.0f) / 18.0f);
-        const float trenchDip = Clamp01((27.0f - pz) / 11.0f);
-        const float ewTrench =
-            trenchEast * trenchWest * trenchNorth * trenchSouth;
+    // 2) Central N-S avenue south of Liberty Campus (X = 105..265,
+    // Y = -900..-435) shadowed by the eastern building blocks until the
+    // corner opens up at (127.82, -898.91) onto the Callahan Bridge avenue.
+    const float aveEast = Clamp01((265.0f - px) / 25.0f);
+    const float aveWest = Clamp01((px - 105.0f) / 25.0f);
+    const float aveNorth = Clamp01((-435.0f - py) / 25.0f);
+    const float aveSouth = Clamp01((py - (-900.0f)) / 14.0f);
+    const float nsAveTrench = aveEast * aveWest * aveNorth * aveSouth;
 
-        // 2) Central N-S avenue south of Liberty Campus (X = 105..265,
-        // Y = -900..-435) shadowed by the eastern building blocks until the
-        // corner opens up at (127.82, -898.91) onto the Callahan Bridge avenue.
-        const float aveEast = Clamp01((265.0f - px) / 25.0f);
-        const float aveWest = Clamp01((px - 105.0f) / 25.0f);
-        const float aveNorth = Clamp01((-435.0f - py) / 25.0f);
-        const float aveSouth = Clamp01((py - (-900.0f)) / 14.0f);
-        const float nsAveTrench = aveEast * aveWest * aveNorth * aveSouth;
+    const float combinedTrench =
+        (nsAveTrench > ewTrench) ? nsAveTrench : ewTrench;
+    const float newportTrenchShadow =
+        combinedTrench * trenchRoofRelief * (0.82f + 0.18f * trenchDip);
 
-        const float combinedTrench =
-            (nsAveTrench > ewTrench) ? nsAveTrench : ewTrench;
-        const float newportTrenchShadow =
-            combinedTrench * trenchRoofRelief * (0.82f + 0.18f * trenchDip);
+    // Liberty Campus enclosed alleys & inner courtyard pocket (X =
+    // 115..265, Y = -425..-250, Z < 29 m): walled off from the East River
+    // by the eastern campus buildings even north of Y = -372.
+    const float campusEast = Clamp01((265.0f - px) / 25.0f);
+    const float campusWest = Clamp01((px - 115.0f) / 25.0f);
+    const float campusNorth = Clamp01((-250.0f - py) / 25.0f);
+    const float campusSouth = Clamp01((py - (-425.0f)) / 25.0f);
+    const float campusElev = 1.0f - Clamp01((pz - 27.5f) / 8.0f);
+    const float campusAlleyShadow =
+        campusEast * campusWest * campusNorth * campusSouth * campusElev;
 
-        // Liberty Campus enclosed alleys & inner courtyard pocket (X =
-        // 115..265, Y = -425..-250, Z < 29 m): walled off from the East River
-        // by the eastern campus buildings even north of Y = -372.
-        const float campusEast = Clamp01((265.0f - px) / 25.0f);
-        const float campusWest = Clamp01((px - 115.0f) / 25.0f);
-        const float campusNorth = Clamp01((-250.0f - py) / 25.0f);
-        const float campusSouth = Clamp01((py - (-425.0f)) / 25.0f);
-        const float campusElev = 1.0f - Clamp01((pz - 27.5f) / 8.0f);
-        const float campusAlleyShadow =
-            campusEast * campusWest * campusNorth * campusSouth * campusElev;
-        // Torrington Casino, Staunton LCPD HQ, south Torrington/Bedford Point
-        // towers, and Callahan Bridge sunken underpass walls (X = 275..535,
-        // Y = -1620..-910, Z < 27.5 m).
-        const float torrEast = Clamp01((425.0f + southShoreShift - px) / 45.0f);
-        const float torrWest = Clamp01((px - 275.0f) / 35.0f);
-        const float torrNorth = Clamp01((-910.0f - py) / 25.0f);
-        const float torrSouth = Clamp01((py - (-1620.0f)) / 45.0f);
-        const float torrElev = 1.0f - Clamp01((pz - 26.5f) / 4.5f);
-        const float torringtonSouthShadow =
-            torrEast * torrWest * torrNorth * torrSouth * torrElev;
-        // Tall brick building north of the Callahan Bridge approach (SE corner
-        // at (397.10, -882.36), rising above Z = 50 m) casts an ENE shadow onto
-        // the western bridge approach up to X ~ 335.
-        const float rampBaseX =
-            Clamp01((px - 155.0f) / 25.0f) * Clamp01((335.0f - px) / 35.0f);
-        const float rampBaseY =
-            Clamp01((py - (-965.0f)) / 20.0f) * Clamp01((-875.0f - py) / 18.0f);
-        const float rampBaseElev = 1.0f - Clamp01((pz - 38.0f) / 14.0f);
-        const float callahanBaseShadow =
-            0.65f * rampBaseX * rampBaseY * rampBaseElev;
-        // West coastal sunken highway / concrete underpass (custom_rd1..5_ug
-        // and underground_over1..15 at Z = 14.8..21 m, e.g. (-169.47,
-        // -1215.05, 15.81)) tucked beneath the Z = 25 m deck/overhang and east
-        // of Midtown/Bedford Point skyscrapers.
-        const float ugEast = Clamp01((-15.0f - px) / 45.0f);
-        const float ugNorth = Clamp01((-485.0f - py) / 55.0f);
-        const float ugSouth = Clamp01((py - (-1435.0f)) / 50.0f);
-        const float ugElev = Clamp01((22.5f - pz) / 5.5f);
-        const float westUnderpassShadow = ugEast * ugNorth * ugSouth * ugElev;
+    // Torrington Casino, Staunton LCPD HQ, south Torrington/Bedford Point
+    // towers, and Callahan Bridge sunken underpass walls (X = 275..535,
+    // Y = -1620..-910, Z < 27.5 m).
+    const float torrEast = Clamp01((425.0f + southShoreShift - px) / 45.0f);
+    const float torrWest = Clamp01((px - 275.0f) / 35.0f);
+    const float torrNorth = Clamp01((-910.0f - py) / 25.0f);
+    const float torrSouth = Clamp01((py - (-1620.0f)) / 45.0f);
+    const float torrElev = 1.0f - Clamp01((pz - 26.5f) / 4.5f);
+    const float torringtonSouthShadow =
+        torrEast * torrWest * torrNorth * torrSouth * torrElev;
 
-        const float lowTerrain = 0.50f * Clamp01((23.0f - pz) / 14.0f) *
-                                 eastShadow * southShadow * corridorMask;
+    // Tall brick building north of the Callahan Bridge approach (SE corner
+    // at (397.10, -882.36), rising above Z = 50 m) casts an ENE shadow onto
+    // the western bridge approach up to X ~ 335.
+    const float rampBaseX =
+        Clamp01((px - 155.0f) / 25.0f) * Clamp01((335.0f - px) / 35.0f);
+    const float rampBaseY =
+        Clamp01((py - (-965.0f)) / 20.0f) * Clamp01((-875.0f - py) / 18.0f);
+    const float rampBaseElev = 1.0f - Clamp01((pz - 38.0f) / 14.0f);
+    const float callahanBaseShadow =
+        0.65f * rampBaseX * rampBaseY * rampBaseElev;
 
-        // Concrete Shoreside Lift Bridge approach deck overhead around Y = -650
-        // (e.g. (-60.27, -650.31, Z = 25.67 m)) casts a brief deck/pier shadow
-        // on the surface road beneath it (Z < 30.5 m) without affecting cars
-        // driving on top of the elevated bridge deck (Z >= 34 m).
-        const float liftDeckX =
-            Clamp01((px - (-145.0f)) / 25.0f) * Clamp01((35.0f - px) / 25.0f);
-        const float liftDeckY =
-            1.0f - Clamp01((std::fabs(py - (-648.0f)) - 14.0f) / 12.0f);
-        const float liftDeckElev = 1.0f - Clamp01((pz - 28.0f) / 3.0f);
-        const float liftUnderDeckShadow =
-            0.70f * liftDeckX * liftDeckY * liftDeckElev;
+    // West coastal sunken highway / concrete underpass (custom_rd1..5_ug
+    // and underground_over1..15 at Z = 14.8..21 m, e.g. (-169.47,
+    // -1215.05, 15.81)) tucked beneath the Z = 25 m deck/overhang and east
+    // of Midtown/Bedford Point skyscrapers.
+    const float ugEast = Clamp01((-15.0f - px) / 45.0f);
+    const float ugNorth = Clamp01((-485.0f - py) / 55.0f);
+    const float ugSouth = Clamp01((py - (-1435.0f)) / 50.0f);
+    const float ugElev = Clamp01((22.5f - pz) / 5.5f);
+    const float westUnderpassShadow = ugEast * ugNorth * ugSouth * ugElev;
 
-        float doubleShadow = westCliffShadow;
-        if (newportTrenchShadow > doubleShadow) {
-          doubleShadow = newportTrenchShadow;
-        }
-        if (campusAlleyShadow > doubleShadow) {
-          doubleShadow = campusAlleyShadow;
-        }
-        if (westUnderpassShadow > doubleShadow) {
-          doubleShadow = westUnderpassShadow;
-        }
-        if (lowTerrain > doubleShadow) {
-          doubleShadow = lowTerrain;
-        }
-        if (torringtonSouthShadow > doubleShadow) {
-          doubleShadow = torringtonSouthShadow;
-        }
-        if (liftUnderDeckShadow > doubleShadow) {
-          doubleShadow = liftUnderDeckShadow;
-        }
-        float rawBuildingShadow =
-            (stadiumShadow > urbanShadow) ? stadiumShadow : urbanShadow;
-        if (callahanBaseShadow > rawBuildingShadow) {
-          rawBuildingShadow = callahanBaseShadow;
-        }
-        const float cliffFloorShadow = 0.85f * westCliffShadow;
-        float buildingShadow = (cliffFloorShadow > rawBuildingShadow)
-                                   ? cliffFloorShadow
-                                   : rawBuildingShadow;
-        // Belleville Park open basin & raised hill (X = -45..95, Y =
-        // -890..-480): sits west of the central skyscraper spine, so
-        // street-level diffraction still softens the signal in the hollow (Z
-        // ~ 25.8 m), while climbing the southern park ridge (Z ~ 34 m at
-        // (47.20, -879.95)) lifts out of the canyon shadow.
-        const float parkX =
-            Clamp01((px - (-48.0f)) / 18.0f) * Clamp01((98.0f - px) / 18.0f);
-        const float parkY =
-            Clamp01((py - (-892.0f)) / 22.0f) * Clamp01((-475.0f - py) / 25.0f);
-        const float parkHill = Clamp01((pz - 25.0f) / 10.0f);
-        const float parkRelief = parkX * parkY * (0.35f + 0.50f * parkHill);
-        if (parkRelief > 0.0f) {
-          buildingShadow *= (1.0f - parkRelief);
-          doubleShadow *= (1.0f - 0.85f * parkRelief);
-        }
+    const float lowTerrain = 0.50f * Clamp01((23.0f - pz) / 14.0f) *
+                             eastShadow * southShadow * corridorMask;
 
-        *outProgGain *= (1.0f - 0.45f * buildingShadow);
-        *outStaticGain = *outStaticGain +
-                         (0.76f - *outStaticGain) * (0.78f * buildingShadow);
+    // Concrete Shoreside Lift Bridge approach deck overhead around Y = -650
+    // (e.g. (-60.27, -650.31, Z = 25.67 m)) casts a brief deck/pier shadow
+    // on the surface road beneath it (Z < 30.5 m) without affecting cars
+    // driving on top of the elevated bridge deck (Z >= 34 m).
+    const float liftDeckX =
+        Clamp01((px - (-145.0f)) / 25.0f) * Clamp01((35.0f - px) / 25.0f);
+    const float liftDeckY =
+        1.0f - Clamp01((std::fabs(py - (-648.0f)) - 14.0f) / 12.0f);
+    const float liftDeckElev = 1.0f - Clamp01((pz - 28.0f) / 3.0f);
+    const float liftUnderDeckShadow =
+        0.70f * liftDeckX * liftDeckY * liftDeckElev;
 
-        if (doubleShadow > 0.0f) {
-          *outProgGain *= (1.0f - 0.58f * doubleShadow);
-          *outStaticGain = *outStaticGain +
-                           (0.90f - *outStaticGain) * (0.80f * doubleShadow);
-        }
-        // Pocket radios on foot lack a car's roof whip antenna and ground
-        // plane, so deep urban canyons collapse into near-total static with
-        // only faint, ghosted snatches of audio bleeding through.
-        const bool onFoot =
-            !IsPlayerInCityBus() &&
-            !Hook_PlayerInCar(reinterpret_cast<void *>(ADDR_MUSIC_MANAGER), 0);
-        if (onFoot && buildingShadow > 0.25f) {
-          const float pocketCanyon = Clamp01((buildingShadow - 0.25f) / 0.55f);
-          *outProgGain *= (1.0f - 0.72f * pocketCanyon);
-          *outStaticGain = *outStaticGain +
-                           (0.96f - *outStaticGain) * (0.65f * pocketCanyon);
-        }
-        // Northeast Staunton coastal road dip (around 507.7, -29.8, Z = 3.7 m)
-        // between (565.4, -407.1, Z = 20.7 m) and (273.3, 78.2, Z = 15.6 m):
-        // subtle terrain-hollow static below Z = 11.5 m while keeping the arch
-        // bridge (Z = 12.4..12.9 m) and ridge ends clear.
-        const float dipEast = Clamp01((px - 270.0f) / 55.0f);
-        const float dipSouth = Clamp01((py - (-400.0f)) / 70.0f);
-        const float dipNorth = Clamp01((80.0f - py) / 50.0f);
-        const float dipElev = Clamp01((11.5f - pz) / 7.5f);
-        const float dipShadow = dipEast * dipSouth * dipNorth * dipElev;
-        if (dipShadow > 0.0f) {
-          *outProgGain *= (1.0f - 0.16f * dipShadow);
-          *outStaticGain =
-              *outStaticGain + (0.34f - *outStaticGain) * dipShadow;
-        }
+    // Open street-trench & courtyard multipath (Belleville E-W trench
+    // com_cust_roads28, N-S avenue, campus alleys): ~50%-60% static.
+    float trenchShadow = newportTrenchShadow;
+    if (campusAlleyShadow > trenchShadow) {
+      trenchShadow = campusAlleyShadow;
+    }
+    if (lowTerrain > trenchShadow) {
+      trenchShadow = lowTerrain;
+    }
 
-        // Shoreside Lift Bridge spiral entry ramp begins clearing around
-        // (18.84, -582.52, Z = 35.79 m) before joining the full elevated deck
-        // west of X = -35.
-        const float rampX = Clamp01((34.0f - px) / 30.0f);
-        const float rampWest = Clamp01((px - (-585.0f)) / 25.0f);
-        const float rampY =
-            Clamp01((py - (-665.0f)) / 12.0f) * Clamp01((-560.0f - py) / 24.0f);
-        const float rampZ = Clamp01((pz - 30.5f) / 3.5f);
-        const float liftEntryW = rampX * rampWest * rampY * rampZ;
-        const float bridgeW =
-            IsOnLiftBridgeAfterLoop(px, py, pz) ? 1.0f : liftEntryW;
-        if (bridgeW > 0.0f) {
-          const float elev = Clamp01((pz - 34.0f) / 14.0f);
-          const float bridgeProg = 0.72f + 0.16f * elev;
-          const float bridgeStatic = 0.28f - 0.14f * elev;
-          if (bridgeProg > *outProgGain) {
-            *outProgGain = *outProgGain + (bridgeProg - *outProgGain) * bridgeW;
-          }
-          if (bridgeStatic < *outStaticGain) {
-            *outStaticGain =
-                *outStaticGain + (bridgeStatic - *outStaticGain) * bridgeW;
-          }
-        }
+    // Hard urban underpass obstructions (west coastal underpasses
+    // custom_rd1..5_ug, Torrington underpass walls, Lift Bridge under-deck):
+    // retains 75%+ static wall.
+    float hardUnderpassShadow = westUnderpassShadow;
+    if (torringtonSouthShadow > hardUnderpassShadow) {
+      hardUnderpassShadow = torringtonSouthShadow;
+    }
+    if (liftUnderDeckShadow > hardUnderpassShadow) {
+      hardUnderpassShadow = liftUnderDeckShadow;
+    }
 
-        // Brick tenement northeast of the Newport waterfront parking lot
-        // (X = 460..512, Y = -695..-645, Z < 24 m): negligible in a car so
-        // close to the East River, but causes noticeable multipath static on
-        // foot with the portable pocket radio until stepping east past X = 512.
-        const float lotEast = Clamp01((514.0f - px) / 14.0f);
-        const float lotWest = Clamp01((px - 455.0f) / 18.0f);
-        const float lotNorth = Clamp01((-642.0f - py) / 14.0f);
-        const float lotSouth = Clamp01((py - (-698.0f)) / 14.0f);
-        const float lotElev = 1.0f - Clamp01((pz - 22.0f) / 6.0f);
-        const float lotMask = lotEast * lotWest * lotNorth * lotSouth * lotElev;
-        if (lotMask > 0.0f) {
-          const float lotStrength = onFoot ? 0.34f : 0.08f;
-          *outProgGain *= (1.0f - 0.35f * lotStrength * lotMask);
-          *outStaticGain = *outStaticGain +
-                           (0.68f - *outStaticGain) * (lotStrength * lotMask);
-        }
+    float buildingShadow = urbanShadow;
+    if (callahanBaseShadow > buildingShadow) {
+      buildingShadow = callahanBaseShadow;
+    }
 
-        ApplyUndergroundFade(px, py, pz, false, outProgGain, outStaticGain);
-        return;
-      }
+    // Belleville Park open basin & raised hill (X = -45..95, Y =
+    // -890..-480): sits west of the central skyscraper spine, so
+    // street-level diffraction still softens the signal in the hollow (Z
+    // ~ 25.8 m), while climbing the southern park ridge (Z ~ 34 m at
+    // (47.20, -879.95)) lifts out of the canyon shadow.
+    const float parkX =
+        Clamp01((px - (-48.0f)) / 18.0f) * Clamp01((98.0f - px) / 18.0f);
+    const float parkY =
+        Clamp01((py - (-892.0f)) / 22.0f) * Clamp01((-475.0f - py) / 25.0f);
+    const float parkHill = Clamp01((pz - 25.0f) / 10.0f);
+    const float parkRelief = parkX * parkY * (0.35f + 0.50f * parkHill);
+    if (parkRelief > 0.0f) {
+      buildingShadow *= (1.0f - parkRelief);
+      trenchShadow *= (1.0f - 0.85f * parkRelief);
+      hardUnderpassShadow *= (1.0f - 0.85f * parkRelief);
+    }
 
-      if (coll == LEVEL_SUBURBAN) {
-        ComputeWtokRadialMix(px, py, outProgGain, outStaticGain);
-        const float tropo = ComputeTropoDuctingFactor();
-        // Shoreside Vale reception varies smoothly across the full altitude
-        // range from Cedar Grove's upper ridge (-407.36, 364.82, Z = 90.24 m ->
-        // ~7% static) down past Wichita-Pike Creek Bridge (Z = 47.7 m -> ~30%
-        // static) and sea-level basins (Wichita shore Z = 3.8 m, Airport Z = 10
-        // m, Cochrane Dam bottom near Pistol pickup (-1142.08, 336.33, Z = 3.41
-        // m)
-        // -> ~76% static), getting gradually worse with every meter of descent.
-        const float lowShadow =
-            Clamp01((22.0f - pz) / 18.0f) * (1.0f - 0.45f * tropo);
-        *outProgGain *= (1.0f - 0.24f * lowShadow);
-        *outStaticGain =
-            *outStaticGain + (0.86f - *outStaticGain) * (0.24f * lowShadow);
+    // General downtown / Bedford Point street-level shadow (~42%-55% static)
+    *outProgGain *= (1.0f - 0.26f * buildingShadow);
+    *outStaticGain =
+        *outStaticGain + (0.54f - *outStaticGain) * (0.85f * buildingShadow);
 
-        // Lift Bridge offramp down toward Porter Tunnel portal near Airport
-        // (splay_tunent01/02 around (-645, -525), Z < 21 m): slight extra
-        // canyon static before entering the tunnel underground fade.
-        const float offX =
-            Clamp01((px - (-735.0f)) / 40.0f) * Clamp01((-545.0f - px) / 40.0f);
-        const float offY =
-            Clamp01((py - (-615.0f)) / 35.0f) * Clamp01((-440.0f - py) / 35.0f);
-        const float offElev = Clamp01((21.0f - pz) / 10.0f);
-        const float offShadow = offX * offY * offElev;
-        if (offShadow > 0.0f) {
-          *outProgGain *= (1.0f - 0.16f * offShadow);
-          *outStaticGain =
-              *outStaticGain + (0.62f - *outStaticGain) * (0.45f * offShadow);
-        }
-        // Wichita Gardens tenement cluster (eastern towers at X ~ -463,
-        // Z = 3.86 m rising ~42-45 m; upper NW block SW corner at (-632.30,
-        // 5.98, 18.86)) + concrete overpass bridge at (-595.00, -59.23, 18.30).
-        // Casts an ESE shadow (toward WTOK at (1031.92, -552.36)) across the
-        // lower courtyard (X = -650..-465, Y = -85..+75, Z < 47 m) and behind
-        // the upper NW tenement (X = -690..-625, Y = -5..+85, Z < 62 m).
-        const float wgLowerX =
-            Clamp01((px - (-650.0f)) / 30.0f) * Clamp01((-462.0f - px) / 14.0f);
-        const float wgLowerY =
-            Clamp01((py - (-85.0f)) / 22.0f) * Clamp01((75.0f - py) / 22.0f);
-        const float wgLowerElev = 1.0f - Clamp01((pz - 36.0f) / 11.0f);
-        const float wgLowerShadow = wgLowerX * wgLowerY * wgLowerElev;
+    // Open E-W trench (com_cust_roads28) & courtyard multipath (~50%-60%
+    // static)
+    if (trenchShadow > 0.0f) {
+      *outProgGain *= (1.0f - 0.24f * trenchShadow);
+      *outStaticGain =
+          *outStaticGain + (0.60f - *outStaticGain) * (0.68f * trenchShadow);
+    }
 
-        const float wgUpperX =
-            Clamp01((px - (-690.0f)) / 25.0f) * Clamp01((-625.0f - px) / 15.0f);
-        const float wgUpperY =
-            Clamp01((py - (-5.0f)) / 18.0f) * Clamp01((85.0f - py) / 20.0f);
-        const float wgUpperElev = 1.0f - Clamp01((pz - 50.0f) / 12.0f);
-        const float wgUpperShadow = wgUpperX * wgUpperY * wgUpperElev;
+    // Roofed underpasses (75%+ static)
+    if (hardUnderpassShadow > 0.0f) {
+      *outProgGain *= (1.0f - 0.64f * hardUnderpassShadow);
+      *outStaticGain = *outStaticGain +
+                       (0.90f - *outStaticGain) * (0.82f * hardUnderpassShadow);
+    }
 
-        // Concrete overpass bridge deck overhead in the lower courtyard
-        // (ground (-502.92, -16.02, 3.86), deck (-595.00, -59.23, 18.30))
-        const float wgBridgeX =
-            Clamp01((px - (-605.0f)) / 20.0f) * Clamp01((-490.0f - px) / 20.0f);
-        const float wgBridgeY =
-            Clamp01((py - (-72.0f)) / 16.0f) * Clamp01((-5.0f - py) / 16.0f);
-        const float wgBridgeElev = 1.0f - Clamp01((pz - 14.5f) / 3.5f);
-        const float wgBridgeUnder =
-            0.35f * wgBridgeX * wgBridgeY * wgBridgeElev;
+    // Pocket radios on foot lack a car's roof whip antenna and ground
+    // plane, so deep urban canyons collapse into near-total static with
+    // only faint, ghosted snatches of audio bleeding through.
+    const bool onFoot =
+        !IsPlayerInCityBus() &&
+        !Hook_PlayerInCar(reinterpret_cast<void *>(ADDR_MUSIC_MANAGER), 0);
+    if (onFoot && buildingShadow > 0.25f) {
+      const float pocketCanyon = Clamp01((buildingShadow - 0.25f) / 0.55f);
+      *outProgGain *= (1.0f - 0.72f * pocketCanyon);
+      *outStaticGain =
+          *outStaticGain + (0.96f - *outStaticGain) * (0.65f * pocketCanyon);
+    }
 
-        // Northern mountain & western Cedar Grove bluff shadow:
-        // 1) North of the main ridge crest (Y > 495, X < -350), including
-        // hill_tunnel1 (-901, 581)
-        float bluffShadow = 0.0f;
-        if (py > 495.0f && px < -350.0f) {
-          const float northSlope = Clamp01((py - 495.0f) / 45.0f);
-          const float westExtent = Clamp01(((-350.0f) - px) / 300.0f);
-          bluffShadow = northSlope * westExtent;
-        }
+    // Northeast Staunton coastal road dip (around 507.7, -29.8, Z = 3.7 m)
+    // between (565.4, -407.1, Z = 20.7 m) and (273.3, 78.2, Z = 15.6 m):
+    // subtle terrain-hollow static below Z = 11.5 m while keeping the arch
+    // bridge (Z = 12.4..12.9 m) and ridge ends clear.
+    const float dipEast = Clamp01((px - 270.0f) / 55.0f);
+    const float dipSouth = Clamp01((py - (-400.0f)) / 70.0f);
+    const float dipNorth = Clamp01((80.0f - py) / 50.0f);
+    const float dipElev = Clamp01((11.5f - pz) / 7.5f);
+    const float dipShadow = dipEast * dipSouth * dipNorth * dipElev;
+    if (dipShadow > 0.0f) {
+      *outProgGain *= (1.0f - 0.16f * dipShadow);
+      *outStaticGain = *outStaticGain + (0.34f - *outStaticGain) * dipShadow;
+    }
 
-        // 2) Lower west bluff base along the Dam/Cedar Grove road (-875.84,
-        // 386.76, Z = 39.71 m)
-        //    shadowed by the ~98 m hill immediately to the east, clearing once
-        //    climbing above Z = 72 m
-        const float westBaseX = Clamp01((px - (-945.0f)) / 25.0f) *
-                                Clamp01(((-825.0f) - px) / 35.0f);
-        const float westBaseY =
-            Clamp01((py - 325.0f) / 30.0f) * Clamp01((505.0f - py) / 25.0f);
-        const float westBaseElev = 1.0f - Clamp01((pz - 48.0f) / 26.0f);
-        const float westBluffShadow = westBaseX * westBaseY * westBaseElev;
-        if (westBluffShadow > bluffShadow) {
-          bluffShadow = westBluffShadow;
-        }
-
-        if (bluffShadow > 0.0f) {
-          *outProgGain *= (1.0f - 0.55f * bluffShadow);
-          *outStaticGain =
-              *outStaticGain + (0.92f - *outStaticGain) * (0.65f * bluffShadow);
-        }
-
-        float wichitaShadow =
-            (wgUpperShadow > wgLowerShadow) ? wgUpperShadow : wgLowerShadow;
-        wichitaShadow = Clamp01(wichitaShadow + wgBridgeUnder);
-
-        if (wichitaShadow > 0.0f) {
-          const bool onFoot =
-              !IsPlayerInCityBus() &&
-              !Hook_PlayerInCar(reinterpret_cast<void *>(ADDR_MUSIC_MANAGER),
-                                0);
-          const float footBoost = onFoot ? 1.32f : 1.0f;
-          const float effWichita = Clamp01(wichitaShadow * footBoost);
-          *outProgGain *= (1.0f - 0.56f * effWichita);
-          *outStaticGain =
-              *outStaticGain + (0.94f - *outStaticGain) * (0.62f * effWichita);
-        }
-
-        const float elevClear = Clamp01((pz - 10.0f) / 82.0f);
-        *outProgGain =
-            *outProgGain + (0.96f - *outProgGain) * (0.88f * elevClear);
-        *outStaticGain *= (1.0f - 0.86f * elevClear);
-
-        const float elev = Clamp01((pz - 34.0f) / 14.0f);
-        const float bridgeProg = 0.68f + 0.18f * elev;
-        const float bridgeStatic = 0.34f - 0.18f * elev;
-
-        float bridgeW = 0.0f;
-        if (IsOnLiftBridgeAfterLoop(px, py, pz)) {
-          bridgeW = 1.0f;
-        } else if (px >= -605.0f && px < -575.0f && py >= -662.0f &&
-                   py <= -560.0f && pz >= 24.0f) {
-          bridgeW = Clamp01((px - (-605.0f)) / 30.0f);
-        }
-
+    // Shoreside Lift Bridge spiral entry ramp begins clearing around
+    // (18.84, -582.52, Z = 35.79 m) before joining the full elevated deck
+    // west of X = -35.
+    const float rampX = Clamp01((34.0f - px) / 30.0f);
+    const float rampWest = Clamp01((px - (-585.0f)) / 25.0f);
+    const float rampY =
+        Clamp01((py - (-665.0f)) / 12.0f) * Clamp01((-560.0f - py) / 24.0f);
+    const float rampZ = Clamp01((pz - 30.5f) / 3.5f);
+    const float liftEntryW = rampX * rampWest * rampY * rampZ;
+    const float bridgeW =
+        IsOnLiftBridgeAfterLoop(px, py, pz) ? 1.0f : liftEntryW;
+    if (bridgeW > 0.0f) {
+      const float elev = Clamp01((pz - 34.0f) / 14.0f);
+      const float bridgeProg = 0.72f + 0.16f * elev;
+      const float bridgeStatic = 0.28f - 0.14f * elev;
+      if (bridgeProg > *outProgGain) {
         *outProgGain = *outProgGain + (bridgeProg - *outProgGain) * bridgeW;
+      }
+      if (bridgeStatic < *outStaticGain) {
         *outStaticGain =
             *outStaticGain + (bridgeStatic - *outStaticGain) * bridgeW;
-        ApplyUndergroundFade(px, py, pz, false, outProgGain, outStaticGain);
-        return;
       }
-
-      ComputeWtokRadialMix(px, py, outProgGain, outStaticGain);
-      ApplyUndergroundFade(px, py, pz, false, outProgGain, outStaticGain);
     }
+
+    // Brick tenement northeast of the Newport waterfront parking lot
+    // (X = 460..512, Y = -695..-645, Z < 24 m): negligible in a car so
+    // close to the East River, but causes noticeable multipath static on
+    // foot with the portable pocket radio until stepping east past X = 512.
+    const float lotEast = Clamp01((514.0f - px) / 14.0f);
+    const float lotWest = Clamp01((px - 455.0f) / 18.0f);
+    const float lotNorth = Clamp01((-642.0f - py) / 14.0f);
+    const float lotSouth = Clamp01((py - (-698.0f)) / 14.0f);
+    const float lotElev = 1.0f - Clamp01((pz - 22.0f) / 6.0f);
+    const float lotMask = lotEast * lotWest * lotNorth * lotSouth * lotElev;
+    if (lotMask > 0.0f) {
+      const float lotStrength = onFoot ? 0.34f : 0.08f;
+      *outProgGain *= (1.0f - 0.35f * lotStrength * lotMask);
+      *outStaticGain =
+          *outStaticGain + (0.68f - *outStaticGain) * (lotStrength * lotMask);
+    }
+
+    ApplyTerrainLineOfSightShadow(WTOK_TX_X, WTOK_TX_Y, 225.80f, px, py, pz,
+                                  outProgGain, outStaticGain);
+    ApplyUndergroundFade(px, py, pz, false, outProgGain, outStaticGain);
+    return;
+  }
+
+  if (coll == LEVEL_SUBURBAN) {
+    ComputeWtokRadialMix(px, py, outProgGain, outStaticGain);
+
+    if (inBoat) {
+      ApplyTerrainLineOfSightShadow(WTOK_TX_X, WTOK_TX_Y, 225.80f, px, py, pz,
+                                    outProgGain, outStaticGain);
+      ApplyUndergroundFade(px, py, pz, false, outProgGain, outStaticGain);
+      return;
+    }
+
+    const float tropo = ComputeTropoDuctingFactor();
+    // Shoreside Vale reception varies smoothly across the full altitude
+    // range from Cedar Grove's upper ridge (-407.36, 364.82, Z = 90.24 m ->
+    // ~7% static) down past Wichita-Pike Creek Bridge (Z = 47.7 m -> ~30%
+    // static) and sea-level basins (Wichita shore Z = 3.8 m, Airport Z = 10
+    // m, Cochrane Dam bottom near Pistol pickup (-1142.08, 336.33, Z = 3.41
+    // m) -> ~76% static), getting gradually worse with every meter of descent.
+    const float lowShadow =
+        Clamp01((22.0f - pz) / 18.0f) * (1.0f - 0.45f * tropo);
+    *outProgGain *= (1.0f - 0.24f * lowShadow);
+    *outStaticGain =
+        *outStaticGain + (0.86f - *outStaticGain) * (0.24f * lowShadow);
+
+    // Lift Bridge offramp down toward Porter Tunnel portal near Airport
+    // (splay_tunent01/02 around (-645, -525), Z < 21 m): slight extra
+    // canyon static before entering the tunnel underground fade.
+    const float offX =
+        Clamp01((px - (-735.0f)) / 40.0f) * Clamp01((-545.0f - px) / 40.0f);
+    const float offY =
+        Clamp01((py - (-615.0f)) / 35.0f) * Clamp01((-440.0f - py) / 35.0f);
+    const float offElev = Clamp01((21.0f - pz) / 10.0f);
+    const float offShadow = offX * offY * offElev;
+    if (offShadow > 0.0f) {
+      *outProgGain *= (1.0f - 0.16f * offShadow);
+      *outStaticGain =
+          *outStaticGain + (0.62f - *outStaticGain) * (0.45f * offShadow);
+    }
+
+    // Wichita Gardens tenement cluster (eastern towers at X ~ -463,
+    // Z = 3.86 m rising ~42-45 m; upper NW block SW corner at (-632.30,
+    // 5.98, 18.86)) + concrete overpass bridge at (-595.00, -59.23, 18.30).
+    // Casts an ESE shadow (toward WTOK at (1031.92, -552.36)) across the
+    // lower courtyard (X = -650..-465, Y = -85..+75, Z < 47 m) and behind
+    // the upper NW tenement (X = -690..-625, Y = -5..+85, Z < 62 m).
+    const float wgLowerX =
+        Clamp01((px - (-650.0f)) / 30.0f) * Clamp01((-462.0f - px) / 14.0f);
+    const float wgLowerY =
+        Clamp01((py - (-85.0f)) / 22.0f) * Clamp01((75.0f - py) / 22.0f);
+    const float wgLowerElev = 1.0f - Clamp01((pz - 36.0f) / 11.0f);
+    const float wgLowerShadow = wgLowerX * wgLowerY * wgLowerElev;
+
+    const float wgUpperX =
+        Clamp01((px - (-690.0f)) / 25.0f) * Clamp01((-625.0f - px) / 15.0f);
+    const float wgUpperY =
+        Clamp01((py - (-5.0f)) / 18.0f) * Clamp01((85.0f - py) / 20.0f);
+    const float wgUpperElev = 1.0f - Clamp01((pz - 50.0f) / 12.0f);
+    const float wgUpperShadow = wgUpperX * wgUpperY * wgUpperElev;
+
+    // Concrete overpass bridge deck overhead in the lower courtyard
+    // (ground (-502.92, -16.02, 3.86), deck (-595.00, -59.23, 18.30))
+    const float wgBridgeX =
+        Clamp01((px - (-605.0f)) / 20.0f) * Clamp01((-490.0f - px) / 20.0f);
+    const float wgBridgeY =
+        Clamp01((py - (-72.0f)) / 16.0f) * Clamp01((-5.0f - py) / 16.0f);
+    const float wgBridgeElev = 1.0f - Clamp01((pz - 14.5f) / 3.5f);
+    const float wgBridgeUnder = 0.35f * wgBridgeX * wgBridgeY * wgBridgeElev;
+
+    float wichitaShadow =
+        (wgUpperShadow > wgLowerShadow) ? wgUpperShadow : wgLowerShadow;
+    wichitaShadow = Clamp01(wichitaShadow + wgBridgeUnder);
+
+    if (wichitaShadow > 0.0f) {
+      const bool onFoot =
+          !IsPlayerInCityBus() &&
+          !Hook_PlayerInCar(reinterpret_cast<void *>(ADDR_MUSIC_MANAGER), 0);
+      const float footBoost = onFoot ? 1.32f : 1.0f;
+      const float effWichita = Clamp01(wichitaShadow * footBoost);
+      *outProgGain *= (1.0f - 0.56f * effWichita);
+      *outStaticGain =
+          *outStaticGain + (0.94f - *outStaticGain) * (0.62f * effWichita);
+    }
+
+    const float elevClear = Clamp01((pz - 10.0f) / 82.0f);
+    *outProgGain = *outProgGain + (0.96f - *outProgGain) * (0.88f * elevClear);
+    *outStaticGain *= (1.0f - 0.86f * elevClear);
+
+    const float elev = Clamp01((pz - 34.0f) / 14.0f);
+    const float bridgeProg = 0.68f + 0.18f * elev;
+    const float bridgeStatic = 0.34f - 0.18f * elev;
+
+    float bridgeW = 0.0f;
+    if (IsOnLiftBridgeAfterLoop(px, py, pz)) {
+      bridgeW = 1.0f;
+    } else if (px >= -605.0f && px < -575.0f && py >= -662.0f &&
+               py <= -560.0f && pz >= 24.0f) {
+      bridgeW = Clamp01((px - (-605.0f)) / 30.0f);
+    }
+
+    *outProgGain = *outProgGain + (bridgeProg - *outProgGain) * bridgeW;
+    *outStaticGain = *outStaticGain + (bridgeStatic - *outStaticGain) * bridgeW;
+
+    ApplyTerrainLineOfSightShadow(WTOK_TX_X, WTOK_TX_Y, 225.80f, px, py, pz,
+                                  outProgGain, outStaticGain);
+    ApplyUndergroundFade(px, py, pz, false, outProgGain, outStaticGain);
+    return;
+  }
+
+  ComputeWtokRadialMix(px, py, outProgGain, outStaticGain);
+  ApplyTerrainLineOfSightShadow(WTOK_TX_X, WTOK_TX_Y, 225.80f, px, py, pz,
+                                outProgGain, outStaticGain);
+  ApplyUndergroundFade(px, py, pz, false, outProgGain, outStaticGain);
+}
 
 inline void ServiceStaticOnlyStream(CustomStationState &st, DWORD now,
                                     bool paused, uint8_t musicVol,

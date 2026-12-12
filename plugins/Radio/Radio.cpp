@@ -170,6 +170,10 @@ constexpr int32_t SMP_DONE = 2;
 constexpr uint8_t WBSTATE_WASTED = 1;
 constexpr uint8_t WBSTATE_BUSTED = 2;
 
+constexpr int16_t MI_PREDATOR = 112;
+constexpr int16_t MI_SPEEDER = 142;
+constexpr int16_t MI_REEFER = 143;
+constexpr int16_t MI_GHOST = 150;
 constexpr int16_t MI_AMBULAN = 106;
 constexpr int16_t MI_POLICE = 116;
 constexpr int16_t MI_BUS = 121;
@@ -1189,6 +1193,18 @@ inline float GetPedHealth(const void *ped) {
                                           OFF_PED_HEALTH);
 }
 
+bool IsPlayerInRadioBoat() {
+  auto findPlayerVeh =
+      reinterpret_cast<FindPlayerVehicleFn>(ADDR_FIND_PLAYER_VEHICLE);
+  void *veh = findPlayerVeh();
+  if (!veh) {
+    return false;
+  }
+  const int16_t model = GetEntityModelIndex(veh);
+  // Omit MI_GHOST if you want bare-bones dinghies to keep the pocket radio
+  return model == MI_PREDATOR || model == MI_SPEEDER || model == MI_REEFER;
+}
+
 bool IsPlayerInCityBus() {
   auto findPlayerVeh =
       reinterpret_cast<FindPlayerVehicleFn>(ADDR_FIND_PLAYER_VEHICLE);
@@ -1372,7 +1388,12 @@ bool __fastcall Hook_PlayerInCar(void *self, uintptr_t) {
   auto findPlayerVeh =
       reinterpret_cast<FindPlayerVehicleFn>(ADDR_FIND_PLAYER_VEHICLE);
   void *veh = findPlayerVeh();
-  if (!veh || GetEntityModelIndex(veh) != MI_AMBULAN) {
+  if (!veh) {
+    return false;
+  }
+
+  const int16_t model = GetEntityModelIndex(veh);
+  if (model != MI_AMBULAN && !IsPlayerInRadioBoat()) {
     return false;
   }
 
@@ -1875,7 +1896,8 @@ void __fastcall Hook_ServiceGameMode(void *self, uintptr_t) {
           MusicU8(self, OFF_MUSIC_RADIO_SET_BY_SCRIPT) != 0;
 
       if (!g_emergencyStationApplied &&
-          (model == MI_POLICE || model == MI_AMBULAN) && !radioSetByScript) {
+          (model == MI_POLICE || model == MI_AMBULAN || model == MI_PREDATOR) &&
+          !radioSetByScript) {
         g_emergencyStationApplied = true;
         auto setRadioByScript = reinterpret_cast<MusicSetRadioByScriptFn>(
             ADDR_MUSIC_SET_RADIO_BY_SCRIPT);
