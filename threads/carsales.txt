@@ -2,14 +2,6 @@
 {$USE CLEO}
 {$INCLUDE ../utils/globals.txt}
 
-// CLEO-only globals (4978..4983) so main.scm varSpace remains frozen
-Alloc($CarSalesDone, 4978)
-Alloc($OnCarSales, 4979)
-Alloc($CarSalesListMask, 4980)
-Alloc($CarSalesCashReady, 4981)
-Alloc($CarSalesStingerGen, 4982)
-Alloc($CarSalesStingerSpawned, 4983)
-
 nop
 
 script_name 'CARSALE'
@@ -67,7 +59,7 @@ while true
                 Sphere.Remove(DeskSphere)
                 DeskSphere = 0
                 $OnCarSales = 1
-                0A92: stream_custom_script "carsales_m.cm"
+                stream_custom_script "carsales_m.cm"
             end
         else
             if not DeskSphere == 0

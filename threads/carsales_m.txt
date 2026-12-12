@@ -10,7 +10,6 @@ nop
 
 script_name 'CSALEM'
 
-int CarSalesDone = 0
 int DealIdx = 0
 int TargetCar = 0
 int TargetBlip = 0
@@ -24,26 +23,27 @@ int BonusPay = 0
 int Stage = 0
 
 $onmission = 1
-Text.PrintBig('CS_GO', 3000, 1)
+Text.PrintBig('CS_GO', 3000, TextStyle.BottomRight)
 
 // Pick contract from ladder (cycles 0..2 in rudimentary prototype)
-DealIdx = CarSalesDone
-if DealIdx > 2
+if $CarSalesDone > 2
 then
-    DealIdx = 0
+    $CarSalesDone = 0
 end
 
-if DealIdx == 0
+if $CarSalesDone == 0
 then
     gosub @RunDeal1_Delivery
-end
-if DealIdx == 1
-then
-    gosub @RunDeal2_ParkedRepo
-end
-if DealIdx == 2
-then
-    gosub @RunDeal3_TestDrive
+else
+    if $CarSalesDone == 1
+    then
+        gosub @RunDeal2_ParkedRepo
+    else
+        if $CarSalesDone == 2
+        then
+            gosub @RunDeal3_TestDrive
+        end
+    end
 end
 
 goto @CleanupAndExit
@@ -115,7 +115,7 @@ while true
                             BasePay += BonusPay
                         end
                         Player.AddScore($player, BasePay)
-                        CarSalesDone += 1
+                        $CarSalesDone = 1
                         Sound.AddOneOffSound(881.80, -1011.60, 4.11, ScriptSound.SoundPartMissionComplete)
                         Text.PrintWithNumberBig('M_PASS', BasePay, 5000, 1)
                         return
@@ -197,7 +197,7 @@ while true
                         BasePay += BonusPay
                     end
                     Player.AddScore($player, BasePay)
-                    CarSalesDone += 1
+                    $CarSalesDone = 2
                     Sound.AddOneOffSound(1233.00, -112.00, 13.94, ScriptSound.SoundPartMissionComplete)
                     Text.PrintWithNumberBig('M_PASS', BasePay, 5000, 1)
                     return
@@ -293,7 +293,7 @@ while true
                                 BasePay += BonusPay
                             end
                             Player.AddScore($player, BasePay)
-                            CarSalesDone += 1
+                            $CarSalesDone = 3
                             Sound.AddOneOffSound(1233.00, -112.00, 13.94, ScriptSound.SoundPartMissionComplete)
                             Text.PrintWithNumberBig('M_PASS', BasePay, 5000, 1)
                             return
