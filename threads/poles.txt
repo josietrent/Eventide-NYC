@@ -2,9 +2,6 @@
 {$USE CLEO}
 {$INCLUDE ../utils/globals.txt}
 
-Alloc($ENDGAME, 4990)
-Alloc($TrafficHelpShown, 4991)
-
 nop
 
 var
