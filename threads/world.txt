@@ -35,6 +35,7 @@ int SprayCar = 0
 int SprayCarHP = 0
 int TunnelPlugObj = 0
 int TunnelPlugHelpShown = 0
+int CallahanTestUnlock = 0
 float PlayerX = 0.0
 float PlayerY = 0.0
 float PlayerZ = 0.0
@@ -201,27 +202,41 @@ while true
             not Camera.GetFadingStatus()
             Game.HasSaveGameFinished()
         then
-            if or
+        if or
                 Pad.IsKeyPressed(KeyCode.Oem2)
                 Pad.TestCheat("TESTING")
             then
-                if $BarrierCOM == 1
+                if or
+                    $BarrierIND == 1
+                    $BarrierCOM == 1
                 then
+                    if $BarrierIND == 1
+                    then
+                        $BarrierIND = 0
+                        CallahanTestUnlock = 1
+                        Memory.Write(0x8F4330, 4, 1, False) // CStats::IndustrialPassed = 1 (unlock Callahan Bridge)
+                    end
                     $BarrierCOM = 0
                     $ENDGAME = 0
                     $ShoresideTestUnlock = 1
                     Memory.Write(0x8F4334, 4, 1, False) // CStats::CommercialPassed = 1 (lower & cycle Shoreside Lift Bridge)
                     TIMERA = 1000
-                    Text.PrintHelpFormatted("Shoreside Vale & Lift Bridge ~g~UNLOCKED~w~ for testing. Press ~y~?~w~ or type ~y~TESTING~w~ to re-lock.")
+                    Text.PrintHelpFormatted("Staunton, Shoreside Vale & Bridges ~g~UNLOCKED~w~ for testing. Press ~y~?~w~ or type ~y~TESTING~w~ to re-lock.")
                 else
                     if $ShoresideTestUnlock == 1
                     then
+                        if CallahanTestUnlock == 1
+                        then
+                            $BarrierIND = 1
+                            CallahanTestUnlock = 0
+                            Memory.Write(0x8F4330, 4, 0, False) // CStats::IndustrialPassed = 0 (re-lock Callahan Bridge)
+                        end
                         $BarrierCOM = 1
                         $ENDGAME = 0
                         $ShoresideTestUnlock = 0
                         Memory.Write(0x8F4334, 4, 0, False) // CStats::CommercialPassed = 0 (lock Shoreside Lift Bridge up)
                         TIMERA = 1000
-                        Text.PrintHelpFormatted("Shoreside Vale & Lift Bridge ~r~LOCKED~w~.")
+                        Text.PrintHelpFormatted("Staunton, Shoreside Vale & Bridges ~r~LOCKED~w~.")
                     end
                 end
                 while Pad.IsKeyPressed(KeyCode.Oem2)
@@ -233,10 +248,34 @@ while true
                 if $ENDGAME == 0
                 then
                     $ENDGAME = 1
+                    if $BarrierIND == 1
+                    then
+                        $BarrierIND = 0
+                        CallahanTestUnlock = 1
+                        Memory.Write(0x8F4330, 4, 1, False) // CStats::IndustrialPassed = 1 (prevent Callahan barrier kill)
+                    end
+                    if not TunnelPlugObj == 0
+                    then
+                        if Object.DoesExist(TunnelPlugObj)
+                        then
+                            Object.Delete(TunnelPlugObj)
+                        end
+                        World.ClearArea(-368.08, 635.21, 150.0, 15.0, True)
+                        TunnelPlugObj = 0
+                    end
+                    TunnelPlugHelpShown = 0
                     TIMERA = 1000
                     Text.PrintHelp('GRASS')
                 else
                     $ENDGAME = 0
+                    if and
+                        CallahanTestUnlock == 1
+                        $ShoresideTestUnlock == 0
+                    then
+                        $BarrierIND = 1
+                        CallahanTestUnlock = 0
+                        Memory.Write(0x8F4330, 4, 0, False)
+                    end
                     TIMERA = 1000
                     Text.PrintHelp('GRASS')
                 end
@@ -652,6 +691,7 @@ while true
                     then
                         Object.Delete(TunnelPlugObj)
                     end
+                    World.ClearArea(-368.08, 635.21, 150.0, 15.0, True)
                     TunnelPlugObj = 0
                 end
             end
