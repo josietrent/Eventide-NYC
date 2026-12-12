@@ -122,9 +122,9 @@ while true
                 end
             end
         else
-            // =============================================================
-            // ACTIVE PROGRESSION MODE ($CarSalesDone 0..9)
-            // =============================================================
+        // =============================================================
+        // ACTIVE PROGRESSION MODE ($CarSalesDone 0..9)
+        // =============================================================
             if and
                 $onmission == 0
                 $OnCarSales == 0
@@ -134,35 +134,77 @@ while true
                 then
                     DeskSphere = Sphere.Create(1233.78, -129.02, 13.94, 1.5)
                 end
-
+    
                 if and
                     Player.LocateOnFoot3D($player, 1233.78, -129.02, 13.94, 1.5, 1.5, 2.0, False)
                     Player.CanStartMission($player)
                 then
-                    Sphere.Remove(DeskSphere)
-                    DeskSphere = 0
-                    if not IntakeSphere == 0
+                    // Gate Act 2+ contracts behind Staunton unlock ($BarrierIND == 0)
+                    if and
+                        $CarSalesDone >= 3
+                        $BarrierIND == 1
                     then
-                        Sphere.Remove(IntakeSphere)
-                        IntakeSphere = 0
-                    end
-                    $OnCarSales = 1
-                    stream_custom_script "carsales_m.cm"
-                end
-
-                // Freeroam Intake Appraisal Bay (unlocked at $CarSalesDone >= 3)
-                if $CarSalesDone >= 3
-                then
-                    if IntakeSphere == 0
-                    then
-                        IntakeSphere = Sphere.Create(1233.00, -112.00, 13.94, 3.0)
-                    end
-                    if Player.LocateInCar3D($player, 1233.00, -112.00, 13.94, 3.2, 3.2, 2.5, False)
-                    then
-                        Player.StoreCarIsInNoSave($player, PlayerCar)
-                        if Car.IsStopped(PlayerCar)
+                        if WaitMsgCool == 0
                         then
-                            gosub @CheckIntakeSale
+                            Text.PrintHelp('CAR_ST')
+                            WaitMsgCool = 1
+                        end
+                    else
+                        // Gate Act 3 contracts behind Shoreside unlock ($BarrierCOM == 0)
+                        if and
+                            $CarSalesDone >= 8
+                            $BarrierCOM == 1
+                        then
+                            if WaitMsgCool == 0
+                            then
+                                Text.PrintHelp('CAR_SH')
+                                WaitMsgCool = 1
+                            end
+                        else
+                            Sphere.Remove(DeskSphere)
+                            DeskSphere = 0
+                            if not IntakeSphere == 0
+                            then
+                                Sphere.Remove(IntakeSphere)
+                                IntakeSphere = 0
+                            end
+                            $OnCarSales = 1
+                            stream_custom_script "carsales_m.cm"
+                        end
+                    end
+                else
+                    if not Player.LocateOnFoot3D($player, 1233.78, -129.02, 13.94, 2.5, 2.5, 2.5, False)
+                    then
+                        WaitMsgCool = 0
+                    end
+                end
+    
+                // Freeroam Intake Appraisal Bay (active only when current act isn't bridge-locked)
+                if and
+                    $CarSalesDone >= 3
+                    $BarrierIND == 0
+                then
+                    if and
+                        $CarSalesDone >= 8
+                        $BarrierCOM == 1
+                    then
+                        if not IntakeSphere == 0
+                        then
+                            Sphere.Remove(IntakeSphere)
+                            IntakeSphere = 0
+                        end
+                    else
+                        if IntakeSphere == 0
+                        then
+                            IntakeSphere = Sphere.Create(1233.00, -112.00, 13.94, 3.0)
+                        end
+                        if Player.LocateInCar3D($player, 1233.00, -112.00, 13.94, 3.2, 3.2, 2.5, False)
+                        then
+                            Player.StoreCarIsInNoSave($player, PlayerCar)
+                            if Car.IsStopped(PlayerCar)
+                            then
+                                gosub @CheckIntakeSale
+                            end
                         end
                     end
                 end
@@ -178,22 +220,6 @@ while true
                     IntakeSphere = 0
                 end
             end
-        end
-    else
-        if not DeskSphere == 0
-        then
-            Sphere.Remove(DeskSphere)
-            DeskSphere = 0
-        end
-        if not IntakeSphere == 0
-        then
-            Sphere.Remove(IntakeSphere)
-            IntakeSphere = 0
-        end
-        if not AssetPickup == 0
-        then
-            Pickup.Remove(AssetPickup)
-            AssetPickup = 0
         end
     end
 end
