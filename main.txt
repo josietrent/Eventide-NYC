@@ -93,7 +93,6 @@ $ReinhardtHealthBar = 0
 $RadioHelpPlayed = 0
 $PentorSphere = 0
 $ColdOpenDone = 0
-$ENDGAME = 0
 Audio.SetMusicDoesFade(True)
 //
 World.SetVisibilityOfClosestObjectOfType(1027.25, -933.6875, 15.0, 50.0, #INDHELIX_BARRIER, False)
