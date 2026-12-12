@@ -171,6 +171,16 @@ WHEELS	You need some wheels for this gig!
 WHERE	Where are you going?!
 ZOEYBAD	...What have I done?!
 LANDSTK	Canyonero
+CS_GO   CAPITAL AUTOS BROKERAGE
+CS_DLV  Deliver the ~b~Stallion~w~ to Greasy Joe's Diner in Trenton with minimal damage.
+CS_FIX  The buyer won't accept a wreck! Get it fixed at a ~p~Pay 'n' Spray~w~.
+CS_REP  Repo the ~b~Kuruma~w~ from Saint Mark's and bring it back to the showroom intake stall.
+CS_TST  Take the buyer in the ~b~Banshee~w~ through Chinatown and Red Light, then return to the showroom.
+CS_DMG  Keep the vehicle in clean condition for the full commission bonus.
+CS_PAS  Deal complete! Commission wired to your account.
+CS_GAT  Cross-island contracts will open once the bridges are clear.
+CS_ACQ  Vehicle acquired for Capital Autos stock!
+CS_REV  Capital Autos brokerage profit is ready to collect at the showroom desk.
 MARHEAL Marie's Health:
 PENT	Of all the faces I expected to see haunting Saint Mark's at this hour...
 PENT1	Said the elf lurking around an Italian Bistro.
