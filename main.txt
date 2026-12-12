@@ -79,8 +79,6 @@ Player.SetHeading($player, 287.49)
 $scplayer = Player.GetChar($player)
 Camera.SetBehindPlayer()
 wait 0
-// QUESTION: Claude has a doppelganger. What's up with that?
-
 // NOTE: When using Sanny Builder, pressing F7 creates a .cs file in the CLEO folder.
 // DO NOT use this button unless you're working with a CLEO script. (What fucking nonsense... 🙄)
 
@@ -95,6 +93,7 @@ $ReinhardtHealthBar = 0
 $RadioHelpPlayed = 0
 $PentorSphere = 0
 $ColdOpenDone = 0
+$ENDGAME = 0
 Audio.SetMusicDoesFade(True)
 //
 World.SetVisibilityOfClosestObjectOfType(1027.25, -933.6875, 15.0, 50.0, #INDHELIX_BARRIER, False)
@@ -106,13 +105,17 @@ Char.Undress($scplayer, 'PLAYER')
 Char.Dress($scplayer)
 wait 0
 
-// Setup vehicles
+// Setup traffic
 World.SetCarDensityMultiplier(0.25)
+
+//Setup peds
 World.SetPedDensityMultiplier(0.1)
 wait 0
 
-// Setup all the game shit
+// Loads game shit
 LoadGameAssets()
+
+// Spawns the Callahn Bridge Barrier
 World.SwapNearestBuildingModel(1027.25, -933.75, 15.0, 50.0, #LOD_LAND014, #INDHELIX_BARRIER)
 World.SetVisibilityOfClosestObjectOfType(1027.25, -933.75, 15.0, 50.0, #INDHELIX_BARRIER, True)
 
@@ -187,7 +190,7 @@ end
 gosub @ColdOpen_WaitUntil
 if 1@ == 0
 then
-    Text.Print('INTD06', 4800, 1) // "Best place in the world for someone like you is less than a half an hour."
+    Text.Print('INTD06', 4800, 1) // "Best place in the world for someone like you is less than a half an hour from here."
 end
 
 0@ = 20200
@@ -234,14 +237,14 @@ end
 gosub @ColdOpen_WaitUntil
 if 1@ == 0
 then
-    Text.Print('INTD10', 2000, 1) // "Your father is a friend."
+    Text.Print('INTD10', 2000, 1) // "Your father is a friend of mine."
 end
 
 0@ = 38500
 gosub @ColdOpen_WaitUntil
 if 1@ == 0
 then
-    Text.Print('INTD11', 4800, 1) // "He asked me to see you, even though I don't do this anymore."
+    Text.Print('INTD11', 4800, 1) // "He asked me to see you, even though I... I don't do this anymore."
 end
 
 // Shot 3 (48.0s - 67.55s): St. Mark's & Harwood / WKWS roof drift
