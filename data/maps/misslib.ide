@@ -1,0 +1,22 @@
+# Miss Liberty V1.0
+# by ODIE 2002
+# .ide File
+
+objs
+3295, LODlibisl, missliberty, 1, 2800, 0
+3296, liisle, missliberty, 1, 250, 0
+3297, mlb2, missliberty, 1, 250, 0
+3298, mlst1, missliberty, 1, 200, 0
+3299, mlb1, missliberty, 1, 250, 0
+end
+tobj
+end
+path
+
+end
+2dfx
+3295, -23.0082, -7.05708, 169.307, 224, 228, 116, 200, 0, "coronastar", "shad_exp", 3000, 0, 40, 0, 120, 1, 0, 0, 0
+
+3297, 13.6686, -8.12209, 59.6795, 224, 228, 116, 200, 0, "coronastar", "shad_exp", 400, 30, 30, 10, 100, 1, 0, 0, 0
+
+end
