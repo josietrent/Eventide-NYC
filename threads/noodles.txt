@@ -48,13 +48,29 @@ while true
         $onmission == 0
         Streaming.IsCollisionInMemory(LevelName.Commercial)
     then
-        // Stand 1: Lady Liberty Island
-        CheckStandIdx = 1
-        StandX = 759.01
-        StandY = -1609.60
-        StandZ = 11.04
-        StandHeading = 0.0
-        gosub @UpdateNoodleStand
+    // Stand 1: East Pier
+            CheckStandIdx = 1
+            StandX = 759.01
+            StandY = -1609.60
+            StandZ = 11.04
+            StandHeading = 90.0
+            gosub @UpdateNoodleStand
+    
+            // Stand 2: South Pier
+            CheckStandIdx = 2
+            StandX = 685.46
+            StandY = -1751.90
+            StandZ = 11.04
+            StandHeading = 0.0
+            gosub @UpdateNoodleStand
+    
+            // Stand 3: West Plaza
+            CheckStandIdx = 3
+            StandX = 600.52
+            StandY = -1623.17
+            StandZ = 11.04
+            StandHeading = 270.0
+            gosub @UpdateNoodleStand
 
         // Add additional Lady Liberty stands here with CheckStandIdx = 2, 3, etc.
     else
