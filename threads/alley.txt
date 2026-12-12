@@ -277,7 +277,7 @@ end
 Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(1500, Fade.Out)
 wait 1500
-Player.SetCoordinates($player, 1330.38, -470.49, 49.75)
+Player.SetCoordinates($player, 1330.38, -470.49, 48.75)
 Text.ClearPrints()
 Camera.RestoreJumpcut()
 Hud.SwitchWidescreen(False)
