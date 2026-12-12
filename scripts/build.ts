@@ -1713,6 +1713,7 @@ if (shouldRun(19, "handling")) {
     "object.dat",
     "GTA3.ZON",
     "MAP.ZON",
+    "gta.dat",
   ];
   const existingOverrides: string[] = [];
   for (const fileName of dataOverrides) {
@@ -2002,6 +2003,39 @@ if (shouldRun(20, "models")) {
         join(collStagingDir, fileName),
       );
       say.done(`  Packaged modloader/${modName}/models/coll/${fileName}`);
+    }
+  }
+
+  const modelsTxdImgDir = join(cwd, "data", "models", "txd.img");
+  const txdImgFiles: string[] = [];
+  try {
+    for await (const entry of Deno.readDir(modelsTxdImgDir)) {
+      if (entry.isFile) txdImgFiles.push(entry.name);
+    }
+  } catch {
+    // No data/models/txd.img overrides yet
+  }
+  txdImgFiles.sort((a, b) => a.localeCompare(b));
+
+  if (txdImgFiles.length > 0) {
+    if (!step20HeadingPrinted) {
+      say.heading("Step 20 (models): Packaging model overrides...");
+      step20HeadingPrinted = true;
+    }
+    const txdImgStagingDir = join(modStagingDir, "models", "txd.img");
+    await ensureDir(txdImgStagingDir);
+    for (const fileName of txdImgFiles) {
+      const ext = extname(fileName).toLowerCase().slice(1);
+      const modelName = basename(fileName, extname(fileName));
+      if (ext === "txd" && !shouldPackageAsset(modelName, "txd")) {
+        say.skip(`  Skipped asset: ${fileName}`);
+        continue;
+      }
+      await Deno.copyFile(
+        join(modelsTxdImgDir, fileName),
+        join(txdImgStagingDir, fileName),
+      );
+      say.done(`  Packaged modloader/${modName}/models/txd.img/${fileName}`);
     }
   }
 
