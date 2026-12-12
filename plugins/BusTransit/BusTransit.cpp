@@ -450,7 +450,7 @@ uint32_t g_dwellMs = 7000;
 uint8_t g_cruiseSpeed = 15;
 bool g_useCoachAlt = false;
 bool g_allowAmbient = true;
-int g_boardKey = 'G';
+int g_boardKey = 'B';
 int g_skipKey = 'N';
 
 MusicBoolFn g_origInitialise = nullptr;
@@ -586,7 +586,7 @@ void LoadConfig() {
     }
     return fallback;
   };
-  g_boardKey = readVk("BoardKey", 'G');
+  g_boardKey = readVk("BoardKey", 'B');
   g_skipKey = readVk("SkipKey", 'N');
 }
 
