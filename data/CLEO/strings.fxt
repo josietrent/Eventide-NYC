@@ -171,6 +171,14 @@ WHEELS	You need some wheels for this gig!
 WHERE	Where are you going?!
 ZOEYBAD	...What have I done?!
 LANDSTK	Canyonero
+CS_WAIT Brokerage payout is only available at ~y~18:00~w~.
+CS_M4   Repo the ~b~Mafia Sentinel~w~ in Trenton and return it to the showroom.
+CS_M5   Deliver the ~b~Stinger~w~ to the buyer at Newport Condo in Staunton.
+CS_M6   Repo the ~b~Yakuza Stinger~w~ from the Coliseum lot and bring it back to Harwood.
+CS_M7   Take the buyer in the ~b~Cheetah~w~ through Belleville Park and Torrington, then return.
+CS_M8   Intercept the ~b~Infernus~w~ at Fort Staunton and bring it back to the showroom.
+CS_M9   Deliver the ~b~Stretch~w~ VIP limo to Cedar Grove in Shoreside Vale.
+CS_M10  Repo the ~b~Infernus~w~ from Francis Intl and bring it back to Harwood!
 CS_GO   CAPITAL AUTOS BROKERAGE
 CS_DLV  Deliver the ~b~Stallion~w~ to Greasy Joe's Diner in Trenton with minimal damage.
 CS_FIX  The buyer won't accept a wreck! Get it fixed at a ~p~Pay 'n' Spray~w~.

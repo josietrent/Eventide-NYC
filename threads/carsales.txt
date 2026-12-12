@@ -1,5 +1,6 @@
 {$CLEO .cs}
 {$USE CLEO}
+{$USE bitwise}
 {$INCLUDE ../utils/globals.txt}
 
 nop
@@ -7,12 +8,22 @@ nop
 script_name 'CARSALE'
 
 int DeskSphere = 0
+int IntakeSphere = 0
+int AssetPickup = 0
+int PlayerCar = 0
+int CarHP = 0
+int Payout = 0
+int BitFlag = 0
+int CurHour = 0
+int CurMin = 0
+int CurDay = 0
+int WaitMsgCool = 0
+int $CarSalesLastPaidDay = 0
 
 while not Player.IsPlaying($player)
     wait 0
 end
 
-// Wait for savegame load fade-in to settle
 while true
     wait 0
     if and
@@ -41,31 +52,131 @@ while true
             $CarSalesStingerSpawned = 1
         end
 
-        // Show persistent showroom sphere only when off-mission and Portland collision is in memory
-        if and
-            $onmission == 0
-            $OnCarSales == 0
-            Streaming.IsCollisionInMemory(LevelName.Industrial)
+        // =================================================================
+        // ENDGAME ASSET MODE ($CarSalesDone >= 10): #INFO Pickup at 18:00
+        // =================================================================
+        if $CarSalesDone >= 10
         then
-            if DeskSphere == 0
-            then
-                DeskSphere = Sphere.Create(1233.78, -129.02, 13.94, 1.5)
-            end
-
-            if and
-                Player.LocateOnFoot3D($player, 1233.78, -129.02, 13.94, 1.5, 1.5, 2.0, False)
-                Player.CanStartMission($player)
-            then
-                Sphere.Remove(DeskSphere)
-                DeskSphere = 0
-                $OnCarSales = 1
-                stream_custom_script "carsales_m.cm"
-            end
-        else
             if not DeskSphere == 0
             then
                 Sphere.Remove(DeskSphere)
                 DeskSphere = 0
+            end
+            if not IntakeSphere == 0
+            then
+                Sphere.Remove(IntakeSphere)
+                IntakeSphere = 0
+            end
+            if not $CarDealerBlip == 0
+            then
+                Blip.Remove($CarDealerBlip)
+                $CarDealerBlip = 0
+            end
+
+            if Streaming.IsCollisionInMemory(LevelName.Industrial)
+            then
+                if AssetPickup == 0
+                then
+                    AssetPickup = Pickup.Create(#INFO, PickupType.OnStreet, 1233.78, -129.02, 15.05)
+                end
+
+                if Pickup.HasBeenCollected(AssetPickup)
+                then
+                    Clock.GetTimeOfDay(CurHour, CurMin)
+                    // Read current in-game day counter (0x8F2BB8 in GTA III v1.0)
+                    Memory.Read(0x8F2BB8, 4, CurDay, False)
+                    CurDay += 1 // 1-based so day 0 still pays on first 18:00 visit
+
+                    if and
+                        CurHour == 18
+                        not $CarSalesLastPaidDay == CurDay
+                    then
+                        $CarSalesLastPaidDay = CurDay
+                        $CarSalesCashReady = 4000
+                        Player.AddScore($player, $CarSalesCashReady)
+                        Sound.AddOneOffSound(1233.78, -129.02, 15.05, ScriptSound.SoundPartMissionComplete)
+                        Text.PrintWithNumberBig('MISPASS', $CarSalesCashReady, 4000, 1)
+                        $CarSalesCashReady = 0
+                    else
+                        if WaitMsgCool == 0
+                        then
+                            Text.PrintHelp('CS_WAIT')
+                            WaitMsgCool = 1
+                        end
+                    end
+
+                    // Recreate #INFO pickup so it stays visible at the desk
+                    Pickup.Remove(AssetPickup)
+                    AssetPickup = Pickup.Create(#INFO, PickupType.OnStreet, 1233.78, -129.02, 15.05)
+                else
+                    if not Player.LocateOnFoot3D($player, 1233.78, -129.02, 13.94, 2.5, 2.5, 2.5, False)
+                    then
+                        WaitMsgCool = 0
+                    end
+                end
+            else
+                if not AssetPickup == 0
+                then
+                    Pickup.Remove(AssetPickup)
+                    AssetPickup = 0
+                end
+            end
+        else
+            // =============================================================
+            // ACTIVE PROGRESSION MODE ($CarSalesDone 0..9)
+            // =============================================================
+            if and
+                $onmission == 0
+                $OnCarSales == 0
+                Streaming.IsCollisionInMemory(LevelName.Industrial)
+            then
+                if DeskSphere == 0
+                then
+                    DeskSphere = Sphere.Create(1233.78, -129.02, 13.94, 1.5)
+                end
+
+                if and
+                    Player.LocateOnFoot3D($player, 1233.78, -129.02, 13.94, 1.5, 1.5, 2.0, False)
+                    Player.CanStartMission($player)
+                then
+                    Sphere.Remove(DeskSphere)
+                    DeskSphere = 0
+                    if not IntakeSphere == 0
+                    then
+                        Sphere.Remove(IntakeSphere)
+                        IntakeSphere = 0
+                    end
+                    $OnCarSales = 1
+                    stream_custom_script "carsales_m.cm"
+                end
+
+                // Freeroam Intake Appraisal Bay (unlocked at $CarSalesDone >= 3)
+                if $CarSalesDone >= 3
+                then
+                    if IntakeSphere == 0
+                    then
+                        IntakeSphere = Sphere.Create(1233.00, -112.00, 13.94, 3.0)
+                    end
+                    if Player.LocateInCar3D($player, 1233.00, -112.00, 13.94, 3.2, 3.2, 2.5, False)
+                    then
+                        Player.StoreCarIsInNoSave($player, PlayerCar)
+                        if Car.IsStopped(PlayerCar)
+                        then
+                            gosub @CheckIntakeSale
+                        end
+                    end
+                end
+            else
+                if not DeskSphere == 0
+                then
+                    Sphere.Remove(DeskSphere)
+                    DeskSphere = 0
+                end
+                if not IntakeSphere == 0
+                then
+                    Sphere.Remove(IntakeSphere)
+                    IntakeSphere = 0
+                end
             end
         end
     else
@@ -74,5 +185,115 @@ while true
             Sphere.Remove(DeskSphere)
             DeskSphere = 0
         end
+        if not IntakeSphere == 0
+        then
+            Sphere.Remove(IntakeSphere)
+            IntakeSphere = 0
+        end
+        if not AssetPickup == 0
+        then
+            Pickup.Remove(AssetPickup)
+            AssetPickup = 0
+        end
     end
 end
+
+// =========================================================================
+// FREEROAM INTAKE APPRAISAL BAY (Wanted Stock List by Unlocked Island)
+// =========================================================================
+:CheckIntakeSale
+Payout = 0
+BitFlag = 0
+
+// Act 1 Portland Stock (bits 0..3)
+if Car.IsModel(PlayerCar, #STALLION)
+then
+    Payout = 1200
+    BitFlag = 1
+end
+if Car.IsModel(PlayerCar, #KURUMA)
+then
+    Payout = 1000
+    BitFlag = 2
+end
+if Car.IsModel(PlayerCar, #IDAHO)
+then
+    Payout = 900
+    BitFlag = 4
+end
+if Car.IsModel(PlayerCar, #BFINJECT)
+then
+    Payout = 1800
+    BitFlag = 8
+end
+
+// Act 2 Staunton Stock (bits 4..6, requires $BarrierIND == 0)
+if $BarrierIND == 0
+then
+    if Car.IsModel(PlayerCar, #YAKUZA)
+    then
+        Payout = 2200
+        BitFlag = 16
+    end
+    if Car.IsModel(PlayerCar, #STINGER)
+    then
+        Payout = 2500
+        BitFlag = 32
+    end
+    if Car.IsModel(PlayerCar, #CHEETAH)
+    then
+        Payout = 3200
+        BitFlag = 64
+    end
+end
+
+// Act 3 Shoreside Stock (bits 7..9, requires $BarrierCOM == 0)
+if $BarrierCOM == 0
+then
+    if Car.IsModel(PlayerCar, #LANDSTAL)
+    then
+        Payout = 2000
+        BitFlag = 128
+    end
+    if Car.IsModel(PlayerCar, #YARDIE)
+    then
+        Payout = 2400
+        BitFlag = 256
+    end
+    if Car.IsModel(PlayerCar, #COLUMB)
+    then
+        Payout = 2800
+        BitFlag = 512
+    end
+end
+
+if Payout > 0
+then
+    Car.GetHealth(PlayerCar, CarHP)
+    if CarHP >= 500
+    then
+        // Scale payout by condition (CarHP / 1000)
+        Payout *= CarHP
+        Payout /= 1000
+        $CarSalesListMask |= BitFlag
+        Player.AddScore($player, Payout)
+        Sound.AddOneOffSound(1233.00, -112.00, 13.94, ScriptSound.SoundPartMissionComplete)
+        Text.PrintHelp('CS_ACQ')
+        Text.PrintWithNumberBig('MISPASS', Payout, 3000, 1)
+
+        // Safely remove player from car and delete it
+        Camera.DoFade(300, Fade.Out)
+        while Camera.GetFadingStatus()
+            wait 0
+        end
+        Char.WarpFromCarToCoord($player, 1233.78, -124.00, 13.94)
+        Car.Delete(PlayerCar)
+        Camera.DoFade(300, Fade.In)
+        while Camera.GetFadingStatus()
+            wait 0
+        end
+    else
+        Text.PrintNow('CS_FIX', 3000, 1)
+    end
+end
+return

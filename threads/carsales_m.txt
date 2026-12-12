@@ -2,79 +2,171 @@
 {$USE CLEO}
 {$INCLUDE ../utils/globals.txt}
 
-Alloc($OnCarSales, 4979)
-Alloc($CarSalesListMask, 4980)
-Alloc($CarSalesCashReady, 4981)
-
 nop
 
 script_name 'CSALEM'
 
-int DealIdx = 0
 int TargetCar = 0
 int TargetBlip = 0
 int DestBlip = 0
 int DestSphere = 0
 int BuyerPed = 0
-int GuardPed = 0
+int GuardA = 0
+int GuardB = 0
+int GuardC = 0
 int CarHP = 0
 int BasePay = 0
 int BonusPay = 0
 int Stage = 0
+int IsGateReplay = 0
 
 $onmission = 1
-Text.PrintBig('CS_GO', 3000, TextStyle.BottomRight)
+Text.PrintBig('CS_GO', 3000, 1)
 
-// Pick contract from ladder (cycles 0..2 in rudimentary prototype)
-if $CarSalesDone > 2
+// Check bridge locks before advancing past Deal 4 or Deal 8
+if and
+    $CarSalesDone == 4
+    $BarrierIND == 1
 then
-    $CarSalesDone = 0
+    Text.PrintHelp('CS_GAT')
+    IsGateReplay = 1
+    gosub @RunGateFallback_Portland
+    goto @CleanupAndExit
+end
+
+if and
+    $CarSalesDone == 8
+    $BarrierCOM == 1
+then
+    Text.PrintHelp('CS_GAT')
+    IsGateReplay = 1
+    gosub @RunGateFallback_Portland
+    goto @CleanupAndExit
 end
 
 if $CarSalesDone == 0
 then
     gosub @RunDeal1_Delivery
-else
-    if $CarSalesDone == 1
-    then
-        gosub @RunDeal2_ParkedRepo
-    else
-        if $CarSalesDone == 2
-        then
-            gosub @RunDeal3_TestDrive
-        end
-    end
+end
+if $CarSalesDone == 1
+then
+    gosub @RunDeal2_ParkedRepo
+end
+if $CarSalesDone == 2
+then
+    gosub @RunDeal3_TestDrive
+end
+if $CarSalesDone == 3
+then
+    gosub @RunDeal4_RollingMafiaRepo
+end
+if $CarSalesDone == 4
+then
+    gosub @RunDeal5_NewportDelivery
+end
+if $CarSalesDone == 5
+then
+    gosub @RunDeal6_ColiseumRepo
+end
+if $CarSalesDone == 6
+then
+    gosub @RunDeal7_StauntonTestDrive
+end
+if $CarSalesDone == 7
+then
+    gosub @RunDeal8_FortStauntonRepo
+end
+if $CarSalesDone == 8
+then
+    gosub @RunDeal9_CedarGroveVIP
+end
+if $CarSalesDone == 9
+then
+    gosub @RunDeal10_AirportFinale
 end
 
 goto @CleanupAndExit
 
 // =========================================================================
-// DEAL 1: Clean Concierge Delivery (#STALLION -> Greasy Joe's Diner)
+// GATE FALLBACK: Repeatable Portland Delivery while Bridges Are Locked
 // =========================================================================
-:RunDeal1_Delivery
-BasePay = 1500
+:RunGateFallback_Portland
+BasePay = 2500
 BonusPay = 500
-Streaming.RequestModel(#STALLION)
+Streaming.RequestModel(#SENTINEL)
 Streaming.LoadAllModelsNow()
-
-TargetCar = Car.Create(#STALLION, 1222.00, -112.00, 13.94)
+TargetCar = Car.Create(#SENTINEL, 1222.00, -112.00, 13.94)
 Car.SetHeading(TargetCar, 0.0)
-Streaming.MarkModelAsNoLongerNeeded(#STALLION)
-
+Streaming.MarkModelAsNoLongerNeeded(#SENTINEL)
 TargetBlip = Blip.AddForCar(TargetCar)
 Text.PrintNow('CS_DLV', 5000, 1)
 Stage = 0
-
 while true
     wait 0
     if or
         not Player.IsPlaying($player)
         Car.IsDead(TargetCar)
     then
-        Text.PrintBig('M_FAIL', 4000, 1)
+        Text.PrintBig('MISFAIL', 4000, 1)
         return
     end
+    if Stage == 0
+    then
+        if Player.IsInCar($player, TargetCar)
+        then
+            Blip.Remove(TargetBlip)
+            TargetBlip = 0
+            DestBlip = Blip.AddForCoord(1411.48, -803.43, 11.83)
+            DestSphere = Sphere.Create(1411.48, -803.43, 11.83, 3.0)
+            Stage = 1
+        end
+    else
+        if Player.LocateInCar3D($player, 1411.48, -803.43, 11.83, 3.5, 3.5, 3.0, False)
+        then
+            if Car.IsStopped(TargetCar)
+            then
+                Car.GetHealth(TargetCar, CarHP)
+                if CarHP < 500
+                then
+                    Text.PrintNow('CS_FIX', 3000, 1)
+                else
+                    if CarHP >= 900
+                    then
+                        BasePay += BonusPay
+                    end
+                    Player.AddScore($player, BasePay)
+                    Sound.AddOneOffSound(1411.48, -803.43, 11.83, ScriptSound.SoundPartMissionComplete)
+                    Text.PrintWithNumberBig('MISPASS', BasePay, 5000, 1)
+                    return
+                end
+            end
+        end
+    end
+end
 
+// =========================================================================
+// DEAL 1: Clean Delivery (#STALLION -> Greasy Joe's Diner)
+// =========================================================================
+:RunDeal1_Delivery
+BasePay = 1500
+BonusPay = 500
+Streaming.RequestModel(#STALLION)
+Streaming.LoadAllModelsNow()
+TargetCar = Car.Create(#STALLION, 1222.00, -112.00, 13.94)
+Car.SetHeading(TargetCar, 0.0)
+Streaming.MarkModelAsNoLongerNeeded(#STALLION)
+TargetBlip = Blip.AddForCar(TargetCar)
+Text.PrintNow('CS_DLV', 5000, 1)
+Stage = 0
+while true
+    wait 0
+    if or
+        not Player.IsPlaying($player)
+        Car.IsDead(TargetCar)
+    then
+        Text.PrintBig('MISFAIL', 4000, 1)
+        return
+    end
     if Stage == 0
     then
         if Player.IsInCar($player, TargetCar)
@@ -86,120 +178,23 @@ while true
             Stage = 1
         end
     else
-        if not Player.IsInCar($player, TargetCar)
+        if Player.LocateInCar3D($player, 881.80, -1011.60, 4.11, 3.5, 3.5, 3.0, False)
         then
-            if not DestSphere == 0
+            if Car.IsStopped(TargetCar)
             then
-                Sphere.Remove(DestSphere)
-                DestSphere = 0
-            end
-            if not DestBlip == 0
-            then
-                Blip.Remove(DestBlip)
-                DestBlip = 0
-            end
-            TargetBlip = Blip.AddForCar(TargetCar)
-            Stage = 0
-        else
-            if Player.LocateInCar3D($player, 881.80, -1011.60, 4.11, 3.5, 3.5, 3.0, False)
-            then
-                if Car.IsStopped(TargetCar)
+                Car.GetHealth(TargetCar, CarHP)
+                if CarHP < 500
                 then
-                    Car.GetHealth(TargetCar, CarHP)
-                    if CarHP < 500
-                    then
-                        Text.PrintNow('CS_FIX', 3000, 1)
-                    else
-                        if CarHP >= 900
-                        then
-                            BasePay += BonusPay
-                        end
-                        Player.AddScore($player, BasePay)
-                        $CarSalesDone = 1
-                        Sound.AddOneOffSound(881.80, -1011.60, 4.11, ScriptSound.SoundPartMissionComplete)
-                        Text.PrintWithNumberBig('M_PASS', BasePay, 5000, 1)
-                        return
-                    end
-                end
-            end
-        end
-    end
-end
-
-// =========================================================================
-// DEAL 2: Parked Repo (#KURUMA at Saint Mark's -> Capital Autos Intake)
-// =========================================================================
-:RunDeal2_ParkedRepo
-BasePay = 2000
-BonusPay = 500
-Streaming.RequestModel(#KURUMA)
-Streaming.RequestModel(#GANG01)
-Streaming.LoadAllModelsNow()
-
-TargetCar = Car.Create(#KURUMA, 1335.20, -254.84, 49.63)
-Car.SetHeading(TargetCar, 90.0)
-GuardPed = Char.Create(PedType.Gang1, #GANG01, 1333.50, -253.00, 49.63)
-Char.GiveWeapon(GuardPed, WeaponType.BaseballBat, 1)
-Streaming.MarkModelAsNoLongerNeeded(#KURUMA)
-Streaming.MarkModelAsNoLongerNeeded(#GANG01)
-
-TargetBlip = Blip.AddForCar(TargetCar)
-Text.PrintNow('CS_REP', 5000, 1)
-Stage = 0
-
-while true
-    wait 0
-    if or
-        not Player.IsPlaying($player)
-        Car.IsDead(TargetCar)
-    then
-        Text.PrintBig('M_FAIL', 4000, 1)
-        return
-    end
-
-    if Stage == 0
-    then
-        if Player.IsInCar($player, TargetCar)
-        then
-            if not Char.IsDead(GuardPed)
-            then
-                Char.SetObjKillPlayerAnyMeans(GuardPed, $player)
-            end
-            Blip.Remove(TargetBlip)
-            TargetBlip = 0
-            DestBlip = Blip.AddForCoord(1233.00, -112.00, 13.94)
-            DestSphere = Sphere.Create(1233.00, -112.00, 13.94, 3.0)
-            Stage = 1
-        end
-    else
-        if not Player.IsInCar($player, TargetCar)
-        then
-            if not DestSphere == 0
-            then
-                Sphere.Remove(DestSphere)
-                DestSphere = 0
-            end
-            if not DestBlip == 0
-            then
-                Blip.Remove(DestBlip)
-                DestBlip = 0
-            end
-            TargetBlip = Blip.AddForCar(TargetCar)
-            Stage = 0
-        else
-            if Player.LocateInCar3D($player, 1233.00, -112.00, 13.94, 3.5, 3.5, 3.0, False)
-            then
-                if Car.IsStopped(TargetCar)
-                then
-                    Car.GetHealth(TargetCar, CarHP)
-                    if CarHP >= 850
+                    Text.PrintNow('CS_FIX', 3000, 1)
+                else
+                    if CarHP >= 900
                     then
                         BasePay += BonusPay
                     end
                     Player.AddScore($player, BasePay)
-                    $CarSalesDone = 2
-                    Sound.AddOneOffSound(1233.00, -112.00, 13.94, ScriptSound.SoundPartMissionComplete)
-                    Text.PrintWithNumberBig('M_PASS', BasePay, 5000, 1)
+                    $CarSalesDone += 1
+                    Sound.AddOneOffSound(881.80, -1011.60, 4.11, ScriptSound.SoundPartMissionComplete)
+                    Text.PrintWithNumberBig('MISPASS', BasePay, 5000, 1)
                     return
                 end
             end
@@ -208,7 +203,68 @@ while true
 end
 
 // =========================================================================
-// DEAL 3: Escorted Test Drive (#BANSHEE Chinatown -> Red Light -> Showroom)
+// DEAL 2: Parked Repo (#KURUMA at Saint Mark's -> Showroom)
+// =========================================================================
+:RunDeal2_ParkedRepo
+BasePay = 2000
+BonusPay = 500
+Streaming.RequestModel(#KURUMA)
+Streaming.RequestModel(#GANG01)
+Streaming.LoadAllModelsNow()
+TargetCar = Car.Create(#KURUMA, 1335.20, -254.84, 49.63)
+Car.SetHeading(TargetCar, 90.0)
+GuardA = Char.Create(PedType.Gang1, #GANG01, 1333.50, -253.00, 49.63)
+Char.GiveWeapon(GuardA, WeaponType.BaseballBat, 1)
+Streaming.MarkModelAsNoLongerNeeded(#KURUMA)
+Streaming.MarkModelAsNoLongerNeeded(#GANG01)
+TargetBlip = Blip.AddForCar(TargetCar)
+Text.PrintNow('CS_REP', 5000, 1)
+Stage = 0
+while true
+    wait 0
+    if or
+        not Player.IsPlaying($player)
+        Car.IsDead(TargetCar)
+    then
+        Text.PrintBig('MISFAIL', 4000, 1)
+        return
+    end
+    if Stage == 0
+    then
+        if Player.IsInCar($player, TargetCar)
+        then
+            if not Char.IsDead(GuardA)
+            then
+                Char.SetObjKillPlayerAnyMeans(GuardA, $player)
+            end
+            Blip.Remove(TargetBlip)
+            TargetBlip = 0
+            DestBlip = Blip.AddForCoord(1233.00, -112.00, 13.94)
+            DestSphere = Sphere.Create(1233.00, -112.00, 13.94, 3.0)
+            Stage = 1
+        end
+    else
+        if Player.LocateInCar3D($player, 1233.00, -112.00, 13.94, 3.5, 3.5, 3.0, False)
+        then
+            if Car.IsStopped(TargetCar)
+            then
+                Car.GetHealth(TargetCar, CarHP)
+                if CarHP >= 850
+                then
+                    BasePay += BonusPay
+                end
+                Player.AddScore($player, BasePay)
+                $CarSalesDone += 1
+                Sound.AddOneOffSound(1233.00, -112.00, 13.94, ScriptSound.SoundPartMissionComplete)
+                Text.PrintWithNumberBig('MISPASS', BasePay, 5000, 1)
+                return
+            end
+        end
+    end
+end
+
+// =========================================================================
+// DEAL 3: Test Drive (#BANSHEE Chinatown -> Red Light -> Showroom)
 // =========================================================================
 :RunDeal3_TestDrive
 BasePay = 2500
@@ -216,17 +272,14 @@ BonusPay = 750
 Streaming.RequestModel(#BANSHEE)
 Streaming.RequestModel(#MALE02)
 Streaming.LoadAllModelsNow()
-
 TargetCar = Car.Create(#BANSHEE, 1222.00, -112.00, 13.94)
 Car.SetHeading(TargetCar, 0.0)
 BuyerPed = Char.CreateAsPassenger(TargetCar, PedType.CivMale, #MALE02, 0)
 Streaming.MarkModelAsNoLongerNeeded(#BANSHEE)
 Streaming.MarkModelAsNoLongerNeeded(#MALE02)
-
 TargetBlip = Blip.AddForCar(TargetCar)
 Text.PrintNow('CS_TST', 5000, 1)
 Stage = 0
-
 while true
     wait 0
     if or
@@ -234,10 +287,9 @@ while true
         Car.IsDead(TargetCar)
         Char.IsDead(BuyerPed)
     then
-        Text.PrintBig('M_FAIL', 4000, 1)
+        Text.PrintBig('MISFAIL', 4000, 1)
         return
     end
-
     Car.GetHealth(TargetCar, CarHP)
     if CarHP < 400
     then
@@ -245,10 +297,9 @@ while true
         then
             Char.SetObjLeaveCar(BuyerPed, TargetCar)
         end
-        Text.PrintBig('M_FAIL', 4000, 1)
+        Text.PrintBig('MISFAIL', 4000, 1)
         return
     end
-
     if Stage == 0
     then
         if Player.IsInCar($player, TargetCar)
@@ -259,47 +310,526 @@ while true
             DestSphere = Sphere.Create(1024.46, -484.75, 13.93, 3.5)
             Stage = 1
         end
-    else
-        if Stage == 1
+    end
+    if Stage == 1
+    then
+        if Player.LocateInCar3D($player, 1024.46, -484.75, 13.93, 4.0, 4.0, 3.0, False)
         then
-            if Player.LocateInCar3D($player, 1024.46, -484.75, 13.93, 4.0, 4.0, 3.0, False)
+            Sphere.Remove(DestSphere)
+            Blip.Remove(DestBlip)
+            DestBlip = Blip.AddForCoord(946.00, -481.25, 13.93)
+            DestSphere = Sphere.Create(946.00, -481.25, 13.93, 3.5)
+            Stage = 2
+        end
+    end
+    if Stage == 2
+    then
+        if Player.LocateInCar3D($player, 946.00, -481.25, 13.93, 4.0, 4.0, 3.0, False)
+        then
+            Sphere.Remove(DestSphere)
+            Blip.Remove(DestBlip)
+            DestBlip = Blip.AddForCoord(1233.00, -112.00, 13.94)
+            DestSphere = Sphere.Create(1233.00, -112.00, 13.94, 3.0)
+            Stage = 3
+        end
+    end
+    if Stage == 3
+    then
+        if Player.LocateInCar3D($player, 1233.00, -112.00, 13.94, 3.5, 3.5, 3.0, False)
+        then
+            if Car.IsStopped(TargetCar)
             then
-                Sphere.Remove(DestSphere)
-                Blip.Remove(DestBlip)
-                DestBlip = Blip.AddForCoord(946.00, -481.25, 13.93)
-                DestSphere = Sphere.Create(946.00, -481.25, 13.93, 3.5)
-                Stage = 2
+                if CarHP >= 900
+                then
+                    BasePay += BonusPay
+                end
+                Player.AddScore($player, BasePay)
+                $CarSalesDone += 1
+                Sound.AddOneOffSound(1233.00, -112.00, 13.94, ScriptSound.SoundPartMissionComplete)
+                Text.PrintWithNumberBig('MISPASS', BasePay, 5000, 1)
+                return
             end
-        else
-            if Stage == 2
+        end
+    end
+end
+
+// =========================================================================
+// DEAL 4: Rolling Mafia Repo (#MAFIA at Trenton -> Showroom)
+// =========================================================================
+:RunDeal4_RollingMafiaRepo
+BasePay = 3500
+BonusPay = 1000
+Streaming.RequestModel(#MAFIA)
+Streaming.RequestModel(#GANG01)
+Streaming.LoadAllModelsNow()
+TargetCar = Car.Create(#MAFIA, 1274.50, -954.00, 13.93)
+Car.SetHeading(TargetCar, 180.0)
+GuardA = Char.CreateInsideCar(TargetCar, PedType.Gang1, #GANG01)
+GuardB = Char.CreateAsPassenger(TargetCar, PedType.Gang1, #GANG01, 0)
+Char.GiveWeapon(GuardA, WeaponType.Pistol, 60)
+Char.GiveWeapon(GuardB, WeaponType.Pistol, 60)
+Car.SetCruiseSpeed(TargetCar, 18.0)
+Car.SetDrivingStyle(TargetCar, DrivingMode.AvoidCars)
+Streaming.MarkModelAsNoLongerNeeded(#MAFIA)
+Streaming.MarkModelAsNoLongerNeeded(#GANG01)
+TargetBlip = Blip.AddForCar(TargetCar)
+Text.PrintNow('CS_M4', 5000, 1)
+Stage = 0
+while true
+    wait 0
+    if or
+        not Player.IsPlaying($player)
+        Car.IsDead(TargetCar)
+    then
+        Text.PrintBig('MISFAIL', 4000, 1)
+        return
+    end
+    if Stage == 0
+    then
+        if Player.IsInCar($player, TargetCar)
+        then
+            Blip.Remove(TargetBlip)
+            TargetBlip = 0
+            DestBlip = Blip.AddForCoord(1233.00, -112.00, 13.94)
+            DestSphere = Sphere.Create(1233.00, -112.00, 13.94, 3.0)
+            Stage = 1
+        end
+    else
+        if Player.LocateInCar3D($player, 1233.00, -112.00, 13.94, 3.5, 3.5, 3.0, False)
+        then
+            if Car.IsStopped(TargetCar)
             then
-                if Player.LocateInCar3D($player, 946.00, -481.25, 13.93, 4.0, 4.0, 3.0, False)
+                Car.GetHealth(TargetCar, CarHP)
+                if CarHP >= 850
                 then
-                    Sphere.Remove(DestSphere)
-                    Blip.Remove(DestBlip)
-                    DestBlip = Blip.AddForCoord(1233.00, -112.00, 13.94)
-                    DestSphere = Sphere.Create(1233.00, -112.00, 13.94, 3.0)
-                    Stage = 3
+                    BasePay += BonusPay
                 end
-            else
-                if Stage == 3
+                Player.AddScore($player, BasePay)
+                $CarSalesDone += 1
+                Sound.AddOneOffSound(1233.00, -112.00, 13.94, ScriptSound.SoundPartMissionComplete)
+                Text.PrintWithNumberBig('MISPASS', BasePay, 5000, 1)
+                return
+            end
+        end
+    end
+end
+
+// =========================================================================
+// DEAL 5: Clean Delivery (#STINGER -> Newport Condo)
+// =========================================================================
+:RunDeal5_NewportDelivery
+BasePay = 4500
+BonusPay = 1250
+Streaming.RequestModel(#STINGER)
+Streaming.LoadAllModelsNow()
+TargetCar = Car.Create(#STINGER, 1222.00, -112.00, 13.94)
+Car.SetHeading(TargetCar, 0.0)
+Streaming.MarkModelAsNoLongerNeeded(#STINGER)
+TargetBlip = Blip.AddForCar(TargetCar)
+Text.PrintNow('CS_M5', 5000, 1)
+Stage = 0
+while true
+    wait 0
+    if or
+        not Player.IsPlaying($player)
+        Car.IsDead(TargetCar)
+    then
+        Text.PrintBig('MISFAIL', 4000, 1)
+        return
+    end
+    if Stage == 0
+    then
+        if Player.IsInCar($player, TargetCar)
+        then
+            Blip.Remove(TargetBlip)
+            TargetBlip = 0
+            DestBlip = Blip.AddForCoord(513.55, -627.24, 15.60)
+            DestSphere = Sphere.Create(513.55, -627.24, 15.60, 3.0)
+            Stage = 1
+        end
+    else
+        if Player.LocateInCar3D($player, 513.55, -627.24, 15.60, 3.5, 3.5, 3.0, False)
+        then
+            if Car.IsStopped(TargetCar)
+            then
+                Car.GetHealth(TargetCar, CarHP)
+                if CarHP < 500
                 then
-                    if Player.LocateInCar3D($player, 1233.00, -112.00, 13.94, 3.5, 3.5, 3.0, False)
+                    Text.PrintNow('CS_FIX', 3000, 1)
+                else
+                    if CarHP >= 900
                     then
-                        if Car.IsStopped(TargetCar)
-                        then
-                            if CarHP >= 900
-                            then
-                                BasePay += BonusPay
-                            end
-                            Player.AddScore($player, BasePay)
-                            $CarSalesDone = 3
-                            Sound.AddOneOffSound(1233.00, -112.00, 13.94, ScriptSound.SoundPartMissionComplete)
-                            Text.PrintWithNumberBig('M_PASS', BasePay, 5000, 1)
-                            return
-                        end
+                        BasePay += BonusPay
                     end
+                    Player.AddScore($player, BasePay)
+                    $CarSalesDone += 1
+                    Sound.AddOneOffSound(513.55, -627.24, 15.60, ScriptSound.SoundPartMissionComplete)
+                    Text.PrintWithNumberBig('MISPASS', BasePay, 5000, 1)
+                    return
                 end
+            end
+        end
+    end
+end
+
+// =========================================================================
+// DEAL 6: Armed Repo (#YAKUZA at Liberty Memorial Coliseum -> Showroom)
+// =========================================================================
+:RunDeal6_ColiseumRepo
+BasePay = 5500
+BonusPay = 1500
+Streaming.RequestModel(#YAKUZA)
+Streaming.RequestModel(#GANG07)
+Streaming.LoadAllModelsNow()
+TargetCar = Car.Create(#YAKUZA, -100.00, -90.00, 15.13)
+Car.SetHeading(TargetCar, 180.0)
+GuardA = Char.Create(PedType.Gang4, #GANG07, -102.00, -88.00, 15.13)
+GuardB = Char.Create(PedType.Gang4, #GANG07, -98.00, -92.00, 15.13)
+Char.GiveWeapon(GuardA, WeaponType.Uzi, 120)
+Char.GiveWeapon(GuardB, WeaponType.Pistol, 60)
+Streaming.MarkModelAsNoLongerNeeded(#YAKUZA)
+Streaming.MarkModelAsNoLongerNeeded(#GANG07)
+TargetBlip = Blip.AddForCar(TargetCar)
+Text.PrintNow('CS_M6', 5000, 1)
+Stage = 0
+while true
+    wait 0
+    if or
+        not Player.IsPlaying($player)
+        Car.IsDead(TargetCar)
+    then
+        Text.PrintBig('MISFAIL', 4000, 1)
+        return
+    end
+    if Stage == 0
+    then
+        if Player.IsInCar($player, TargetCar)
+        then
+            if not Char.IsDead(GuardA)
+            then
+                Char.SetObjKillPlayerAnyMeans(GuardA, $player)
+            end
+            if not Char.IsDead(GuardB)
+            then
+                Char.SetObjKillPlayerAnyMeans(GuardB, $player)
+            end
+            Blip.Remove(TargetBlip)
+            TargetBlip = 0
+            DestBlip = Blip.AddForCoord(1233.00, -112.00, 13.94)
+            DestSphere = Sphere.Create(1233.00, -112.00, 13.94, 3.0)
+            Stage = 1
+        end
+    else
+        if Player.LocateInCar3D($player, 1233.00, -112.00, 13.94, 3.5, 3.5, 3.0, False)
+        then
+            if Car.IsStopped(TargetCar)
+            then
+                Car.GetHealth(TargetCar, CarHP)
+                if CarHP >= 850
+                then
+                    BasePay += BonusPay
+                end
+                Player.AddScore($player, BasePay)
+                $CarSalesDone += 1
+                Sound.AddOneOffSound(1233.00, -112.00, 13.94, ScriptSound.SoundPartMissionComplete)
+                Text.PrintWithNumberBig('MISPASS', BasePay, 5000, 1)
+                return
+            end
+        end
+    end
+end
+
+// =========================================================================
+// DEAL 7: Staunton Test Drive (#CHEETAH Belleville -> Torrington -> Showroom)
+// =========================================================================
+:RunDeal7_StauntonTestDrive
+BasePay = 6500
+BonusPay = 2000
+Streaming.RequestModel(#CHEETAH)
+Streaming.RequestModel(#MALE02)
+Streaming.LoadAllModelsNow()
+TargetCar = Car.Create(#CHEETAH, 1222.00, -112.00, 13.94)
+Car.SetHeading(TargetCar, 0.0)
+BuyerPed = Char.CreateAsPassenger(TargetCar, PedType.CivMale, #MALE02, 0)
+Streaming.MarkModelAsNoLongerNeeded(#CHEETAH)
+Streaming.MarkModelAsNoLongerNeeded(#MALE02)
+TargetBlip = Blip.AddForCar(TargetCar)
+Text.PrintNow('CS_M7', 5000, 1)
+Stage = 0
+while true
+    wait 0
+    if or
+        not Player.IsPlaying($player)
+        Car.IsDead(TargetCar)
+        Char.IsDead(BuyerPed)
+    then
+        Text.PrintBig('MISFAIL', 4000, 1)
+        return
+    end
+    Car.GetHealth(TargetCar, CarHP)
+    if CarHP < 400
+    then
+        if Char.IsInCar(BuyerPed, TargetCar)
+        then
+            Char.SetObjLeaveCar(BuyerPed, TargetCar)
+        end
+        Text.PrintBig('MISFAIL', 4000, 1)
+        return
+    end
+    if Stage == 0
+    then
+        if Player.IsInCar($player, TargetCar)
+        then
+            Blip.Remove(TargetBlip)
+            TargetBlip = 0
+            DestBlip = Blip.AddForCoord(-103.19, -441.43, 14.98)
+            DestSphere = Sphere.Create(-103.19, -441.43, 14.98, 4.0)
+            Stage = 1
+        end
+    end
+    if Stage == 1
+    then
+        if Player.LocateInCar3D($player, -103.19, -441.43, 14.98, 4.5, 4.5, 3.0, False)
+        then
+            Sphere.Remove(DestSphere)
+            Blip.Remove(DestBlip)
+            DestBlip = Blip.AddForCoord(245.59, -1207.57, 25.63)
+            DestSphere = Sphere.Create(245.59, -1207.57, 25.63, 4.0)
+            Stage = 2
+        end
+    end
+    if Stage == 2
+    then
+        if Player.LocateInCar3D($player, 245.59, -1207.57, 25.63, 4.5, 4.5, 3.0, False)
+        then
+            Sphere.Remove(DestSphere)
+            Blip.Remove(DestBlip)
+            DestBlip = Blip.AddForCoord(1233.00, -112.00, 13.94)
+            DestSphere = Sphere.Create(1233.00, -112.00, 13.94, 3.0)
+            Stage = 3
+        end
+    end
+    if Stage == 3
+    then
+        if Player.LocateInCar3D($player, 1233.00, -112.00, 13.94, 3.5, 3.5, 3.0, False)
+        then
+            if Car.IsStopped(TargetCar)
+            then
+                if CarHP >= 900
+                then
+                    BasePay += BonusPay
+                end
+                Player.AddScore($player, BasePay)
+                $CarSalesDone += 1
+                Sound.AddOneOffSound(1233.00, -112.00, 13.94, ScriptSound.SoundPartMissionComplete)
+                Text.PrintWithNumberBig('MISPASS', BasePay, 5000, 1)
+                return
+            end
+        end
+    end
+end
+
+// =========================================================================
+// DEAL 8: Repo Intercept (#INFERNUS Fort Staunton -> Showroom + 2★ LCPD)
+// =========================================================================
+:RunDeal8_FortStauntonRepo
+BasePay = 8000
+BonusPay = 2500
+Streaming.RequestModel(#INFERNUS)
+Streaming.RequestModel(#GANG09)
+Streaming.LoadAllModelsNow()
+TargetCar = Car.Create(#INFERNUS, 399.76, -279.55, 20.21)
+Car.SetHeading(TargetCar, 90.0)
+GuardA = Char.Create(PedType.Gang5, #GANG09, 397.50, -278.00, 20.21)
+GuardB = Char.Create(PedType.Gang5, #GANG09, 401.50, -281.50, 20.21)
+GuardC = Char.Create(PedType.Gang5, #GANG09, 398.00, -282.00, 20.21)
+Char.GiveWeapon(GuardA, WeaponType.Uzi, 150)
+Char.GiveWeapon(GuardC, WeaponType.Pistol, 60)
+Streaming.MarkModelAsNoLongerNeeded(#INFERNUS)
+Streaming.MarkModelAsNoLongerNeeded(#GANG09)
+TargetBlip = Blip.AddForCar(TargetCar)
+Text.PrintNow('CS_M8', 5000, 1)
+Stage = 0
+while true
+    wait 0
+    if or
+        not Player.IsPlaying($player)
+        Car.IsDead(TargetCar)
+    then
+        Text.PrintBig('MISFAIL', 4000, 1)
+        return
+    end
+    if Stage == 0
+    then
+        if Player.IsInCar($player, TargetCar)
+        then
+            if not Char.IsDead(GuardA)
+            then
+                Char.SetObjKillPlayerAnyMeans(GuardA, $player)
+            end
+            if not Char.IsDead(GuardB)
+            then
+                Char.SetObjKillPlayerAnyMeans(GuardB, $player)
+            end
+            if not Char.IsDead(GuardC)
+            then
+                Char.SetObjKillPlayerAnyMeans(GuardC, $player)
+            end
+            Player.AlterWantedLevelNoDrop($player, 2)
+            Blip.Remove(TargetBlip)
+            TargetBlip = 0
+            DestBlip = Blip.AddForCoord(1233.00, -112.00, 13.94)
+            DestSphere = Sphere.Create(1233.00, -112.00, 13.94, 3.0)
+            Stage = 1
+        end
+    else
+        if Player.LocateInCar3D($player, 1233.00, -112.00, 13.94, 3.5, 3.5, 3.0, False)
+        then
+            if Car.IsStopped(TargetCar)
+            then
+                Car.GetHealth(TargetCar, CarHP)
+                if CarHP >= 850
+                then
+                    BasePay += BonusPay
+                end
+                Player.AddScore($player, BasePay)
+                $CarSalesDone += 1
+                Sound.AddOneOffSound(1233.00, -112.00, 13.94, ScriptSound.SoundPartMissionComplete)
+                Text.PrintWithNumberBig('MISPASS', BasePay, 5000, 1)
+                return
+            end
+        end
+    end
+end
+
+// =========================================================================
+// DEAL 9: VIP Delivery (#STRETCH -> Cedar Grove Mansion Driveway)
+// =========================================================================
+:RunDeal9_CedarGroveVIP
+BasePay = 10000
+BonusPay = 3500
+Streaming.RequestModel(#STRETCH)
+Streaming.LoadAllModelsNow()
+TargetCar = Car.Create(#STRETCH, 1222.00, -112.00, 13.94)
+Car.SetHeading(TargetCar, 0.0)
+Streaming.MarkModelAsNoLongerNeeded(#STRETCH)
+TargetBlip = Blip.AddForCar(TargetCar)
+Text.PrintNow('CS_M9', 5000, 1)
+Stage = 0
+while true
+    wait 0
+    if or
+        not Player.IsPlaying($player)
+        Car.IsDead(TargetCar)
+    then
+        Text.PrintBig('MISFAIL', 4000, 1)
+        return
+    end
+    if Stage == 0
+    then
+        if Player.IsInCar($player, TargetCar)
+        then
+            Blip.Remove(TargetBlip)
+            TargetBlip = 0
+            DestBlip = Blip.AddForCoord(-380.67, 295.00, 61.92)
+            DestSphere = Sphere.Create(-380.67, 295.00, 61.92, 3.5)
+            Stage = 1
+        end
+    else
+        if Player.LocateInCar3D($player, -380.67, 295.00, 61.92, 4.0, 4.0, 3.0, False)
+        then
+            if Car.IsStopped(TargetCar)
+            then
+                Car.GetHealth(TargetCar, CarHP)
+                if CarHP < 500
+                then
+                    Text.PrintNow('CS_FIX', 3000, 1)
+                else
+                    if CarHP >= 950
+                    then
+                        BasePay += BonusPay
+                    end
+                    Player.AddScore($player, BasePay)
+                    $CarSalesDone += 1
+                    Sound.AddOneOffSound(-380.67, 295.00, 61.92, ScriptSound.SoundPartMissionComplete)
+                    Text.PrintWithNumberBig('MISPASS', BasePay, 5000, 1)
+                    return
+                end
+            end
+        end
+    end
+end
+
+// =========================================================================
+// DEAL 10: Exotic Repo Finale (#INFERNUS Francis Intl -> Showroom)
+// =========================================================================
+:RunDeal10_AirportFinale
+BasePay = 15000
+BonusPay = 5000
+Streaming.RequestModel(#INFERNUS)
+Streaming.RequestModel(#GANG11)
+Streaming.LoadAllModelsNow()
+TargetCar = Car.Create(#INFERNUS, -1069.20, -106.13, 42.64)
+Car.SetHeading(TargetCar, 270.0)
+GuardA = Char.Create(PedType.Gang6, #GANG11, -1067.00, -104.50, 42.64)
+GuardB = Char.Create(PedType.Gang6, #GANG11, -1071.00, -108.00, 42.64)
+GuardC = Char.Create(PedType.Gang6, #GANG11, -1068.50, -109.50, 42.64)
+Char.GiveWeapon(GuardA, WeaponType.M16, 150)
+Char.GiveWeapon(GuardB, WeaponType.Uzi, 150)
+Char.GiveWeapon(GuardC, WeaponType.Shotgun, 40)
+Streaming.MarkModelAsNoLongerNeeded(#INFERNUS)
+Streaming.MarkModelAsNoLongerNeeded(#GANG11)
+TargetBlip = Blip.AddForCar(TargetCar)
+Text.PrintNow('CS_M10', 5000, 1)
+Stage = 0
+while true
+    wait 0
+    if or
+        not Player.IsPlaying($player)
+        Car.IsDead(TargetCar)
+    then
+        Text.PrintBig('MISFAIL', 4000, 1)
+        return
+    end
+    if Stage == 0
+    then
+        if Player.IsInCar($player, TargetCar)
+        then
+            if not Char.IsDead(GuardA)
+            then
+                Char.SetObjKillPlayerAnyMeans(GuardA, $player)
+            end
+            if not Char.IsDead(GuardB)
+            then
+                Char.SetObjKillPlayerAnyMeans(GuardB, $player)
+            end
+            if not Char.IsDead(GuardC)
+            then
+                Char.SetObjKillPlayerAnyMeans(GuardC, $player)
+            end
+            Player.AlterWantedLevelNoDrop($player, 3)
+            Blip.Remove(TargetBlip)
+            TargetBlip = 0
+            DestBlip = Blip.AddForCoord(1233.00, -112.00, 13.94)
+            DestSphere = Sphere.Create(1233.00, -112.00, 13.94, 3.0)
+            Stage = 1
+        end
+    else
+        if Player.LocateInCar3D($player, 1233.00, -112.00, 13.94, 3.5, 3.5, 3.0, False)
+        then
+            if Car.IsStopped(TargetCar)
+            then
+                Car.GetHealth(TargetCar, CarHP)
+                if CarHP >= 850
+                then
+                    BasePay += BonusPay
+                end
+                Player.AddScore($player, BasePay)
+                $CarSalesDone += 1
+                Sound.AddOneOffSound(1233.00, -112.00, 13.94, ScriptSound.SoundPartMissionComplete)
+                Text.PrintWithNumberBig('MISPASS', BasePay, 5000, 1)
+                Text.PrintHelp('CS_REV')
+                return
             end
         end
     end
@@ -328,11 +858,25 @@ then
         Char.Delete(BuyerPed)
     end
 end
-if not GuardPed == 0
+if not GuardA == 0
 then
-    if not Char.IsDead(GuardPed)
+    if not Char.IsDead(GuardA)
     then
-        Char.MarkAsNoLongerNeeded(GuardPed)
+        Char.MarkAsNoLongerNeeded(GuardA)
+    end
+end
+if not GuardB == 0
+then
+    if not Char.IsDead(GuardB)
+    then
+        Char.MarkAsNoLongerNeeded(GuardB)
+    end
+end
+if not GuardC == 0
+then
+    if not Char.IsDead(GuardC)
+    then
+        Char.MarkAsNoLongerNeeded(GuardC)
     end
 end
 if not TargetCar == 0
