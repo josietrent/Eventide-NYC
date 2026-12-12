@@ -859,7 +859,9 @@ function buildMarieGeometry(
     }
   }
 
-  // 5. Tuck vanilla Swaist mini-skirt & append sculpted Floor-Length Crinoline Bell Skirt
+  // 5. Tuck vanilla Swaist mini-skirt & split floor-length crinoline skirt across
+  //    swaist (upper hip), supperlegl/r (thighs), and slowerlegl/r (shins -> floor)
+  //    so the gown bends with Marie's legs in vehicles instead of poking through the floorpan.
   const waist = partGeom.get("swaist")!;
   for (let i = 0; i < waist.verts.length; i++) {
     const [x, y, z] = waist.verts[i];
@@ -867,14 +869,35 @@ function buildMarieGeometry(
     waist.uvs[i] = [0.36, 0.62];
   }
 
-  const waistIdx = frameIdxByName.get("swaist")!;
-  const wWaist = worldTransform(waistIdx);
-  const toWaistLocal = (wp: Vec3): Vec3 =>
-    mulMatTVec(wWaist.rot, vSub(wp, wWaist.pos));
-  const toWaistLocalNorm = (wn: Vec3): Vec3 => mulMatTVec(wWaist.rot, wn);
+  const attachWorldSkirtToFrame = (
+    frameName: string,
+    specs: SkirtRingSpec[],
+    sides = 32,
+    pleatCount = 10,
+  ) => {
+    const fIdx = frameIdxByName.get(frameName)!;
+    const wf = worldTransform(fIdx);
+    const toLocal = (wp: Vec3): Vec3 => mulMatTVec(wf.rot, vSub(wp, wf.pos));
+    const toLocalNorm = (wn: Vec3): Vec3 => mulMatTVec(wf.rot, wn);
+    const mesh = buildCrinolineSkirtWorld(
+      specs,
+      sides,
+      pleatCount,
+      0.514,
+      0.99,
+    );
+    appendSubmesh(partGeom.get(frameName)!, {
+      verts: mesh.verts.map(toLocal),
+      norms: mesh.norms.map(toLocalNorm),
+      uvs: mesh.uvs,
+      tris: mesh.tris,
+    });
+  };
 
   const cx = 0.014;
-  const skirtSpecs: SkirtRingSpec[] = [
+
+  // Tier 1: Upper hip bell on swaist (stops at Z = -0.165 so it stays inside car seats)
+  attachWorldSkirtToFrame("swaist", [
     {
       z: 0.115,
       cx,
@@ -903,106 +926,155 @@ function buildMarieGeometry(
       vUv: 0.58,
     },
     {
-      z: -0.115,
+      z: -0.095,
       cx,
       cy: 0.004,
-      rx: 0.276,
-      ry: 0.258,
-      pleatAmp: 0.0085,
-      vUv: 0.624,
+      rx: 0.264,
+      ry: 0.246,
+      pleatAmp: 0.0075,
+      vUv: 0.614,
     },
     {
-      z: -0.23,
+      z: -0.165,
       cx,
-      cy: 0.002,
-      rx: 0.308,
-      ry: 0.292,
-      pleatAmp: 0.0105,
-      vUv: 0.67,
-    },
-    {
-      z: -0.365,
-      cx,
-      cy: 0.001,
-      rx: 0.33,
-      ry: 0.316,
-      pleatAmp: 0.012,
-      vUv: 0.72,
-    },
-    {
-      z: -0.515,
-      cx,
-      cy: 0.0,
-      rx: 0.346,
-      ry: 0.334,
-      pleatAmp: 0.013,
-      vUv: 0.772,
-    },
-    {
-      z: -0.675,
-      cx,
-      cy: 0.0,
-      rx: 0.358,
-      ry: 0.348,
-      pleatAmp: 0.014,
-      vUv: 0.822,
-    },
-    {
-      z: -0.825,
-      cx,
-      cy: 0.0,
-      rx: 0.366,
-      ry: 0.358,
-      pleatAmp: 0.0145,
-      vUv: 0.868,
-    },
-    {
-      z: -0.905,
-      cx,
-      cy: 0.0,
-      rx: 0.37,
-      ry: 0.362,
-      pleatAmp: 0.015,
-      vUv: 0.896,
-    },
-    {
-      z: -0.98,
-      cx,
-      cy: 0.0,
-      rx: 0.374,
-      ry: 0.366,
-      pleatAmp: 0.0155,
-      vUv: 0.968,
-    },
-    {
-      z: -0.974,
-      cx,
-      cy: 0.0,
-      rx: 0.33,
-      ry: 0.322,
-      pleatAmp: 0.008,
-      vUv: 0.984,
-      inwardNorm: true,
-    },
-    {
-      z: -0.91,
-      cx,
-      cy: 0.0,
+      cy: 0.003,
       rx: 0.285,
-      ry: 0.278,
-      pleatAmp: 0.0,
-      vUv: 0.994,
-      inwardNorm: true,
+      ry: 0.268,
+      pleatAmp: 0.009,
+      vUv: 0.644,
     },
+  ]);
+
+  // Tier 2 & Tier 3: Overlapping left/right crinoline panels bound to thigh & shin frames
+  const legPairs: [string, string][] = [
+    ["supperlegl", "slowerlegl"],
+    ["supperlegr", "slowerlegr"],
   ];
 
-  const worldSkirt = buildCrinolineSkirtWorld(skirtSpecs, 36, 10, 0.514, 0.99);
-  appendSubmesh(waist, {
-    verts: worldSkirt.verts.map(toWaistLocal),
-    norms: worldSkirt.norms.map(toWaistLocalNorm),
-    uvs: worldSkirt.uvs,
-    tris: worldSkirt.tris,
-  });
+  for (const [upperName, lowerName] of legPairs) {
+    const wUpper = worldTransform(frameIdxByName.get(upperName)!);
+    const wLower = worldTransform(frameIdxByName.get(lowerName)!);
+    // Pull center slightly inward toward body centerline (cx) so left & right bells overlap seamlessly
+    const upperX = cx + (wUpper.pos[0] - cx) * 0.42;
+    const lowerX = cx + (wLower.pos[0] - cx) * 0.38;
+
+    attachWorldSkirtToFrame(
+      upperName,
+      [
+        {
+          z: -0.13,
+          cx: upperX,
+          cy: 0.004,
+          rx: 0.185,
+          ry: 0.252,
+          pleatAmp: 0.0075,
+          vUv: 0.63,
+        },
+        {
+          z: -0.24,
+          cx: upperX,
+          cy: 0.002,
+          rx: 0.205,
+          ry: 0.286,
+          pleatAmp: 0.0095,
+          vUv: 0.674,
+        },
+        {
+          z: -0.365,
+          cx: upperX,
+          cy: 0.001,
+          rx: 0.218,
+          ry: 0.312,
+          pleatAmp: 0.011,
+          vUv: 0.72,
+        },
+        {
+          z: -0.49,
+          cx: upperX,
+          cy: 0.0,
+          rx: 0.226,
+          ry: 0.326,
+          pleatAmp: 0.012,
+          vUv: 0.764,
+        },
+      ],
+      28,
+      8,
+    );
+
+    attachWorldSkirtToFrame(
+      lowerName,
+      [
+        {
+          z: -0.455,
+          cx: lowerX,
+          cy: 0.0,
+          rx: 0.214,
+          ry: 0.318,
+          pleatAmp: 0.0115,
+          vUv: 0.752,
+        },
+        {
+          z: -0.625,
+          cx: lowerX,
+          cy: 0.0,
+          rx: 0.228,
+          ry: 0.34,
+          pleatAmp: 0.013,
+          vUv: 0.808,
+        },
+        {
+          z: -0.79,
+          cx: lowerX,
+          cy: 0.0,
+          rx: 0.236,
+          ry: 0.354,
+          pleatAmp: 0.014,
+          vUv: 0.858,
+        },
+        {
+          z: -0.905,
+          cx: lowerX,
+          cy: 0.0,
+          rx: 0.24,
+          ry: 0.36,
+          pleatAmp: 0.0145,
+          vUv: 0.896,
+        },
+        {
+          z: -0.98,
+          cx: lowerX,
+          cy: 0.0,
+          rx: 0.244,
+          ry: 0.364,
+          pleatAmp: 0.015,
+          vUv: 0.968,
+        },
+        {
+          z: -0.974,
+          cx: lowerX,
+          cy: 0.0,
+          rx: 0.205,
+          ry: 0.32,
+          pleatAmp: 0.007,
+          vUv: 0.984,
+          inwardNorm: true,
+        },
+        {
+          z: -0.91,
+          cx: lowerX,
+          cy: 0.0,
+          rx: 0.168,
+          ry: 0.276,
+          pleatAmp: 0.0,
+          vUv: 0.994,
+          inwardNorm: true,
+        },
+      ],
+      28,
+      8,
+    );
+  }
 
   const atomics = clump.children!.filter((c) => c.type === 0x14);
   let minZ = Infinity;
