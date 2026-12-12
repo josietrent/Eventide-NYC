@@ -1092,6 +1092,31 @@ if (shouldRun(10, "noodles")) {
   }
 }
 
+// Step 10l: Capital Autos Car Sales Side-Mission
+if (shouldRun(10, "carsales")) {
+  const csWatcherIn = join(cwd, "threads", "carsales.txt");
+  const csWatcherOut = join(cwd, "threads", "carsales.cs");
+  const csMissionIn = join(cwd, "threads", "carsales_m.txt");
+  const csMissionOut = join(cwd, "threads", "carsales_m.cm");
+  const cleoStagingDir = join(modStagingDir, "CLEO");
+
+  if (await allExist([csWatcherIn])) {
+    say.heading("Step 10l (carsales): Compiling Capital Autos watcher...");
+    await compileIfChanged(csWatcherIn, csWatcherOut);
+    await ensureDir(cleoStagingDir);
+    await Deno.copyFile(csWatcherOut, join(cleoStagingDir, basename(csWatcherOut)));
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(csWatcherOut)}`);
+  }
+
+  if (await allExist([csMissionIn])) {
+    say.heading("Step 10l (carsales_m): Compiling Capital Autos mission...");
+    await compileIfChanged(csMissionIn, csMissionOut);
+    await ensureDir(cleoStagingDir);
+    await Deno.copyFile(csMissionOut, join(cleoStagingDir, basename(csMissionOut)));
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(csMissionOut)}`);
+  }
+}
+
 // Package CLEO custom strings into CLEO/cleo_text (CLEO reads .fxt from here, not modloader)
 const stringsSrc = join(cwd, "data", "CLEO", "strings.fxt");
 if (await allExist([stringsSrc])) {

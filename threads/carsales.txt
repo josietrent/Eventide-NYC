@@ -1,0 +1,86 @@
+{$CLEO .cs}
+{$USE CLEO}
+{$INCLUDE ../utils/globals.txt}
+
+// CLEO-only globals (4978..4983) so main.scm varSpace remains frozen
+Alloc($CarSalesDone, 4978)
+Alloc($OnCarSales, 4979)
+Alloc($CarSalesListMask, 4980)
+Alloc($CarSalesCashReady, 4981)
+Alloc($CarSalesStingerGen, 4982)
+Alloc($CarSalesStingerSpawned, 4983)
+
+nop
+
+script_name 'CARSALE'
+
+int DeskSphere = 0
+
+while not Player.IsPlaying($player)
+    wait 0
+end
+
+// Wait for savegame load fade-in to settle
+while true
+    wait 0
+    if and
+        not Camera.GetFadingStatus()
+        Game.HasSaveGameFinished()
+    then
+        break
+    end
+end
+
+while true
+    wait 250
+    if and
+        Player.IsPlaying($player)
+        not Camera.GetFadingStatus()
+        Game.HasSaveGameFinished()
+        $Intro_Passed == 1
+    then
+        // Unlock Deal 6 Stinger generator on west apron
+        if and
+            $CarSalesDone >= 6
+            $CarSalesStingerSpawned == 0
+        then
+            $CarSalesStingerGen = CarGenerator.Create(1222.00, -112.00, 13.94, 0.0, #STINGER, -1, -1, False, 0, 0, 0, 10000)
+            CarGenerator.Switch($CarSalesStingerGen, 101)
+            $CarSalesStingerSpawned = 1
+        end
+
+        // Show persistent showroom sphere only when off-mission and Portland collision is in memory
+        if and
+            $onmission == 0
+            $OnCarSales == 0
+            Streaming.IsCollisionInMemory(LevelName.Industrial)
+        then
+            if DeskSphere == 0
+            then
+                DeskSphere = Sphere.Create(1233.78, -129.02, 13.94, 1.5)
+            end
+
+            if and
+                Player.LocateOnFoot3D($player, 1233.78, -129.02, 13.94, 1.5, 1.5, 2.0, False)
+                Player.CanStartMission($player)
+            then
+                Sphere.Remove(DeskSphere)
+                DeskSphere = 0
+                $OnCarSales = 1
+                0A92: stream_custom_script "carsales_m.cm"
+            end
+        else
+            if not DeskSphere == 0
+            then
+                Sphere.Remove(DeskSphere)
+                DeskSphere = 0
+            end
+        end
+    else
+        if not DeskSphere == 0
+        then
+            Sphere.Remove(DeskSphere)
+            DeskSphere = 0
+        end
+    end
+end
