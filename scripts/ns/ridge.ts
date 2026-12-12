@@ -403,16 +403,39 @@ export function patchNorthLandneCol(
       });
     }
 
+    const blocksMount1Portal = (va: Vec3, vb: Vec3, vc: Vec3): boolean => {
+      if (key !== "landpart_mount1") return false;
+      const minX = Math.min(va[0], vb[0], vc[0]) + origin[0];
+      const maxX = Math.max(va[0], vb[0], vc[0]) + origin[0];
+      const minY = Math.min(va[1], vb[1], vc[1]) + origin[1];
+      const maxY = Math.max(va[1], vb[1], vc[1]) + origin[1];
+      const minZ = Math.min(va[2], vb[2], vc[2]) + origin[2];
+      return (
+        maxX >= -370.0 &&
+        minX <= -315.0 &&
+        maxY >= 482.0 &&
+        minY <= 530.0 &&
+        minZ < 106.0
+      );
+    };
+
     const dff = parseDff(imgReader.read(`${name}.dff`));
-    const dffCents = dff.tris.map((t) => {
-      const a = dff.verts[t.a], b = dff.verts[t.b], c = dff.verts[t.c];
-      return {
-        x: (a[0] + b[0] + c[0]) / 3,
-        y: (a[1] + b[1] + c[1]) / 3,
-        z: (a[2] + b[2] + c[2]) / 3,
-        tex: (dff.mats[t.mat] ?? "").toLowerCase(),
-      };
-    });
+    const dffCents = dff.tris
+      .filter(
+        (t) =>
+          !blocksMount1Portal(dff.verts[t.a], dff.verts[t.b], dff.verts[t.c]),
+      )
+      .map((t) => {
+        const a = dff.verts[t.a],
+          b = dff.verts[t.b],
+          c = dff.verts[t.c];
+        return {
+          x: (a[0] + b[0] + c[0]) / 3,
+          y: (a[1] + b[1] + c[1]) / 3,
+          z: (a[2] + b[2] + c[2]) / 3,
+          tex: (dff.mats[t.mat] ?? "").toLowerCase(),
+        };
+      });
 
     const triUpNz = (p0: Vec3, p1: Vec3, p2: Vec3): number => {
       const ux = p1[0] - p0[0], uy = p1[1] - p0[1], uz = p1[2] - p0[2];
@@ -425,6 +448,10 @@ export function patchNorthLandneCol(
 
     const keptFaces = origFaces.filter((f) => {
       const va = origVerts[f.a], vb = origVerts[f.b], vc = origVerts[f.c];
+      if (blocksMount1Portal(va, vb, vc)) {
+        removedWalls++;
+        return false;
+      }
       const cx = (va[0] + vb[0] + vc[0]) / 3,
         cy = (va[1] + vb[1] + vc[1]) / 3,
         cz = (va[2] + vb[2] + vc[2]) / 3;
@@ -482,6 +509,7 @@ export function patchNorthLandneCol(
 
     for (const dt of dff.tris) {
       const va = dff.verts[dt.a], vb = dff.verts[dt.b], vc = dff.verts[dt.c];
+      if (blocksMount1Portal(va, vb, vc)) continue;
       const cx = (va[0] + vb[0] + vc[0]) / 3,
         cy = (va[1] + vb[1] + vc[1]) / 3,
         cz = (va[2] + vb[2] + vc[2]) / 3;
