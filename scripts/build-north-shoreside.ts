@@ -488,17 +488,22 @@ function buildValleyTileGrid(
   row1ClearanceFn: (x: number) => number = () => 22.0,
 ) {
   const corridorPts: Vec3[] = [
-    [-280.28, 456.11, 88.2],
-    [-295.5, 471.8, 88.2],
-    [-310.7, 487.5, 88.2],
-    [-325.0, 490.0, 88.8],
-    [-336.0, 493.0, 90.0],
+    [-280.28, 456.11, 87.5],
+    [-295.5, 471.8, 88.0],
+    [-310.7, 487.5, 88.5],
+    [-325.0, 493.0, 90.0],
+    [-343.0, 501.0, 91.5],
     ...routes.eastTunnelPath.pts,
   ];
   const pt = (px: number, py: number): Vec3 => {
     const p = mb.pt(px, py);
     return [p[0], p[1], clampCorridorEnvelopeZ(p[0], p[1], p[2], corridorPts)];
   };
+  const clampedRimSlice: Vec3[] = rimSlice.map((r) => [
+    r[0],
+    r[1],
+    clampCorridorEnvelopeZ(r[0], r[1], r[2], corridorPts),
+  ]);
 
   const cols: Vec3[][] = gridXs.map((x, idx) => {
     const isLeft = idx === 0;
@@ -508,8 +513,8 @@ function buildValleyTileGrid(
       return ys.map((y, j) =>
         j === 0
           ? isLeft
-            ? rimSlice[0]
-            : rimSlice[rimSlice.length - 1]
+            ? clampedRimSlice[0]
+            : clampedRimSlice[clampedRimSlice.length - 1]
           : pt(x, y),
       );
     }
@@ -524,14 +529,21 @@ function buildValleyTileGrid(
       lerp(yRow1, yN, (f - Y_FRACS[1]) / (1.0 - Y_FRACS[1])),
     );
     innerYs[0] = yRow1;
+    if (x > -394.0 && x < -240.0) {
+      innerYs.push(yLocalRim + 6.0, yLocalRim + 13.0);
+    }
     routes.appendRoadBandYs(x, yRow1 + 1.5, yN, innerYs);
-    const sorted = mergeSortedYs(innerYs.filter((v) => v >= yRow1 - 0.01));
+    const sorted = mergeSortedYs(innerYs.filter((v) => v >= yLocalRim + 2.0));
     return [pt(x, yLocalRim), ...sorted.map((y) => pt(x, y))];
   });
   for (let c = 0; c < cols.length - 1; c++) {
     zipperColumns(mb, cols[c].slice(1), cols[c + 1].slice(1));
   }
-  zipperRimToRow1(mb, rimSlice, cols.map((col) => col[1]));
+  zipperRimToRow1(
+    mb,
+    clampedRimSlice,
+    cols.map((col) => col[1]),
+  );
 }
 
 function clipLodTris(
@@ -647,7 +659,7 @@ const clampCorridorEnvelopeZ = (
   }
 
   // Keep narrow walking squeeze between y=512 and y=620; clear roadbed before y=512 and after y=620
-  const maxRadius = y >= 512.0 && y <= 620.0 ? 14.5 : 24.0;
+  const maxRadius = y >= 512.0 && y <= 605.0 ? 14.5 : 30.0;
   if (bestDistSq > maxRadius * maxRadius) return z;
   return Math.min(z, bestZ - 1.5);
 };
@@ -750,8 +762,11 @@ function generateAllTiles(
   const pCrest690 = field.lodCrestPt(x690);
   const pCrest825 = field.lodCrestPt(x825);
   const corridorPts: Vec3[] = [
-    [-280.28, 456.11, 88.2],
-    [-295.5, 471.8, 88.2],
+    [-280.28, 456.11, 87.5],
+    [-295.5, 471.8, 88.0],
+    [-310.7, 487.5, 88.5],
+    [-325.0, 493.0, 90.0],
+    [-343.0, 501.0, 91.5],
     ...routes.eastTunnelPath.pts,
   ];
   const builds: TileBuild[] = [];
@@ -852,7 +867,10 @@ function generateAllTiles(
       (mb) => {
         const approachXs = [
           rim[i395][0],
+          -384.0,
+          -374.0,
           -362.0,
+          -351.0,
           -346.0,
           -329.38,
           -296.0,
@@ -860,7 +878,8 @@ function generateAllTiles(
           -263.9,
         ];
         const approachYs = [
-          445.0, 480.0, 493.0, 502.0, 520.0, 560.0, 595.0, 635.0,
+          445.0, 480.0, 493.0, 502.0, 520.0, 560.0, 595.0, 610.0, 622.0, 631.0,
+          636.0,
         ];
         const clampPt = (pt: Vec3): Vec3 => [
           pt[0],
@@ -869,7 +888,7 @@ function generateAllTiles(
         ];
         const appCols: Vec3[][] = approachXs.map((x) => {
           const [yRimX] = field.southRimYZ(x);
-          const ys = approachYs.filter((y) => y < yRimX - 4.0);
+          const ys = approachYs.filter((y) => y < yRimX - 1.5);
           return [
             ...ys.map((y) => clampPt(mb.pt(x, y))),
             clampPt(mb.pt(x, yRimX)),
@@ -883,7 +902,10 @@ function generateAllTiles(
           rim.slice(i395, i194 + 1),
           [
             rim[i395][0],
+            -384.0,
+            -374.0,
             -362.0,
+            -351.0,
             -346.0,
             -329.38,
             -296.0,
@@ -1673,6 +1695,63 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
     colMap.set(b.name.toLowerCase(), b.col);
     totalTris += b.mesh.tris.length;
     if (!b.lod) totalColFaces += b.mesh.tris.length;
+  }
+  const blocksSouthPortal = (wa: Vec3, wb: Vec3, wc: Vec3): boolean => {
+    const minX = Math.min(wa[0], wb[0], wc[0]);
+    const maxX = Math.max(wa[0], wb[0], wc[0]);
+    const minY = Math.min(wa[1], wb[1], wc[1]);
+    const maxY = Math.max(wa[1], wb[1], wc[1]);
+    const minZ = Math.min(wa[2], wb[2], wc[2]);
+    // South tunnel bore box around (-339, 500, 93..97)
+    return (
+      maxX >= -370.0 &&
+      minX <= -315.0 &&
+      maxY >= 482.0 &&
+      minY <= 530.0 &&
+      minZ < 106.0
+    );
+  };
+
+  for (const [name, origin] of RIDGE_RELIGHT_CHUNKS) {
+    const relit = relightRidgeDff(
+      imgReader.read(`${name}.dff`),
+      origin,
+      field.prelitAt,
+    );
+    if (name === "landpart_mount1" || name === "LODdpart_mount1") {
+      const parsed = parseDff(relit);
+      const keptTris = parsed.tris.filter((t) => {
+        const wa: Vec3 = [
+          parsed.verts[t.a][0] + origin[0],
+          parsed.verts[t.a][1] + origin[1],
+          parsed.verts[t.a][2] + origin[2],
+        ];
+        const wb: Vec3 = [
+          parsed.verts[t.b][0] + origin[0],
+          parsed.verts[t.b][1] + origin[1],
+          parsed.verts[t.b][2] + origin[2],
+        ];
+        const wc: Vec3 = [
+          parsed.verts[t.c][0] + origin[0],
+          parsed.verts[t.c][1] + origin[1],
+          parsed.verts[t.c][2] + origin[2],
+        ];
+        return !blocksSouthPortal(wa, wb, wc);
+      });
+      const rebuilt = serializeTerrainDff(
+        {
+          verts: parsed.verts,
+          uvs: parsed.uvs,
+          prelit: parsed.prelit,
+          tris: keptTris,
+        },
+        name,
+        parsed.matChunks,
+      );
+      await Deno.writeFile(join(modelsImgDir, `${name}.dff`), rebuilt.dff);
+    } else {
+      await Deno.writeFile(join(modelsImgDir, `${name}.dff`), relit);
+    }
   }
 
   for (const [name, origin] of RIDGE_RELIGHT_CHUNKS) {
