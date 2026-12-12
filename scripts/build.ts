@@ -1074,6 +1074,24 @@ if (shouldRun(10, "savesh")) {
   }
 }
 
+// Step 10k: Lady Liberty Noodle Vendors Thread
+if (shouldRun(10, "noodles")) {
+  const noodlesInput = join(cwd, "threads", "noodles.txt");
+  const noodlesOutput = join(cwd, "threads", "noodles.cs");
+  if (await allExist([noodlesInput])) {
+    say.heading("Step 10k (noodles): Compiling noodle vendor thread...");
+    await compileIfChanged(noodlesInput, noodlesOutput);
+
+    const cleoStagingDir = join(modStagingDir, "CLEO");
+    await ensureDir(cleoStagingDir);
+    await Deno.copyFile(
+      noodlesOutput,
+      join(cleoStagingDir, basename(noodlesOutput)),
+    );
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(noodlesOutput)}`);
+  }
+}
+
 // Package CLEO custom strings into CLEO/cleo_text (CLEO reads .fxt from here, not modloader)
 const stringsSrc = join(cwd, "data", "CLEO", "strings.fxt");
 if (await allExist([stringsSrc])) {

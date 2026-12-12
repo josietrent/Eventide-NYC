@@ -1,0 +1,137 @@
+{$CLEO .cs}
+{$USE CLEO}
+{$INCLUDE ../utils/globals.txt}
+
+nop
+
+script_name 'NOODLES'
+
+int NoodleVendor = 0
+int NoodleStandIdx = 0
+int CheckStandIdx = 0
+int NoodleCool = 0
+int HealthTmp = 0
+float StandX = 0.0
+float StandY = 0.0
+float StandZ = 0.0
+float StandHeading = 0.0
+
+while not Player.IsPlaying($player)
+    wait 0
+end
+
+// Wait for savegame load fade-in to settle
+while true
+    wait 0
+    if and
+        not Camera.GetFadingStatus()
+        Game.HasSaveGameFinished()
+    then
+        break
+    end
+end
+
+TIMERA = 500
+while true
+    wait 0
+    if TIMERA < 500
+    then
+        continue
+    end
+    TIMERA = 0
+
+    if and
+        Player.IsPlaying($player)
+        not Camera.GetFadingStatus()
+        Game.HasSaveGameFinished()
+        $Intro_Passed == 1
+        $onmission == 0
+        Streaming.IsCollisionInMemory(LevelName.Commercial)
+    then
+        // Stand 1: Lady Liberty Island
+        CheckStandIdx = 1
+        StandX = 759.01
+        StandY = -1609.60
+        StandZ = 11.04
+        StandHeading = 0.0
+        gosub @UpdateNoodleStand
+
+        // Add additional Lady Liberty stands here with CheckStandIdx = 2, 3, etc.
+    else
+        // Despawn vendor if Commercial collision unloads, mission starts, or fade-out occurs
+        if not NoodleVendor == 0
+        then
+            if not Char.IsDead(NoodleVendor)
+            then
+                Char.Delete(NoodleVendor)
+            end
+            Streaming.MarkModelAsNoLongerNeeded(#SPECIAL01)
+            NoodleVendor = 0
+            NoodleStandIdx = 0
+        end
+        NoodleCool = 0
+    end
+end
+
+:UpdateNoodleStand
+if Player.LocateAnyMeans3D($player, StandX, StandY, StandZ, 30.0, 30.0, 30.0, False)
+then
+    // Spawn Chunky Lee Chong if no vendor is currently spawned
+    if NoodleVendor == 0
+    then
+        Streaming.LoadSpecialCharacter(1, 'CHUNKY')
+        Streaming.LoadAllModelsNow()
+        if Streaming.HasSpecialCharacterLoaded(1)
+        then
+            NoodleVendor = Char.Create(PedType.CivMale, #SPECIAL01, StandX, StandY, StandZ)
+            Char.SetHeading(NoodleVendor, StandHeading)
+            Char.SetOnlyDamagedByPlayer(NoodleVendor, True)
+            NoodleStandIdx = CheckStandIdx
+        end
+    end
+
+    // Heal player when standing on foot in front of the stand (only if vendor is alive)
+    if and
+        NoodleStandIdx == CheckStandIdx
+        not NoodleVendor == 0
+        not Char.IsDead(NoodleVendor)
+    then
+        if Player.LocateOnFoot3D($player, StandX, StandY, StandZ, 3.0, 3.0, 2.5, False)
+        then
+            if NoodleCool == 0
+            then
+                Player.GetHealth($player, HealthTmp)
+                if HealthTmp < 100
+                then
+                    if Player.IsScoreGreater($player, 9)
+                    then
+                        Player.AddScore($player, -10)
+                    end
+                    Player.SetHealth($player, 100)
+                    Sound.AddOneOffSound(StandX, StandY, StandZ, ScriptSound.SoundPartMissionComplete)
+                    Text.Print('NOODLEV', 3500, 1)
+                    NoodleCool = 1
+                end
+            end
+        else
+            NoodleCool = 0
+        end
+    end
+else
+    // Player left the 30-unit radius of the stand that owns the current vendor -> despawn
+    if NoodleStandIdx == CheckStandIdx
+    then
+        if not NoodleVendor == 0
+        then
+            if not Char.IsDead(NoodleVendor)
+            then
+                Char.Delete(NoodleVendor)
+            end
+            Streaming.MarkModelAsNoLongerNeeded(#SPECIAL01)
+            NoodleVendor = 0
+        end
+        NoodleStandIdx = 0
+        NoodleCool = 0
+    end
+end
+return
