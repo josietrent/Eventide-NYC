@@ -59,6 +59,10 @@ export const MANAGED_OBJ_SPECS: ObjSpec[] = [
   { id: 3173, name: "LODospital", txd: "indust1", drawDist: 1000, lod: true },
   { id: 3177, name: "nshore_app01", txd: "generic", drawDist: 299, lod: false },
   { id: 3178, name: "nshore_plug", txd: "generic", drawDist: 150, lod: false },
+  { id: 3180, name: "nshore_pylon", txd: "nshoretun", drawDist: 299, lod: false },
+  { id: 3181, name: "nshore_lines", txd: "nshoretun", drawDist: 299, lod: false },
+  { id: 3182, name: "nshore_sign18", txd: "nshoresigns", drawDist: 200, lod: false },
+  { id: 3183, name: "nshore_signasy", txd: "nshoresigns", drawDist: 200, lod: false },
 ];
 
 /** First id available for generated route tiles (3174..3250 reserved). */

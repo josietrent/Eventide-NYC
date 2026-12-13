@@ -141,7 +141,7 @@ function buildTunnelConnectorKnots(
     const p7: Vec3 = [-345.0, 775.0, 169.0];
     const p8: Vec3 = [-288.0, 744.0, 170.5];
     const p9: Vec3 = [-258.0, 736.0, 171.1];
-    return [[px, py, pz], p1, p2, p3, p4, p5, p6, p7, p8, p9, [-244.0, 740.0, 171.2]];
+    return [[px, py, pz], p1, p2, p3, p4, p5, p6, p7, p8, p9, [-254.0, 738.0, 171.2]];
   } else {
     const southStart: Vec3 = [-279.5, 374.5, 77.3];
       const southMid: Vec3 = [-279.6, 395.0, 80.5];
@@ -290,10 +290,13 @@ export function buildNorthRoutesPlan(
       skipRightCurb?: (p: Vec3) => boolean;
       enclosedTube?: boolean;
       alwaysEnclosed?: boolean;
+      enclosedFn?: (midP: Vec3) => boolean;
+      halfRoadW?: number;
       isLod?: boolean;
     } = {},
   ): void => {
     const UP: Vec3 = [0, 0, 1];
+    const hw = opts.halfRoadW ?? 6.0;
     const { pts, s: sArr, tangents } = path;
     const off = (
       p: Vec3,
@@ -318,8 +321,8 @@ export function buildNorthRoutesPlan(
       emitQuad(
         mb,
         p0,
-        off(p0, n0L, 6.0),
-        off(p1, n1L, 6.0),
+        off(p0, n0L, hw),
+        off(p1, n1L, hw),
         p1,
         0,
         1,
@@ -332,10 +335,10 @@ export function buildNorthRoutesPlan(
       );
       emitQuad(
         mb,
-        off(p0, n0L, -6.0),
+        off(p0, n0L, -hw),
         p0,
         p1,
-        off(p1, n1L, -6.0),
+        off(p1, n1L, -hw),
         1,
         0,
         vRoad0,
@@ -362,159 +365,182 @@ export function buildNorthRoutesPlan(
 
       const gZ = field.groundZ(midP[0], midP[1], false);
       const underground =
-        opts.alwaysEnclosed || (opts.enclosedTube && gZ > midP[2] + 2.0);
+        opts.alwaysEnclosed ||
+        (opts.enclosedFn?.(midP) ?? false) ||
+        (opts.enclosedTube && gZ > midP[2] + 2.0);
 
       if (underground) {
-              const wallKneeH = 4.6;
-              const wallH = 8.5;
-              const halfW = 9.5;
-              const crownHalfW = 5.2;
-      
-              const lKnee0 = off(p0, n0L, halfW, wallKneeH);
-              const lKnee1 = off(p1, n1L, halfW, wallKneeH);
-              const rKnee0 = off(p0, n0L, -halfW, wallKneeH);
-              const rKnee1 = off(p1, n1L, -halfW, wallKneeH);
-      
-              const lCrown0 = off(p0, n0L, crownHalfW, wallH);
-              const lCrown1 = off(p1, n1L, crownHalfW, wallH);
-              const rCrown0 = off(p0, n0L, -crownHalfW, wallH);
-              const rCrown1 = off(p1, n1L, -crownHalfW, wallH);
-      
-              // Shoulders
-              emitQuad(
-                mb,
-                off(p0, n0L, 6.0),
-                off(p0, n0L, halfW),
-                off(p1, n1L, halfW),
-                off(p1, n1L, 6.0),
-                0,
-                1,
-                uPave0,
-                uPave1,
-                0xff888888,
-                0xff888888,
-                1,
-                UP,
-              );
-              emitQuad(
-                mb,
-                off(p0, n0L, -halfW),
-                off(p0, n0L, -6.0),
-                off(p1, n1L, -6.0),
-                off(p1, n1L, -halfW),
-                0,
-                1,
-                uPave0,
-                uPave1,
-                0xff888888,
-                0xff888888,
-                1,
-                UP,
-              );
-              // Lower vertical walls
-              emitQuad(
-                mb,
-                off(p0, n0L, halfW),
-                lKnee0,
-                lKnee1,
-                off(p1, n1L, halfW),
-                0,
-                1,
-                uCurb0,
-                uCurb1,
-                0xff7a7a7a,
-                0xff7a7a7a,
-                1,
-                [-n0L[0], -n0L[1], 0],
-              );
-              emitQuad(
-                mb,
-                rKnee0,
-                off(p0, n0L, -halfW),
-                off(p1, n1L, -halfW),
-                rKnee1,
-                0,
-                1,
-                uCurb0,
-                uCurb1,
-                0xff7a7a7a,
-                0xff7a7a7a,
-                1,
-                [n0L[0], n0L[1], 0],
-              );
-              // Upper chamfered corner bevels
-              emitQuad(
-                mb,
-                lKnee0,
-                lCrown0,
-                lCrown1,
-                lKnee1,
-                0,
-                1,
-                uCurb0,
-                uCurb1,
-                0xff6e6e6e,
-                0xff6e6e6e,
-                1,
-                [-n0L[0] * 0.7, -n0L[1] * 0.7, -0.7],
-              );
-              emitQuad(
-                mb,
-                rCrown0,
-                rKnee0,
-                rKnee1,
-                rCrown1,
-                0,
-                1,
-                uCurb0,
-                uCurb1,
-                0xff6e6e6e,
-                0xff6e6e6e,
-                1,
-                [n0L[0] * 0.7, n0L[1] * 0.7, -0.7],
-              );
-              // Top crown ceiling
-              emitQuad(
-                mb,
-                lCrown0,
-                rCrown0,
-                rCrown1,
-                lCrown1,
-                0,
-                2,
-                uPave0,
-                uPave1,
-                0xff626262,
-                0xff626262,
-                1,
-                [0, 0, -1],
-              );
-              continue;
-            }
+        // Match vanilla hill_tunnel1 / hill_tunnel2 cross-section and tunnel_128 texture
+        const halfW = 10.35;
+        const kneeHalfW = 8.96;
+        const wallKneeH = 6.18;
+        const crownHalfW = 5.18;
+        const wallH = 10.22;
+        const apexH = 12.23;
+
+        const lKnee0 = off(p0, n0L, kneeHalfW, wallKneeH);
+        const lKnee1 = off(p1, n1L, kneeHalfW, wallKneeH);
+        const rKnee0 = off(p0, n0L, -kneeHalfW, wallKneeH);
+        const rKnee1 = off(p1, n1L, -kneeHalfW, wallKneeH);
+
+        const lCrown0 = off(p0, n0L, crownHalfW, wallH);
+        const lCrown1 = off(p1, n1L, crownHalfW, wallH);
+        const rCrown0 = off(p0, n0L, -crownHalfW, wallH);
+        const rCrown1 = off(p1, n1L, -crownHalfW, wallH);
+
+        const apex0: Vec3 = [p0[0], p0[1], p0[2] + apexH];
+        const apex1: Vec3 = [p1[0], p1[1], p1[2] + apexH];
+
+        // Shoulders
+        emitQuad(
+          mb,
+          off(p0, n0L, hw),
+          off(p0, n0L, halfW),
+          off(p1, n1L, halfW),
+          off(p1, n1L, hw),
+          0,
+          1,
+          uPave0,
+          uPave1,
+          0xff888888,
+          0xff888888,
+          2,
+          UP,
+        );
+        emitQuad(
+          mb,
+          off(p0, n0L, -halfW),
+          off(p0, n0L, -hw),
+          off(p1, n1L, -hw),
+          off(p1, n1L, -halfW),
+          0,
+          1,
+          uPave0,
+          uPave1,
+          0xff888888,
+          0xff888888,
+          2,
+          UP,
+        );
+        // Lower walls
+        emitQuad(
+          mb,
+          off(p0, n0L, halfW),
+          lKnee0,
+          lKnee1,
+          off(p1, n1L, halfW),
+          0,
+          1,
+          uCurb0,
+          uCurb1,
+          0xff848484,
+          0xff848484,
+          4,
+          [-n0L[0], -n0L[1], 0],
+        );
+        emitQuad(
+          mb,
+          rKnee0,
+          off(p0, n0L, -halfW),
+          off(p1, n1L, -halfW),
+          rKnee1,
+          0,
+          1,
+          uCurb0,
+          uCurb1,
+          0xff848484,
+          0xff848484,
+          4,
+          [n0L[0], n0L[1], 0],
+        );
+        // Upper chamfered corner bevels
+        emitQuad(
+          mb,
+          lKnee0,
+          lCrown0,
+          lCrown1,
+          lKnee1,
+          0,
+          1,
+          uCurb0,
+          uCurb1,
+          0xff7a7a7a,
+          0xff7a7a7a,
+          4,
+          [-n0L[0] * 0.7, -n0L[1] * 0.7, -0.7],
+        );
+        emitQuad(
+          mb,
+          rCrown0,
+          rKnee0,
+          rKnee1,
+          rCrown1,
+          0,
+          1,
+          uCurb0,
+          uCurb1,
+          0xff7a7a7a,
+          0xff7a7a7a,
+          4,
+          [n0L[0] * 0.7, n0L[1] * 0.7, -0.7],
+        );
+        // Peaked tunnel crown ceiling
+        emitQuad(
+          mb,
+          lCrown0,
+          apex0,
+          apex1,
+          lCrown1,
+          0,
+          1,
+          uPave0,
+          uPave1,
+          0xff6e6e6e,
+          0xff6e6e6e,
+          4,
+          [-n0L[0] * 0.35, -n0L[1] * 0.35, -0.94],
+        );
+        emitQuad(
+          mb,
+          apex0,
+          rCrown0,
+          rCrown1,
+          apex1,
+          0,
+          1,
+          uPave0,
+          uPave1,
+          0xff6e6e6e,
+          0xff6e6e6e,
+          4,
+          [n0L[0] * 0.35, n0L[1] * 0.35, -0.94],
+        );
+        continue;
+      }
 
       if (!skipLeft) {
-        const l6u0 = off(p0, n0L, 6.0, 0.16);
-        const l6u1 = off(p1, n1L, 6.0, 0.16);
-        const l64_0 = off(p0, n0L, 6.4, 0.16);
-        const l64_1 = off(p1, n1L, 6.4, 0.16);
-        const l92_0 = off(p0, n0L, 9.2, 0.16);
-        const l92_1 = off(p1, n1L, 9.2, 0.16);
+        const l6u0 = off(p0, n0L, hw, 0.16);
+        const l6u1 = off(p1, n1L, hw, 0.16);
+        const l64_0 = off(p0, n0L, hw + 0.4, 0.16);
+        const l64_1 = off(p1, n1L, hw + 0.4, 0.16);
+        const l92_0 = off(p0, n0L, hw + 3.2, 0.16);
+        const l92_1 = off(p1, n1L, hw + 3.2, 0.16);
         const lOut0: Vec3 = [
-          p0[0] + n0L[0] * 11.4,
-          p0[1] + n0L[1] * 11.4,
-          field.groundZ(p0[0] + n0L[0] * 11.4, p0[1] + n0L[1] * 11.4) - 0.6,
+          p0[0] + n0L[0] * (hw + 5.4),
+          p0[1] + n0L[1] * (hw + 5.4),
+          field.groundZ(p0[0] + n0L[0] * (hw + 5.4), p0[1] + n0L[1] * (hw + 5.4)) - 0.6,
         ];
         const lOut1: Vec3 = [
-          p1[0] + n1L[0] * 11.4,
-          p1[1] + n1L[1] * 11.4,
-          field.groundZ(p1[0] + n1L[0] * 11.4, p1[1] + n1L[1] * 11.4) - 0.6,
+          p1[0] + n1L[0] * (hw + 5.4),
+          p1[1] + n1L[1] * (hw + 5.4),
+          field.groundZ(p1[0] + n1L[0] * (hw + 5.4), p1[1] + n1L[1] * (hw + 5.4)) - 0.6,
         ];
         emitQuad(
           mb,
-          off(p0, n0L, 6.0),
+          off(p0, n0L, hw),
           l6u0,
           l6u1,
-          off(p1, n1L, 6.0),
+          off(p1, n1L, hw),
           0,
           0.5,
           uCurb0,
@@ -573,27 +599,27 @@ export function buildNorthRoutesPlan(
       }
 
       if (!skipRight) {
-        const r6u0 = off(p0, n0L, -6.0, 0.16);
-        const r6u1 = off(p1, n1L, -6.0, 0.16);
-        const r64_0 = off(p0, n0L, -6.4, 0.16);
-        const r64_1 = off(p1, n1L, -6.4, 0.16);
-        const r92_0 = off(p0, n0L, -9.2, 0.16);
-        const r92_1 = off(p1, n1L, -9.2, 0.16);
+        const r6u0 = off(p0, n0L, -hw, 0.16);
+        const r6u1 = off(p1, n1L, -hw, 0.16);
+        const r64_0 = off(p0, n0L, -(hw + 0.4), 0.16);
+        const r64_1 = off(p1, n1L, -(hw + 0.4), 0.16);
+        const r92_0 = off(p0, n0L, -(hw + 3.2), 0.16);
+        const r92_1 = off(p1, n1L, -(hw + 3.2), 0.16);
         const rOut0: Vec3 = [
-          p0[0] - n0L[0] * 11.4,
-          p0[1] - n0L[1] * 11.4,
-          field.groundZ(p0[0] - n0L[0] * 11.4, p0[1] - n0L[1] * 11.4) - 0.6,
+          p0[0] - n0L[0] * (hw + 5.4),
+          p0[1] - n0L[1] * (hw + 5.4),
+          field.groundZ(p0[0] - n0L[0] * (hw + 5.4), p0[1] - n0L[1] * (hw + 5.4)) - 0.6,
         ];
         const rOut1: Vec3 = [
-          p1[0] - n1L[0] * 11.4,
-          p1[1] - n1L[1] * 11.4,
-          field.groundZ(p1[0] - n1L[0] * 11.4, p1[1] - n1L[1] * 11.4) - 0.6,
+          p1[0] - n1L[0] * (hw + 5.4),
+          p1[1] - n1L[1] * (hw + 5.4),
+          field.groundZ(p1[0] - n1L[0] * (hw + 5.4), p1[1] - n1L[1] * (hw + 5.4)) - 0.6,
         ];
         emitQuad(
           mb,
           r6u0,
-          off(p0, n0L, -6.0),
-          off(p1, n1L, -6.0),
+          off(p0, n0L, -hw),
+          off(p1, n1L, -hw),
           r6u1,
           0.5,
           0,
@@ -658,21 +684,21 @@ export function buildNorthRoutesPlan(
   const westConn1Spec = {
     id: nextId++,
     name: "nshore_tunw1",
-    txd: "generic",
+    txd: "nshoretun",
     drawDist: 299,
     lod: false,
   };
   const westConn2Spec = {
     id: nextId++,
     name: "nshore_tunw2",
-    txd: "generic",
+    txd: "nshoretun",
     drawDist: 299,
     lod: false,
   };
   const eastConnSpec = {
     id: nextId++,
     name: "nshore_tune",
-    txd: "generic",
+    txd: "nshoretun",
     drawDist: 299,
     lod: false,
   };
@@ -739,8 +765,71 @@ export function buildNorthRoutesPlan(
             westTunnelPath.pts.length - 1,
             {
               enclosedTube: true,
+              skipLeftCurb: (p) => p[0] >= -260.0,
+              skipRightCurb: (p) => p[0] >= -260.0,
             },
           );
+          // Clean T-junction apron + mitered curbs/sidewalks joining nshore_tunw2 to 4-lane uplandPath
+          const pe = westTunnelPath.pts[westTunnelPath.pts.length - 1];
+          const te = westTunnelPath.tangents[westTunnelPath.pts.length - 1];
+          const nL: [number, number] = [-te[1], te[0]];
+          const findUpPt = (targetY: number): { p: Vec3; nL: [number, number] } => {
+            for (let k = 0; k < uplandPath.pts.length - 1; k++) {
+              const a = uplandPath.pts[k];
+              const b = uplandPath.pts[k + 1];
+              if ((a[1] <= targetY && b[1] >= targetY) || k === uplandPath.pts.length - 2) {
+                const f = Math.max(0, Math.min(1, (targetY - a[1]) / Math.max(1e-4, b[1] - a[1])));
+                const p: Vec3 = [lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)];
+                const t = uplandPath.tangents[k];
+                return { p, nL: [-t[1], t[0]] };
+              }
+            }
+            const a = uplandPath.pts[0];
+            const t = uplandPath.tangents[0];
+            return { p: a, nL: [-t[1], t[0]] };
+          };
+          const upS = findUpPt(726.0);
+          const upN = findUpPt(754.0);
+          const upSL: Vec3 = [upS.p[0] + upS.nL[0] * 10.0, upS.p[1] + upS.nL[1] * 10.0, upS.p[2]];
+          const upNL: Vec3 = [upN.p[0] + upN.nL[0] * 10.0, upN.p[1] + upN.nL[1] * 10.0, upN.p[2]];
+          const wS: Vec3 = [pe[0] - nL[0] * 6.0, pe[1] - nL[1] * 6.0, pe[2]];
+          const wN: Vec3 = [pe[0] + nL[0] * 6.0, pe[1] + nL[1] * 6.0, pe[2]];
+          emitQuad(mb, wS, wN, upNL, upSL, 0.5, 1, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 0, [0, 0, 1]);
+          const pPre = westTunnelPath.pts[westTunnelPath.pts.length - 2];
+          const tPre = westTunnelPath.tangents[westTunnelPath.pts.length - 2];
+          const nPreL: [number, number] = [-tPre[1], tPre[0]];
+          const upSLu: Vec3 = [upSL[0], upSL[1], upSL[2] + 0.16];
+          const upSL64: Vec3 = [upS.p[0] + upS.nL[0] * 10.4, upS.p[1] + upS.nL[1] * 10.4, upS.p[2] + 0.16];
+          const upSL92: Vec3 = [upS.p[0] + upS.nL[0] * 13.2, upS.p[1] + upS.nL[1] * 13.2, upS.p[2] + 0.16];
+          const wSu: Vec3 = [wS[0], wS[1], wS[2] + 0.16];
+          const wS64: Vec3 = [pe[0] - nL[0] * 6.4, pe[1] - nL[1] * 6.4, pe[2] + 0.16];
+          const wS92: Vec3 = [pe[0] - nL[0] * 9.2, pe[1] - nL[1] * 9.2, pe[2] + 0.16];
+          const preR0: Vec3 = [pPre[0] - nPreL[0] * 6.0, pPre[1] - nPreL[1] * 6.0, pPre[2]];
+          const preRu: Vec3 = [preR0[0], preR0[1], preR0[2] + 0.16];
+          const preR64: Vec3 = [pPre[0] - nPreL[0] * 6.4, pPre[1] - nPreL[1] * 6.4, pPre[2] + 0.16];
+          const preR92: Vec3 = [pPre[0] - nPreL[0] * 9.2, pPre[1] - nPreL[1] * 9.2, pPre[2] + 0.16];
+          emitQuad(mb, preRu, preR0, wS, wSu, 0.5, 0, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 1, [0, 0, 1]);
+          emitQuad(mb, preR64, preRu, wSu, wS64, 1, 0.5, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 1, [0, 0, 1]);
+          emitQuad(mb, preR92, preR64, wS64, wS92, 0, 1, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 2, [0, 0, 1]);
+          emitQuad(mb, wSu, wS, upSL, upSLu, 0.5, 0, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 1, [0, 0, 1]);
+          emitQuad(mb, wS64, wSu, upSLu, upSL64, 1, 0.5, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 1, [0, 0, 1]);
+          emitQuad(mb, wS92, wS64, upSL64, upSL92, 0, 1, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 2, [0, 0, 1]);
+          const upNLu: Vec3 = [upNL[0], upNL[1], upNL[2] + 0.16];
+          const upNL64: Vec3 = [upN.p[0] + upN.nL[0] * 10.4, upN.p[1] + upN.nL[1] * 10.4, upN.p[2] + 0.16];
+          const upNL92: Vec3 = [upN.p[0] + upN.nL[0] * 13.2, upN.p[1] + upN.nL[1] * 13.2, upN.p[2] + 0.16];
+          const wNu: Vec3 = [wN[0], wN[1], wN[2] + 0.16];
+          const wN64: Vec3 = [pe[0] + nL[0] * 6.4, pe[1] + nL[1] * 6.4, pe[2] + 0.16];
+          const wN92: Vec3 = [pe[0] + nL[0] * 9.2, pe[1] + nL[1] * 9.2, pe[2] + 0.16];
+          const preL0: Vec3 = [pPre[0] + nPreL[0] * 6.0, pPre[1] + nPreL[1] * 6.0, pPre[2]];
+          const preLu: Vec3 = [preL0[0], preL0[1], preL0[2] + 0.16];
+          const preL64: Vec3 = [pPre[0] + nPreL[0] * 6.4, pPre[1] + nPreL[1] * 6.4, pPre[2] + 0.16];
+          const preL92: Vec3 = [pPre[0] + nPreL[0] * 9.2, pPre[1] + nPreL[1] * 9.2, pPre[2] + 0.16];
+          emitQuad(mb, preL0, preLu, wNu, wN, 0, 0.5, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 1, [0, 0, 1]);
+          emitQuad(mb, preLu, preL64, wN64, wNu, 0.5, 1, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 1, [0, 0, 1]);
+          emitQuad(mb, preL64, preL92, wN92, wN64, 0, 1, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 2, [0, 0, 1]);
+          emitQuad(mb, wN, wNu, upNLu, upNL, 0, 0.5, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 1, [0, 0, 1]);
+          emitQuad(mb, wNu, wN64, upNL64, upNLu, 0.5, 1, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 1, [0, 0, 1]);
+          emitQuad(mb, wN64, wN92, upNL92, upNL64, 0, 1, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 2, [0, 0, 1]);
         },
       },
       {
@@ -806,7 +895,7 @@ export function buildNorthRoutesPlan(
                        );
                      }
            renderRibbon(mb, field, eastTunnelPath, 0, eastTunnelPath.pts.length - 1, {
-             alwaysEnclosed: true,
+             enclosedFn: (midP) => midP[1] < 672.0,
            });
          },
        },
@@ -818,7 +907,10 @@ export function buildNorthRoutesPlan(
         lod: false,
         origin: [-200.0, 840.0, 164.0],
         build: (mb, field) => {
-          renderRibbon(mb, field, uplandPath, 0, iCut1);
+          renderRibbon(mb, field, uplandPath, 0, iCut1, {
+            halfRoadW: 10.0,
+            skipLeftCurb: (p) => p[1] >= 726.0 && p[1] <= 754.0,
+          });
         },
       },
       {
@@ -829,7 +921,9 @@ export function buildNorthRoutesPlan(
         lod: false,
         origin: [55.0, 1005.0, 160.0],
         build: (mb, field) => {
-          renderRibbon(mb, field, uplandPath, iCut1, iCut2);
+          renderRibbon(mb, field, uplandPath, iCut1, iCut2, {
+            halfRoadW: 10.0,
+          });
         },
       },
       {
@@ -841,11 +935,12 @@ export function buildNorthRoutesPlan(
         origin: [305.0, 1005.0, 160.0],
         build: (mb, field) => {
           renderRibbon(mb, field, uplandPath, iCut2, iCut3, {
-            skipRightCurb: (p) => p[0] >= 269.5 && p[0] <= 282.5,
+            halfRoadW: 10.0,
+            skipRightCurb: (p) => p[0] >= 266.0 && p[0] <= 286.0,
           });
           const spPath = densifyRoadPath(
             [
-              [276.0, 1037.0, 160.0],
+              [276.0, 1027.0, 160.0],
               [276.0, 1000.0, 160.0],
               [276.0, 945.0, 160.0],
             ],
@@ -853,8 +948,8 @@ export function buildNorthRoutesPlan(
           );
           renderRibbon(mb, field, spPath, 0, spPath.pts.length - 1, {
             skipLeftCurb: (p) =>
-              p[1] >= 1028.0 || (p[1] >= 945.0 && p[1] <= 974.0),
-            skipRightCurb: (p) => p[1] >= 1028.0,
+              p[1] >= 1020.0 || (p[1] >= 945.0 && p[1] <= 974.0),
+            skipRightCurb: (p) => p[1] >= 1020.0,
           });
           emitQuad(
             mb,
@@ -896,16 +991,18 @@ export function buildNorthRoutesPlan(
         lod: false,
         origin: [520.0, 1145.0, 164.0],
         build: (mb, field) => {
-          renderRibbon(mb, field, uplandPath, iCut3, iEnd);
+          renderRibbon(mb, field, uplandPath, iCut3, iEnd, {
+            halfRoadW: 10.0,
+          });
           const pe = rPts[iEnd];
           const te = uplandPath.tangents[iEnd];
           const nL: [number, number] = [-te[1], te[0]];
           emitQuad(
             mb,
-            [pe[0] - nL[0] * 6.4, pe[1] - nL[1] * 6.4, pe[2] + 0.16],
-            [pe[0] + nL[0] * 6.4, pe[1] + nL[1] * 6.4, pe[2] + 0.16],
-            [pe[0] + nL[0] * 6.4, pe[1] + nL[1] * 6.4, pe[2] - 0.5],
-            [pe[0] - nL[0] * 6.4, pe[1] - nL[1] * 6.4, pe[2] - 0.5],
+            [pe[0] - nL[0] * 10.4, pe[1] - nL[1] * 10.4, pe[2] + 0.16],
+            [pe[0] + nL[0] * 10.4, pe[1] + nL[1] * 10.4, pe[2] + 0.16],
+            [pe[0] + nL[0] * 10.4, pe[1] + nL[1] * 10.4, pe[2] - 0.5],
+            [pe[0] - nL[0] * 10.4, pe[1] - nL[1] * 10.4, pe[2] - 0.5],
             0,
             2,
             0,

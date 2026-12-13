@@ -743,6 +743,16 @@ const PORTAL_IPL_PLACEMENTS: Record<string, string[]> = {
   "landne/landne.ipl": [
     "1271, speedsign35, -730.5, 59.0, 4.36, 1, 1, 1, 0, 0, -0.707107, 0.707107",
     "1272, speedsign55, -730.5, 36.0, 4.36, 1, 1, 1, 0, 0, 0.707107, 0.707107",
+    // North Shoreside hill_tunnel2 south portal (35 <-> 55)
+    "1272, speedsign55, -273.5, 432.0, 89.11, 1, 1, 1, 0, 0, 1, 0",
+    "1271, speedsign35, -287.0, 432.0, 89.11, 1, 1, 1, 0, 0, 0, 1",
+    // North Shoreside hill_tunnel1 west portal (35 <-> 55)
+    "1272, speedsign55, -894.0, 599.0, 78.63, 1, 1, 1, 0, 0, -0.707107, 0.707107",
+    "1271, speedsign35, -894.0, 613.0, 78.63, 1, 1, 1, 0, 0, 0.707107, 0.707107",
+    // North Shoreside upper tunnel portals (55 <-> 55 Interstate)
+    "1272, speedsign55, -263.0, 682.0, 173.06, 1, 1, 1, 0, 0, 0, 1",
+    "1272, speedsign55, -249.0, 682.0, 173.06, 1, 1, 1, 0, 0, 1, 0",
+    "1272, speedsign55, -262.0, 743.5, 172.66, 1, 1, 1, 0, 0, 0.707107, 0.707107",
   ],
 };
 

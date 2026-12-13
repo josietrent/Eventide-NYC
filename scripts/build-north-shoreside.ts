@@ -8,6 +8,8 @@
 
 import { dirname, join } from "@std/path";
 import { ensureDir } from "@std/fs/ensure-dir";
+import { buildRw33Txd } from "./build-menu-txd.ts";
+import { patchNorthRadarTiles } from "./build-radar.ts";
 import {
   concat,
   dec,
@@ -728,7 +730,7 @@ const clampCorridorEnvelopeZ = (
     if (roofPts.length >= 2) {
       const { dist, bestZ } = closestSegZ(roofPts);
       if (dist <= 24.0) {
-        const target = lerp(bestZ + 9.2, outZ, smoothstep(14.0, 24.0, dist));
+        const target = lerp(bestZ + 12.7, outZ, smoothstep(14.0, 24.0, dist));
         outZ = Math.max(outZ, target);
       }
     }
@@ -1840,6 +1842,118 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
     console.log(cleaned.stats);
   }
 
+  // 1b. Give vanilla Shoreside telepole..telepole04 solid trunk collision in LANDne.col,
+  // and lift telepole04's eastward wire UP instead of drooping into the mountain.
+  const extractPoleTrunkCol = (
+    name: string,
+    dffBytes: Uint8Array,
+    modelId: number,
+  ): Uint8Array => {
+    const parsed = parseDff(dffBytes);
+    // Find vertical pole cluster (zSpan > 5m) by 2m XY cell
+    const bins = new Map<
+      string,
+      { minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number }
+    >();
+    for (const [vx, vy, vz] of parsed.verts) {
+      const key = `${Math.round(vx / 2)}|${Math.round(vy / 2)}`;
+      const b = bins.get(key) ?? {
+        minX: vx,
+        maxX: vx,
+        minY: vy,
+        maxY: vy,
+        minZ: vz,
+        maxZ: vz,
+      };
+      if (vx < b.minX) b.minX = vx;
+      if (vx > b.maxX) b.maxX = vx;
+      if (vy < b.minY) b.minY = vy;
+      if (vy > b.maxY) b.maxY = vy;
+      if (vz < b.minZ) b.minZ = vz;
+      if (vz > b.maxZ) b.maxZ = vz;
+      bins.set(key, b);
+    }
+    let best = { minX: -0.4, maxX: 0.4, minY: -0.4, maxY: 0.4, minZ: -12.0, maxZ: 12.0 };
+    let bestSpan = 0;
+    for (const b of bins.values()) {
+      const span = b.maxZ - b.minZ;
+      if (span > bestSpan) {
+        bestSpan = span;
+        best = b;
+      }
+    }
+    const cx = (best.minX + best.maxX) * 0.5;
+    const cy = (best.minY + best.maxY) * 0.5;
+    return encodeColEntry(
+      name,
+      modelId,
+      [{ min: [cx - 0.4, cy - 0.4, best.minZ], max: [cx + 0.4, cy + 0.4, best.maxZ] }],
+      [],
+      [],
+      {
+        min: [cx - 0.6, cy - 0.6, best.minZ - 0.5],
+        max: [cx + 0.6, cy + 0.6, best.maxZ + 0.5],
+        center: [cx, cy, (best.minZ + best.maxZ) * 0.5],
+        radius: Math.max(4.0, (best.maxZ - best.minZ) * 0.6),
+      },
+    );
+  };
+
+  for (const poleName of [
+    "telepole",
+    "telepole01",
+    "telepole02",
+    "telepole03",
+    "telepole04",
+  ]) {
+    const rawPole = imgReader.read(`${poleName}.dff`);
+    if (poleName === "telepole04") {
+      // Lift telepole04's eastward drooping wire vertices (x > 2.5) upward instead of downward
+      const outPole = new Uint8Array(rawPole);
+      const dv = new DataView(outPole.buffer, outPole.byteOffset, outPole.byteLength);
+      let p = 12;
+      const end = 12 + dv.getUint32(4, true);
+      while (p + 12 <= end) {
+        if (dv.getUint32(p, true) === 0x1a) {
+          let gp = p + 28 + 12;
+          const ge = p + 28 + dv.getUint32(p + 28 + 4, true);
+          while (gp + 12 <= ge) {
+            const gt = dv.getUint32(gp, true);
+            const gs = dv.getUint32(gp + 4, true);
+            const gb = gp + 12;
+            if (gt === 0x01) {
+              const flags = dv.getUint32(gb, true);
+              const nT = dv.getUint32(gb + 4, true);
+              const nV = dv.getUint32(gb + 8, true);
+              let q =
+                gb +
+                28 +
+                (flags & 0x08 ? nV * 4 : 0) +
+                (flags & (0x04 | 0x80) ? nV * 8 : 0) +
+                nT * 8 +
+                24;
+              for (let i = 0; i < nV; i++) {
+                const vx = dv.getFloat32(q, true);
+                const vz = dv.getFloat32(q + 8, true);
+                if (vx > 2.5 && vz < 10.5) {
+                  const t = Math.min(1, (vx - 2.5) / 66.0);
+                  dv.setFloat32(q + 8, 9.8 + t * 14.0 - 4 * t * (1 - t) * 1.8, true);
+                }
+                q += 12;
+              }
+            }
+            gp += 12 + gs;
+          }
+        }
+        p += 12 + dv.getUint32(p + 4, true);
+      }
+      await Deno.writeFile(join(modelsImgDir, "telepole04.dff"), outPole);
+    }
+    tunnelReplacements.set(poleName.toLowerCase(), (modelId) =>
+      extractPoleTrunkCol(poleName, rawPole, modelId),
+    );
+  }
+
   // 2. Patch LANDne.col (ridge chunks + cleaned tunnel collisions)
   const landneColPath = join(landneDir, "LANDne.col");
   const baseLandneCol = (await fileExists(landneColPath))
@@ -1869,11 +1983,19 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
     if (idx < 0) throw new Error(`Missing ${nm} in rd_Road2C50.dff`);
     return rdDonor.matChunks[idx];
   };
+  const ht2Donor = parseDff(imgReader.read("hill_tunnel2.dff"));
+  const tunWallIdx = ht2Donor.mats.findIndex(
+    (m) => m.toLowerCase() === "tunnel_128",
+  );
+  if (tunWallIdx < 0) {
+    throw new Error("Missing tunnel_128 in hill_tunnel2.dff");
+  }
   const roadDonorMatChunks = [
     findRdMat("road_yellowline256hv"),
     findRdMat("curb_64h"),
     findRdMat("pave04_128"),
     clif122.matChunks[grassIdx],
+    ht2Donor.matChunks[tunWallIdx],
   ];
 
   const tiles = generateAllTiles(
@@ -1960,6 +2082,48 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
     await Deno.writeFile(join(modelsImgDir, `${name}.dff`), relit);
   }
 
+  // Build nshoretun.txd combining generic road textures + vanilla tunnel_128 wall texture
+  const findTxdTexChunk = (txdBuf: Uint8Array, name: string): Uint8Array => {
+    const dv = new DataView(txdBuf.buffer, txdBuf.byteOffset, txdBuf.byteLength);
+    let p = 12;
+    const end = 12 + dv.getUint32(4, true);
+    while (p + 12 <= end) {
+      const t = dv.getUint32(p, true);
+      const sz = dv.getUint32(p + 4, true);
+      if (t === 0x15) {
+        const texName = dec
+          .decode(txdBuf.subarray(p + 32, p + 64))
+          .replace(/\0.*/, "")
+          .toLowerCase();
+        if (texName === name.toLowerCase()) {
+          return txdBuf.subarray(p, p + 12 + sz);
+        }
+      }
+      p += 12 + sz;
+    }
+    throw new Error(`Texture ${name} not found in TXD`);
+  };
+  const genericTxdBytes = await Deno.readFile(
+    join(gta3Dir, "models", "generic.txd"),
+  );
+  const tunnelsTxdBytes = imgReader.read("tunnels.txd");
+  const nshoreTunTexChunks = [
+    findTxdTexChunk(genericTxdBytes, "road_yellowline256hv"),
+    findTxdTexChunk(genericTxdBytes, "curb_64h"),
+    findTxdTexChunk(genericTxdBytes, "pave04_128"),
+    findTxdTexChunk(genericTxdBytes, "grass_128hv"),
+    findTxdTexChunk(tunnelsTxdBytes, "tunnel_128"),
+  ];
+  const txdHeaderStruct = rwChunk(
+    0x01,
+    new Uint8Array([nshoreTunTexChunks.length, 0, 0x03, 0x10]),
+  );
+  const nshoreTunTxd = rwChunk(
+    0x16,
+    concat([txdHeaderStruct, ...nshoreTunTexChunks]),
+  );
+  await Deno.writeFile(join(modelsImgDir, "nshoretun.txd"), nshoreTunTxd);
+
   // 4. Copy Westchester Hospital DFFs & generous COL bounding sphere (fixes edge frustum culling)
   await Deno.writeFile(
     join(modelsImgDir, "wchospital.dff"),
@@ -1985,6 +2149,311 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
       radius: 75.0,
     }),
   );
+
+  // 4b. Build transmission pylons (3180, solid COL) & overhead catenary power lines (3181)
+  // converging at dam_base powerhouse near pistol pickup (-1142.08, 336.33, 3.41)
+  // and extending eastward UP from telepole04 (-721.4, 595.2, 167.25).
+  const pylonXYs: [number, number][] = [
+    [-620.0, 625.0], // East ridge above telepole04
+    [-455.0, 635.0], // Mountain crest above nshore_tune
+    [-270.0, 755.0], // Overlooking Interstate T-junction
+    [-60.0, 985.0],  // North Interstate ridge
+    [175.0, 1015.0], // East Interstate
+    [365.0, 1020.0], // Near Westchester Hospital
+    [-850.0, 555.0], // West ridge above hill_tunnel1
+    [-985.0, 475.0], // Bluff overlooking Sherman Dam
+  ];
+  const pylonPts: Vec3[] = pylonXYs.map(([px, py]) => [
+    px,
+    py,
+    field.groundZ(px, py, false),
+  ]);
+  const pylonBuilds: { origin: Vec3; yaw: number }[] = pylonPts.map((pt, idx) => {
+    const next = pylonPts[Math.min(idx + 1, pylonPts.length - 1)];
+    const prev = pylonPts[Math.max(idx - 1, 0)];
+    const yaw = Math.atan2(next[1] - prev[1], next[0] - prev[0]);
+    return { origin: pt, yaw };
+  });
+
+  // Build reusable nshore_pylon.dff (24m tall wooden/steel H-frame tower, origin at ground base)
+  {
+    const mb = createMeshBuilder([0, 0, 0], field, false);
+    const addBox = (
+      x0: number,
+      y0: number,
+      z0: number,
+      x1: number,
+      y1: number,
+      z1: number,
+      mat: number,
+      col = 0xff909090,
+    ) => {
+      const p000: Vec3 = [x0, y0, z0],
+        p100: Vec3 = [x1, y0, z0],
+        p110: Vec3 = [x1, y1, z0],
+        p010: Vec3 = [x0, y1, z0];
+      const p001: Vec3 = [x0, y0, z1],
+        p101: Vec3 = [x1, y0, z1],
+        p111: Vec3 = [x1, y1, z1],
+        p011: Vec3 = [x0, y1, z1];
+      const q = (a: Vec3, b: Vec3, c: Vec3, d: Vec3, n: Vec3) => {
+        mb.addTexturedTri({ p: a, uv: [0, 0], col }, { p: b, uv: [1, 0], col }, { p: c, uv: [1, 1], col }, n, mat);
+        mb.addTexturedTri({ p: a, uv: [0, 0], col }, { p: c, uv: [1, 1], col }, { p: d, uv: [0, 1], col }, n, mat);
+      };
+      q(p000, p100, p101, p001, [0, -1, 0]);
+      q(p100, p110, p111, p101, [1, 0, 0]);
+      q(p110, p010, p011, p111, [0, 1, 0]);
+      q(p010, p000, p001, p011, [-1, 0, 0]);
+      q(p001, p101, p111, p011, [0, 0, 1]);
+    };
+    addBox(-0.35, -0.35, -1.5, 0.35, 0.35, 24.0, 1, 0xff706050); // Main pole
+    addBox(-0.18, -3.2, 20.5, 0.18, 3.2, 21.0, 1, 0xff786858);  // Lower crossarm
+    addBox(-0.18, -2.4, 23.0, 0.18, 2.4, 23.5, 1, 0xff786858);  // Upper crossarm
+    const pylonDff = serializeTerrainDff(mb.mesh, "nshore_pylon", roadDonorMatChunks).dff;
+    await Deno.writeFile(join(modelsImgDir, "nshore_pylon.dff"), pylonDff);
+    colMap.set(
+      "nshore_pylon",
+      encodeColEntry(
+        "nshore_pylon",
+        3180,
+        [{ min: [-0.55, -0.55, -1.5], max: [0.55, 0.55, 24.0] }],
+        [],
+        [],
+        { min: [-1, -3.5, -2], max: [1, 3.5, 24.5], center: [0, 0, 11], radius: 14.0 },
+      ),
+    );
+  }
+
+  // Build nshore_lines.dff (overhead power line spans converging at dam_base + eastward ridge)
+  const LINES_ORIGIN: Vec3 = [-600.0, 650.0, 140.0];
+  {
+    const mb = createMeshBuilder(LINES_ORIGIN, field, false);
+    const addWireSpan = (a: Vec3, b: Vec3, sag: number) => {
+      const segs = 6;
+      const w = 0.08;
+      for (let i = 0; i < segs; i++) {
+        const t0 = i / segs;
+        const t1 = (i + 1) / segs;
+        const p0: Vec3 = [
+          lerp(a[0], b[0], t0),
+          lerp(a[1], b[1], t0),
+          lerp(a[2], b[2], t0) - 4 * t0 * (1 - t0) * sag,
+        ];
+        const p1: Vec3 = [
+          lerp(a[0], b[0], t1),
+          lerp(a[1], b[1], t1),
+          lerp(a[2], b[2], t1) - 4 * t1 * (1 - t1) * sag,
+        ];
+        const col = 0xff222222;
+        mb.addTexturedTri(
+          { p: [p0[0], p0[1] - w, p0[2]], uv: [0, 0], col },
+          { p: [p0[0], p0[1] + w, p0[2]], uv: [1, 0], col },
+          { p: [p1[0], p1[1] + w, p1[2]], uv: [1, 1], col },
+          [0, 0, 1],
+          1,
+        );
+        mb.addTexturedTri(
+          { p: [p0[0], p0[1] - w, p0[2]], uv: [0, 0], col },
+          { p: [p1[0], p1[1] + w, p1[2]], uv: [1, 1], col },
+          { p: [p1[0], p1[1] - w, p1[2]], uv: [0, 1], col },
+          [0, 0, 1],
+          1,
+        );
+      }
+    };
+    const tele4Top: Vec3 = [-721.417, 595.184, 177.25];
+    const damConv: Vec3 = [-1122.64, 418.57, 26.0]; // Powerhouse roof near pistol pickup (-1142.08, 336.33, 3.41)
+    const eastChain: Vec3[] = [
+      tele4Top,
+      ...pylonPts.slice(0, 6).map((p): Vec3 => [p[0], p[1], p[2] + 22.8]),
+    ];
+    const damChain: Vec3[] = [
+      tele4Top,
+      ...pylonPts.slice(6).map((p): Vec3 => [p[0], p[1], p[2] + 22.8]),
+      damConv,
+    ];
+    for (const chain of [eastChain, damChain]) {
+      for (let i = 0; i < chain.length - 1; i++) {
+        for (const dy of [-1.8, 0.0, 1.8]) {
+          addWireSpan(
+            [chain[i][0], chain[i][1] + dy, chain[i][2]],
+            [chain[i + 1][0], chain[i + 1][1] + dy, chain[i + 1][2]],
+            3.5,
+          );
+        }
+      }
+    }
+    const linesDff = serializeTerrainDff(mb.mesh, "nshore_lines", roadDonorMatChunks).dff;
+    await Deno.writeFile(join(modelsImgDir, "nshore_lines.dff"), linesDff);
+    colMap.set(
+      "nshore_lines",
+      encodeColEntry("nshore_lines", 3181, [], [], [], {
+        min: [-600, -350, -150],
+        max: [1000, 450, 100],
+        center: [0, 0, 0],
+        radius: 900.0,
+      }),
+    );
+  }
+
+  // 4c. Build highway guide signs: Exit 18 Westchester (3182) & State Asylum (3183)
+  {
+    const FONT: Record<string, string[]> = {
+      A: ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
+      C: ["01111", "10000", "10000", "10000", "10000", "10000", "01111"],
+      E: ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
+      H: ["10001", "10001", "10001", "11111", "10001", "10001", "10001"],
+      I: ["01110", "00100", "00100", "00100", "00100", "00100", "01110"],
+      L: ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
+      M: ["10001", "11011", "10101", "10101", "10001", "10001", "10001"],
+      R: ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
+      S: ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
+      T: ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
+      U: ["10001", "10001", "10001", "10001", "10001", "10001", "01110"],
+      W: ["10001", "10001", "10001", "10101", "10101", "11011", "10001"],
+      X: ["10001", "10001", "01010", "00100", "01010", "10001", "10001"],
+      Y: ["10001", "10001", "01010", "00100", "00100", "00100", "00100"],
+      "1": ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
+      "2": ["01110", "10001", "00001", "00110", "01000", "10000", "11111"],
+      "8": ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
+      "/": ["00001", "00010", "00010", "00100", "01000", "01000", "10000"],
+      ">": ["10000", "01000", "00100", "11111", "00100", "01000", "10000"],
+      "^": ["00100", "01110", "10101", "00100", "00100", "00100", "00100"],
+      " ": ["00000", "00000", "00000", "00000", "00000", "00000", "00000"],
+    };
+    const renderGuideSign = (
+      bg: [number, number, number],
+      lines: { text: string; scale: number; y: number }[],
+    ): Uint8Array => {
+      const W = 256, H = 128;
+      const rgba = new Uint8Array(W * H * 4);
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const border = x < 4 || x >= W - 4 || y < 4 || y >= H - 4;
+          const idx = (y * W + x) * 4;
+          rgba[idx] = border ? 240 : bg[0];
+          rgba[idx + 1] = border ? 240 : bg[1];
+          rgba[idx + 2] = border ? 240 : bg[2];
+          rgba[idx + 3] = 255;
+        }
+      }
+      for (const ln of lines) {
+        const s = ln.scale;
+        const totalW = ln.text.length * 6 * s - s;
+        let cx = Math.floor((W - totalW) * 0.5);
+        for (const ch of ln.text) {
+          const g = FONT[ch] ?? FONT[" "];
+          for (let r = 0; r < 7; r++) {
+            for (let c = 0; c < 5; c++) {
+              if (g[r][c] !== "1") continue;
+              for (let dy = 0; dy < s; dy++) {
+                for (let dx = 0; dx < s; dx++) {
+                  const px = cx + c * s + dx;
+                  const py = ln.y + r * s + dy;
+                  if (px >= 0 && px < W && py >= 0 && py < H) {
+                    const idx = (py * W + px) * 4;
+                    rgba[idx] = 245;
+                    rgba[idx + 1] = 245;
+                    rgba[idx + 2] = 245;
+                  }
+                }
+              }
+            }
+          }
+          cx += 6 * s;
+        }
+      }
+      return rgba;
+    };
+    const postRgba = new Uint8Array(32 * 32 * 4);
+    for (let i = 0; i < 32 * 32; i++) {
+      postRgba[i * 4] = 90;
+      postRgba[i * 4 + 1] = 95;
+      postRgba[i * 4 + 2] = 100;
+      postRgba[i * 4 + 3] = 255;
+    }
+    const signsTxd = buildRw33Txd([
+      {
+        name: "sign_exit18",
+        width: 256,
+        height: 128,
+        rgba: renderGuideSign([14, 91, 45], [
+          { text: "EXIT 18", scale: 3, y: 14 },
+          { text: "WESTCHESTER", scale: 3, y: 48 },
+          { text: "1/2 MILE >", scale: 3, y: 84 },
+        ]),
+        opaque: true,
+      },
+      {
+        name: "sign_asylum",
+        width: 256,
+        height: 128,
+        rgba: renderGuideSign([91, 58, 30], [
+          { text: "STATE ASYLUM", scale: 3, y: 24 },
+          { text: "AHEAD  ^", scale: 3, y: 74 },
+        ]),
+        opaque: true,
+      },
+      {
+        name: "sign_post",
+        width: 32,
+        height: 32,
+        rgba: postRgba,
+        opaque: true,
+      },
+    ]);
+    await Deno.writeFile(join(modelsImgDir, "nshoresigns.txd"), signsTxd);
+
+    const makeGuideSignDff = async (name: string, texName: string, modelId: number) => {
+      const mb = createMeshBuilder([0, 0, 0], field, false);
+      const col = 0xffffffff;
+      const hw = 2.4, z0 = 2.6, z1 = 5.0;
+      // Front face (facing -Y) & Back face
+      mb.addTexturedTri({ p: [-hw, -0.06, z0], uv: [0, 1], col }, { p: [hw, -0.06, z0], uv: [1, 1], col }, { p: [hw, -0.06, z1], uv: [1, 0], col }, [0, -1, 0], 0);
+      mb.addTexturedTri({ p: [-hw, -0.06, z0], uv: [0, 1], col }, { p: [hw, -0.06, z1], uv: [1, 0], col }, { p: [-hw, -0.06, z1], uv: [0, 0], col }, [0, -1, 0], 0);
+      mb.addTexturedTri({ p: [hw, 0.06, z0], uv: [0, 1], col }, { p: [-hw, 0.06, z0], uv: [1, 1], col }, { p: [-hw, 0.06, z1], uv: [1, 0], col }, [0, 1, 0], 1);
+      mb.addTexturedTri({ p: [hw, 0.06, z0], uv: [0, 1], col }, { p: [-hw, 0.06, z1], uv: [1, 0], col }, { p: [hw, 0.06, z1], uv: [0, 0], col }, [0, 1, 0], 1);
+      // Twin steel posts
+      for (const px of [-1.4, 1.4]) {
+        mb.addTexturedTri({ p: [px - 0.08, -0.05, 0], uv: [0, 0], col }, { p: [px + 0.08, -0.05, 0], uv: [1, 0], col }, { p: [px + 0.08, -0.05, z0], uv: [1, 1], col }, [0, -1, 0], 1);
+        mb.addTexturedTri({ p: [px - 0.08, -0.05, 0], uv: [0, 0], col }, { p: [px + 0.08, -0.05, z0], uv: [1, 1], col }, { p: [px - 0.08, -0.05, z0], uv: [0, 1], col }, [0, -1, 0], 1);
+      }
+      // Patch texName into cloned matChunk[0] and sign_post into matChunk[1]
+      const patchMatTex = (chunk: Uint8Array, nm: string): Uint8Array => {
+        const copy = new Uint8Array(chunk);
+        const dv = new DataView(copy.buffer);
+        // Find 0x06 Texture -> 0x02 String
+        let p = 12 + 12 + dv.getUint32(16, true);
+        if (p + 12 < copy.length && dv.getUint32(p, true) === 0x06) {
+          const strChunk = p + 12 + 12 + dv.getUint32(p + 16, true);
+          const raw = enc.encode(nm);
+          const strLen = dv.getUint32(strChunk + 4, true);
+          copy.fill(0, strChunk + 12, strChunk + 12 + strLen);
+          copy.set(raw.subarray(0, strLen - 1), strChunk + 12);
+        }
+        return copy;
+      };
+      const signMats = [
+        patchMatTex(roadDonorMatChunks[0], texName),
+        patchMatTex(roadDonorMatChunks[1], "sign_post"),
+      ];
+      const dff = serializeTerrainDff(mb.mesh, name, signMats).dff;
+      await Deno.writeFile(join(modelsImgDir, `${name}.dff`), dff);
+      colMap.set(
+        name.toLowerCase(),
+        encodeColEntry(
+          name,
+          modelId,
+          [{ min: [-1.5, -0.15, 0], max: [1.5, 0.15, 5.0] }],
+          [],
+          [],
+          { min: [-2.6, -0.3, 0], max: [2.6, 0.3, 5.2], center: [0, 0, 2.5], radius: 4.0 },
+        ),
+      );
+    };
+    await makeGuideSignDff("nshore_sign18", "sign_exit18", 3182);
+    await makeGuideSignDff("nshore_signasy", "sign_asylum", 3183);
+  }
 
   const genericColPath = join(modelsCollDir, "generic.col");
   const baseGenericCol = (await fileExists(genericColPath))
@@ -2024,7 +2493,7 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
     const drawDist = s.name === "wchospital" ? 299 : s.drawDist;
     return `${s.id}, ${s.name}, ${s.txd}, 1, ${drawDist}, 0`;
   });
-  const { updated: patchedIde, changed: ideChanged } = patchSectionLines(
+  const { updated: patchedIdeObjs, changed: ideChanged } = patchSectionLines(
     ideText,
     "objs",
     ideLines,
@@ -2033,7 +2502,120 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
       MANAGED_IDS.has(Number(ln.split(",")[0]?.trim())) ||
       MANAGED_NAMES.has(ln.split(",")[1]?.trim().toLowerCase() ?? ""),
   );
-  if (ideChanged || !(await fileExists(idePath))) {
+
+  // 5b. Generate ped & car path blocks in generic.IDE for 4-lane Interstate & tunnels
+  const buildPathBlock = (
+    kind: "car" | "ped",
+    id: number,
+    name: string,
+    origin: Vec3,
+    worldPts: Vec3[],
+    leftLanes: number,
+    rightLanes: number,
+    extStart: boolean,
+    extEnd: boolean,
+  ): string[] => {
+    // GTA III path blocks must contain up to 12 nodes
+    const sampled: Vec3[] = [];
+    if (worldPts.length <= 12) {
+      sampled.push(...worldPts);
+    } else {
+      for (let i = 0; i < 12; i++) {
+        const idx = Math.round((i / 11) * (worldPts.length - 1));
+        sampled.push(worldPts[idx]);
+      }
+    }
+    const out: string[] = [`${kind}, ${id}, ${name}`];
+    for (let i = 0; i < 12; i++) {
+      if (i < sampled.length) {
+        const pt = sampled[i];
+        const isExt = (i === 0 && extStart) || (i === sampled.length - 1 && extEnd);
+        const type = isExt ? 1 : 2;
+        // Root internal node sits at index 1 (next = -1); external node 0 links to 1 (type 1 never has next = -1 in GTA III).
+        const next = i === 1 ? -1 : i === 0 ? 1 : i - 1;
+        const lx = Math.round((pt[0] - origin[0]) * 16);
+        const ly = Math.round((pt[1] - origin[1]) * 16);
+        const lz = Math.round((pt[2] - origin[2]) * 16);
+        const med = kind === "car" && leftLanes > 1 ? 32 : 0;
+        out.push(`\t${type}, ${next}, 0, ${lx}, ${ly}, ${lz}, ${med}, ${leftLanes}, ${rightLanes}`);
+      } else {
+        out.push(`\t0, -1, 0, 0, 0, 0, 0, ${leftLanes}, ${rightLanes}`);
+      }
+    }
+    return out;
+  };
+
+  const rPts = routes.roadPath.pts;
+  const iEnd = rPts.length - 1;
+  const cutIdx = (targetX: number) => {
+    let best = 0, bestD = Infinity;
+    for (let i = 0; i < rPts.length; i++) {
+      const d = Math.abs(rPts[i][0] - targetX);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+  };
+  const iC1 = cutIdx(-70.0), iC2 = cutIdx(180.0), iC3 = cutIdx(420.0);
+  const offsetSidewalk = (pts: Vec3[], dist: number): Vec3[] =>
+    pts.map((p, i) => {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+      const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.max(1e-4, Math.hypot(dx, dy));
+      return [p[0] + (-dy / len) * dist, p[1] + (dx / len) * dist, p[2] + 0.16];
+    });
+
+  const wPts = routes.westTunnelPath.pts;
+  const iWestMid = Math.floor((wPts.length - 1) / 2);
+  const westMidPt = wPts[iWestMid];
+  const westJoin = routes.roadPath.pts[0];
+  const roadOrigins: Record<string, Vec3> = {
+    nshore_rd01: [-200.0, 840.0, 164.0],
+    nshore_rd02: [55.0, 1005.0, 160.0],
+    nshore_rd03: [305.0, 1005.0, 160.0],
+    nshore_rd04: [520.0, 1145.0, 164.0],
+    nshore_tunw1: [
+      (wPts[0][0] + westMidPt[0]) * 0.5,
+      (wPts[0][1] + westMidPt[1]) * 0.5,
+      (wPts[0][2] + westMidPt[2]) * 0.5,
+    ],
+    nshore_tunw2: [
+      (westMidPt[0] + westJoin[0]) * 0.5,
+      (westMidPt[1] + westJoin[1]) * 0.5,
+      (westMidPt[2] + westJoin[2]) * 0.5,
+    ],
+    nshore_tune: [-325.0, 540.0, 120.0],
+  };
+  const pathLines: string[] = [
+    ...buildPathBlock("car", 3167, "nshore_rd01", roadOrigins.nshore_rd01, rPts.slice(0, iC1 + 1), 2, 2, true, true),
+    ...buildPathBlock("ped", 3167, "nshore_rd01", roadOrigins.nshore_rd01, offsetSidewalk(rPts.slice(0, iC1 + 1), 11.8), 1, 1, true, true),
+    ...buildPathBlock("car", 3168, "nshore_rd02", roadOrigins.nshore_rd02, rPts.slice(iC1, iC2 + 1), 2, 2, true, true),
+    ...buildPathBlock("ped", 3168, "nshore_rd02", roadOrigins.nshore_rd02, offsetSidewalk(rPts.slice(iC1, iC2 + 1), 11.8), 1, 1, true, true),
+    ...buildPathBlock("car", 3169, "nshore_rd03", roadOrigins.nshore_rd03, rPts.slice(iC2, iC3 + 1), 2, 2, true, true),
+    ...buildPathBlock("ped", 3169, "nshore_rd03", roadOrigins.nshore_rd03, offsetSidewalk(rPts.slice(iC2, iC3 + 1), 11.8), 1, 1, true, true),
+    ...buildPathBlock("car", 3170, "nshore_rd04", roadOrigins.nshore_rd04, rPts.slice(iC3, iEnd + 1), 2, 2, true, false),
+    ...buildPathBlock("ped", 3170, "nshore_rd04", roadOrigins.nshore_rd04, offsetSidewalk(rPts.slice(iC3, iEnd + 1), 11.8), 1, 1, true, false),
+    ...buildPathBlock("car", 3174, "nshore_tunw1", roadOrigins.nshore_tunw1, wPts.slice(0, iWestMid + 1), 1, 1, true, true),
+    ...buildPathBlock("car", 3175, "nshore_tunw2", roadOrigins.nshore_tunw2, wPts.slice(iWestMid), 1, 1, true, true),
+    ...buildPathBlock("car", 3176, "nshore_tune", roadOrigins.nshore_tune, routes.eastTunnelPath.pts, 1, 1, true, true),
+  ];
+
+  // Strip any existing managed path blocks (3167..3176) before appending updated ones
+  const nlIde = patchedIdeObjs.includes("\r\n") ? "\r\n" : "\n";
+  const patchedIde = patchedIdeObjs.replace(
+    /^(path\r?\n)([\s\S]*?)(\r?\nend)/m,
+    (_m, hdr: string, body: string, end: string) => {
+      const kept: string[] = [];
+      let skipping = false;
+      for (const ln of body.split(/\r?\n/)) {
+        if (/^(car|ped),/i.test(ln)) {
+          const pid = Number(ln.split(",")[1]?.trim());
+          skipping = pid >= 3167 && pid <= 3176;
+        }
+        if (!skipping) kept.push(ln);
+      }
+      return `${hdr}${[...kept, ...pathLines].join(nlIde)}${end}`;
+    },
+  );
+  if (ideChanged || patchedIde !== ideText || !(await fileExists(idePath))) {
     await Deno.writeTextFile(idePath, patchedIde);
   }
 
@@ -2067,6 +2649,22 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
         ),
       `3172, wchospital, ${HOSP_CENTER[0].toFixed(2)}, ${HOSP_CENTER[1].toFixed(2)}, ${HOSP_CENTER[2].toFixed(3)}, 1, 1, 1, 0, 0, 0, 1`,
       `3173, LODospital, ${HOSP_CENTER[0].toFixed(2)}, ${HOSP_CENTER[1].toFixed(2)}, ${HOSP_CENTER[2].toFixed(3)}, 1, 1, 1, 0, 0, 0, 1`,
+      ...pylonBuilds.map(({ origin, yaw }) => {
+        const sz = Math.sin(yaw * 0.5);
+        const cz = Math.cos(yaw * 0.5);
+        return `3180, nshore_pylon, ${origin[0].toFixed(2)}, ${origin[1].toFixed(2)}, ${origin[2].toFixed(2)}, 1, 1, 1, 0, 0, ${sz.toFixed(6)}, ${cz.toFixed(6)}`;
+      }),
+      `3181, nshore_lines, ${LINES_ORIGIN[0].toFixed(2)}, ${LINES_ORIGIN[1].toFixed(2)}, ${LINES_ORIGIN[2].toFixed(2)}, 1, 1, 1, 0, 0, 0, 1`,
+      // Traffic Signals at T-junction (-244, 740) and Hospital junction (276, 1037)
+      `1405, trafficlight1, -256.50, 725.50, 172.80, 1, 1, 1, 0, 0, 0, 1`,
+      `1405, trafficlight1, -252.50, 753.00, 172.80, 1, 1, 1, 0, 0, 0.707107, 0.707107`,
+      `1405, trafficlight1, -231.50, 741.00, 172.80, 1, 1, 1, 0, 0, -1, 0`,
+      `1405, trafficlight1, 263.50, 1025.00, 161.60, 1, 1, 1, 0, 0, 0, 1`,
+      `1405, trafficlight1, 288.50, 1025.00, 161.60, 1, 1, 1, 0, 0, -1, 0`,
+      // Highway Guide Signs: Exit 18 Westchester (1/2 mile) & State Asylum (past Hospital)
+      `3182, nshore_sign18, -232.00, 748.00, 171.20, 1, 1, 1, 0, 0, -0.19509, 0.980785`,
+      `3183, nshore_signasy, 325.00, 1029.00, 160.00, 1, 1, 1, 0, 0, -0.608761, 0.793353`,
+      `3183, nshore_signasy, 480.00, 1086.00, 161.50, 1, 1, 1, 0, 0, -0.500000, 0.866025`,
       ...routes.barrierPlacements(),
       ...siblingLines,
     ];
@@ -2099,6 +2697,9 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
         );
 
     await Deno.writeTextFile(iplPath, finalIpl);
+
+    // 7. Patch HUD radar & MenuMapIII pause-menu map tiles (radar10..13, 18..21, 27)
+    await patchNorthRadarTiles(gta3Dir, repoDir, field, routes);
 
   return {
     patchedChunks: colRes.patchedChunks,
