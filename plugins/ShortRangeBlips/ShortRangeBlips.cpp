@@ -38,7 +38,9 @@ constexpr uintptr_t ADDR_COLLISION_IN_MEMORY =
 constexpr uintptr_t ADDR_CURR_LEVEL =
     0x00941514; // CGame::currLevel (fallback when collision == 0)
 constexpr uintptr_t ADDR_SCRIPT_SPACE = 0x0074B248; // CTheScripts::ScriptSpace
+constexpr int32_t VAR_IDX_ONMISSION = 5002;         // $onmission
 constexpr int32_t VAR_IDX_INTRO_PASSED = 5005;      // $Intro_Passed
+constexpr int32_t VAR_IDX_SPRAY_SHOP_ACTIVE = 5028; // $SprayShop_Active
 
 constexpr int32_t LEVEL_GENERIC = 0;
 constexpr int32_t LEVEL_INDUSTRIAL = 1;
@@ -55,7 +57,7 @@ constexpr uintptr_t ADDR_CODE_PAUSE = 0x0095CDB1; // uint8_t CTimer::m_CodePause
 constexpr size_t OFF_VEH_HEALTH = 0x200;    // float CVehicle::m_fHealth
 constexpr size_t OFF_PLAYER_WANTED = 0x53C; // CWanted* CPlayerPed::m_pWanted
 constexpr size_t OFF_WANTED_LEVEL = 0x18;   // int32_t CWanted::m_nWantedLevel
-constexpr float SPRAY_CAR_HEALTH_THRESHOLD = 350.0f;
+constexpr float SPRAY_CAR_HEALTH_THRESHOLD = 800.0f;
 
 constexpr uintptr_t ADDR_SPRITE_SET_TEXTURE = 0x0051EA40;
 constexpr uintptr_t ADDR_SPRITE_SET_ADDRESSING = 0x0051EAA0;
@@ -183,6 +185,13 @@ bool IsIntroPassed() {
   return scriptSpace[VAR_IDX_INTRO_PASSED] != 0;
 }
 
+bool IsOnMission() {
+  const auto *scriptSpace =
+      reinterpret_cast<const int32_t *>(ADDR_SCRIPT_SPACE);
+  return scriptSpace[VAR_IDX_ONMISSION] != 0 ||
+         scriptSpace[VAR_IDX_SPRAY_SHOP_ACTIVE] != 0;
+}
+
 int32_t GetLoadedCollisionLevel() {
   const int32_t coll =
       *reinterpret_cast<const int32_t *>(ADDR_COLLISION_IN_MEMORY);
@@ -207,6 +216,12 @@ int32_t GetLevelFromWorldX(float worldX) {
 }
 
 bool ShouldShowSprayLongRange() {
+  // Always show at full range when a mission is active (e.g. directing the
+  // player to a Pay 'n' Spray regardless of vehicle health or wanted level)
+  if (IsOnMission()) {
+    return true;
+  }
+
   // Show at full range while pause menu or in-game map (e.g. MenuMap.asi) is
   // open
   if (*reinterpret_cast<const uint8_t *>(ADDR_MENU_ACTIVE) != 0 ||
@@ -232,7 +247,7 @@ bool ShouldShowSprayLongRange() {
     }
   }
 
-  // Show at full range whenever the player is driving a vehicle below 350 HP
+  // Show at full range whenever the player is driving a vehicle below 800 HP
   // (matching carHealth.txt's health scale)
   const auto findPlayerVehicle =
       reinterpret_cast<FindPlayerVehicleFn>(ADDR_FIND_PLAYER_VEHICLE);
@@ -551,6 +566,9 @@ bool __stdcall ShouldSkipBlip(uint32_t sprite, float dist, float worldX,
   }
   if (!g_showSprites[sprite]) {
     return true;
+  }
+  if (sprite == SPRITE_SPRAY && IsOnMission()) {
+    return false;
   }
   // Keep Pay 'n' Spray and Bomb Shop blips restricted to the currently loaded
   // island's collision so cross-island blips never clutter the minimap.
