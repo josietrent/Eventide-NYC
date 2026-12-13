@@ -460,20 +460,6 @@ function zipperColumns(
   }
 }
 
-const isEastPortalOpening = (a: Vec3, b: Vec3, c: Vec3): boolean => {
-  const cx = (a[0] + b[0] + c[0]) / 3;
-  const cy = (a[1] + b[1] + c[1]) / 3;
-  return cx >= -263.5 && cx <= -248.5 && cy >= 666.0 && cy <= 684.0;
-};
-
-const isWestPortalOpening = (a: Vec3, b: Vec3, c: Vec3): boolean => {
-  const cx = (a[0] + b[0] + c[0]) / 3;
-  const cy = (a[1] + b[1] + c[1]) / 3;
-  return cx >= -312.0 && cx <= -292.0 && cy >= 736.0 && cy <= 768.0;
-};
-
-const isPortalOpening = (a: Vec3, b: Vec3, c: Vec3): boolean =>
-  isEastPortalOpening(a, b, c) || isWestPortalOpening(a, b, c);
 
 function zipperRimToRow1(
   mb: ReturnType<typeof createMeshBuilder>,
@@ -595,7 +581,12 @@ function buildValleyTileGrid(
       innerYs.push(yLocalRim + 6.0, yLocalRim + 13.0);
     }
     if (x >= -332.0 && x <= -280.0) {
-      for (let py = 732.0; py <= 772.0; py += 4.0) {
+      for (let py = 732.0; py <= 772.0; py += 3.0) {
+        if (py > yRow1 + 1.2 && py < yN - 1.2) innerYs.push(py);
+      }
+    }
+    if (x >= -276.0 && x <= -242.0) {
+      for (let py = 658.0; py <= 690.0; py += 3.0) {
         if (py > yRow1 + 1.2 && py < yN - 1.2) innerYs.push(py);
       }
     }
@@ -604,13 +595,18 @@ function buildValleyTileGrid(
     return [pt(x, yLocalRim), ...sorted.map((y) => pt(x, y))];
   });
   for (let c = 0; c < cols.length - 1; c++) {
-    zipperColumns(mb, cols[c].slice(1), cols[c + 1].slice(1), isPortalOpening);
+    zipperColumns(
+      mb,
+      cols[c].slice(1),
+      cols[c + 1].slice(1),
+      routes.isPortalCutout,
+    );
   }
   zipperRimToRow1(
     mb,
     clampedRimSlice,
     cols.map((col) => col[1]),
-    isPortalOpening,
+    routes.isPortalCutout,
   );
 }
 
@@ -740,8 +736,9 @@ const clampCorridorEnvelopeZ = (
   }
 
   // Underground mountain tunnel (y >= 496): keep mountain grass ABOVE
-  // the +8.5m tunnel ceiling from mouth to mouth.
-  if (y >= 496.0 && x <= -252.0 && y <= 676.0) {
+  // the +8.5m tunnel ceiling from mouth to mouth, strictly behind the east mouth plane.
+  const eastAlong = (x - -256.86) * 0.181 + (y - 673.69) * 0.984;
+  if (y >= 496.0 && x <= -252.0 && y <= 676.0 && eastAlong <= -0.25) {
     const roofPts = pts.filter((p) => p[1] >= 494.0 && p[1] <= 668.0);
     if (roofPts.length >= 2) {
       const { dist, bestZ } = closestSegZ(roofPts);
@@ -1078,14 +1075,20 @@ function generateAllTiles(
           -346.0,
           -329.38,
           -312.0,
+          -300.0,
+          -298.0,
           -296.0,
+          -294.0,
           -280.0,
           -263.9,
+          -260.0,
           -256.0,
+          -253.0,
         ];
         const approachYs = [
           445.0, 480.0, 493.0, 502.0, 510.0, 520.0, 535.0, 550.0, 565.0, 580.0,
-          595.0, 610.0, 622.0, 631.0, 636.0, 652.0, 662.0, 674.0,
+          595.0, 610.0, 622.0, 631.0, 636.0, 652.0, 662.0, 668.0, 671.0, 674.0,
+          677.0, 680.0,
         ];
         const clampPt = (pt: Vec3): Vec3 => [
           pt[0],
@@ -1114,7 +1117,8 @@ function generateAllTiles(
             appCols[c],
             appCols[c + 1],
             (a, b, cPt) =>
-              skipSouthPortalWall(a, b, cPt) || isEastPortalOpening(a, b, cPt),
+              skipSouthPortalWall(a, b, cPt) ||
+              routes.isPortalCutout(a, b, cPt),
           );
         }
         buildValleyTileGrid(
@@ -1130,16 +1134,26 @@ function generateAllTiles(
             -329.38,
             -312.0,
             -304.0,
+            -300.0,
+            -298.0,
             -296.0,
+            -294.0,
             -292.0,
             -288.0,
             -280.0,
+            -272.0,
+            -267.5,
             -263.9,
             -263.1,
             -262.5,
             -261.9,
+            -260.0,
             -259.5,
             -256.0,
+            -253.0,
+            -249.5,
+            -247.0,
+            -245.3,
             -244.0,
             -236.0,
             -214.0,
@@ -1453,7 +1467,7 @@ function generateAllTiles(
       terrainDonorMatChunks,
       false,
       (mb) => {
-        const xs9 = [x541, 560.0, 580.0, 600.0, 645.0, x690];
+        const xs9 = [x541, 560.0, 580.0, 600.0, 615.0, 630.0, 645.0, 660.0, 675.0, x690];
         buildUplandStrip(
           mb,
           field,
@@ -1506,12 +1520,19 @@ function generateAllTiles(
       terrainDonorMatChunks,
       false,
       (mb) => {
+        const xs10 = [x690, 705.0, 725.0, 745.0, 758.0, 780.0, 805.0, x825];
         buildUplandStrip(
           mb,
           field,
           routes,
-          [x690, 758.0, x825],
-          [pCrest690, field.lodCrestPt(758.0), pCrest825],
+          xs10,
+          xs10.map((x, idx) =>
+            idx === 0
+              ? pCrest690
+              : idx === xs10.length - 1
+                ? pCrest825
+                : field.lodCrestPt(x),
+          ),
         );
       },
     ),
@@ -1676,8 +1697,8 @@ function generateAllTiles(
             const p1 = clampPt(mb.pt(x1, lerp(ys1, yn1, lodFracs[r])));
             const p2 = clampPt(mb.pt(x1, lerp(ys1, yn1, lodFracs[r + 1])));
             const p3 = clampPt(mb.pt(x0, lerp(ys0, yn0, lodFracs[r + 1])));
-            if (!isEastPortalOpening(p0, p1, p2)) mb.addUpTri(p0, p1, p2, 0);
-            if (!isEastPortalOpening(p0, p2, p3)) mb.addUpTri(p0, p2, p3, 0);
+            if (!routes.isPortalCutout(p0, p1, p2)) mb.addUpTri(p0, p1, p2, 0);
+            if (!routes.isPortalCutout(p0, p2, p3)) mb.addUpTri(p0, p2, p3, 0);
           }
         }
       },
@@ -1698,13 +1719,14 @@ function generateAllTiles(
     const emitDirtRibbon = (
       mb: ReturnType<typeof createMeshBuilder>,
       pts: Vec3[],
+      isBranch: boolean,
     ) => {
       if (pts.length < 2) return;
-      const W_DIRT = 2.4;
-      const W_EDGE = 4.4;
+      const W_DIRT = 2.5;
+      const W_EDGE = 4.2;
       const UP: Vec3 = [0, 0, 1];
-      const COL_DIRT = 0xffc8c8c8;
-      const COL_SKIRT = 0xffb0b0b0;
+      const COL_DIRT = 0xff686868;
+      const COL_SKIRT = 0xff585858;
       let accS = 0;
       const tangents: [number, number][] = pts.map((_, i) => {
         const a = pts[Math.max(0, i - 1)];
@@ -1718,37 +1740,43 @@ function generateAllTiles(
         const p0 = pts[i];
         const p1 = pts[i + 1];
         const seg = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
-        const v0 = accS / 6.0;
-        const v1 = (accS + seg) / 6.0;
+        const v0 = accS / 4.0;
+        const v1 = (accS + seg) / 4.0;
         accS += seg;
         const n0L: [number, number] = [-tangents[i][1], tangents[i][0]];
         const n1L: [number, number] = [-tangents[i + 1][1], tangents[i + 1][0]];
 
-        const c0: Vec3 = [p0[0], p0[1], p0[2] + 0.08];
-        const c1: Vec3 = [p1[0], p1[1], p1[2] + 0.08];
-        const lD0: Vec3 = [p0[0] + n0L[0] * W_DIRT, p0[1] + n0L[1] * W_DIRT, p0[2] + 0.06];
-        const lD1: Vec3 = [p1[0] + n1L[0] * W_DIRT, p1[1] + n1L[1] * W_DIRT, p1[2] + 0.06];
-        const rD0: Vec3 = [p0[0] - n0L[0] * W_DIRT, p0[1] - n0L[1] * W_DIRT, p0[2] + 0.06];
-        const rD1: Vec3 = [p1[0] - n1L[0] * W_DIRT, p1[1] - n1L[1] * W_DIRT, p1[2] + 0.06];
+        // Taper branch start/end slightly so junctions feather cleanly without protruding edges
+        const dz0 = isBranch && i === 0 ? -0.02 : (isBranch && i === pts.length - 2 ? 0.04 : 0.06);
+        const dz1 = isBranch && i === pts.length - 2 ? -0.08 : 0.06;
+
+        const c0: Vec3 = [p0[0], p0[1], p0[2] + dz0 + 0.02];
+        const c1: Vec3 = [p1[0], p1[1], p1[2] + dz1 + 0.02];
+        const lD0: Vec3 = [p0[0] + n0L[0] * W_DIRT, p0[1] + n0L[1] * W_DIRT, p0[2] + dz0];
+        const lD1: Vec3 = [p1[0] + n1L[0] * W_DIRT, p1[1] + n1L[1] * W_DIRT, p1[2] + dz1];
+        const rD0: Vec3 = [p0[0] - n0L[0] * W_DIRT, p0[1] - n0L[1] * W_DIRT, p0[2] + dz0];
+        const rD1: Vec3 = [p1[0] - n1L[0] * W_DIRT, p1[1] - n1L[1] * W_DIRT, p1[2] + dz1];
         const lE0: Vec3 = [p0[0] + n0L[0] * W_EDGE, p0[1] + n0L[1] * W_EDGE, p0[2] - 0.35];
         const lE1: Vec3 = [p1[0] + n1L[0] * W_EDGE, p1[1] + n1L[1] * W_EDGE, p1[2] - 0.35];
         const rE0: Vec3 = [p0[0] - n0L[0] * W_EDGE, p0[1] - n0L[1] * W_EDGE, p0[2] - 0.35];
         const rE1: Vec3 = [p1[0] - n1L[0] * W_EDGE, p1[1] - n1L[1] * W_EDGE, p1[2] - 0.35];
 
         const addQuad = (a0: Vec3, b0: Vec3, b1: Vec3, a1: Vec3, u0: number, u1: number, col: number, mat: number) => {
-          mb.addTexturedTri({ p: a0, uv: [u0, v0], col }, { p: b0, uv: [u1, v0], col }, { p: b1, uv: [u1, v1], col }, UP, mat);
-          mb.addTexturedTri({ p: a0, uv: [u0, v0], col }, { p: b1, uv: [u1, v1], col }, { p: a1, uv: [u0, v1], col }, UP, mat);
+          mb.addTexturedTri({ p: a0, uv: [v0, u0], col }, { p: b0, uv: [v0, u1], col }, { p: b1, uv: [v1, u1], col }, UP, mat);
+          mb.addTexturedTri({ p: a0, uv: [v0, u0], col }, { p: b1, uv: [v1, u1], col }, { p: a1, uv: [v1, u0], col }, UP, mat);
         };
         addQuad(lD0, c0, c1, lD1, 0, 0.5, COL_DIRT, 5);
         addQuad(c0, rD0, rD1, c1, 0.5, 1.0, COL_DIRT, 5);
-        addQuad(lE0, lD0, lD1, lE1, 0, 1, COL_SKIRT, 6);
-        addQuad(rD0, rE0, rE1, rD1, 0, 1, COL_SKIRT, 6);
+        if (!(isBranch && i < 2)) {
+          addQuad(lE0, lD0, lD1, lE1, 1.0, 0.0, COL_SKIRT, 6);
+          addQuad(rD0, rE0, rE1, rD1, 0.0, 1.0, COL_SKIRT, 6);
+        }
       }
     };
 
     builds.push(
       makeTile("nshore_dirt", [-860.0, 580.0, 110.0], roadDonorMatChunks, true, (mb) => {
-        for (const poly of dirtRoadPolys) emitDirtRibbon(mb, poly);
+        dirtRoadPolys.forEach((poly, idx) => emitDirtRibbon(mb, poly, idx > 0));
       }),
     );
   }
@@ -2257,10 +2285,10 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
   };
   const ht2Donor = parseDff(imgReader.read("hill_tunnel2.dff"));
   const tunWallIdx = ht2Donor.mats.findIndex(
-    (m) => m.toLowerCase() === "tunnel_128",
+    (m) => m.toLowerCase() === "block2",
   );
   if (tunWallIdx < 0) {
-    throw new Error("Missing tunnel_128 in hill_tunnel2.dff");
+    throw new Error("Missing BLOCK2 in hill_tunnel2.dff");
   }
   const lp96Donor = parseDff(imgReader.read("landpart96.dff"));
   const findLp96Mat = (nm: string) => {
@@ -2365,7 +2393,7 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
     await Deno.writeFile(join(modelsImgDir, `${name}.dff`), relit);
   }
 
-  // Build nshoretun.txd combining generic road textures + vanilla tunnel_128 wall texture
+  // Build nshoretun.txd combining generic road textures + vanilla BLOCK2 tunnel wall texture
   const findTxdTexChunk = (txdBuf: Uint8Array, name: string): Uint8Array => {
     const dv = new DataView(txdBuf.buffer, txdBuf.byteOffset, txdBuf.byteLength);
     let p = 12;
@@ -2455,14 +2483,14 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
   // converging at dam_base powerhouse near pistol pickup (-1142.08, 336.33, 3.41)
   // and extending eastward UP from telepole04 (-721.4, 595.2, 167.25).
   const pylonXYs: [number, number][] = [
-    [-620.0, 625.0], // East ridge above telepole04 (vanilla landpart_mount3 Z~178.33)
-    [-455.0, 635.0], // Mountain crest above nshore_tune
-    [-270.0, 755.0], // Overlooking Interstate T-junction
-    [-60.0, 1008.0], // North Interstate ridge (off-road shoulder)
-    [175.0, 1015.0], // East Interstate
-    [365.0, 1020.0], // Near Westchester Hospital
-    [-850.0, 555.0], // West ridge above hill_tunnel1 (vanilla landpart_mount4 Z~100.74)
-    [-985.0, 475.0], // Bluff overlooking Sherman Dam (vanilla landpart7 Z~47.12)
+    [-620.0, 625.0], // 0: East ridge above telepole04 (vanilla landpart_mount3 Z~178.33)
+    [-455.0, 635.0], // 1: Mountain crest above nshore_tune
+    [-274.0, 759.0], // 2: Overlooking Interstate T-junction (clear of NW curb/skirt)
+    [-65.0, 1016.0], // 3: North Interstate ridge (~24m off road centerline, clear of skirt)
+    [175.0, 1015.0], // 4: East Interstate
+    [365.0, 1020.0], // 5: Near Westchester Hospital
+    [-850.0, 555.0], // 6: West ridge above hill_tunnel1 (vanilla landpart_mount4 Z~100.74)
+    [-985.0, 475.0], // 7: Bluff overlooking Cochrane Dam (vanilla landpart7 Z~47.12)
   ];
   const raycastSurfaceZ = (
     verts: Vec3[],
@@ -2534,16 +2562,20 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
     }
     return best > -1e8 ? best : field.groundZ(px, py, false);
   };
+  const tele4Base: Vec3 = [-721.417, 595.184, 167.25];
+  const pumphouseRoofBase: Vec3 = [-1150.0, 345.0, 30.0];
   const pylonPts: Vec3[] = pylonXYs.map(([px, py]) => [
     px,
     py,
     sampleWorldTerrainZ(px, py),
   ]);
-  const pylonBuilds: { origin: Vec3; yaw: number }[] = pylonPts.map((pt, idx) => {
-    const next = pylonPts[Math.min(idx + 1, pylonPts.length - 1)];
-    const prev = pylonPts[Math.max(idx - 1, 0)];
+  const pylonBuilds: { origin: Vec3; yaw: number; armDir: [number, number] }[] = pylonPts.map((pt, idx) => {
+    const prev =
+      idx === 0 || idx === 6 ? tele4Base : pylonPts[idx - 1];
+    const next =
+      idx === 5 ? pt : idx === 7 ? pumphouseRoofBase : pylonPts[idx + 1];
     const yaw = Math.atan2(next[1] - prev[1], next[0] - prev[0]);
-    return { origin: pt, yaw };
+    return { origin: pt, yaw, armDir: [-Math.sin(yaw), Math.cos(yaw)] };
   });
 
   // Build reusable nshore_pylon.dff (24m tall wooden/steel H-frame tower, origin at ground base)
@@ -2595,38 +2627,46 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
     );
   }
 
-  // Build nshore_lines / b / c (split overhead power line spans so 40m-sector culling doesn't hide distant segments)
-  const lineChunks: { id: number; name: string; origin: Vec3; chain: Vec3[] }[] = [];
+  // Build nshore_lines / b / c / d (split overhead power line spans + Pumphouse rooftop dead-end frame)
+  type LineNode = { pt: Vec3; armDir: [number, number] };
+  const lineChunks: { id: number; name: string; origin: Vec3; chain: LineNode[]; addRoofGantry?: boolean }[] = [];
   {
-    const tele4Top: Vec3 = [-721.417, 595.184, 177.25];
-    const damConv: Vec3 = [-1122.64, 418.57, 26.0];
+    const tele4Node: LineNode = { pt: [-721.417, 595.184, 177.25], armDir: [0, 1] };
+    const damYaw = Math.atan2(pumphouseRoofBase[1] - pylonPts[7][1], pumphouseRoofBase[0] - pylonPts[7][0]);
+    const damArmDir: [number, number] = [-Math.sin(damYaw), Math.cos(damYaw)];
+    const pumphouseNode: LineNode = {
+      pt: [pumphouseRoofBase[0], pumphouseRoofBase[1], pumphouseRoofBase[2] + 4.5],
+      armDir: damArmDir,
+    };
+    const pylonNode = (idx: number): LineNode => ({
+      pt: [pylonPts[idx][0], pylonPts[idx][1], pylonPts[idx][2] + 23.2],
+      armDir: pylonBuilds[idx].armDir,
+    });
     lineChunks.push(
       {
         id: 3181,
         name: "nshore_lines",
-        origin: [-922.0, 505.0, 105.0],
-        chain: [
-          tele4Top,
-          ...pylonPts.slice(6).map((p): Vec3 => [p[0], p[1], p[2] + 22.8]),
-          damConv,
-        ],
+        origin: [-855.0, 535.0, 115.0],
+        chain: [tele4Node, pylonNode(6), pylonNode(7)],
+      },
+      {
+        id: 3192,
+        name: "nshore_linesd",
+        origin: [-1068.0, 410.0, 50.0],
+        chain: [pylonNode(7), pumphouseNode],
+        addRoofGantry: true,
       },
       {
         id: 3190,
         name: "nshore_linesb",
         origin: [-495.0, 675.0, 185.0],
-        chain: [
-          tele4Top,
-          ...pylonPts.slice(0, 3).map((p): Vec3 => [p[0], p[1], p[2] + 22.8]),
-        ],
+        chain: [tele4Node, pylonNode(0), pylonNode(1), pylonNode(2)],
       },
       {
         id: 3191,
         name: "nshore_linesc",
         origin: [50.0, 925.0, 175.0],
-        chain: [
-          ...pylonPts.slice(2, 6).map((p): Vec3 => [p[0], p[1], p[2] + 22.8]),
-        ],
+        chain: [pylonNode(2), pylonNode(3), pylonNode(4), pylonNode(5)],
       },
     );
     for (const lc of lineChunks) {
@@ -2665,12 +2705,64 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
         }
       };
       for (let i = 0; i < lc.chain.length - 1; i++) {
-        for (const dy of [-1.8, 0.0, 1.8]) {
+        const na = lc.chain[i], nb = lc.chain[i + 1];
+        for (const off of [-1.8, 0.0, 1.8]) {
           addWireSpan(
-            [lc.chain[i][0], lc.chain[i][1] + dy, lc.chain[i][2]],
-            [lc.chain[i + 1][0], lc.chain[i + 1][1] + dy, lc.chain[i + 1][2]],
+            [na.pt[0] + na.armDir[0] * off, na.pt[1] + na.armDir[1] * off, na.pt[2]],
+            [nb.pt[0] + nb.armDir[0] * off, nb.pt[1] + nb.armDir[1] * off, nb.pt[2]],
             3.5,
           );
+        }
+      }
+      if (lc.addRoofGantry) {
+        // Steel rooftop dead-end H-frame + vertical bus drops anchored onto Pumphouse steel roof (Z=30.0)
+        const [rx, ry, rz] = pumphouseRoofBase;
+        const [ax, ay] = damArmDir;
+        const [fx, fy] = [Math.cos(damYaw), Math.sin(damYaw)];
+        const addBeam = (cx: number, cy: number, z0: number, z1: number, hw: number, col = 0xff4a4e54) => {
+          const corners: Vec3[] = [
+            [cx - fx * hw - ax * hw, cy - fy * hw - ay * hw, z0],
+            [cx + fx * hw - ax * hw, cy + fy * hw - ay * hw, z0],
+            [cx + fx * hw + ax * hw, cy + fy * hw + ay * hw, z0],
+            [cx - fx * hw + ax * hw, cy - fy * hw + ay * hw, z0],
+            [cx - fx * hw - ax * hw, cy - fy * hw - ay * hw, z1],
+            [cx + fx * hw - ax * hw, cy + fy * hw - ay * hw, z1],
+            [cx + fx * hw + ax * hw, cy + fy * hw + ay * hw, z1],
+            [cx - fx * hw + ax * hw, cy - fy * hw + ay * hw, z1],
+          ];
+          const q = (i0: number, i1: number, i2: number, i3: number, n: Vec3) => {
+            mb.addTexturedTri({ p: corners[i0], uv: [0, 0], col }, { p: corners[i1], uv: [1, 0], col }, { p: corners[i2], uv: [1, 1], col }, n, 1);
+            mb.addTexturedTri({ p: corners[i0], uv: [0, 0], col }, { p: corners[i2], uv: [1, 1], col }, { p: corners[i3], uv: [0, 1], col }, n, 1);
+          };
+          q(0, 1, 5, 4, [-ax, -ay, 0]); q(1, 2, 6, 5, [fx, fy, 0]);
+          q(2, 3, 7, 6, [ax, ay, 0]); q(3, 0, 4, 7, [-fx, -fy, 0]);
+          q(4, 5, 6, 7, [0, 0, 1]);
+        };
+        for (const pOff of [-2.0, 2.0]) {
+          addBeam(rx + ax * pOff, ry + ay * pOff, rz - 0.3, rz + 5.0, 0.22);
+        }
+        // Horizontal crossarm along damArmDir at Z=rz+4.4..4.8
+        const cw = 2.4, th = 0.16;
+        const cPts: Vec3[] = [
+          [rx - ax * cw - fx * th, ry - ay * cw - fy * th, rz + 4.35],
+          [rx + ax * cw - fx * th, ry + ay * cw - fy * th, rz + 4.35],
+          [rx + ax * cw + fx * th, ry + ay * cw + fy * th, rz + 4.35],
+          [rx - ax * cw + fx * th, ry - ay * cw + fy * th, rz + 4.35],
+          [rx - ax * cw - fx * th, ry - ay * cw - fy * th, rz + 4.70],
+          [rx + ax * cw - fx * th, ry + ay * cw - fy * th, rz + 4.70],
+          [rx + ax * cw + fx * th, ry + ay * cw + fy * th, rz + 4.70],
+          [rx - ax * cw + fx * th, ry - ay * cw + fy * th, rz + 4.70],
+        ];
+        const cq = (i0: number, i1: number, i2: number, i3: number, n: Vec3) => {
+          const col = 0xff5a5e64;
+          mb.addTexturedTri({ p: cPts[i0], uv: [0, 0], col }, { p: cPts[i1], uv: [1, 0], col }, { p: cPts[i2], uv: [1, 1], col }, n, 1);
+          mb.addTexturedTri({ p: cPts[i0], uv: [0, 0], col }, { p: cPts[i2], uv: [1, 1], col }, { p: cPts[i3], uv: [0, 1], col }, n, 1);
+        };
+        cq(0, 1, 5, 4, [-fx, -fy, 0]); cq(2, 3, 7, 6, [fx, fy, 0]);
+        cq(4, 5, 6, 7, [0, 0, 1]); cq(0, 3, 2, 1, [0, 0, -1]);
+        // Vertical feeder drops into Pumphouse roof transformer bushings
+        for (const off of [-1.8, 0.0, 1.8]) {
+          addBeam(rx + ax * off, ry + ay * off, rz - 0.1, rz + 4.4, 0.06, 0xff222222);
         }
       }
       const linesDff = serializeTerrainDff(mb.mesh, lc.name, roadDonorMatChunks).dff;
@@ -2859,10 +2951,10 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
       mb.addTexturedTri({ p: [-hw, -0.06, z0], uv: [0, 1], col }, { p: [hw, -0.06, z1], uv: [1, 0], col }, { p: [-hw, -0.06, z1], uv: [0, 0], col }, [0, -1, 0], 0);
       mb.addTexturedTri({ p: [hw, 0.06, z0], uv: [0, 1], col }, { p: [-hw, 0.06, z0], uv: [1, 1], col }, { p: [-hw, 0.06, z1], uv: [1, 0], col }, [0, 1, 0], 1);
       mb.addTexturedTri({ p: [hw, 0.06, z0], uv: [0, 1], col }, { p: [-hw, 0.06, z1], uv: [1, 0], col }, { p: [hw, 0.06, z1], uv: [0, 0], col }, [0, 1, 0], 1);
-      // Twin steel posts
+      // Twin steel posts (grounded -1.2m below origin so sloped highway shoulders never float)
       for (const px of [-1.4, 1.4]) {
-        mb.addTexturedTri({ p: [px - 0.08, -0.05, 0], uv: [0, 0], col }, { p: [px + 0.08, -0.05, 0], uv: [1, 0], col }, { p: [px + 0.08, -0.05, z0], uv: [1, 1], col }, [0, -1, 0], 1);
-        mb.addTexturedTri({ p: [px - 0.08, -0.05, 0], uv: [0, 0], col }, { p: [px + 0.08, -0.05, z0], uv: [1, 1], col }, { p: [px - 0.08, -0.05, z0], uv: [0, 1], col }, [0, -1, 0], 1);
+        mb.addTexturedTri({ p: [px - 0.08, -0.05, -1.2], uv: [0, 0], col }, { p: [px + 0.08, -0.05, -1.2], uv: [1, 0], col }, { p: [px + 0.08, -0.05, z0], uv: [1, 1], col }, [0, -1, 0], 1);
+        mb.addTexturedTri({ p: [px - 0.08, -0.05, -1.2], uv: [0, 0], col }, { p: [px + 0.08, -0.05, z0], uv: [1, 1], col }, { p: [px - 0.08, -0.05, z0], uv: [0, 1], col }, [0, -1, 0], 1);
       }
       // Patch texName into cloned matChunk[0] and sign_post into matChunk[1]
       const patchMatTex = (chunk: Uint8Array, nm: string): Uint8Array => {
@@ -2890,10 +2982,10 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
         encodeColEntry(
           name,
           modelId,
-          [{ min: [-1.5, -0.15, 0], max: [1.5, 0.15, 5.0] }],
+          [{ min: [-1.5, -0.15, -1.0], max: [1.5, 0.15, 5.0] }],
           [],
           [],
-          { min: [-2.6, -0.3, 0], max: [2.6, 0.3, 5.2], center: [0, 0, 2.5], radius: 4.0 },
+          { min: [-2.6, -0.3, -1.2], max: [2.6, 0.3, 5.2], center: [0, 0, 2.5], radius: 4.5 },
         ),
       );
     };
@@ -3076,8 +3168,8 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
       `3172, wchospital, ${HOSP_CENTER[0].toFixed(2)}, ${HOSP_CENTER[1].toFixed(2)}, ${HOSP_CENTER[2].toFixed(3)}, 1, 1, 1, 0, 0, 0, 1`,
       `3173, LODospital, ${HOSP_CENTER[0].toFixed(2)}, ${HOSP_CENTER[1].toFixed(2)}, ${HOSP_CENTER[2].toFixed(3)}, 1, 1, 1, 0, 0, 0, 1`,
       ...pylonBuilds.map(({ origin, yaw }) => {
-        const sz = Math.sin(yaw * 0.5);
-        const cz = Math.cos(yaw * 0.5);
+        const sz = Math.sin(-yaw * 0.5);
+        const cz = Math.cos(-yaw * 0.5);
         return `3180, nshore_pylon, ${origin[0].toFixed(2)}, ${origin[1].toFixed(2)}, ${origin[2].toFixed(2)}, 1, 1, 1, 0, 0, ${sz.toFixed(6)}, ${cz.toFixed(6)}`;
       }),
       ...lineChunks.map(
@@ -3085,16 +3177,32 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
           `${lc.id}, ${lc.name}, ${lc.origin[0].toFixed(2)}, ${lc.origin[1].toFixed(2)}, ${lc.origin[2].toFixed(2)}, 1, 1, 1, 0, 0, 0, 1`,
       ),
       // Traffic Signals at T-junction (-244, 740) and Hospital junction (276, 1037)
-      // Origin offset for trafficlight1.dff (pole base @ local [+3.2, +0.2, -3.27], arm @ -X)
-      `1405, trafficlight1, -256.82, 722.06, 174.67, 1, 1, 1, 0, 0, -0.994938, 0.100489`,
-      `1405, trafficlight1, -256.81, 740.45, 174.31, 1, 1, 1, 0, 0, -0.790435, 0.612545`,
-      `1405, trafficlight1, -235.73, 737.70, 174.37, 1, 1, 1, 0, 0, 0.141421, 0.989949`,
-      `1405, trafficlight1, 270.70, 1024.40, 163.17, 1, 1, 1, 0, 0, 1.000000, 0.000000`,
-      `1405, trafficlight1, 284.40, 1029.20, 163.17, 1, 1, 1, 0, 0, 0.707107, 0.707107`,
-      // Highway Guide Signs: Exit 18 Westchester (1/2 mile) & State Asylum (past Hospital)
-      `3182, nshore_sign18, -226.00, 756.00, 169.80, 1, 1, 1, 0, 0, 0.382683, 0.923880`,
-      `3183, nshore_signasy, 325.00, 1012.00, 159.50, 1, 1, 1, 0, 0, 0.608761, 0.793353`,
-      `3183, nshore_signasy, 485.00, 1072.00, 161.20, 1, 1, 1, 0, 0, 0.500000, 0.866025`,
+      // Base @ local [+3.00, +0.15, -3.27], arm @ -X, seated 0.5..1.1m behind curb on Pave04_128
+      `1405, trafficlight1, -256.23, 722.05, 174.93, 1, 1, 1, 0, 0, -0.994938, 0.100489`,
+      `1405, trafficlight1, -256.91, 741.33, 174.49, 1, 1, 1, 0, 0, -0.790435, 0.612545`,
+      `1405, trafficlight1, -236.82, 737.70, 174.63, 1, 1, 1, 0, 0, 0.141421, 0.989949`,
+      `1405, trafficlight1, 271.90, 1024.65, 163.43, 1, 1, 1, 0, 0, 1.000000, 0.000000`,
+      `1405, trafficlight1, 285.05, 1029.50, 163.43, 1, 1, 1, 0, 0, 0.707107, 0.707107`,
+      // Highway Guide Signs: Exit 18 Westchester (1/2 mile) & State Asylum (past Hospital), seated on right shoulder off sidewalk
+      ...[
+        { id: 3182, name: "nshore_sign18", xTarget: -237.7 },
+        { id: 3183, name: "nshore_signasy", xTarget: 325.0 },
+        { id: 3183, name: "nshore_signasy", xTarget: 485.0 },
+      ].map(({ id, name, xTarget }) => {
+        const i = cutIdx(xTarget);
+        const cp = rPts[i];
+        const ct = routes.roadPath.tangents[i];
+        const wx = cp[0] + ct[1] * 13.7;
+        const wy = cp[1] - ct[0] * 13.7;
+        const a = Math.atan2(-ct[0], ct[1]);
+        const qz = Math.sin(-a * 0.5);
+        const qw = Math.cos(-a * 0.5);
+        const ca = Math.cos(a), sa = Math.sin(a);
+        const zL = sampleWorldTerrainZ(wx - 1.4 * ca, wy - 1.4 * sa);
+        const zR = sampleWorldTerrainZ(wx + 1.4 * ca, wy + 1.4 * sa);
+        const wz = Math.max(zL, zR, cp[2] + 0.16);
+        return `${id}, ${name}, ${wx.toFixed(2)}, ${wy.toFixed(2)}, ${wz.toFixed(2)}, 1, 1, 1, 0, 0, ${qz.toFixed(6)}, ${qw.toFixed(6)}`;
+      }),
       ...routes.barrierPlacements(),
       ...siblingLines,
     ];

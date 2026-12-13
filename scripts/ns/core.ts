@@ -59,10 +59,15 @@ export const MANAGED_OBJ_SPECS: ObjSpec[] = [
   { id: 3173, name: "LODospital", txd: "indust1", drawDist: 1000, lod: true },
   { id: 3177, name: "nshore_app01", txd: "generic", drawDist: 299, lod: false },
   { id: 3178, name: "nshore_plug", txd: "generic", drawDist: 150, lod: false },
-  { id: 3180, name: "nshore_pylon", txd: "nshoretun", drawDist: 299, lod: false },
-  { id: 3181, name: "nshore_lines", txd: "nshoretun", drawDist: 299, lod: false },
+  { id: 3180, name: "nshore_pylon", txd: "generic", drawDist: 299, lod: false },
+  { id: 3181, name: "nshore_lines", txd: "generic", drawDist: 299, lod: false },
+  { id: 3190, name: "nshore_linesb", txd: "generic", drawDist: 299, lod: false },
+  { id: 3191, name: "nshore_linesc", txd: "generic", drawDist: 299, lod: false },
+  { id: 3192, name: "nshore_linesd", txd: "generic", drawDist: 299, lod: false },
   { id: 3182, name: "nshore_sign18", txd: "nshoresigns", drawDist: 200, lod: false },
   { id: 3183, name: "nshore_signasy", txd: "nshoresigns", drawDist: 200, lod: false },
+  { id: 3184, name: "nshore_dirt", txd: "generic", drawDist: 299, lod: false },
+  { id: 3193, name: "nshore_asylum", txd: "generic", drawDist: 299, lod: false },
 ];
 
 /** First id available for generated route tiles (3174..3250 reserved). */

@@ -159,11 +159,16 @@ Zone.SetGroup('MAIN_D6', DayOrNight.Night, 10)
 // Paths
 //=======
 // Prevent folks from getting places.
-// QUESTION: Where are these places? Comments are important, Jan! 🙄
+// Portland approach to Callahan Bridge (re-enabled in bleed.txt)
 Path.SwitchRoadsOff(1026.59, -954.79, 14.94, 852.72, -942.23, 32.27)
+// Salvatore's Mansion driveway / Saint Mark's terrace (Portland)
 Path.SwitchRoadsOff(1340.00, -200.00, 40.0, 1430.00, -300.00, 50.0)
+// Rockford / Liberty Campus road near Staunton Porter Tunnel entrance
 Path.SwitchRoadsOff(268.69, 14.26, 16.22, 335.26, -36.89, 16.22)
+// Chinatown / Red Light District alley (Portland)
 Path.SwitchPedRoadsOff(846.00, -294.00, 5.00, 900.00, -310, 10.00)
+// Harwood / Portland underground subway tunnel (Z = -20)
 Path.SwitchPedRoadsOff(757.6214, 165.3623, -20.0351, 850.5712, 158.6376, -20.1686)
+// Marco's Bistro / Liberty City off-map cutscene set (northeast, Z = 85..185)
 Path.SwitchRoadsOff(1604.375, 1593.8125, 85.5625, 1770.625, 1871.375, 185.5625)
 Path.SwitchRoadsOff(1138.1875, 1735.875, 85.5625, 1604.375, 1871.375, 185.5625)

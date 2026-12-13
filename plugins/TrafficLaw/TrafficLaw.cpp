@@ -59,10 +59,13 @@ constexpr int32_t MAX_CAR_PATH_LINKS = 2336;
 constexpr int32_t MAX_PATH_CONNECTIONS = 20520;
 
 // Pool capacity push-imm32 immediates inside CPools::Initialise (0x4A1770)
+constexpr uintptr_t ADDR_TREADABLE_POOL_LIMIT_IMM = 0x4A180D; // stock: 1214 (0x4BE)
 constexpr uintptr_t ADDR_OBJECT_POOL_LIMIT_IMM = 0x4A182A; // stock: 450 (0x1C2)
 constexpr uintptr_t ADDR_DUMMY_POOL_LIMIT_IMM = 0x4A1847; // stock: 2802 (0xAF2)
+constexpr uint32_t STOCK_TREADABLE_POOL_LIMIT = 1214;
 constexpr uint32_t STOCK_OBJECT_POOL_LIMIT = 450;
 constexpr uint32_t STOCK_DUMMY_POOL_LIMIT = 2802;
+constexpr uint32_t TARGET_TREADABLE_POOL_LIMIT = 1250;
 constexpr uint32_t TARGET_OBJECT_POOL_LIMIT = 1000;
 constexpr uint32_t TARGET_DUMMY_POOL_LIMIT = 8192;
 
@@ -185,6 +188,7 @@ constexpr int16_t MI_VHEISTLOCDOOR = 1333;
 // Physical speed limit sign model IDs (generic.IDE / object.dat)
 constexpr int16_t MI_SPEEDSIGN35 = 1271;
 constexpr int16_t MI_SPEEDSIGN55 = 1272;
+constexpr int16_t MI_NSHORE_PLUG = 3178;
 
 // Streetlight & traffic signal model IDs (generic.IDE / object.dat)
 constexpr int16_t MI_LAMPOST_COAST = 1342;
@@ -536,6 +540,8 @@ void ApplyPoolLimits() {
   // Adding Streetlamp1/Streetlamp2/lampost_coast/fencesmallb/mailboxes/
   // guardrails/fences/speedsigns to object.dat converts hundreds of map props
   // into CDummyObject entries and overflows stock DummyPool (2802).
+  RaisePoolLimitImm(ADDR_TREADABLE_POOL_LIMIT_IMM, STOCK_TREADABLE_POOL_LIMIT,
+                    TARGET_TREADABLE_POOL_LIMIT, "TreadablePool");
   RaisePoolLimitImm(ADDR_OBJECT_POOL_LIMIT_IMM, STOCK_OBJECT_POOL_LIMIT,
                     TARGET_OBJECT_POOL_LIMIT, "ObjectPool");
   RaisePoolLimitImm(ADDR_DUMMY_POOL_LIMIT_IMM, STOCK_DUMMY_POOL_LIMIT,
@@ -1750,6 +1756,21 @@ inline bool IsHighwayOrTunnel(float x, float y, float z) {
       z <= 13.8f) {
     return true;
   }
+  // North Shoreside / Westchester County 4-lane Interstate (I-287)
+  if (x >= -275.0f && x <= 620.0f && y >= 675.0f && y <= 1250.0f &&
+      z >= 155.0f) {
+    return true;
+  }
+  // North Shoreside West Tunnel (hill_tunnel1 + nshore_tunw1/nshore_tunw2)
+  if (x >= -875.0f && x <= -250.0f && y >= 620.0f && y <= 900.0f &&
+      z >= 75.0f) {
+    return true;
+  }
+  // North Shoreside East Tunnel (hill_tunnel2 + nshore_tune)
+  if (x >= -410.0f && x <= -245.0f && y >= 485.0f && y <= 685.0f &&
+      z >= 85.0f) {
+    return true;
+  }
   return false;
 }
 
@@ -2232,12 +2253,32 @@ void UpdateTrafficLaw(uint32_t nowMs) {
   }
 }
 
+static void LockStaticPlug(void *ent) {
+  if (!ent || !IsEntityType(ent, ENTITY_TYPE_OBJECT)) {
+    return;
+  }
+  if (FieldAt<int16_t>(ent, OFF_ENTITY_MODEL_INDEX) != MI_NSHORE_PLUG) {
+    return;
+  }
+  FieldAt<uint8_t>(ent, OFF_ENTITY_FLAGS_51) |= (ENTITY_FLAG_IS_STATIC | 0x10);
+  FieldAt<uint8_t>(ent, 0x52) |= 0x02;
+  FieldAt<uint8_t>(ent, 0x122) |= 0x04;
+  FieldAt<float>(ent, 0xC0) = 99999.0f;
+  FieldAt<float>(ent, 0xC4) = 99999.0f;
+  for (size_t off : {size_t{0x78}, size_t{0x7C}, size_t{0x80}, size_t{0x84},
+                     size_t{0x88}, size_t{0x8C}}) {
+    FieldAt<float>(ent, off) = 0.0f;
+  }
+}
+
 bool __fastcall Hook_ApplyCollision(void *self, uintptr_t, void *entityB,
                                     void *colPoint, float *impulseA,
                                     float *impulseB) {
   if (!self || !entityB) {
     return g_origApplyCollision(self, entityB, colPoint, impulseA, impulseB);
   }
+  LockStaticPlug(self);
+  LockStaticPlug(entityB);
 
   void *prop = nullptr;
   void *hitter = nullptr;
@@ -2291,6 +2332,8 @@ bool __fastcall Hook_ApplyCollision(void *self, uintptr_t, void *entityB,
 
   const bool result =
       g_origApplyCollision(self, entityB, colPoint, impulseA, impulseB);
+  LockStaticPlug(self);
+  LockStaticPlug(entityB);
 
   // Check city property uproot / damage (streetlights, hydrants, meters, signs,
   // mailboxes, fences, guardrails — active everywhere including curbs/lawns)

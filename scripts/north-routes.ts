@@ -26,9 +26,10 @@ import type { RouteHooks, TerrainField } from "./ns/terrain.ts";
 import type { CleanTunnel } from "./north-tunnels.ts";
 
 export const DIRT_BRANCH_KNOTS: Vec3[] = [
-  [-785.99, 577.25, 128.80],
-  [-799.50, 594.00, 123.60],
-  [-811.50, 610.50, 118.80],
+  [-804.00, 586.50, 124.40],
+  [-799.50, 595.00, 123.00],
+  [-803.00, 608.00, 120.50],
+  [-808.50, 625.00, 119.20],
   [-807.50, 645.00, 119.80],
   [-805.00, 662.77, 122.80],
   [-796.00, 686.00, 128.20],
@@ -41,6 +42,7 @@ export const DIRT_BRANCH_KNOTS: Vec3[] = [
   [-688.00, 860.50, 158.60],
   [-682.00, 869.00, 160.20],
   [-677.15, 874.39, 161.00],
+  [-672.50, 879.50, 161.20],
 ];
 
 // Upland I-287 control knots from above Cedar Grove tunnel into Westchester County
@@ -61,6 +63,9 @@ export const UPLAND_ROAD_KNOTS: Vec3[] = [
   [475.0, 1098.0, 161.5],
   [541.66, 1148.0, 164.0],
   [600.0, 1224.0, 167.0],
+  [630.0, 1229.0, 174.5],
+  [660.0, 1233.0, 182.5],
+  [690.0, 1236.0, 189.5],
 ];
 
 export interface RouteMeshBuilder {
@@ -97,6 +102,7 @@ export interface NorthRoutesPlan {
   routeTileSpecs(): RouteTileSpec[];
   barrierPlacements(): string[];
   isStaleBarrier(id: number, x: number, y: number): boolean;
+  isPortalCutout: (a: Vec3, b: Vec3, c: Vec3) => boolean;
   verifyRoutes(
     grassWorldTris: [Vec3, Vec3, Vec3][],
     field: TerrainField,
@@ -217,10 +223,64 @@ export function buildNorthRoutesPlan(
     ...UPLAND_ROAD_KNOTS,
   ];
 
-  // Underground mountain tunnels (`westTunnelPath` x <= -280, `eastTunnelPath` x <= -250)
-  // must NOT trench the mountain down to roadZ; only trench their open surface exits.
-  const westExitPts = westTunnelPath.pts.filter((p) => p[0] > -296.0);
-  const eastExitPts = eastTunnelPath.pts.filter((p) => p[0] > -250.0);
+  const isWestUnder = (p: Vec3): boolean => p[0] < -296.0;
+  const isEastUnder = (p: Vec3): boolean => p[1] < 672.0;
+
+  interface PortalMouth {
+    p: Vec3;
+    t: [number, number];
+    nL: [number, number];
+    borePts: DensePath["pts"];
+  }
+
+  const findUpperPortalMouth = (
+    path: DensePath,
+    enclosedFn: (p: Vec3) => boolean,
+    minUnderFn: (p: Vec3) => boolean,
+  ): PortalMouth => {
+    let lastUnderIdx = 0;
+    for (let i = 0; i < path.pts.length - 1; i++) {
+      const a = path.pts[i];
+      const b = path.pts[i + 1];
+      const mid: Vec3 = [
+        (a[0] + b[0]) * 0.5,
+        (a[1] + b[1]) * 0.5,
+        (a[2] + b[2]) * 0.5,
+      ];
+      if (enclosedFn(mid)) lastUnderIdx = i + 1;
+    }
+    const p = path.pts[lastUnderIdx];
+    const t3 = path.tangents[lastUnderIdx];
+    const tl = Math.hypot(t3[0], t3[1]) || 1;
+    const t: [number, number] = [t3[0] / tl, t3[1] / tl];
+    const nL: [number, number] = [-t[1], t[0]];
+    const borePts = path.pts.filter((pt) => {
+      if (!minUnderFn(pt)) return false;
+      const along = (pt[0] - p[0]) * t[0] + (pt[1] - p[1]) * t[1];
+      return along <= -1.0;
+    });
+    return { p, t, nL, borePts };
+  };
+
+  const westMouth = findUpperPortalMouth(
+    westTunnelPath,
+    isWestUnder,
+    (p) => p[0] >= -845.0,
+  );
+  const eastMouth = findUpperPortalMouth(
+    eastTunnelPath,
+    isEastUnder,
+    (p) => p[1] >= 497.0,
+  );
+
+  // Underground mountain tunnels must NOT trench the mountain down to roadZ;
+  // only trench their open surface exits strictly in front of each mouth (along >= -0.25).
+  const westExitPts = westTunnelPath.pts.filter(
+    (p) => (p[0] - westMouth.p[0]) * westMouth.t[0] + (p[1] - westMouth.p[1]) * westMouth.t[1] >= -0.25,
+  );
+  const eastExitPts = eastTunnelPath.pts.filter(
+    (p) => (p[0] - eastMouth.p[0]) * eastMouth.t[0] + (p[1] - eastMouth.p[1]) * eastMouth.t[1] >= -0.25,
+  );
   const allCorridorPaths: DensePath[] = [
     uplandPath,
     ...(westExitPts.length >= 2
@@ -231,8 +291,30 @@ export function buildNorthRoutesPlan(
       : []),
   ];
 
-  const westBorePts = westTunnelPath.pts.filter((p) => p[0] >= -845.0 && p[0] <= -304.0);
-  const eastBorePts = eastTunnelPath.pts.filter((p) => p[1] >= 497.0 && p[1] <= 658.0);
+  const isPortalCutout = (a: Vec3, b: Vec3, c: Vec3): boolean => {
+    const minZ = Math.min(a[2], b[2], c[2]);
+    const maxZ = Math.max(a[2], b[2], c[2]);
+    for (const mouth of [westMouth, eastMouth]) {
+      if (minZ >= mouth.p[2] + 13.5 || maxZ <= mouth.p[2] + 0.35) continue;
+      const alA = (a[0] - mouth.p[0]) * mouth.t[0] + (a[1] - mouth.p[1]) * mouth.t[1];
+      const alB = (b[0] - mouth.p[0]) * mouth.t[0] + (b[1] - mouth.p[1]) * mouth.t[1];
+      const alC = (c[0] - mouth.p[0]) * mouth.t[0] + (c[1] - mouth.p[1]) * mouth.t[1];
+      const minAl = Math.min(alA, alB, alC);
+      const maxAl = Math.max(alA, alB, alC);
+      const cAl = (alA + alB + alC) / 3;
+      if (cAl <= -2.8 && !(maxAl > -0.2 && minAl < 2.5)) continue;
+      if (cAl >= 3.5 && minAl >= 2.0) continue;
+      const ltA = (a[0] - mouth.p[0]) * mouth.nL[0] + (a[1] - mouth.p[1]) * mouth.nL[1];
+      const ltB = (b[0] - mouth.p[0]) * mouth.nL[0] + (b[1] - mouth.p[1]) * mouth.nL[1];
+      const ltC = (c[0] - mouth.p[0]) * mouth.nL[0] + (c[1] - mouth.p[1]) * mouth.nL[1];
+      const cLt = (ltA + ltB + ltC) / 3;
+      const minAbsLt = Math.min(Math.abs(ltA), Math.abs(ltB), Math.abs(ltC));
+      if (Math.abs(cLt) < 10.0 || (maxAl > -0.2 && minAl < 2.5 && minAbsLt < 8.5)) {
+        return true;
+      }
+    }
+    return false;
+  };
   const dirtBranchNorthPts: Vec3[] = densifyRoadPath(
     DIRT_BRANCH_KNOTS.slice(6),
     6.0,
@@ -272,6 +354,16 @@ export function buildNorthRoutesPlan(
       bestTargetZ = 160.0;
     }
 
+    // Asylum plateau & SW parking lot (690..825 x 1110..1269, Z_pad = 189.50 -> terrain = 189.00)
+    const dAsylum = Math.hypot(
+      Math.max(0, 690.0 - x, x - 825.0),
+      Math.max(0, 1110.0 - y, y - 1269.0),
+    );
+    if (dAsylum < bestDist) {
+      bestDist = dAsylum;
+      bestTargetZ = 189.65;
+    }
+
     if (bestDist < 22.0) {
       const w = 1.0 - smoothstep(12.0, 22.0, bestDist);
       z = lerp(z, bestTargetZ - 0.65, w);
@@ -279,12 +371,15 @@ export function buildNorthRoutesPlan(
 
     // Apply mountain bore roof AFTER surface trenching so exit trenches never pull
     // underground terrain vertices down below the tunnel ceiling near portals.
-    for (const borePts of [westBorePts, eastBorePts]) {
-      if (borePts.length >= 2) {
-        const hit = closestOnPolyline2D(x, y, borePts);
-        if (hit.dist < 22.0) {
-          const w = 1.0 - smoothstep(12.0, 22.0, hit.dist);
-          z = Math.max(z, lerp(z, hit.z + 16.0, w));
+    for (const mouth of [westMouth, eastMouth]) {
+      if (mouth.borePts.length >= 2) {
+        const along = (x - mouth.p[0]) * mouth.t[0] + (y - mouth.p[1]) * mouth.t[1];
+        if (along <= -0.25) {
+          const hit = closestOnPolyline2D(x, y, mouth.borePts);
+          if (hit.dist < 22.0) {
+            const w = 1.0 - smoothstep(12.0, 22.0, hit.dist);
+            z = Math.max(z, lerp(z, hit.z + 16.0, w));
+          }
         }
       }
     }
@@ -433,7 +528,7 @@ export function buildNorthRoutesPlan(
         (opts.enclosedTube && gZ > midP[2] + 2.0);
 
       if (underground) {
-        // Match vanilla hill_tunnel1 / hill_tunnel2 cross-section and tunnel_128 texture
+        // Match vanilla hill_tunnel1 / hill_tunnel2 cross-section and BLOCK2 concrete wall texture
         const halfW = 10.35;
         const kneeHalfW = 8.96;
         const wallKneeH = 6.18;
@@ -578,6 +673,70 @@ export function buildNorthRoutesPlan(
           4,
           [n0L[0] * 0.35, n0L[1] * 0.35, -0.94],
         );
+        const nextMidP: Vec3 | null =
+          i + 1 < iEnd
+            ? [
+                (pts[i + 1][0] + pts[i + 2][0]) * 0.5,
+                (pts[i + 1][1] + pts[i + 2][1]) * 0.5,
+                (pts[i + 1][2] + pts[i + 2][2]) * 0.5,
+              ]
+            : null;
+        if (nextMidP && !opts.enclosedFn(nextMidP)) {
+          const tl = Math.hypot(t1[0], t1[1]) || 1;
+          const tx = t1[0] / tl;
+          const ty = t1[1] / tl;
+          const nx = -ty;
+          const ny = tx;
+          const wingW = 15.0;
+          const collarDepth = 6.0;
+          const botZ = p1[2] - 3.5;
+          const sideTopZ = p1[2] + 12.2;
+          const apexTopZ = Math.max(apex1[2] + 3.8, p1[2] + 16.4);
+          const bx = -tx * collarDepth;
+          const by = -ty * collarDepth;
+
+          const iRB: Vec3 = [rKnee1[0], rKnee1[1], p1[2] - 0.5];
+          const iLB: Vec3 = [lKnee1[0], lKnee1[1], p1[2] - 0.5];
+          const oRB: Vec3 = [p1[0] - nx * wingW, p1[1] - ny * wingW, botZ];
+          const oRK: Vec3 = [oRB[0], oRB[1], rKnee1[2]];
+          const oRT: Vec3 = [oRB[0], oRB[1], sideTopZ];
+          const oLB: Vec3 = [p1[0] + nx * wingW, p1[1] + ny * wingW, botZ];
+          const oLK: Vec3 = [oLB[0], oLB[1], lKnee1[2]];
+          const oLT: Vec3 = [oLB[0], oLB[1], sideTopZ];
+          const oCT: Vec3 = [p1[0], p1[1], apexTopZ];
+
+          const bRB: Vec3 = [oRB[0] + bx, oRB[1] + by, oRB[2]];
+          const bRT: Vec3 = [oRT[0] + bx, oRT[1] + by, oRT[2]];
+          const bCT: Vec3 = [oCT[0] + bx, oCT[1] + by, oCT[2]];
+          const bLT: Vec3 = [oLT[0] + bx, oLT[1] + by, oLT[2]];
+          const bLB: Vec3 = [oLB[0] + bx, oLB[1] + by, oLB[2]];
+
+          const fHint: Vec3 = [tx, ty, 0];
+          const cCol = 0xff808080;
+          // Front portal headwall & wings (6 watertight quads around arch doorway)
+          emitQuad(mb, oRB, iRB, rKnee1, oRK, 0, 2, 0, 2, cCol, cCol, 4, fHint);
+          emitQuad(mb, oRK, rKnee1, rCrown1, oRT, 0, 2, 0, 2, cCol, cCol, 4, fHint);
+          emitQuad(mb, rCrown1, apex1, oCT, oRT, 0, 2, 0, 2, cCol, cCol, 4, fHint);
+          emitQuad(mb, iLB, oLB, oLK, lKnee1, 0, 2, 0, 2, cCol, cCol, 4, fHint);
+          emitQuad(mb, lKnee1, oLK, oLT, lCrown1, 0, 2, 0, 2, cCol, cCol, 4, fHint);
+          emitQuad(mb, lCrown1, oLT, oCT, apex1, 0, 2, 0, 2, cCol, cCol, 4, fHint);
+          // Extruded outer wing cheeks & sloped parapet roof tucked into hillside
+          emitQuad(mb, bRB, oRB, oRT, bRT, 0, 2, 0, 3, cCol, cCol, 4, [-nx, -ny, 0]);
+          emitQuad(mb, bRT, oRT, oCT, bCT, 0, 3, 0, 2, cCol, cCol, 4, [0, 0, 1]);
+          emitQuad(mb, oCT, oLT, bLT, bCT, 0, 3, 0, 2, cCol, cCol, 4, [0, 0, 1]);
+          emitQuad(mb, oLB, bLB, bLT, oLT, 0, 2, 0, 3, cCol, cCol, 4, [nx, ny, 0]);
+          // Sidewalk-to-jamb apron slabs closing the +-9.2m..+-10.5m mouth transition
+          const apZ = p1[2] + 0.14;
+          for (const side of [-1, 1]) {
+            const sIn = side * 8.8;
+            const sOut = side * 10.6;
+            const aF0: Vec3 = [p1[0] + tx * 0.5 + nx * sIn, p1[1] + ty * 0.5 + ny * sIn, apZ];
+            const aF1: Vec3 = [p1[0] + tx * 0.5 + nx * sOut, p1[1] + ty * 0.5 + ny * sOut, apZ];
+            const aB0: Vec3 = [p1[0] - tx * 0.6 + nx * sIn, p1[1] - ty * 0.6 + ny * sIn, apZ];
+            const aB1: Vec3 = [p1[0] - tx * 0.6 + nx * sOut, p1[1] - ty * 0.6 + ny * sOut, apZ];
+            emitQuad(mb, aB0, aF0, aF1, aB1, 0, 1, 0, 1, 0xff989898, 0xff989898, 1, [0, 0, 1]);
+          }
+        }
         continue;
       }
 
@@ -821,7 +980,7 @@ export function buildNorthRoutesPlan(
         origin: segOrigin(westTunnelPath.pts, i0, i1),
         build: (mb, field) => {
           renderRibbon(mb, field, westTunnelPath, i0, i1, {
-            enclosedFn: (midP) => midP[0] < -296.0,
+            enclosedFn: isWestUnder,
             skipLeftCurb: isLast ? (p) => p[0] >= -260.0 : undefined,
             skipRightCurb: isLast ? (p) => p[0] >= -260.0 : undefined,
           });
@@ -903,7 +1062,7 @@ export function buildNorthRoutesPlan(
         origin: segOrigin(eastTunnelPath.pts, i0, i1),
         build: (mb, field) => {
           renderRibbon(mb, field, eastTunnelPath, i0, i1, {
-            enclosedFn: (midP) => midP[1] < 672.0,
+            enclosedFn: isEastUnder,
           });
         },
       };
@@ -1002,29 +1161,58 @@ export function buildNorthRoutesPlan(
         txd: "generic",
         drawDist: 299,
         lod: false,
-        origin: [520.0, 1145.0, 164.0],
+        origin: [575.0, 1185.0, 175.0],
         build: (mb, field) => {
           renderRibbon(mb, field, uplandPath, iCut3, iEnd, {
             halfRoadW: 10.0,
           });
-          const pe = rPts[iEnd];
-          const te = uplandPath.tangents[iEnd];
-          const nL: [number, number] = [-te[1], te[0]];
-          emitQuad(
-            mb,
-            [pe[0] - nL[0] * 10.4, pe[1] - nL[1] * 10.4, pe[2] + 0.16],
-            [pe[0] + nL[0] * 10.4, pe[1] + nL[1] * 10.4, pe[2] + 0.16],
-            [pe[0] + nL[0] * 10.4, pe[1] + nL[1] * 10.4, pe[2] - 0.5],
-            [pe[0] - nL[0] * 10.4, pe[1] - nL[1] * 10.4, pe[2] - 0.5],
-            0,
-            2,
-            0,
-            1,
-            ROAD_PRELIT,
-            ROAD_PRELIT,
-            1,
-            [te[0], te[1], 0],
-          );
+        },
+      },
+      {
+        id: 3193,
+        name: "nshore_asylum",
+        txd: "generic",
+        drawDist: 299,
+        lod: false,
+        origin: [757.5, 1190.0, 189.5],
+        build: (mb) => {
+          const Z_PAD = 189.5;
+          const Z_LOT = 189.54;
+          const Z_SKIRT = 188.1;
+          const X0 = 690.0, X1 = 825.0, Y0 = 1110.0, Y1 = 1269.0;
+          const PAD_COL = 0xff808080;
+          const LOT_COL = 0xff707070;
+          const CURB_COL = 0xff888888;
+          const UP: Vec3 = [0, 0, 1];
+          const emitFlat = (
+            xA: number, yA: number, xB: number, yB: number, z: number,
+            u0: number, v0: number, u1: number, v1: number, col: number, mat: number,
+          ) => {
+            emitQuad(
+              mb, [xA, yA, z], [xB, yA, z], [xB, yB, z], [xA, yB, z],
+              u0, u1, v0, v1, col, col, mat, UP,
+            );
+          };
+          // Concrete foundation pad (135m x 159m)
+          emitFlat(X0, Y0, X1, Y1, Z_PAD, 0, 0, 27, 32, PAD_COL, 2);
+          // 2.5m sloped concrete skirt around all 4 edges into terrain (Z = 189.0)
+          emitQuad(mb, [X0 - 2.5, Y0 - 2.5, Z_SKIRT], [X1 + 2.5, Y0 - 2.5, Z_SKIRT], [X1, Y0, Z_PAD], [X0, Y0, Z_PAD], 0, 27, 0, 1, PAD_COL, PAD_COL, 2, [0, -0.5, 0.86]);
+          emitQuad(mb, [X1, Y1, Z_PAD], [X1 + 2.5, Y1 + 2.5, Z_SKIRT], [X0 - 2.5, Y1 + 2.5, Z_SKIRT], [X0, Y1, Z_PAD], 0, 27, 0, 1, PAD_COL, PAD_COL, 2, [0, 0.5, 0.86]);
+          emitQuad(mb, [X1, Y0, Z_PAD], [X1 + 2.5, Y0 - 2.5, Z_SKIRT], [X1 + 2.5, Y1 + 2.5, Z_SKIRT], [X1, Y1, Z_PAD], 0, 32, 0, 1, PAD_COL, PAD_COL, 2, [0.5, 0, 0.86]);
+          emitQuad(mb, [X0 - 2.5, Y1 + 2.5, Z_SKIRT], [X0, Y1, Z_PAD], [X0, Y0, Z_PAD], [X0 - 2.5, Y0 - 2.5, Z_SKIRT], 0, 32, 0, 1, PAD_COL, PAD_COL, 2, [-0.5, 0, 0.86]);
+
+          // SW quarter asphalt parking lot (60m x 90m = 5,400 m^2 ~ 25% of pad) + north entry drive
+          emitFlat(693.0, 1113.0, 753.0, 1203.0, Z_LOT, 0.05, 0, 0.35, 18, LOT_COL, 0);
+          emitFlat(690.0, 1203.0, 712.0, 1246.0, Z_LOT, 0.05, 0, 0.35, 9, LOT_COL, 0);
+
+          // Parking lot median curb islands (separating 2 double-sided stall bays)
+          emitFlat(710.6, 1122.0, 711.4, 1194.0, Z_LOT + 0.08, 0, 0, 1, 14, CURB_COL, 1);
+          emitFlat(734.6, 1122.0, 735.4, 1194.0, Z_LOT + 0.08, 0, 0, 1, 14, CURB_COL, 1);
+          // Outer lot curbs (south, east, west, and north east of entry)
+          emitFlat(693.0, 1113.0, 753.0, 1113.8, Z_LOT + 0.08, 0, 0, 12, 1, CURB_COL, 1);
+          emitFlat(752.2, 1113.0, 753.0, 1203.0, Z_LOT + 0.08, 0, 0, 1, 18, CURB_COL, 1);
+          emitFlat(693.0, 1113.0, 693.8, 1203.0, Z_LOT + 0.08, 0, 0, 1, 18, CURB_COL, 1);
+          emitFlat(712.0, 1202.2, 753.0, 1203.0, Z_LOT + 0.08, 0, 0, 8, 1, CURB_COL, 1);
         },
       },
       {
@@ -1067,24 +1255,27 @@ export function buildNorthRoutesPlan(
             0,
             [0, 0, 1],
           );
+          emitQuad(
+            mb,
+            [690.0, 1110.0, 189.5],
+            [825.0, 1110.0, 189.5],
+            [825.0, 1269.0, 189.5],
+            [690.0, 1269.0, 189.5],
+            0,
+            27,
+            0,
+            32,
+            0xff808080,
+            0xff808080,
+            2,
+            [0, 0, 1],
+          );
         },
       },
     ];
   };
 
   const barrierPlacements = (): string[] => {
-    // Cedar Grove tunnel entrance + I-287 northern terminus (600, 1224) construction barriers
-    const pe = uplandPath.pts[uplandPath.pts.length - 1];
-    const te = uplandPath.tangents[uplandPath.pts.length - 1];
-    const nL: [number, number] = [-te[1], te[0]];
-    const yaw = Math.atan2(te[1], te[0]) - Math.PI * 0.5;
-    const qz = Math.sin(yaw * 0.5);
-    const qw = Math.cos(yaw * 0.5);
-    const endBarriers = [-7.5, -3.5, 0.5, 4.5, 8.0].map((lat) => {
-      const bx = pe[0] + nL[0] * lat - te[0] * 1.5;
-      const by = pe[1] + nL[1] * lat - te[1] * 1.5;
-      return `1349, roadworkbarrier1, ${bx.toFixed(2)}, ${by.toFixed(2)}, ${pe[2].toFixed(2)}, 1, 1, 1, 0, 0, ${qz.toFixed(6)}, ${qw.toFixed(6)}`;
-    });
     return [
       `1349, roadworkbarrier1, -283.60, 418.00, 84.85, 1, 1, 1, 0, 0, 0, 1`,
       `1349, roadworkbarrier1, -281.80, 418.00, 84.85, 1, 1, 1, 0, 0, 0, 1`,
@@ -1092,7 +1283,6 @@ export function buildNorthRoutesPlan(
       `1349, roadworkbarrier1, -279.40, 438.28, 88.95, 1, 1, 1, 0, 0, 0, 1`,
       `1360, trafficcone, -280.29, 452.00, 90.76, 1, 1, 1, 0, 0, 0, 1`,
       `1360, trafficcone, -280.10, 424.00, 85.86, 1, 1, 1, 0, 0, 0, 1`,
-      ...endBarriers,
     ];
   };
 
@@ -1172,6 +1362,7 @@ export function buildNorthRoutesPlan(
     routeTileSpecs,
     barrierPlacements,
     isStaleBarrier,
+    isPortalCutout,
     verifyRoutes,
   };
 }

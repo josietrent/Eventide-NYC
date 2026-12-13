@@ -327,8 +327,8 @@ export function buildTerrainField(
     [390.0, 1110.0],
     [lodMidPeak[0], 1210.0],
     [620.0, 1265.0],
-    [690.0, 1255.0],
-    [lodEastTop[0], 1230.0],
+    [690.0, 1285.0],
+    [lodEastTop[0], 1285.0],
   ];
 
   const baseNorthEdgeY = (x: number): number => {
