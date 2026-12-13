@@ -2214,6 +2214,23 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
     }
     return { dist: bestDist, z: bestZ };
   };
+  // Collect edge counts across all DIRT_TRENCH_CHUNKS in world space so
+  // external seams (e.g. golf13 <-> custm_rd32) stay locked and gap-free.
+  const qPt = (x: number, y: number) => `${Math.round(x * 20)},${Math.round(y * 20)}`;
+  const qEdge = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+  const globalEdgeCount = new Map<string, number>();
+  for (const [nm, orig] of DIRT_TRENCH_CHUNKS) {
+    const p = parseDff(rawDirtChunkDffs.get(nm)!);
+    for (const t of p.tris) {
+      const ka = qPt(p.verts[t.a][0] + orig[0], p.verts[t.a][1] + orig[1]);
+      const kb = qPt(p.verts[t.b][0] + orig[0], p.verts[t.b][1] + orig[1]);
+      const kc = qPt(p.verts[t.c][0] + orig[0], p.verts[t.c][1] + orig[1]);
+      for (const ek of [qEdge(ka, kb), qEdge(kb, kc), qEdge(kc, ka)]) {
+        globalEdgeCount.set(ek, (globalEdgeCount.get(ek) ?? 0) + 1);
+      }
+    }
+  }
+
   const carveDirtTrenchDff = (
     dffBytes: Uint8Array,
     origin: Vec3,
@@ -2225,6 +2242,25 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
     const prelit = [...parsed.prelit];
     let tris = parsed.tris.map((t) => ({ ...t }));
 
+    const lockedVerts = new Uint8Array(verts.length);
+    for (const t of tris) {
+      const ka = qPt(verts[t.a][0] + origin[0], verts[t.a][1] + origin[1]);
+      const kb = qPt(verts[t.b][0] + origin[0], verts[t.b][1] + origin[1]);
+      const kc = qPt(verts[t.c][0] + origin[0], verts[t.c][1] + origin[1]);
+      if ((globalEdgeCount.get(qEdge(ka, kb)) ?? 0) === 1) {
+        lockedVerts[t.a] = 1;
+        lockedVerts[t.b] = 1;
+      }
+      if ((globalEdgeCount.get(qEdge(kb, kc)) ?? 0) === 1) {
+        lockedVerts[t.b] = 1;
+        lockedVerts[t.c] = 1;
+      }
+      if ((globalEdgeCount.get(qEdge(kc, ka)) ?? 0) === 1) {
+        lockedVerts[t.c] = 1;
+        lockedVerts[t.a] = 1;
+      }
+    }
+
     const lerpColor = (c0: number, c1: number): number => {
       const a = Math.round((((c0 >>> 24) & 0xff) + ((c1 >>> 24) & 0xff)) * 0.5);
       const r = Math.round((((c0 >>> 16) & 0xff) + ((c1 >>> 16) & 0xff)) * 0.5);
@@ -2234,8 +2270,8 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
     };
 
     for (let pass = 0; pass < 3; pass++) {
-      const nextTris: typeof tris = [];
       const edgeMid = new Map<string, number>();
+      const splitTri = new Uint8Array(tris.length);
       const getMid = (i0: number, i1: number): number => {
         const key = i0 < i1 ? `${i0}|${i1}` : `${i1}|${i0}`;
         const existing = edgeMid.get(key);
@@ -2254,7 +2290,16 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
         edgeMid.set(key, idx);
         return idx;
       };
-      for (const t of tris) {
+      const isExtEdge = (i0: number, i1: number): boolean => {
+        const k0 = qPt(verts[i0][0] + origin[0], verts[i0][1] + origin[1]);
+        const k1 = qPt(verts[i1][0] + origin[0], verts[i1][1] + origin[1]);
+        return (globalEdgeCount.get(qEdge(k0, k1)) ?? 0) === 1;
+      };
+      for (let ti = 0; ti < tris.length; ti++) {
+        const t = tris[ti];
+        if (isExtEdge(t.a, t.b) || isExtEdge(t.b, t.c) || isExtEdge(t.c, t.a)) {
+          continue;
+        }
         const cx = (verts[t.a][0] + verts[t.b][0] + verts[t.c][0]) / 3 + origin[0];
         const cy = (verts[t.a][1] + verts[t.b][1] + verts[t.c][1]) / 3 + origin[1];
         const maxEdge = Math.max(
@@ -2263,15 +2308,44 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
           Math.hypot(verts[t.c][0] - verts[t.a][0], verts[t.c][1] - verts[t.a][1]),
         );
         if (maxEdge > 4.0 && closestDirtTrenchHit(cx, cy).dist < 14.0 + maxEdge * 0.6) {
-          const mab = getMid(t.a, t.b);
-          const mbc = getMid(t.b, t.c);
-          const mca = getMid(t.c, t.a);
+          splitTri[ti] = 1;
+          getMid(t.a, t.b);
+          getMid(t.b, t.c);
+          getMid(t.c, t.a);
+        }
+      }
+      const nextTris: typeof tris = [];
+      for (let ti = 0; ti < tris.length; ti++) {
+        const t = tris[ti];
+        const mab = edgeMid.get(t.a < t.b ? `${t.a}|${t.b}` : `${t.b}|${t.a}`);
+        const mbc = edgeMid.get(t.b < t.c ? `${t.b}|${t.c}` : `${t.c}|${t.b}`);
+        const mca = edgeMid.get(t.c < t.a ? `${t.c}|${t.a}` : `${t.a}|${t.c}`);
+        if (mab !== undefined && mbc !== undefined && mca !== undefined) {
           nextTris.push(
             { a: t.a, b: mab, c: mca, mat: t.mat },
             { a: mab, b: t.b, c: mbc, mat: t.mat },
             { a: mca, b: mbc, c: t.c, mat: t.mat },
             { a: mab, b: mbc, c: mca, mat: t.mat },
           );
+        } else if (mab !== undefined || mbc !== undefined || mca !== undefined) {
+          // Conformal 1-to-2 / 1-to-3 split to prevent internal T-junctions
+          const pts = [t.a, t.b, t.c];
+          const mids = [mab, mbc, mca];
+          const cnt = (mab !== undefined ? 1 : 0) + (mbc !== undefined ? 1 : 0) + (mca !== undefined ? 1 : 0);
+          if (cnt === 1) {
+            const k = mids[0] !== undefined ? 0 : mids[1] !== undefined ? 1 : 2;
+            const v0 = pts[k], v1 = pts[(k + 1) % 3], v2 = pts[(k + 2) % 3], m = mids[k]!;
+            nextTris.push({ a: v0, b: m, c: v2, mat: t.mat }, { a: m, b: v1, c: v2, mat: t.mat });
+          } else {
+            const k = mids[0] === undefined ? 0 : mids[1] === undefined ? 1 : 2;
+            const v0 = pts[k], v1 = pts[(k + 1) % 3], v2 = pts[(k + 2) % 3];
+            const m1 = mids[(k + 1) % 3]!, m2 = mids[(k + 2) % 3]!;
+            nextTris.push(
+              { a: v0, b: v1, c: m1, mat: t.mat },
+              { a: v0, b: m1, c: m2, mat: t.mat },
+              { a: m2, b: m1, c: v2, mat: t.mat },
+            );
+          }
         } else {
           nextTris.push(t);
         }
@@ -2280,6 +2354,7 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
     }
 
     for (let i = 0; i < verts.length; i++) {
+      if (i < lockedVerts.length && lockedVerts[i]) continue;
       const wx = verts[i][0] + origin[0];
       const wy = verts[i][1] + origin[1];
       const wz = verts[i][2] + origin[2];
