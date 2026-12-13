@@ -88,33 +88,42 @@ MISGNAM	False Relics
 MISHNAM	Heretic Congregation
 MISINAM	Choir of Ash
 MISJNAM	Bridge Breaker
-MISAPRT	Take her to her ~y~apartment~w~.
+MISAPRT	Take Marie to her ~y~apartment~w~.
 MISDEAD	Marie's dead!
 MISFAIL	You fucked up!
 MISFIND Find Marie!
-MISGTWK	Take her to work.
+MISGTWK	Take Marie to work.
 MISPURS	Shit! I forgot my purse! Can we stop by my apartment real quick?
 MISPUR2	Wait here, I'll be right back.
 MISPUR3	Got it! Thanks, Toni!
-MISPN  You should go talk to Pentor.
-MISPN1 Pentor? What the hell is he doing here?
-MISPN2 Beats me, Ton'. Same tight-lipped routine -- acting like he runs the block.
+MISPN  Hey, Marie. How the hell are ya'?
+MISPN0 Toni, I don't have time for your bullshit right now. I'm late for work.
+MISPN1 Pentor just called. He said you need to see him about something 'of the utmost importance'
+MISPN1B Pentor? What the hell is he doing here?
+MISPN2 Fuck if I know.
 MISPN3 Have you heard from Hortic at all?
 MISPN4 No. I haven't seen him roaming about since we left The Eventide.
 MISPN5 I have no idea why Zoey thinks Meran is going to take this place over.
 MISPN6 I still think we don't have a damn thing to worry about, but she hasn't led us wrong yet, so I'll give her the benefit of the doubt.
 MISPN7 Regardless, I'll bet you can convince Pentor to help us.
-MISPN8 I heard him mention he likes to go to ~b~Marco's Bistro~w~ for ingredients though. It's right around the corner.
-MISPN9 You should be able to find him there this time of day. You know how much of a Night Owl he is.
+MISPN8 I heard him mention something about going to ~b~Marco's Bistro~w~ for ingredients. He told me it's right around the corner.
+MISPN9 You should be able to find him there. You know how much he loves to eat.
 MISP10 Don't I ever...
-MISMONY I know you're a little strapped on cash, so take some of my pocket change.
+MISP11 I know you're a little strapped on cash, so, here.
+MISP12 I can't take this. This is part of your college fund!
+MISP13 Don't worry about it, Toni. Gods know we're not going back to school anytime soon.
+MISP14 Not with the way things are going...
+MISP15 What do you think is going to happen once Meran finds out we're here to kill him?
+MISP16 I don't know, and I don't want to find out.
+MISP17 Anyways, good luck dealing with Pentor.
+MISP17B I worry about him since we've all been forced to come back here.
+MISP18 OK. I gotta go, I'm late enough as it is! Love ya, bye!
 MISPASS Mission Passed! $~1~
-MISRIDE Thanks for the ride to work, babe!
+MISRIDE Thanks for the ride!
 MISSLIB Liberty Island
 MISSUG  Thanks for the lift, Toni!
 MISWAIT Hey, now! Wait for me!
 MISWHRE Hey, where are you going?!
-MISWORK Good luck! OK, I gotta go, I'm late enough as it is! Love ya, bye!
 MISWREK Your car is a wreck! I'm not getting in that shit-heap!
 MYGOD   Бож мои!
 NOCAR   You need a car for this gig!
@@ -203,16 +212,27 @@ MARHEAL Marie's Health:
 PENT	Of all the faces I expected to see haunting Saint Mark's at this hour...
 PENT1	Said the elf lurking around an Italian Bistro.
 PENT2	Watch it. At least this kitchen has running water.
-PENT3	Wait -- when did you start carrying a nine-millimeter?
+PENT3	Wait -- when did you start openly carrying?
 PENT4	Please tell me you actually know where the safety is.
-PENT5	Loaded, safety off. Anything else you want inspected?
-PENT6	Whoa -- easy, trigger-happy! Keep that pointed at the street!
+PENT5	Looks loaded. Safety's off... Anything else you want inspected?
+PENT6	Whoa, now -- take it easy! Keep that pointed at the street!
 PENT7	Look, nobody's crossing to Staunton anyway -- not until someone figures out what sealed Callahan.
 PENT8	Take the wheel. I'll show you the mess myself.
 PENT9	We know Meran sealed off Portland from the rest of the city. What we don't know is why.
 PENT10	Right, because a glowing barricade across four lanes really screams routine roadwork.
 PENT11	The papers are calling it a quarantine. Either way, Staunton's cut off till someone breaks through.
 PENT12	Well, staring at the closed sign won't melt it. Back to Saint Mark's, chef?
+PDRV1	So, where'd you get the car? You steal it from some rich kids or somethin'?
+PDRV2	For your information, madame, no.
+PDRV3	I purchased this many moons ago so I could use it.
+PDRV4	Oh, really?
+PDRV5	Yes. Hortic pressured me into buying it after one of his expeditions here to The Other Side.
+PDRV6	Wow. What kind of shit did that devil drag you into that necessitates the use of a sports car?
+PDRV7	The two of you get into some sort of high speed pursuit?
+PDRV8	No, Lady Toni. Apparently, one of his smuggling operations went awry, he needed some transportation, so...
+PDRV9	Here we are.
+PDRV10	Stuck on The Other Side with a human and her gun.
+PDRV11	It would seem so, mistress. It would seem so.
 SMUG1	The cops are crawling all over Saint Mark's, but business doesn't stop.
 SMUG2	I got a crate of high-grade contraband bound for Staunton Island.
 SMUG3	The bridge is blocked, but Hortic's meeting us near Harwood to slip the load across.

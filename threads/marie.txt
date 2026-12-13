@@ -36,6 +36,7 @@ int FindMarie = 0
 int NeedsCar = 0
 int MarieGreeted = 0
 int MarieStage = 0
+int GasChatStep = 0
 float DestX = 933.66
 float DestY = -252.64
 float DestZ = 4.50
@@ -1047,6 +1048,8 @@ while true
 
         :Marie_Purse_Done
         MarieStage = 1
+        GasChatStep = 0
+        TIMERA = 0
         DestX = 1147.61
         DestY = -95.21
         DestZ = 7.02
@@ -1064,6 +1067,120 @@ while true
             GunSphere = Sphere.Create(DestX, DestY, DestZ, 3.0)
         else
             jump @CarMarie
+        end
+    end
+
+    // Stage 1 driving dialogue: MISPN..MISP10 while driving from apartment to Gas Station
+    if and
+        MarieStage == 1
+        $SprayShop_Active == 0
+        GasChatStep < 13
+        Player.IsInCar($player, MyCar)
+        Char.IsInCar(Marie, MyCar)
+    then
+        if and
+            GasChatStep == 0
+            TIMERA >= 8500
+        then
+            Text.Print('MISPN', 3000, 0)
+            GasChatStep = 1
+            TIMERA = 0
+        end
+        if and
+            GasChatStep == 1
+            TIMERA >= 3000
+        then
+            Text.Print('MISPN0', 4500, 0)
+            GasChatStep = 2
+            TIMERA = 0
+        end
+        if and
+            GasChatStep == 2
+            TIMERA >= 4500
+        then
+            Text.Print('MISPN1', 4500, 0)
+            GasChatStep = 3
+            TIMERA = 0
+        end
+        if and
+            GasChatStep == 3
+            TIMERA >= 4500
+        then
+            Text.Print('MISPN1B', 3500, 0)
+            GasChatStep = 4
+            TIMERA = 0
+        end
+        if and
+            GasChatStep == 4
+            TIMERA >= 3500
+        then
+            Text.Print('MISPN2', 2500, 0)
+            GasChatStep = 5
+            TIMERA = 0
+        end
+        if and
+            GasChatStep == 5
+            TIMERA >= 2500
+        then
+            Text.Print('MISPN3', 3500, 0)
+            GasChatStep = 6
+            TIMERA = 0
+        end
+        if and
+            GasChatStep == 6
+            TIMERA >= 3500
+        then
+            Text.Print('MISPN4', 4500, 0)
+            GasChatStep = 7
+            TIMERA = 0
+        end
+        if and
+            GasChatStep == 7
+            TIMERA >= 4500
+        then
+            Text.Print('MISPN5', 4500, 0)
+            GasChatStep = 8
+            TIMERA = 0
+        end
+        if and
+            GasChatStep == 8
+            TIMERA >= 4500
+        then
+            Text.Print('MISPN6', 6500, 0)
+            GasChatStep = 9
+            TIMERA = 0
+        end
+        if and
+            GasChatStep == 9
+            TIMERA >= 6500
+        then
+            Text.Print('MISPN7', 4000, 0)
+            GasChatStep = 10
+            TIMERA = 0
+        end
+        if and
+            GasChatStep == 10
+            TIMERA >= 4000
+        then
+            Text.Print('MISPN8', 5500, 0)
+            GasChatStep = 11
+            TIMERA = 0
+        end
+        if and
+            GasChatStep == 11
+            TIMERA >= 5500
+        then
+            Text.Print('MISPN9', 5500, 0)
+            GasChatStep = 12
+            TIMERA = 0
+        end
+        if and
+            GasChatStep == 12
+            TIMERA >= 5500
+        then
+            Text.Print('MISP10', 2500, 0)
+            GasChatStep = 13
+            TIMERA = 0
         end
     end
 
@@ -1095,91 +1212,208 @@ while true
                 jump @Marie_Dropoff_Skip
             end
         end
-        Text.Print('MISPN', 3000, 0)
-        TIMERA = 0
-        while TIMERA < 3000
-            wait 0
-            if or
-                Pad.IsKeyPressed(KeyCode.LeftShift)
-                Pad.IsKeyPressed(KeyCode.Space)
-                Pad.IsKeyPressed(KeyCode.F)
-            then
-                jump @Marie_Dropoff_Skip
+        if GasChatStep <= 0
+        then
+            Text.Print('MISPN', 3000, 0)
+            TIMERA = 0
+            while TIMERA < 3000
+                wait 0
+                if or
+                    Pad.IsKeyPressed(KeyCode.LeftShift)
+                    Pad.IsKeyPressed(KeyCode.Space)
+                    Pad.IsKeyPressed(KeyCode.F)
+                then
+                    jump @Marie_Dropoff_Skip
+                end
             end
         end
-        Text.Print('MISPN1', 3500, 0)
-        TIMERA = 0
-        while TIMERA < 3500
-            wait 0
-            if or
-                Pad.IsKeyPressed(KeyCode.LeftShift)
-                Pad.IsKeyPressed(KeyCode.Space)
-                Pad.IsKeyPressed(KeyCode.F)
-            then
-                jump @Marie_Dropoff_Skip
+        if GasChatStep <= 1
+        then
+            Text.Print('MISPN0', 4500, 0)
+            TIMERA = 0
+            while TIMERA < 4500
+                wait 0
+                if or
+                    Pad.IsKeyPressed(KeyCode.LeftShift)
+                    Pad.IsKeyPressed(KeyCode.Space)
+                    Pad.IsKeyPressed(KeyCode.F)
+                then
+                    jump @Marie_Dropoff_Skip
+                end
             end
         end
-        Text.Print('MISPN2', 4500, 0)
-        TIMERA = 0
-        while TIMERA < 4500
-            wait 0
-            if or
-                Pad.IsKeyPressed(KeyCode.LeftShift)
-                Pad.IsKeyPressed(KeyCode.Space)
-                Pad.IsKeyPressed(KeyCode.F)
-            then
-                jump @Marie_Dropoff_Skip
+        if GasChatStep <= 2
+        then
+            Text.Print('MISPN1', 4500, 0)
+            TIMERA = 0
+            while TIMERA < 4500
+                wait 0
+                if or
+                    Pad.IsKeyPressed(KeyCode.LeftShift)
+                    Pad.IsKeyPressed(KeyCode.Space)
+                    Pad.IsKeyPressed(KeyCode.F)
+                then
+                    jump @Marie_Dropoff_Skip
+                end
             end
         end
-        Text.Print('MISPN3', 3500, 0)
-        TIMERA = 0
-        while TIMERA < 3500
-            wait 0
-            if or
-                Pad.IsKeyPressed(KeyCode.LeftShift)
-                Pad.IsKeyPressed(KeyCode.Space)
-                Pad.IsKeyPressed(KeyCode.F)
-            then
-                jump @Marie_Dropoff_Skip
+        if GasChatStep <= 3
+        then
+            Text.Print('MISPN1B', 3500, 0)
+            TIMERA = 0
+            while TIMERA < 3500
+                wait 0
+                if or
+                    Pad.IsKeyPressed(KeyCode.LeftShift)
+                    Pad.IsKeyPressed(KeyCode.Space)
+                    Pad.IsKeyPressed(KeyCode.F)
+                then
+                    jump @Marie_Dropoff_Skip
+                end
             end
         end
-        Text.Print('MISPN4', 4500, 0)
-        TIMERA = 0
-        while TIMERA < 4500
-            wait 0
-            if or
-                Pad.IsKeyPressed(KeyCode.LeftShift)
-                Pad.IsKeyPressed(KeyCode.Space)
-                Pad.IsKeyPressed(KeyCode.F)
-            then
-                jump @Marie_Dropoff_Skip
+        if GasChatStep <= 4
+        then
+            Text.Print('MISPN2', 2500, 0)
+            TIMERA = 0
+            while TIMERA < 2500
+                wait 0
+                if or
+                    Pad.IsKeyPressed(KeyCode.LeftShift)
+                    Pad.IsKeyPressed(KeyCode.Space)
+                    Pad.IsKeyPressed(KeyCode.F)
+                then
+                    jump @Marie_Dropoff_Skip
+                end
             end
         end
-        Text.Print('MISPN5', 5000, 0)
-        TIMERA = 0
-        while TIMERA < 5000
-            wait 0
-            if or
-                Pad.IsKeyPressed(KeyCode.LeftShift)
-                Pad.IsKeyPressed(KeyCode.Space)
-                Pad.IsKeyPressed(KeyCode.F)
-            then
-                jump @Marie_Dropoff_Skip
+        if GasChatStep <= 5
+        then
+            Text.Print('MISPN3', 3500, 0)
+            TIMERA = 0
+            while TIMERA < 3500
+                wait 0
+                if or
+                    Pad.IsKeyPressed(KeyCode.LeftShift)
+                    Pad.IsKeyPressed(KeyCode.Space)
+                    Pad.IsKeyPressed(KeyCode.F)
+                then
+                    jump @Marie_Dropoff_Skip
+                end
             end
         end
-        Text.Print('MISPN6', 7500, 0)
-        TIMERA = 0
-        while TIMERA < 7500
-            wait 0
-            if or
-                Pad.IsKeyPressed(KeyCode.LeftShift)
-                Pad.IsKeyPressed(KeyCode.Space)
-                Pad.IsKeyPressed(KeyCode.F)
-            then
-                jump @Marie_Dropoff_Skip
+        if GasChatStep <= 6
+        then
+            Text.Print('MISPN4', 4500, 0)
+            TIMERA = 0
+            while TIMERA < 4500
+                wait 0
+                if or
+                    Pad.IsKeyPressed(KeyCode.LeftShift)
+                    Pad.IsKeyPressed(KeyCode.Space)
+                    Pad.IsKeyPressed(KeyCode.F)
+                then
+                    jump @Marie_Dropoff_Skip
+                end
             end
         end
-        Text.Print('MISPN7', 4000, 0)
+        if GasChatStep <= 7
+        then
+            Text.Print('MISPN5', 4500, 0)
+            TIMERA = 0
+            while TIMERA < 4500
+                wait 0
+                if or
+                    Pad.IsKeyPressed(KeyCode.LeftShift)
+                    Pad.IsKeyPressed(KeyCode.Space)
+                    Pad.IsKeyPressed(KeyCode.F)
+                then
+                    jump @Marie_Dropoff_Skip
+                end
+            end
+        end
+        if GasChatStep <= 8
+        then
+            Text.Print('MISPN6', 6500, 0)
+            TIMERA = 0
+            while TIMERA < 6500
+                wait 0
+                if or
+                    Pad.IsKeyPressed(KeyCode.LeftShift)
+                    Pad.IsKeyPressed(KeyCode.Space)
+                    Pad.IsKeyPressed(KeyCode.F)
+                then
+                    jump @Marie_Dropoff_Skip
+                end
+            end
+        end
+        if GasChatStep <= 9
+        then
+            Text.Print('MISPN7', 4000, 0)
+            TIMERA = 0
+            while TIMERA < 4000
+                wait 0
+                if or
+                    Pad.IsKeyPressed(KeyCode.LeftShift)
+                    Pad.IsKeyPressed(KeyCode.Space)
+                    Pad.IsKeyPressed(KeyCode.F)
+                then
+                    jump @Marie_Dropoff_Skip
+                end
+            end
+        end
+        if GasChatStep <= 10
+        then
+            Text.Print('MISPN8', 5500, 0)
+            TIMERA = 0
+            while TIMERA < 5500
+                wait 0
+                if or
+                    Pad.IsKeyPressed(KeyCode.LeftShift)
+                    Pad.IsKeyPressed(KeyCode.Space)
+                    Pad.IsKeyPressed(KeyCode.F)
+                then
+                    jump @Marie_Dropoff_Skip
+                end
+            end
+        end
+        if GasChatStep <= 11
+        then
+            Text.Print('MISPN9', 5500, 0)
+            TIMERA = 0
+            while TIMERA < 5500
+                wait 0
+                if or
+                    Pad.IsKeyPressed(KeyCode.LeftShift)
+                    Pad.IsKeyPressed(KeyCode.Space)
+                    Pad.IsKeyPressed(KeyCode.F)
+                then
+                    jump @Marie_Dropoff_Skip
+                end
+            end
+        end
+        if GasChatStep <= 12
+        then
+            Text.Print('MISP10', 2500, 0)
+            TIMERA = 0
+            while TIMERA < 2500
+                wait 0
+                if or
+                    Pad.IsKeyPressed(KeyCode.LeftShift)
+                    Pad.IsKeyPressed(KeyCode.Space)
+                    Pad.IsKeyPressed(KeyCode.F)
+                then
+                    jump @Marie_Dropoff_Skip
+                end
+            end
+        end
+        GasChatStep = 13
+        Text.Print('MISP11', 4000, 0)
+        if MarieGreeted == 0
+        then
+            Player.AddScore($player, 2000)
+            MarieGreeted = 1
+        end
         TIMERA = 0
         while TIMERA < 4000
             wait 0
@@ -1191,9 +1425,9 @@ while true
                 jump @Marie_Dropoff_Skip
             end
         end
-        Text.Print('MISPN8', 5500, 0)
+        Text.Print('MISP12', 4000, 0)
         TIMERA = 0
-        while TIMERA < 5500
+        while TIMERA < 4000
             wait 0
             if or
                 Pad.IsKeyPressed(KeyCode.LeftShift)
@@ -1203,36 +1437,7 @@ while true
                 jump @Marie_Dropoff_Skip
             end
         end
-        Text.Print('MISPN9', 6500, 0)
-        TIMERA = 0
-        while TIMERA < 6500
-            wait 0
-            if or
-                Pad.IsKeyPressed(KeyCode.LeftShift)
-                Pad.IsKeyPressed(KeyCode.Space)
-                Pad.IsKeyPressed(KeyCode.F)
-            then
-                jump @Marie_Dropoff_Skip
-            end
-        end
-        Text.Print('MISP10', 2500, 0)
-        TIMERA = 0
-        while TIMERA < 2500
-            wait 0
-            if or
-                Pad.IsKeyPressed(KeyCode.LeftShift)
-                Pad.IsKeyPressed(KeyCode.Space)
-                Pad.IsKeyPressed(KeyCode.F)
-            then
-                jump @Marie_Dropoff_Skip
-            end
-        end
-        Text.Print('MISMONY', 5000, 0)
-        if MarieGreeted == 0
-        then
-            Player.AddScore($player, 2000)
-            MarieGreeted = 1
-        end
+        Text.Print('MISP13', 5000, 0)
         TIMERA = 0
         while TIMERA < 5000
             wait 0
@@ -1244,9 +1449,69 @@ while true
                 jump @Marie_Dropoff_Skip
             end
         end
-        Text.Print('MISWORK', 8000, 0)
+        Text.Print('MISP14', 3000, 0)
         TIMERA = 0
-        while TIMERA < 5500
+        while TIMERA < 3000
+            wait 0
+            if or
+                Pad.IsKeyPressed(KeyCode.LeftShift)
+                Pad.IsKeyPressed(KeyCode.Space)
+                Pad.IsKeyPressed(KeyCode.F)
+            then
+                jump @Marie_Dropoff_Skip
+            end
+        end
+        Text.Print('MISP15', 4500, 0)
+        TIMERA = 0
+        while TIMERA < 4500
+            wait 0
+            if or
+                Pad.IsKeyPressed(KeyCode.LeftShift)
+                Pad.IsKeyPressed(KeyCode.Space)
+                Pad.IsKeyPressed(KeyCode.F)
+            then
+                jump @Marie_Dropoff_Skip
+            end
+        end
+        Text.Print('MISP16', 3500, 0)
+        TIMERA = 0
+        while TIMERA < 3500
+            wait 0
+            if or
+                Pad.IsKeyPressed(KeyCode.LeftShift)
+                Pad.IsKeyPressed(KeyCode.Space)
+                Pad.IsKeyPressed(KeyCode.F)
+            then
+                jump @Marie_Dropoff_Skip
+            end
+        end
+        Text.Print('MISP17', 3500, 0)
+        TIMERA = 0
+        while TIMERA < 3500
+            wait 0
+            if or
+                Pad.IsKeyPressed(KeyCode.LeftShift)
+                Pad.IsKeyPressed(KeyCode.Space)
+                Pad.IsKeyPressed(KeyCode.F)
+            then
+                jump @Marie_Dropoff_Skip
+            end
+        end
+        Text.Print('MISP17B', 4500, 0)
+        TIMERA = 0
+        while TIMERA < 4500
+            wait 0
+            if or
+                Pad.IsKeyPressed(KeyCode.LeftShift)
+                Pad.IsKeyPressed(KeyCode.Space)
+                Pad.IsKeyPressed(KeyCode.F)
+            then
+                jump @Marie_Dropoff_Skip
+            end
+        end
+        Text.Print('MISP18', 4500, 0)
+        TIMERA = 0
+        while TIMERA < 4500
             wait 0
             if or
                 Pad.IsKeyPressed(KeyCode.LeftShift)
