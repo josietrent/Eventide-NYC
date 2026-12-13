@@ -1230,41 +1230,39 @@ function buildAsukaBody256(vanillaAsukaBody: RgbaImg): RgbaImg {
     }
   }
 
-  // 1. Suit sleeves & skirt [0..127, 0..127]: midnight-charcoal corporate pinstripe
+  // 1. Royal Gardener tunic sleeves & skirt [0..127, 0..127]: deep forest emerald
   for (let y = 0; y < 128; y++) {
     for (let x = 0; x < 128; x++) {
       const [vr, vg, vb] = getPx(vanillaAsukaBody, x, y);
       const l = luma(vr, vg, vb);
-      const pin = x % 8 === 0 ? 1.38 : 1.0;
-      const shade = 0.75 + l * 1.4;
-      setPx(out, x, y, 24 * shade * pin, 27 * shade * pin, 38 * shade * pin);
+      const shade = 0.78 + l * 1.35;
+      setPx(out, x, y, 28 * shade, 68 * shade, 40 * shade);
     }
   }
 
-  // 2. Remapped Storso blazer [0..127, 128..255] (u=0.02..0.48 -> x=5..123, where x=123 is front center)
+  // 2. Remapped Storso gardener tunic [0..127, 128..255] (u=0.02..0.48 -> x=5..123, where x=123 is front center)
   for (let y = 128; y < 256; y++) {
     for (let x = 0; x < 128; x++) {
-      const pin = x % 7 === 0 ? 1.35 : 1.0;
       const shade = 0.88 + 0.14 * Math.sin((x / 128) * Math.PI);
-      let r = 24 * shade * pin;
-      let g = 27 * shade * pin;
-      let b = 38 * shade * pin;
+      let r = 28 * shade;
+      let g = 68 * shade;
+      let b = 40 * shade;
 
-      // Crisp V-neck silk AmCo. plum-violet blouse opening along center front
+      // Loose-fitting cream linen undershirt V-opening along center front
       const vBoundary = 98 + Math.max(0, (y - 134) * 0.45);
       if (x >= vBoundary && y >= 132 && y <= 190) {
-        const satin = 0.88 + 0.24 * Math.sin((y - 132) * 0.2);
-        r = 78 * satin;
-        g = 24 * satin;
-        b = 88 * satin;
+        const linen = 0.88 + 0.16 * Math.sin((y - 132) * 0.2);
+        r = 212 * linen;
+        g = 202 * linen;
+        b = 176 * linen;
       } else if (x >= vBoundary - 7 && x < vBoundary && y >= 132 && y <= 194) {
-        // Satin notched blazer lapel border
-        r = 38 * shade;
-        g = 42 * shade;
-        b = 56 * shade;
+        // Dark mossy collar trim
+        r = 20 * shade;
+        g = 48 * shade;
+        b = 28 * shade;
       }
 
-      // Single sleek collar pin accent near upper V & tiny round brass center buttons
+      // Brass buttons down front center
       if (
         Math.hypot(x - 122, y - 198) < 1.8 ||
         Math.hypot(x - 122, y - 216) < 1.8 ||
@@ -1279,10 +1277,10 @@ function buildAsukaBody256(vanillaAsukaBody: RgbaImg): RgbaImg {
     }
   }
 
-  // 3. Dedicated sheer dark charcoal stocking patch [140..176, 140..176]
-  fillRect(out, 140, 140, 36, 36, 62, 54, 60, 255);
+  // 3. Dedicated dark earth-olive leg / utility patch [140..176, 140..176]
+  fillRect(out, 140, 140, 36, 36, 52, 46, 38, 255);
 
-  // 4. Dedicated remapped Storso neck skin -> plum silk V-blouse island [130..186, 180..252]
+  // 4. Dedicated remapped Storso neck skin -> cream linen undershirt [130..186, 180..252]
   // (front center is x=179; y=180 is throat top under jaw -> y=248 is lower sternum)
   for (let y = 180; y < 252; y++) {
     for (let x = 130; x < 186; x++) {
@@ -1290,8 +1288,8 @@ function buildAsukaBody256(vanillaAsukaBody: RgbaImg): RgbaImg {
       const shade = 0.88 + 0.12 * Math.sin(u * Math.PI * 0.6);
       const blouseY = 204 + Math.max(0, (x - 136) * 0.28);
       if (y >= blouseY) {
-        const satin = 0.88 + 0.22 * Math.sin((y - blouseY) * 0.22);
-        setPx(out, x, y, 78 * satin, 24 * satin, 88 * satin);
+        const linen = 0.88 + 0.16 * Math.sin((y - blouseY) * 0.22);
+        setPx(out, x, y, 212 * linen, 202 * linen, 176 * linen);
       } else {
         setPx(
           out,
@@ -1311,13 +1309,13 @@ function buildAsukaBody256(vanillaAsukaBody: RgbaImg): RgbaImg {
   }
   fillCircle(out, 179, 211, 2.2, 230, 194, 92, 0.4);
 
-  // 5. Glossy black executive heels [222..256, 198..256]
+  // 5. Sturdy dark leather gardener boots [222..256, 198..256]
   for (let y = 198; y < 256; y++) {
     for (let x = 222; x < 256; x++) {
       const [vr, vg, vb] = getPx(vanillaAsukaBody, x, y);
       const l = luma(vr, vg, vb);
-      const shine = 0.6 + l * 2.2;
-      setPx(out, x, y, 18 * shine, 18 * shine, 24 * shine);
+      const shine = 0.7 + l * 1.9;
+      setPx(out, x, y, 42 * shine, 30 * shine, 20 * shine);
     }
   }
 
@@ -1476,13 +1474,13 @@ const asuka256Src = vanillaAsukaTxd.get("asuka256")!;
       Math.min(255, g * 1.07 + 12),
       Math.min(255, b * 1.14 + 16),
     ],
-    hairColor: (l) => [14 + l * 32, 16 + l * 36, 24 + l * 46], // Sleek raven-black
+    hairColor: (l) => [88 + l * 64, 42 + l * 32, 22 + l * 18], // Warm chestnut-copper hair (Galinda)
     hairBBox: { xMax: 152, yMax: 112 },
-    iris: [108, 126, 138], // Cool steel executive irises
-    irisRing: [42, 48, 58],
+    iris: [52, 168, 86], // Vivid emerald-green irises (Book Two Galinda)
+    irisRing: [24, 78, 42],
     pupilRadius: 5.2,
-    lipMode: "burgundy",
-    smokyEye: "asuka",
+    lipMode: "natural",
+    smokyEye: "natural",
     earring: {
       cx: 73,
       cy: 135,
