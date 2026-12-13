@@ -612,8 +612,10 @@ inline void ApplyPortlandBuildingDiffraction(float txX, float txY, float txZ,
       canyonAccum += wallProx * 0.14f;
     }
 
-    // Skip ray-blocking if receiver is inside the box footprint
-    if (dxBox <= 0.0f && dyBox <= 0.0f) {
+    // Skip ray-blocking if receiver or transmitter is inside the box footprint
+    // (avoids treating the transmitter's own host building/mast AABB as an obstacle)
+    if ((dxBox <= 0.0f && dyBox <= 0.0f) ||
+        (txX >= b.x1 && txX <= b.x2 && txY >= b.y1 && txY <= b.y2)) {
       continue;
     }
 
