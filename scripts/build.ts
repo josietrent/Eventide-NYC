@@ -1156,32 +1156,6 @@ if (shouldRun(11, "pauseradio")) {
   say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
 }
 
-// Step 28: SeasonalWeather ASI Plugin & eventide_seasons.txd
-if (shouldRun(28, "seasonalweather")) {
-  say.heading("Step 28 (seasonalweather): Compiling SeasonalWeather.asi & eventide_seasons.txd...");
-  const asiInput = join(cwd, "plugins", "SeasonalWeather", "SeasonalWeather.cpp");
-  const asiOutput = join(cwd, "plugins", "SeasonalWeather", "SeasonalWeather.asi");
-  const txdOutput = join(cwd, "plugins", "SeasonalWeather", "eventide_seasons.txd");
-  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
-  await buildSeasonsTxd(txdOutput);
-
-  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
-  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
-  await Deno.copyFile(txdOutput, join(modStagingDir, basename(txdOutput)));
-  say.done(`  Packaged modloader/${modName}/${basename(txdOutput)}`);
-}
-
-// Step 29: FlyableHeli ASI Plugin
-if (shouldRun(29, "flyableheli")) {
-  say.heading("Step 29 (flyableheli): Compiling FlyableHeli.asi...");
-  const asiInput = join(cwd, "plugins", "FlyableHeli", "FlyableHeli.cpp");
-  const asiOutput = join(cwd, "plugins", "FlyableHeli", "FlyableHeli.asi");
-  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
-
-  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
-  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
-}
-
 // Step 12: PauseMusic ASI Plugin
 if (shouldRun(12, "pausemusic")) {
   say.heading("Step 12 (pausemusic): Compiling PauseMusic.asi...");
@@ -1385,296 +1359,6 @@ if (shouldRun(17, "fleeonshot")) {
   say.heading("Step 17 (fleeonshot): Compiling FleeOnShot.asi...");
   const asiInput = join(cwd, "plugins", "FleeOnShot", "FleeOnShot.cpp");
   const asiOutput = join(cwd, "plugins", "FleeOnShot", "FleeOnShot.asi");
-  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
-
-  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
-  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
-}
-
-// Step 28: SeasonalWeather ASI Plugin & eventide_seasons.txd
-if (shouldRun(28, "seasonalweather")) {
-  say.heading("Step 28 (seasonalweather): Compiling SeasonalWeather.asi & eventide_seasons.txd...");
-  const asiInput = join(cwd, "plugins", "SeasonalWeather", "SeasonalWeather.cpp");
-  const asiOutput = join(cwd, "plugins", "SeasonalWeather", "SeasonalWeather.asi");
-  const txdOutput = join(cwd, "plugins", "SeasonalWeather", "eventide_seasons.txd");
-  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
-  await buildSeasonsTxd(txdOutput);
-
-  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
-  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
-  await Deno.copyFile(txdOutput, join(modStagingDir, basename(txdOutput)));
-  say.done(`  Packaged modloader/${modName}/${basename(txdOutput)}`);
-}
-
-// Step 29: FlyableHeli ASI Plugin
-if (shouldRun(29, "flyableheli")) {
-  say.heading("Step 29 (flyableheli): Compiling FlyableHeli.asi...");
-  const asiInput = join(cwd, "plugins", "FlyableHeli", "FlyableHeli.cpp");
-  const asiOutput = join(cwd, "plugins", "FlyableHeli", "FlyableHeli.asi");
-  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
-
-  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
-  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
-}
-
-// Step 21: ParamedicCash ASI Plugin
-if (shouldRun(21, "paramediccash")) {
-  say.heading("Step 21 (paramediccash): Compiling ParamedicCash.asi...");
-  const asiInput = join(cwd, "plugins", "ParamedicCash", "ParamedicCash.cpp");
-  const asiOutput = join(cwd, "plugins", "ParamedicCash", "ParamedicCash.asi");
-  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
-
-  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
-  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
-}
-
-// Step 28: SeasonalWeather ASI Plugin & eventide_seasons.txd
-if (shouldRun(28, "seasonalweather")) {
-  say.heading("Step 28 (seasonalweather): Compiling SeasonalWeather.asi & eventide_seasons.txd...");
-  const asiInput = join(cwd, "plugins", "SeasonalWeather", "SeasonalWeather.cpp");
-  const asiOutput = join(cwd, "plugins", "SeasonalWeather", "SeasonalWeather.asi");
-  const txdOutput = join(cwd, "plugins", "SeasonalWeather", "eventide_seasons.txd");
-  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
-  await buildSeasonsTxd(txdOutput);
-
-  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
-  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
-  await Deno.copyFile(txdOutput, join(modStagingDir, basename(txdOutput)));
-  say.done(`  Packaged modloader/${modName}/${basename(txdOutput)}`);
-}
-
-// Step 29: FlyableHeli ASI Plugin
-if (shouldRun(29, "flyableheli")) {
-  say.heading("Step 29 (flyableheli): Compiling FlyableHeli.asi...");
-  const asiInput = join(cwd, "plugins", "FlyableHeli", "FlyableHeli.cpp");
-  const asiOutput = join(cwd, "plugins", "FlyableHeli", "FlyableHeli.asi");
-  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
-
-  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
-  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
-}
-
-// Step 22: TrafficLaw ASI Plugin
-if (shouldRun(22, "trafficlaw")) {
-  say.heading("Step 22 (trafficlaw): Compiling TrafficLaw.asi...");
-  const asiInput = join(cwd, "plugins", "TrafficLaw", "TrafficLaw.cpp");
-  const asiOutput = join(cwd, "plugins", "TrafficLaw", "TrafficLaw.asi");
-  const iniInput = join(cwd, "plugins", "TrafficLaw", "TrafficLaw.ini");
-  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
-
-  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
-  await Deno.copyFile(iniInput, join(modStagingDir, basename(iniInput)));
-  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
-  say.done(`  Packaged modloader/${modName}/${basename(iniInput)}`);
-}
-
-// Step 23: ShortRangeBlips ASI Plugin & Custom Blip TXDs
-if (shouldRun(23, "shortrangeblips")) {
-  say.heading(
-    "Step 23 (shortrangeblips): Compiling ShortRangeBlips.asi & Custom Blip TXDs...",
-  );
-  const asiInput = join(
-    cwd,
-    "plugins",
-    "ShortRangeBlips",
-    "ShortRangeBlips.cpp",
-  );
-  const asiOutput = join(
-    cwd,
-    "plugins",
-    "ShortRangeBlips",
-    "ShortRangeBlips.asi",
-  );
-  const iniInput = join(
-    cwd,
-    "plugins",
-    "ShortRangeBlips",
-    "ShortRangeBlips.ini",
-  );
-  const busGenScript = join(cwd, "scripts", "build-bus-blip-txd.ts");
-  const busPngOutput = join(cwd, "plugins", "ShortRangeBlips", "busblip64.png");
-  const busTxdOutput = join(
-    cwd,
-    "plugins",
-    "ShortRangeBlips",
-    "eventide_busblip.txd",
-  );
-  const busHash = await sha256(await Deno.readFile(busGenScript));
-  if (
-    forceArg ||
-    !(await allExist([busPngOutput, busTxdOutput])) ||
-    hashCache[busTxdOutput] !== busHash
-  ) {
-    await buildBusBlipTxd(busPngOutput, busTxdOutput);
-    await saveHash(busTxdOutput, busHash);
-    say.pass("Generated busblip64.png & eventide_busblip.txd");
-  } else {
-    say.skip("  Up to date: eventide_busblip.txd");
-  }
-
-  const noodleGenScript = join(cwd, "scripts", "build-noodle-blip-txd.ts");
-  const noodlePngOutput = join(
-    cwd,
-    "plugins",
-    "ShortRangeBlips",
-    "noodleblip64.png",
-  );
-  const noodleTxdOutput = join(
-    cwd,
-    "plugins",
-    "ShortRangeBlips",
-    "eventide_noodleblip.txd",
-  );
-  const noodleHash = await sha256(await Deno.readFile(noodleGenScript));
-  if (
-    forceArg ||
-    !(await allExist([noodlePngOutput, noodleTxdOutput])) ||
-    hashCache[noodleTxdOutput] !== noodleHash
-  ) {
-    await buildNoodleBlipTxd(noodlePngOutput, noodleTxdOutput);
-    await saveHash(noodleTxdOutput, noodleHash);
-    say.pass("Generated noodleblip64.png & eventide_noodleblip.txd");
-  } else {
-    say.skip("  Up to date: eventide_noodleblip.txd");
-  }
-
-  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
-
-  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
-  await Deno.copyFile(iniInput, join(modStagingDir, basename(iniInput)));
-  await Deno.copyFile(
-    busTxdOutput,
-    join(modStagingDir, basename(busTxdOutput)),
-  );
-  await Deno.copyFile(
-    noodleTxdOutput,
-    join(modStagingDir, basename(noodleTxdOutput)),
-  );
-  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
-  say.done(`  Packaged modloader/${modName}/${basename(iniInput)}`);
-  say.done(`  Packaged modloader/${modName}/${basename(busTxdOutput)}`);
-  say.done(`  Packaged modloader/${modName}/${basename(noodleTxdOutput)}`);
-}
-
-// Step 24: BatMove ASI Plugin
-if (shouldRun(24, "batmove")) {
-  say.heading("Step 24 (batmove): Compiling BatMove.asi...");
-  const asiInput = join(cwd, "plugins", "BatMove", "BatMove.cpp");
-  const asiOutput = join(cwd, "plugins", "BatMove", "BatMove.asi");
-  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
-
-  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
-  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
-}
-
-// Step 28: SeasonalWeather ASI Plugin & eventide_seasons.txd
-if (shouldRun(28, "seasonalweather")) {
-  say.heading("Step 28 (seasonalweather): Compiling SeasonalWeather.asi & eventide_seasons.txd...");
-  const asiInput = join(cwd, "plugins", "SeasonalWeather", "SeasonalWeather.cpp");
-  const asiOutput = join(cwd, "plugins", "SeasonalWeather", "SeasonalWeather.asi");
-  const txdOutput = join(cwd, "plugins", "SeasonalWeather", "eventide_seasons.txd");
-  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
-  await buildSeasonsTxd(txdOutput);
-
-  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
-  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
-  await Deno.copyFile(txdOutput, join(modStagingDir, basename(txdOutput)));
-  say.done(`  Packaged modloader/${modName}/${basename(txdOutput)}`);
-}
-
-// Step 29: FlyableHeli ASI Plugin
-if (shouldRun(29, "flyableheli")) {
-  say.heading("Step 29 (flyableheli): Compiling FlyableHeli.asi...");
-  const asiInput = join(cwd, "plugins", "FlyableHeli", "FlyableHeli.cpp");
-  const asiOutput = join(cwd, "plugins", "FlyableHeli", "FlyableHeli.asi");
-  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
-
-  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
-  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
-}
-
-// Step 25: BusTransit ASI Plugin
-if (shouldRun(25, "bustransit")) {
-  say.heading("Step 25 (bustransit): Compiling BusTransit.asi...");
-  const asiInput = join(cwd, "plugins", "BusTransit", "BusTransit.cpp");
-  const asiOutput = join(cwd, "plugins", "BusTransit", "BusTransit.asi");
-  const iniInput = join(cwd, "plugins", "BusTransit", "BusTransit.ini");
-  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
-
-  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
-  await Deno.copyFile(iniInput, join(modStagingDir, basename(iniInput)));
-  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
-  say.done(`  Packaged modloader/${modName}/${basename(iniInput)}`);
-}
-
-// Step 26: GarageDoorFix ASI Plugin
-if (shouldRun(26, "garagedoorfix")) {
-  say.heading("Step 26 (garagedoorfix): Compiling GarageDoorFix.asi...");
-  const asiInput = join(cwd, "plugins", "GarageDoorFix", "GarageDoorFix.cpp");
-  const asiOutput = join(cwd, "plugins", "GarageDoorFix", "GarageDoorFix.asi");
-  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
-
-  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
-  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
-}
-
-// Step 28: SeasonalWeather ASI Plugin & eventide_seasons.txd
-if (shouldRun(28, "seasonalweather")) {
-  say.heading("Step 28 (seasonalweather): Compiling SeasonalWeather.asi & eventide_seasons.txd...");
-  const asiInput = join(cwd, "plugins", "SeasonalWeather", "SeasonalWeather.cpp");
-  const asiOutput = join(cwd, "plugins", "SeasonalWeather", "SeasonalWeather.asi");
-  const txdOutput = join(cwd, "plugins", "SeasonalWeather", "eventide_seasons.txd");
-  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
-  await buildSeasonsTxd(txdOutput);
-
-  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
-  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
-  await Deno.copyFile(txdOutput, join(modStagingDir, basename(txdOutput)));
-  say.done(`  Packaged modloader/${modName}/${basename(txdOutput)}`);
-}
-
-// Step 29: FlyableHeli ASI Plugin
-if (shouldRun(29, "flyableheli")) {
-  say.heading("Step 29 (flyableheli): Compiling FlyableHeli.asi...");
-  const asiInput = join(cwd, "plugins", "FlyableHeli", "FlyableHeli.cpp");
-  const asiOutput = join(cwd, "plugins", "FlyableHeli", "FlyableHeli.asi");
-  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
-
-  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
-  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
-}
-
-// Step 27: PlayerSkinFix ASI Plugin
-if (shouldRun(27, "playerskinfix")) {
-  say.heading("Step 27 (playerskinfix): Compiling PlayerSkinFix.asi...");
-  const asiInput = join(cwd, "plugins", "PlayerSkinFix", "PlayerSkinFix.cpp");
-  const asiOutput = join(cwd, "plugins", "PlayerSkinFix", "PlayerSkinFix.asi");
-  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
-
-  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
-  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
-}
-
-// Step 28: SeasonalWeather ASI Plugin & eventide_seasons.txd
-if (shouldRun(28, "seasonalweather")) {
-  say.heading("Step 28 (seasonalweather): Compiling SeasonalWeather.asi & eventide_seasons.txd...");
-  const asiInput = join(cwd, "plugins", "SeasonalWeather", "SeasonalWeather.cpp");
-  const asiOutput = join(cwd, "plugins", "SeasonalWeather", "SeasonalWeather.asi");
-  const txdOutput = join(cwd, "plugins", "SeasonalWeather", "eventide_seasons.txd");
-  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
-  await buildSeasonsTxd(txdOutput);
-
-  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
-  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
-  await Deno.copyFile(txdOutput, join(modStagingDir, basename(txdOutput)));
-  say.done(`  Packaged modloader/${modName}/${basename(txdOutput)}`);
-}
-
-// Step 29: FlyableHeli ASI Plugin
-if (shouldRun(29, "flyableheli")) {
-  say.heading("Step 29 (flyableheli): Compiling FlyableHeli.asi...");
-  const asiInput = join(cwd, "plugins", "FlyableHeli", "FlyableHeli.cpp");
-  const asiOutput = join(cwd, "plugins", "FlyableHeli", "FlyableHeli.asi");
   await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
 
   await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
@@ -2323,6 +2007,192 @@ if (shouldRun(20, "models")) {
   } else if (await allExist([frontendTxdOut])) {
     say.skip("  Skipped asset: frontend.txd");
   }
+}
+
+// Step 21: ParamedicCash ASI Plugin
+if (shouldRun(21, "paramediccash")) {
+  say.heading("Step 21 (paramediccash): Compiling ParamedicCash.asi...");
+  const asiInput = join(cwd, "plugins", "ParamedicCash", "ParamedicCash.cpp");
+  const asiOutput = join(cwd, "plugins", "ParamedicCash", "ParamedicCash.asi");
+  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+
+  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+}
+
+// Step 22: TrafficLaw ASI Plugin
+if (shouldRun(22, "trafficlaw")) {
+  say.heading("Step 22 (trafficlaw): Compiling TrafficLaw.asi...");
+  const asiInput = join(cwd, "plugins", "TrafficLaw", "TrafficLaw.cpp");
+  const asiOutput = join(cwd, "plugins", "TrafficLaw", "TrafficLaw.asi");
+  const iniInput = join(cwd, "plugins", "TrafficLaw", "TrafficLaw.ini");
+  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+
+  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  await Deno.copyFile(iniInput, join(modStagingDir, basename(iniInput)));
+  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+  say.done(`  Packaged modloader/${modName}/${basename(iniInput)}`);
+}
+
+// Step 23: ShortRangeBlips ASI Plugin & Custom Blip TXDs
+if (shouldRun(23, "shortrangeblips")) {
+  say.heading(
+    "Step 23 (shortrangeblips): Compiling ShortRangeBlips.asi & Custom Blip TXDs...",
+  );
+  const asiInput = join(
+    cwd,
+    "plugins",
+    "ShortRangeBlips",
+    "ShortRangeBlips.cpp",
+  );
+  const asiOutput = join(
+    cwd,
+    "plugins",
+    "ShortRangeBlips",
+    "ShortRangeBlips.asi",
+  );
+  const iniInput = join(
+    cwd,
+    "plugins",
+    "ShortRangeBlips",
+    "ShortRangeBlips.ini",
+  );
+  const busGenScript = join(cwd, "scripts", "build-bus-blip-txd.ts");
+  const busPngOutput = join(cwd, "plugins", "ShortRangeBlips", "busblip64.png");
+  const busTxdOutput = join(
+    cwd,
+    "plugins",
+    "ShortRangeBlips",
+    "eventide_busblip.txd",
+  );
+  const busHash = await sha256(await Deno.readFile(busGenScript));
+  if (
+    forceArg ||
+    !(await allExist([busPngOutput, busTxdOutput])) ||
+    hashCache[busTxdOutput] !== busHash
+  ) {
+    await buildBusBlipTxd(busPngOutput, busTxdOutput);
+    await saveHash(busTxdOutput, busHash);
+    say.pass("Generated busblip64.png & eventide_busblip.txd");
+  } else {
+    say.skip("  Up to date: eventide_busblip.txd");
+  }
+
+  const noodleGenScript = join(cwd, "scripts", "build-noodle-blip-txd.ts");
+  const noodlePngOutput = join(
+    cwd,
+    "plugins",
+    "ShortRangeBlips",
+    "noodleblip64.png",
+  );
+  const noodleTxdOutput = join(
+    cwd,
+    "plugins",
+    "ShortRangeBlips",
+    "eventide_noodleblip.txd",
+  );
+  const noodleHash = await sha256(await Deno.readFile(noodleGenScript));
+  if (
+    forceArg ||
+    !(await allExist([noodlePngOutput, noodleTxdOutput])) ||
+    hashCache[noodleTxdOutput] !== noodleHash
+  ) {
+    await buildNoodleBlipTxd(noodlePngOutput, noodleTxdOutput);
+    await saveHash(noodleTxdOutput, noodleHash);
+    say.pass("Generated noodleblip64.png & eventide_noodleblip.txd");
+  } else {
+    say.skip("  Up to date: eventide_noodleblip.txd");
+  }
+
+  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+
+  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  await Deno.copyFile(iniInput, join(modStagingDir, basename(iniInput)));
+  await Deno.copyFile(
+    busTxdOutput,
+    join(modStagingDir, basename(busTxdOutput)),
+  );
+  await Deno.copyFile(
+    noodleTxdOutput,
+    join(modStagingDir, basename(noodleTxdOutput)),
+  );
+  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+  say.done(`  Packaged modloader/${modName}/${basename(iniInput)}`);
+  say.done(`  Packaged modloader/${modName}/${basename(busTxdOutput)}`);
+  say.done(`  Packaged modloader/${modName}/${basename(noodleTxdOutput)}`);
+}
+
+// Step 24: BatMove ASI Plugin
+if (shouldRun(24, "batmove")) {
+  say.heading("Step 24 (batmove): Compiling BatMove.asi...");
+  const asiInput = join(cwd, "plugins", "BatMove", "BatMove.cpp");
+  const asiOutput = join(cwd, "plugins", "BatMove", "BatMove.asi");
+  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+
+  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+}
+
+// Step 25: BusTransit ASI Plugin
+if (shouldRun(25, "bustransit")) {
+  say.heading("Step 25 (bustransit): Compiling BusTransit.asi...");
+  const asiInput = join(cwd, "plugins", "BusTransit", "BusTransit.cpp");
+  const asiOutput = join(cwd, "plugins", "BusTransit", "BusTransit.asi");
+  const iniInput = join(cwd, "plugins", "BusTransit", "BusTransit.ini");
+  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+
+  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  await Deno.copyFile(iniInput, join(modStagingDir, basename(iniInput)));
+  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+  say.done(`  Packaged modloader/${modName}/${basename(iniInput)}`);
+}
+
+// Step 26: GarageDoorFix ASI Plugin
+if (shouldRun(26, "garagedoorfix")) {
+  say.heading("Step 26 (garagedoorfix): Compiling GarageDoorFix.asi...");
+  const asiInput = join(cwd, "plugins", "GarageDoorFix", "GarageDoorFix.cpp");
+  const asiOutput = join(cwd, "plugins", "GarageDoorFix", "GarageDoorFix.asi");
+  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+
+  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+}
+
+// Step 27: PlayerSkinFix ASI Plugin
+if (shouldRun(27, "playerskinfix")) {
+  say.heading("Step 27 (playerskinfix): Compiling PlayerSkinFix.asi...");
+  const asiInput = join(cwd, "plugins", "PlayerSkinFix", "PlayerSkinFix.cpp");
+  const asiOutput = join(cwd, "plugins", "PlayerSkinFix", "PlayerSkinFix.asi");
+  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+
+  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+}
+
+// Step 28: SeasonalWeather ASI Plugin & eventide_seasons.txd
+if (shouldRun(28, "seasonalweather")) {
+  say.heading("Step 28 (seasonalweather): Compiling SeasonalWeather.asi & eventide_seasons.txd...");
+  const asiInput = join(cwd, "plugins", "SeasonalWeather", "SeasonalWeather.cpp");
+  const asiOutput = join(cwd, "plugins", "SeasonalWeather", "SeasonalWeather.asi");
+  const txdOutput = join(cwd, "plugins", "SeasonalWeather", "eventide_seasons.txd");
+  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+  await buildSeasonsTxd(txdOutput);
+
+  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+  await Deno.copyFile(txdOutput, join(modStagingDir, basename(txdOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(txdOutput)}`);
+}
+
+// Step 29: FlyableHeli ASI Plugin
+if (shouldRun(29, "flyableheli")) {
+  say.heading("Step 29 (flyableheli): Compiling FlyableHeli.asi...");
+  const asiInput = join(cwd, "plugins", "FlyableHeli", "FlyableHeli.cpp");
+  const asiOutput = join(cwd, "plugins", "FlyableHeli", "FlyableHeli.asi");
+  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+
+  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
 }
 
 // Clean compiler scratch directory before zipping
