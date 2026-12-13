@@ -1598,8 +1598,24 @@ void UpdateCustomRadioStreams() {
       frontendHeadPreview || (inGame && !inSoundSettings && !inBus &&
                               headSelected && headCustomActive);
   const bool wantNativeStatic = inGame && !inSoundSettings && !inBus &&
-                                nativeSignalSelected &&
-                                (nativeStaticGain > 0.005f);
+                                nativeSignalSelected && !wantHeadCustom;
+
+  static float s_smoothedNativeStaticGain = 0.0f;
+  if (!wantNativeStatic) {
+    s_smoothedNativeStaticGain = 0.0f;
+  } else {
+    const float diff = nativeStaticGain - s_smoothedNativeStaticGain;
+    const float maxStep = 0.025f;
+    if (diff > maxStep) {
+      s_smoothedNativeStaticGain += maxStep;
+    } else if (diff < -maxStep) {
+      s_smoothedNativeStaticGain -= maxStep;
+    } else {
+      s_smoothedNativeStaticGain = nativeStaticGain;
+    }
+  }
+  const float effectiveNativeStaticGain =
+      (s_smoothedNativeStaticGain > 0.005f) ? s_smoothedNativeStaticGain : 0.0f;
 
   if (!wantWlsu) {
     CloseStationStreams(g_wlsuState, true);
@@ -1659,7 +1675,7 @@ void UpdateCustomRadioStreams() {
   }
   if (wantNativeStatic && !wantHeadCustom) {
     ServiceStaticOnlyStream(g_nativeStaticState, now, paused, musicVol, envScale,
-                            nativeStaticGain * 0.92f);
+                            effectiveNativeStaticGain * 0.92f);
   }
 
   if (inGame && !inSoundSettings && !inBus && !paused && nativeSignalSelected &&
@@ -1732,7 +1748,7 @@ void UpdateCustomRadioStreams() {
     }
   } else if (wantNativeStatic && g_nativeStaticState.staticStream != 0) {
     ComputeStaticDspParams(AilStreamSampleHandle(g_nativeStaticState.staticStream),
-                           sampleRate, nativeProgGain, nativeStaticGain,
+                           sampleRate, nativeProgGain, effectiveNativeStaticGain,
                            headDspOnFoot, &headStatDsp);
   }
   PublishDspSlot(DSP_HEAD_PROG, headProgDsp);
