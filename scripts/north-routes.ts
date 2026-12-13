@@ -198,10 +198,15 @@ export function buildNorthRoutesPlan(
     ...UPLAND_ROAD_KNOTS,
   ];
 
+  // Underground mountain tunnel (`eastTunnelPath` x <= -250) must NOT trench
+  // the mountain down to roadZ; only trench its open surface exit (x > -250).
+  const eastExitPts = eastTunnelPath.pts.filter((p) => p[0] > -250.0);
   const allCorridorPaths: DensePath[] = [
     uplandPath,
     westTunnelPath,
-    eastTunnelPath,
+    ...(eastExitPts.length >= 2
+      ? [{ ...eastTunnelPath, pts: eastExitPts }]
+      : []),
   ];
 
   const trench = (x: number, y: number, z: number, isLod: boolean): number => {

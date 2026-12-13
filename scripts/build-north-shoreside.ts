@@ -425,6 +425,7 @@ function zipperColumns(
   mb: ReturnType<typeof createMeshBuilder>,
   leftUpper: Vec3[],
   rightUpper: Vec3[],
+  skipTri?: (a: Vec3, b: Vec3, c: Vec3) => boolean,
 ) {
   const y0L = leftUpper[0][1];
   const y1L = leftUpper[leftUpper.length - 1][1];
@@ -434,46 +435,59 @@ function zipperColumns(
     (leftUpper[i][1] - y0L) / Math.max(1e-3, y1L - y0L);
   const fracR = (i: number) =>
     (rightUpper[i][1] - y0R) / Math.max(1e-3, y1R - y0R);
+  const emit = (a: Vec3, b: Vec3, c: Vec3) => {
+    if (!skipTri || !skipTri(a, b, c)) mb.addUpTri(a, b, c, 0);
+  };
   let li = 0, ri = 0;
   while (li < leftUpper.length - 1 || ri < rightUpper.length - 1) {
     if (li === leftUpper.length - 1) {
-      mb.addUpTri(leftUpper[li], rightUpper[ri], rightUpper[ri + 1], 0);
+      emit(leftUpper[li], rightUpper[ri], rightUpper[ri + 1]);
       ri++;
     } else if (ri === rightUpper.length - 1) {
-      mb.addUpTri(leftUpper[li], rightUpper[ri], leftUpper[li + 1], 0);
+      emit(leftUpper[li], rightUpper[ri], leftUpper[li + 1]);
       li++;
     } else if (fracL(li + 1) <= fracR(ri + 1)) {
-      mb.addUpTri(leftUpper[li], rightUpper[ri], leftUpper[li + 1], 0);
+      emit(leftUpper[li], rightUpper[ri], leftUpper[li + 1]);
       li++;
     } else {
-      mb.addUpTri(leftUpper[li], rightUpper[ri], rightUpper[ri + 1], 0);
+      emit(leftUpper[li], rightUpper[ri], rightUpper[ri + 1]);
       ri++;
     }
   }
 }
 
+const isEastPortalOpening = (a: Vec3, b: Vec3, c: Vec3): boolean => {
+  const cx = (a[0] + b[0] + c[0]) / 3;
+  const cy = (a[1] + b[1] + c[1]) / 3;
+  return cx >= -263.5 && cx <= -248.5 && cy >= 666.0 && cy <= 684.0;
+};
+
 function zipperRimToRow1(
   mb: ReturnType<typeof createMeshBuilder>,
   rimSlice: Vec3[],
   row1Pts: Vec3[],
+  skipTri?: (a: Vec3, b: Vec3, c: Vec3) => boolean,
 ) {
+  const emit = (a: Vec3, b: Vec3, c: Vec3) => {
+    if (!skipTri || !skipTri(a, b, c)) mb.addUpTri(a, b, c, 0);
+  };
   let bi = 0, ti = 0;
   while (bi < rimSlice.length - 1 || ti < row1Pts.length - 1) {
     if (bi === rimSlice.length - 1) {
-      mb.addUpTri(rimSlice[bi], row1Pts[ti + 1], row1Pts[ti], 0);
+      emit(rimSlice[bi], row1Pts[ti + 1], row1Pts[ti]);
       ti++;
     } else if (ti === row1Pts.length - 1) {
-      mb.addUpTri(rimSlice[bi], rimSlice[bi + 1], row1Pts[ti], 0);
+      emit(rimSlice[bi], rimSlice[bi + 1], row1Pts[ti]);
       bi++;
     } else if (rimSlice[bi + 1][0] < row1Pts[ti + 1][0] - 1e-3) {
-      mb.addUpTri(rimSlice[bi], rimSlice[bi + 1], row1Pts[ti], 0);
+      emit(rimSlice[bi], rimSlice[bi + 1], row1Pts[ti]);
       bi++;
     } else if (row1Pts[ti + 1][0] < rimSlice[bi + 1][0] - 1e-3) {
-      mb.addUpTri(rimSlice[bi], row1Pts[ti + 1], row1Pts[ti], 0);
+      emit(rimSlice[bi], row1Pts[ti + 1], row1Pts[ti]);
       ti++;
     } else {
-      mb.addUpTri(rimSlice[bi], rimSlice[bi + 1], row1Pts[ti + 1], 0);
-      mb.addUpTri(rimSlice[bi], row1Pts[ti + 1], row1Pts[ti], 0);
+      emit(rimSlice[bi], rimSlice[bi + 1], row1Pts[ti + 1]);
+      emit(rimSlice[bi], row1Pts[ti + 1], row1Pts[ti]);
       bi++;
       ti++;
     }
@@ -492,11 +506,11 @@ function buildValleyTileGrid(
     [-280.28, 456.11, 87.5],
     [-295.5, 471.8, 88.0],
     [-310.7, 487.5, 88.5],
-    [-325.0, 493.0, 90.0],
-    [-343.0, 501.0, 91.5],
-    // Clamp only the underground portion of eastTunnelPath so the open surface
-    // portal around (-256, 680) keeps southRim flush with clif12_2.
-    ...routes.eastTunnelPath.pts.filter((p) => p[1] < 658.0),
+    [-325.0, 493.0, 88.0],
+    [-343.0, 501.0, 93.5],
+    [-355.0, 511.0, 100.5],
+    // South approach + underground mountain tunnel (y < 666)
+    ...routes.eastTunnelPath.pts.filter((p) => p[1] < 666.0),
   ];
   const pt = (px: number, py: number): Vec3 => {
     const p = mb.pt(px, py);
@@ -572,12 +586,13 @@ function buildValleyTileGrid(
     return [pt(x, yLocalRim), ...sorted.map((y) => pt(x, y))];
   });
   for (let c = 0; c < cols.length - 1; c++) {
-    zipperColumns(mb, cols[c].slice(1), cols[c + 1].slice(1));
+    zipperColumns(mb, cols[c].slice(1), cols[c + 1].slice(1), isEastPortalOpening);
   }
   zipperRimToRow1(
     mb,
     clampedRimSlice,
     cols.map((col) => col[1]),
+    isEastPortalOpening,
   );
 }
 
@@ -671,32 +686,55 @@ const clampCorridorEnvelopeZ = (
 ): number => {
   if (x < -870.0 || x > -235.0 || y < 430.0 || y > 900.0) return z;
 
-  let bestDistSq = Infinity;
-  let bestZ = pts[0][2];
+  const closestSegZ = (segPts: readonly Vec3[]) => {
+    let bestDistSq = Infinity;
+    let bestZ = segPts[0][2];
+    for (let i = 0; i < segPts.length - 1; i++) {
+      const [ax, ay, az] = segPts[i];
+      const [bx, by, bz] = segPts[i + 1];
+      const dx = bx - ax;
+      const dy = by - ay;
+      const lenSq = dx * dx + dy * dy;
+      const t =
+        lenSq > 0
+          ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / lenSq))
+          : 0;
+      const px = ax + dx * t;
+      const py = ay + dy * t;
+      const distSq = (x - px) * (x - px) + (y - py) * (y - py);
+      if (distSq < bestDistSq) {
+        bestDistSq = distSq;
+        bestZ = az + (bz - az) * t;
+      }
+    }
+    return { dist: Math.sqrt(bestDistSq), bestZ };
+  };
 
-  for (let i = 0; i < pts.length - 1; i++) {
-    const [ax, ay, az] = pts[i];
-    const [bx, by, bz] = pts[i + 1];
-    const dx = bx - ax;
-    const dy = by - ay;
-    const lenSq = dx * dx + dy * dy;
-    const t =
-      lenSq > 0
-        ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / lenSq))
-        : 0;
-    const px = ax + dx * t;
-    const py = ay + dy * t;
-    const distSq = (x - px) * (x - px) + (y - py) * (y - py);
-    if (distSq < bestDistSq) {
-      bestDistSq = distSq;
-      bestZ = az + (bz - az) * t;
+  // South portal approach (y < 492): keep terrain below tunnel mouth roadbed
+  const approachPts = pts.filter((p) => p[1] < 492.0);
+  let outZ = z;
+  if (approachPts.length >= 2) {
+    const { dist, bestZ } = closestSegZ(approachPts);
+    if (dist <= 30.0) {
+      const target = lerp(bestZ - 4.5, outZ, smoothstep(18.0, 30.0, dist));
+      outZ = Math.min(outZ, target);
     }
   }
 
-  const dist = Math.sqrt(bestDistSq);
-  if (dist > 30.0) return z;
-  const target = lerp(bestZ - 2.4, z, smoothstep(18.0, 30.0, dist));
-  return Math.min(z, target);
+  // Underground mountain tunnel (y >= 496): keep mountain grass ABOVE
+  // the +8.5m tunnel ceiling from mouth to mouth.
+  if (y >= 496.0 && x <= -252.0 && y <= 676.0) {
+    const roofPts = pts.filter((p) => p[1] >= 494.0 && p[1] <= 668.0);
+    if (roofPts.length >= 2) {
+      const { dist, bestZ } = closestSegZ(roofPts);
+      if (dist <= 24.0) {
+        const target = lerp(bestZ + 9.2, outZ, smoothstep(14.0, 24.0, dist));
+        outZ = Math.max(outZ, target);
+      }
+    }
+  }
+
+  return outZ;
 };
 
 function generateAllTiles(
@@ -800,11 +838,11 @@ function generateAllTiles(
     [-280.28, 456.11, 87.5],
     [-295.5, 471.8, 88.0],
     [-310.7, 487.5, 88.5],
-    [-325.0, 493.0, 90.0],
-    [-343.0, 501.0, 91.5],
-    // Clamp only the underground portion of eastTunnelPath so the open surface
-    // portal around (-256, 680) keeps southRim flush with clif12_2.
-    ...routes.eastTunnelPath.pts.filter((p) => p[1] < 658.0),
+    [-325.0, 493.0, 88.0],
+    [-343.0, 501.0, 93.5],
+    [-355.0, 511.0, 100.5],
+    // South approach + underground mountain tunnel (y < 666)
+    ...routes.eastTunnelPath.pts.filter((p) => p[1] < 666.0),
   ];
   const builds: TileBuild[] = [];
 
@@ -991,13 +1029,15 @@ function generateAllTiles(
           -351.0,
           -346.0,
           -329.38,
+          -312.0,
           -296.0,
           -280.0,
           -263.9,
+          -256.0,
         ];
         const approachYs = [
           445.0, 480.0, 493.0, 502.0, 510.0, 520.0, 535.0, 550.0, 565.0, 580.0,
-          595.0, 610.0, 622.0, 631.0, 636.0,
+          595.0, 610.0, 622.0, 631.0, 636.0, 652.0, 662.0, 674.0,
         ];
         const clampPt = (pt: Vec3): Vec3 => [
           pt[0],
@@ -1012,8 +1052,22 @@ function generateAllTiles(
             clampPt(mb.pt(x, yRimX)),
           ];
         });
+        const skipSouthPortalWall = (a: Vec3, b: Vec3, c: Vec3) => {
+          const cx = (a[0] + b[0] + c[0]) / 3;
+          const cy = (a[1] + b[1] + c[1]) / 3;
+          const minY = Math.min(a[1], b[1], c[1]);
+          const maxY = Math.max(a[1], b[1], c[1]);
+          // Cut out the transition strip right across the open south tunnel mouth
+          return minY < 494.0 && maxY >= 494.0 && cx >= -332.0 && cx <= -294.0 && cy >= 480.0 && cy <= 502.0;
+        };
         for (let c = 0; c < appCols.length - 1; c++) {
-          zipperColumns(mb, appCols[c], appCols[c + 1]);
+          zipperColumns(
+            mb,
+            appCols[c],
+            appCols[c + 1],
+            (a, b, cPt) =>
+              skipSouthPortalWall(a, b, cPt) || isEastPortalOpening(a, b, cPt),
+          );
         }
         buildValleyTileGrid(
           mb,
@@ -1419,8 +1473,8 @@ function generateAllTiles(
       false,
       (mb) => {
         const appXs = [
-          -429.4, -424.4, -390.8, -377.9, -365.0, -355.2, -345.0, -335.0,
-          -325.5, -308.0, -293.1, -290.5,
+          -429.4, -424.4, -408.0, -399.0, -390.8, -384.0, -377.9, -365.0,
+          -355.2, -345.0, -335.0, -325.5, -308.0, -293.1, -290.5,
         ];
         const curbKnots: [number, number, number][] = [
           [-429.4, 364.55, 89.15],
@@ -1446,7 +1500,7 @@ function generateAllTiles(
           return [last[1], last[2]];
         };
 
-        const rowFracs = [0.0, 0.25, 0.5, 0.65, 0.78, 0.9, 1.0];
+        const rowFracs = [0.0, 0.25, 0.5, 0.65, 0.75, 0.82, 0.88, 0.94, 1.0];
         const grid: Vec3[][] = appXs.map((x) => {
           const [yS, zS] = southEdgeYZ(x);
           const [yRim, zRim] = field.southRimYZ(x);
@@ -1463,14 +1517,21 @@ function generateAllTiles(
           });
         });
 
+        const skipAppPortal = (a: Vec3, b: Vec3, c: Vec3) => {
+          const cx = (a[0] + b[0] + c[0]) / 3;
+          const cy = (a[1] + b[1] + c[1]) / 3;
+          const minY = Math.min(a[1], b[1], c[1]);
+          const maxY = Math.max(a[1], b[1], c[1]);
+          return minY < 496.0 && maxY >= 494.0 && cx >= -350.0 && cx <= -330.0 && cy >= 486.0 && cy <= 510.0;
+        };
         for (let c = 0; c < grid.length - 1; c++) {
           for (let r = 0; r < rowFracs.length - 1; r++) {
             const p00 = grid[c][r];
             const p10 = grid[c + 1][r];
             const p11 = grid[c + 1][r + 1];
             const p01 = grid[c][r + 1];
-            mb.addUpTri(p00, p10, p11, 0);
-            mb.addUpTri(p00, p11, p01, 0);
+            if (!skipAppPortal(p00, p10, p11)) mb.addUpTri(p00, p10, p11, 0);
+            if (!skipAppPortal(p00, p11, p01)) mb.addUpTri(p00, p11, p01, 0);
           }
         }
         // See: https://youtu.be/7o4EI_-5reA
@@ -1539,7 +1600,7 @@ function generateAllTiles(
         const clampPt = (pt: Vec3): Vec3 => [
           pt[0],
           pt[1],
-          clampCorridorEnvelopeZ(pt[0], pt[1], pt[2], corridorPts) - 1.5,
+          clampCorridorEnvelopeZ(pt[0], pt[1], pt[2] - 1.5, corridorPts),
         ];
 
         for (let c = 0; c < lodXs.length - 1; c++) {
@@ -1555,8 +1616,8 @@ function generateAllTiles(
             const p1 = clampPt(mb.pt(x1, lerp(ys1, yn1, lodFracs[r])));
             const p2 = clampPt(mb.pt(x1, lerp(ys1, yn1, lodFracs[r + 1])));
             const p3 = clampPt(mb.pt(x0, lerp(ys0, yn0, lodFracs[r + 1])));
-            mb.addUpTri(p0, p1, p2, 0);
-            mb.addUpTri(p0, p2, p3, 0);
+            if (!isEastPortalOpening(p0, p1, p2)) mb.addUpTri(p0, p1, p2, 0);
+            if (!isEastPortalOpening(p0, p2, p3)) mb.addUpTri(p0, p2, p3, 0);
           }
         }
       },
