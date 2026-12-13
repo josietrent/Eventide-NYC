@@ -21,6 +21,7 @@ int Warn800Printed = 0
 int NeedsSpray = 0
 int FreebieWarned = 0
 int MissionStage = 0
+int DriveChatStep = 0
 
 $onmission = 1
 $OnAlleyMission = 1
@@ -389,6 +390,7 @@ end
 
 :Alley_105
 MissionStage = 1
+DriveChatStep = 0
 InVehTimer = 0
 TIMERA = 0
 while true
@@ -401,6 +403,101 @@ while true
         jump @Alley_Fail
     end
     Alley_CheckCarHealth()
+
+    if and
+        NeedsSpray == 0
+        Player.IsInCar($player, Cheetah)
+        Char.IsInCar(Pentor, Cheetah)
+    then
+        if and
+            DriveChatStep == 0
+            TIMERA >= 5500
+        then
+            Text.Print('PDRV1', 4500, 1)
+            DriveChatStep = 1
+            TIMERA = 0
+        end
+        if and
+            DriveChatStep == 1
+            TIMERA >= 4500
+        then
+            Text.Print('PDRV2', 3500, 1)
+            DriveChatStep = 2
+            TIMERA = 0
+        end
+        if and
+            DriveChatStep == 2
+            TIMERA >= 3500
+        then
+            Text.Print('PDRV3', 4000, 1)
+            DriveChatStep = 3
+            TIMERA = 0
+        end
+        if and
+            DriveChatStep == 3
+            TIMERA >= 4000
+        then
+            Text.Print('PDRV4', 2500, 1)
+            DriveChatStep = 4
+            TIMERA = 0
+        end
+        if and
+            DriveChatStep == 4
+            TIMERA >= 2500
+        then
+            Text.Print('PDRV5', 5500, 1)
+            DriveChatStep = 5
+            TIMERA = 0
+        end
+        if and
+            DriveChatStep == 5
+            TIMERA >= 5500
+        then
+            Text.Print('PDRV6', 5500, 1)
+            DriveChatStep = 6
+            TIMERA = 0
+        end
+        if and
+            DriveChatStep == 6
+            TIMERA >= 5500
+        then
+            Text.Print('PDRV7', 4000, 1)
+            DriveChatStep = 7
+            TIMERA = 0
+        end
+        if and
+            DriveChatStep == 7
+            TIMERA >= 4000
+        then
+            Text.Print('PDRV8', 5500, 1)
+            DriveChatStep = 8
+            TIMERA = 0
+        end
+        if and
+            DriveChatStep == 8
+            TIMERA >= 5500
+        then
+            Text.Print('PDRV9', 2500, 1)
+            DriveChatStep = 9
+            TIMERA = 0
+        end
+        if and
+            DriveChatStep == 9
+            TIMERA >= 2500
+        then
+            Text.Print('PDRV10', 4000, 1)
+            DriveChatStep = 10
+            TIMERA = 0
+        end
+        if and
+            DriveChatStep == 10
+            TIMERA >= 4000
+        then
+            Text.Print('PDRV11', 4500, 1)
+            DriveChatStep = 11
+            TIMERA = 0
+        end
+    end
 
     if and
         NeedsSpray == 0
