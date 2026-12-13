@@ -435,6 +435,15 @@ export function buildNorthRoutesPlan(
         ys.push(by);
       }
     }
+
+    // Asylum plateau & SW parking lot (690..825 x 1110..1269)
+    if (x >= 675.0 && x <= 840.0) {
+      for (const ay of [1092.0, 1110.0, 1135.0, 1165.0, 1195.0, 1230.0, 1269.0, 1285.0]) {
+        if (ay > yLoBound + 1.5 && ay < yHiBound - 1.5) {
+          ys.push(ay);
+        }
+      }
+    }
   };
 
   const renderRibbon = (
