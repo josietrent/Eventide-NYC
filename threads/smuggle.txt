@@ -265,14 +265,51 @@ Camera.DoFade(500, Fade.In)
 wait 500
 
 Text.Print('MYGOD', 2000, 1)
-wait 2000
+TIMERA = 0
+while TIMERA < 2000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+    then
+        jump @Smuggle_Meet_Skip
+    end
+end
 
 Text.Print('SMUGA', 3500, 1)
-wait 3500
+TIMERA = 0
+while TIMERA < 3500
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+    then
+        jump @Smuggle_Meet_Skip
+    end
+end
 
 Text.Print('SMUGB', 3500, 1)
 Char.SetObjFleeOnFootTillSafe(Hortic)
-wait 2000
+TIMERA = 0
+while TIMERA < 2000
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+    then
+        jump @Smuggle_Meet_Skip
+    end
+end
+
+:Smuggle_Meet_Skip
+Text.ClearPrints()
+if not Hortic == 0
+then
+    Char.SetObjFleeOnFootTillSafe(Hortic)
+end
 Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(1000, Fade.Out)
 wait 1000
