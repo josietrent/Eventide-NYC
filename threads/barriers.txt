@@ -29,6 +29,14 @@ $BarrierTimer = 0
 6@ = 0.0   // Player Z
 7@ = 0.0   // Bridge deck min Z threshold
 
+// Wait until INIT intro completes so Toni can drive from Cochrane Dam to Portland
+while $Intro_Passed == 0
+    wait 250
+end
+
+World.SwapNearestBuildingModel(1027.25, -933.75, 15.0, 50.0, #LOD_LAND014, #INDHELIX_BARRIER)
+World.SetVisibilityOfClosestObjectOfType(1027.25, -933.75, 15.0, 50.0, #INDHELIX_BARRIER, True)
+
 // Place Staunton-end roadblocks at the foot of Callahan Bridge using generic HELIX_BARRIER (collision always loaded)
 Streaming.RequestModel(#HELIX_BARRIER)
 Streaming.RequestModel(1280) // subwaygate
