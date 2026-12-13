@@ -84,6 +84,98 @@ inline float ComputeUndergroundDepth(float x, float y, float z,
     }
   }
 
+  // North Shoreside mountain tunnel (`hill_tunnel2` at -280.3, 456.1 up
+  // through `nshore_tune` to the upper opening at -256.0, 680.0)
+  if (z >= 82.0f && z <= 182.0f && x >= -420.0f && x <= -230.0f &&
+      y >= 445.0f && y <= 690.0f) {
+    struct TunnelPt {
+      float x;
+      float y;
+      float zDeck;
+    };
+    static constexpr TunnelPt kNorthPts[] = {
+        {-280.3f, 456.1f, 88.0f},  // hill_tunnel2 south entrance
+        {-295.5f, 471.8f, 89.0f},  // hill_tunnel2 mid
+        {-325.0f, 493.0f, 91.0f},  // hill_tunnel2 north join
+        {-343.0f, 501.0f, 94.0f},  // nshore_tune entry
+        {-365.0f, 520.0f, 108.0f}, // climb curve 1
+        {-395.0f, 585.0f, 132.0f}, // west apex
+        {-355.0f, 645.0f, 154.0f}, // climb curve 2
+        {-274.0f, 652.0f, 164.5f}, // upper straight (nshore_plug)
+        {-265.0f, 657.0f, 166.7f}, // upper bend start
+        {-258.7f, 666.3f, 169.3f}, // upper bend exit
+        {-256.0f, 680.0f, 171.5f}, // tunnel opening (near -243, 676)
+    };
+    constexpr int kNumNorthPts =
+        static_cast<int>(sizeof(kNorthPts) / sizeof(kNorthPts[0]));
+    constexpr float kNorthHalfWidth = 18.0f;
+
+    float bestDistSq = kNorthHalfWidth * kNorthHalfWidth;
+    float bestS = 0.0f;
+    bool inNorthTunnel = false;
+    float totalLen = 0.0f;
+
+    for (int i = 0; i < kNumNorthPts - 1; ++i) {
+      const float x0 = kNorthPts[i].x;
+      const float y0 = kNorthPts[i].y;
+      const float z0 = kNorthPts[i].zDeck;
+      const float sx = kNorthPts[i + 1].x - x0;
+      const float sy = kNorthPts[i + 1].y - y0;
+      const float lenSq = sx * sx + sy * sy;
+      const float segLen = std::sqrt(lenSq);
+
+      float t = ((x - x0) * sx + (y - y0) * sy) / lenSq;
+      if (t < 0.0f) {
+        t = 0.0f;
+      } else if (t > 1.0f) {
+        t = 1.0f;
+      }
+
+      const float px = x0 + t * sx;
+      const float py = y0 + t * sy;
+      const float pzDeck = z0 + t * (kNorthPts[i + 1].zDeck - z0);
+      const float dx = x - px;
+      const float dy = y - py;
+      const float dSq = dx * dx + dy * dy;
+
+      if (dSq <= bestDistSq && z >= pzDeck - 3.5f && z <= pzDeck + 8.5f) {
+        bestDistSq = dSq;
+        bestS = totalLen + t * segLen;
+        inNorthTunnel = true;
+      }
+
+      totalLen += segLen;
+    }
+
+    if (inNorthTunnel) {
+      constexpr float kEntryKneeS = 35.0f;
+      constexpr float kEntryCutS = 65.0f;
+      const float exitKneeS = totalLen - 28.0f;
+      const float exitCutS = totalLen - 60.0f;
+
+      if (bestS <= 0.0f || bestS >= totalLen) {
+        return 0.0f;
+      }
+      if (bestS < kEntryKneeS) {
+        return kTunnelKnee * (bestS / kEntryKneeS);
+      }
+      if (bestS < kEntryCutS) {
+        return kTunnelKnee + (1.0f - kTunnelKnee) *
+                                 ((bestS - kEntryKneeS) /
+                                  (kEntryCutS - kEntryKneeS));
+      }
+      if (bestS > exitKneeS) {
+        return kTunnelKnee * ((totalLen - bestS) / (totalLen - exitKneeS));
+      }
+      if (bestS > exitCutS) {
+        return kTunnelKnee + (1.0f - kTunnelKnee) *
+                                 ((exitKneeS - bestS) /
+                                  (exitKneeS - exitCutS));
+      }
+      return 1.0f;
+    }
+  }
+
   if (z < -2.5f) {
     float d = (-2.5f - z) / 8.0f;
     if (d < 0.0f) {
