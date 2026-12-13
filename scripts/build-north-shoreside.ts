@@ -58,6 +58,7 @@ import {
   DIRT_BRANCH_KNOTS,
   type NorthRoutesPlan,
 } from "./north-routes.ts";
+import { generateShoresideHillTrees } from "./ns/trees.ts";
 
 export { HOSP_CENTER, HOSP_RESTART } from "./ns/core.ts";
 
@@ -2550,7 +2551,7 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
     const parsed = parseDff(await Deno.readFile(join(modelsImgDir, `${t.name}.dff`)));
     tileWorldCache.set(t.name, { verts: parsed.verts, faces: parsed.tris, origin: t.origin });
   }
-  const sampleWorldTerrainZ = (px: number, py: number): number => {
+  const sampleMeshTerrainZ = (px: number, py: number): number => {
     let best = -Infinity;
     for (const src of tileWorldCache.values()) {
       if (Math.hypot(src.origin[0] - px, src.origin[1] - py) > 280) continue;
@@ -2560,6 +2561,10 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
       if (Math.hypot(src.origin[0] - px, src.origin[1] - py) > 280) continue;
       best = Math.max(best, raycastSurfaceZ(src.verts, src.faces, src.origin[0], src.origin[1], src.origin[2], px, py));
     }
+    return best;
+  };
+  const sampleWorldTerrainZ = (px: number, py: number): number => {
+    const best = sampleMeshTerrainZ(px, py);
     return best > -1e8 ? best : field.groundZ(px, py, false);
   };
   const tele4Base: Vec3 = [-721.417, 595.184, 167.25];
@@ -3158,6 +3163,24 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
       }
     }
 
+    const existingTreeXYs: [number, number][] = [];
+    for (const ln of iplText.split(/\r?\n/)) {
+      const p = ln.trim().split(",").map((s) => s.trim());
+      if (p.length >= 4 && /^(veg|treepatch)/i.test(p[1])) {
+        existingTreeXYs.push([Number(p[2]), Number(p[3])]);
+      }
+    }
+    const hillTreeLines = generateShoresideHillTrees({
+      sampleTerrainZ: sampleMeshTerrainZ,
+      dirtRoadPolys: [DIRT_MAIN_PTS, DIRT_BRANCH_PTS],
+      roadPath: routes.roadPath,
+      westTunnelPath: routes.westTunnelPath,
+      eastTunnelPath: routes.eastTunnelPath,
+      pylonPts,
+      hospitalCenter: HOSP_CENTER,
+      existingTreeXYs,
+    });
+
     const instLines = [
       ...tiles
         .filter((b) => b.name !== "nshore_plug")
@@ -3204,6 +3227,7 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
         return `${id}, ${name}, ${wx.toFixed(2)}, ${wy.toFixed(2)}, ${wz.toFixed(2)}, 1, 1, 1, 0, 0, ${qz.toFixed(6)}, ${qw.toFixed(6)}`;
       }),
       ...routes.barrierPlacements(),
+      ...hillTreeLines,
       ...siblingLines,
     ];
 
@@ -3244,6 +3268,7 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
     removedWalls: colRes.removedWalls,
     restoredFaces: colRes.restoredFaces,
     tiles: tiles.length + 2,
+    hillTrees: hillTreeLines.length,
     totalTris,
     totalColFaces,
   };
@@ -3254,6 +3279,7 @@ if (import.meta.main) {
   console.log(
     `Built northern Shoreside Vale & Westchester County: ` +
       `patched ${res.patchedChunks} LANDne chunks (removedWalls=${res.removedWalls}, restoredFaces=${res.restoredFaces}), ` +
-      `generated/copied ${res.tiles} DFFs (${res.totalTris} custom tris, ${res.totalColFaces} COL faces).`,
+      `generated/copied ${res.tiles} DFFs (${res.totalTris} custom tris, ${res.totalColFaces} COL faces), ` +
+      `placed ${res.hillTrees} hill pine trees.`,
   );
 }
