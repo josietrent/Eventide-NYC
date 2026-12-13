@@ -747,8 +747,8 @@ const PORTAL_IPL_PLACEMENTS: Record<string, string[]> = {
     "1272, speedsign55, -273.5, 432.0, 89.11, 1, 1, 1, 0, 0, 1, 0",
     "1271, speedsign35, -287.0, 432.0, 89.11, 1, 1, 1, 0, 0, 0, 1",
     // North Shoreside hill_tunnel1 west portal (35 <-> 55)
-    "1272, speedsign55, -894.0, 599.0, 78.63, 1, 1, 1, 0, 0, -0.707107, 0.707107",
-    "1271, speedsign35, -894.0, 613.0, 78.63, 1, 1, 1, 0, 0, 0.707107, 0.707107",
+    "1271, speedsign35, -901.8, 581.0, 77.15, 1, 1, 1, 0, 0, 0, 1",
+    "1272, speedsign55, -877.8, 534.14, 67.95, 1, 1, 1, 0, 0, 1, 0",
     // North Shoreside upper tunnel portals (55 <-> 55 Interstate)
     "1272, speedsign55, -263.0, 682.0, 173.06, 1, 1, 1, 0, 0, 0, 1",
     "1272, speedsign55, -249.0, 682.0, 173.06, 1, 1, 1, 0, 0, 1, 0",

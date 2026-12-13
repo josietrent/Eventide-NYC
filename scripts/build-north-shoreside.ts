@@ -1502,7 +1502,7 @@ function generateAllTiles(
           return [last[1], last[2]];
         };
 
-        const rowFracs = [0.0, 0.25, 0.5, 0.65, 0.75, 0.82, 0.88, 0.94, 1.0];
+        const rowFracs = [0.0, 0.04, 0.08, 0.14, 0.22, 0.35, 0.5, 0.7, 0.85, 1.0];
         const grid: Vec3[][] = appXs.map((x) => {
           const [yS, zS] = southEdgeYZ(x);
           const [yRim, zRim] = field.southRimYZ(x);
@@ -1511,7 +1511,7 @@ function generateAllTiles(
             Math.min(1, (x - -375.0) / (-317.0 - -375.0)),
           );
           const yN = lerp(yRim, 434.5, blend);
-          const zN = lerp(Math.min(zRim, 114.0), 87.55, blend);
+          const zN = lerp(Math.min(zRim, 122.0), 87.55, blend);
           return rowFracs.map((f) => {
             const wy = lerp(yS, yN, f);
             const wz = lerp(zS, zN, f);
@@ -2120,7 +2120,11 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
   );
   const nshoreTunTxd = rwChunk(
     0x16,
-    concat([txdHeaderStruct, ...nshoreTunTexChunks]),
+    concat([
+      txdHeaderStruct,
+      ...nshoreTunTexChunks,
+      rwChunk(0x03, new Uint8Array(0)),
+    ]),
   );
   await Deno.writeFile(join(modelsImgDir, "nshoretun.txd"), nshoreTunTxd);
 
@@ -2301,15 +2305,20 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
     const FONT: Record<string, string[]> = {
       A: ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
       C: ["01111", "10000", "10000", "10000", "10000", "10000", "01111"],
+      D: ["11110", "10001", "10001", "10001", "10001", "10001", "11110"],
       E: ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
+      G: ["01111", "10000", "10000", "10111", "10001", "10001", "01110"],
       H: ["10001", "10001", "10001", "11111", "10001", "10001", "10001"],
       I: ["01110", "00100", "00100", "00100", "00100", "00100", "01110"],
       L: ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
       M: ["10001", "11011", "10101", "10101", "10001", "10001", "10001"],
+      N: ["10001", "11001", "10101", "10011", "10001", "10001", "10001"],
+      O: ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
       R: ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
       S: ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
       T: ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
       U: ["10001", "10001", "10001", "10001", "10001", "10001", "01110"],
+      V: ["10001", "10001", "10001", "10001", "10001", "01010", "00100"],
       W: ["10001", "10001", "10001", "10101", "10101", "11011", "10001"],
       X: ["10001", "10001", "01010", "00100", "01010", "10001", "10001"],
       Y: ["10001", "10001", "01010", "00100", "00100", "00100", "00100"],
@@ -2324,8 +2333,9 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
     const renderGuideSign = (
       bg: [number, number, number],
       lines: { text: string; scale: number; y: number }[],
+      W = 256,
+      H = 128,
     ): Uint8Array => {
-      const W = 256, H = 128;
       const rgba = new Uint8Array(W * H * 4);
       for (let y = 0; y < H; y++) {
         for (let x = 0; x < W; x++) {
@@ -2403,6 +2413,55 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
       },
     ]);
     await Deno.writeFile(join(modelsImgDir, "nshoresigns.txd"), signsTxd);
+
+    // Patch sr_6 in localsignsub.txd (Cochrane Dam / Cedar Grove / Witchita Gardens + Westchester ^)
+    {
+      const localTxd = imgReader.read("localsignsub.txd");
+      const ldv = new DataView(localTxd.buffer, localTxd.byteOffset, localTxd.byteLength);
+      const texDictEnd = 12 + ldv.getUint32(4, true);
+      const sr6SingleTxd = buildRw33Txd([
+        {
+          name: "sr_6",
+          width: 256,
+          height: 256,
+          rgba: renderGuideSign(
+            [18, 64, 42],
+            [
+              { text: "^  WESTCHESTER  ^", scale: 2, y: 26 },
+              { text: "COCHRANE DAM", scale: 2, y: 84 },
+              { text: "CEDAR GROVE", scale: 2, y: 142 },
+              { text: "WITCHITA GARDENS", scale: 2, y: 200 },
+            ],
+            256,
+            256,
+          ),
+          opaque: true,
+        },
+      ]);
+      const newSr6Chunk = sr6SingleTxd.subarray(28, sr6SingleTxd.length - 12);
+      const outParts: Uint8Array[] = [];
+      let p = 28;
+      outParts.push(localTxd.subarray(12, 28));
+      while (p + 12 <= texDictEnd) {
+        const t = ldv.getUint32(p, true);
+        const s = ldv.getUint32(p + 4, true);
+        const chunk = localTxd.subarray(p, p + 12 + s);
+        if (t === 0x15) {
+          const nm = dec
+            .decode(localTxd.subarray(p + 32, p + 64))
+            .replace(/\0.*/, "")
+            .toLowerCase();
+          outParts.push(nm === "sr_6" ? newSr6Chunk : chunk);
+        } else {
+          outParts.push(chunk);
+        }
+        p += 12 + s;
+      }
+      await Deno.writeFile(
+        join(modelsImgDir, "localsignsub.txd"),
+        rwChunk(0x16, concat(outParts)),
+      );
+    }
 
     const makeGuideSignDff = async (name: string, texName: string, modelId: number) => {
       const mb = createMeshBuilder([0, 0, 0], field, false);
@@ -2575,40 +2634,8 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
       return [p[0] + (-dy / len) * dist, p[1] + (dx / len) * dist, p[2] + 0.16];
     });
 
-  const wPts = routes.westTunnelPath.pts;
-  const iWestMid = Math.floor((wPts.length - 1) / 2);
-  const westMidPt = wPts[iWestMid];
-  const westJoin = routes.roadPath.pts[0];
-  const roadOrigins: Record<string, Vec3> = {
-    nshore_rd01: [-200.0, 840.0, 164.0],
-    nshore_rd02: [55.0, 1005.0, 160.0],
-    nshore_rd03: [305.0, 1005.0, 160.0],
-    nshore_rd04: [520.0, 1145.0, 164.0],
-    nshore_tunw1: [
-      (wPts[0][0] + westMidPt[0]) * 0.5,
-      (wPts[0][1] + westMidPt[1]) * 0.5,
-      (wPts[0][2] + westMidPt[2]) * 0.5,
-    ],
-    nshore_tunw2: [
-      (westMidPt[0] + westJoin[0]) * 0.5,
-      (westMidPt[1] + westJoin[1]) * 0.5,
-      (westMidPt[2] + westJoin[2]) * 0.5,
-    ],
-    nshore_tune: [-325.0, 540.0, 120.0],
-  };
-  const pathLines: string[] = [
-    ...buildPathBlock("car", 3167, "nshore_rd01", roadOrigins.nshore_rd01, rPts.slice(0, iC1 + 1), 2, 2, true, true),
-    ...buildPathBlock("ped", 3167, "nshore_rd01", roadOrigins.nshore_rd01, offsetSidewalk(rPts.slice(0, iC1 + 1), 11.8), 1, 1, true, true),
-    ...buildPathBlock("car", 3168, "nshore_rd02", roadOrigins.nshore_rd02, rPts.slice(iC1, iC2 + 1), 2, 2, true, true),
-    ...buildPathBlock("ped", 3168, "nshore_rd02", roadOrigins.nshore_rd02, offsetSidewalk(rPts.slice(iC1, iC2 + 1), 11.8), 1, 1, true, true),
-    ...buildPathBlock("car", 3169, "nshore_rd03", roadOrigins.nshore_rd03, rPts.slice(iC2, iC3 + 1), 2, 2, true, true),
-    ...buildPathBlock("ped", 3169, "nshore_rd03", roadOrigins.nshore_rd03, offsetSidewalk(rPts.slice(iC2, iC3 + 1), 11.8), 1, 1, true, true),
-    ...buildPathBlock("car", 3170, "nshore_rd04", roadOrigins.nshore_rd04, rPts.slice(iC3, iEnd + 1), 2, 2, true, false),
-    ...buildPathBlock("ped", 3170, "nshore_rd04", roadOrigins.nshore_rd04, offsetSidewalk(rPts.slice(iC3, iEnd + 1), 11.8), 1, 1, true, false),
-    ...buildPathBlock("car", 3174, "nshore_tunw1", roadOrigins.nshore_tunw1, wPts.slice(0, iWestMid + 1), 1, 1, true, true),
-    ...buildPathBlock("car", 3175, "nshore_tunw2", roadOrigins.nshore_tunw2, wPts.slice(iWestMid), 1, 1, true, true),
-    ...buildPathBlock("car", 3176, "nshore_tune", roadOrigins.nshore_tune, routes.eastTunnelPath.pts, 1, 1, true, true),
-  ];
+  // Disabled custom path blocks in generic.IDE pending 0x00429CAA PreparePathDataForType fix.
+  const pathLines: string[] = [];
 
   // Strip any existing managed path blocks (3167..3176) before appending updated ones
   const nlIde = patchedIdeObjs.includes("\r\n") ? "\r\n" : "\n";

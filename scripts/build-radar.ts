@@ -87,16 +87,16 @@ function decodeVanillaRadarTxd(txdBuf: Uint8Array): Uint8Array | null {
     const t = dv.getUint32(p, true);
     const sz = dv.getUint32(p + 4, true);
     if (t === 0x15) {
-      // TextureNative -> Struct
+      // TextureNative (0x15, 12B) -> Struct (0x01, 12B) -> raster header
       const ras = p + 12 + 12;
-      const dxt = dec.decode(txdBuf.subarray(ras + 84, ras + 88));
-      const w = dv.getUint16(ras + 88, true);
-      const h = dv.getUint16(ras + 90, true);
-      const bpp = txdBuf[ras + 92];
-      const dataSz = dv.getUint32(ras + 100, true);
-      const pxStart = ras + 104;
+      const w = dv.getUint16(ras + 80, true);
+      const h = dv.getUint16(ras + 82, true);
+      const bpp = txdBuf[ras + 84];
+      const dxt = txdBuf[ras + 87];
+      const dataSz = dv.getUint32(ras + 88, true);
+      const pxStart = ras + 92;
       if (w === TILE_W && h === TILE_H) {
-        if (dxt === "DXT1") {
+        if (dxt === 1) {
           return decodeDxt1(txdBuf.subarray(pxStart, pxStart + dataSz), w, h);
         }
         if (bpp === 32 && pxStart + w * h * 4 <= txdBuf.length) {
@@ -105,7 +105,7 @@ function decodeVanillaRadarTxd(txdBuf: Uint8Array): Uint8Array | null {
             out[i * 4] = txdBuf[pxStart + i * 4 + 2];
             out[i * 4 + 1] = txdBuf[pxStart + i * 4 + 1];
             out[i * 4 + 2] = txdBuf[pxStart + i * 4];
-            out[i * 4 + 3] = 255;
+            out[i * 4 + 3] = txdBuf[pxStart + i * 4 + 3];
           }
           return out;
         }
@@ -154,13 +154,14 @@ function setPixel(
   r: number,
   g: number,
   b: number,
+  a = 211,
 ) {
   if (px < 0 || px >= TILE_W || py < 0 || py >= TILE_H) return;
   const idx = (py * TILE_W + px) * 4;
   rgba[idx] = r;
   rgba[idx + 1] = g;
   rgba[idx + 2] = b;
-  rgba[idx + 3] = 255;
+  rgba[idx + 3] = a;
 }
 
 export async function patchNorthRadarTiles(
@@ -213,10 +214,10 @@ export async function patchNorthRadarTiles(
     if (!rgba) {
       rgba = new Uint8Array(TILE_W * TILE_H * 4);
       for (let i = 0; i < TILE_W * TILE_H; i++) {
-        rgba[i * 4] = 38;
-        rgba[i * 4 + 1] = 56;
-        rgba[i * 4 + 2] = 74;
-        rgba[i * 4 + 3] = 255;
+        rgba[i * 4] = 204;
+        rgba[i * 4 + 1] = 145;
+        rgba[i * 4 + 2] = 71;
+        rgba[i * 4 + 3] = 0;
       }
     }
 
@@ -230,25 +231,15 @@ export async function patchNorthRadarTiles(
       for (let px = 0; px < TILE_W; px++) {
         const wx = xMin + ((px + 0.5) / TILE_W) * 500;
 
-        // 1. Paint Westchester / North Shoreside landmass & cliff coast
+        // 1. Paint Westchester / North Shoreside landmass in vanilla Shoreside orange (#CC9147, A=211)
         if (wx >= -860.0 && wx <= 838.0) {
           const [yRim] = field.southRimYZ(wx);
           const yNorth = field.northEdgeY(wx);
           if (wy >= yRim - 4.0 && wy <= yNorth) {
-            const gz = field.groundZ(wx, wy, false);
-            const coastDist = yNorth - wy;
-            if (coastDist < 12.0 || wx > 820.0) {
-              setPixel(rgba, px, py, 92, 90, 82); // coastal cliff rock
-            } else {
-              const t = Math.max(0, Math.min(1, (gz - 40.0) / 150.0));
-              setPixel(
-                rgba,
-                px,
-                py,
-                Math.round(lerp(72, 102, t)),
-                Math.round(lerp(96, 128, t)),
-                Math.round(lerp(56, 74, t)),
-              );
+            const idx = (py * TILE_W + px) * 4;
+            // Only fill where vanilla tile was transparent water so existing Shoreside roads stay intact
+            if (rgba[idx + 3] < 40) {
+              setPixel(rgba, px, py, 204, 145, 71, 211);
             }
           }
         }
@@ -265,38 +256,31 @@ export async function patchNorthRadarTiles(
             wx > HOSP_CENTER[0] + 24.0 ||
             wy < HOSP_CENTER[1] - 22.0 ||
             wy > HOSP_CENTER[1] + 22.0;
-          setPixel(rgba, px, py, border ? 95 : 168, border ? 95 : 170, border ? 102 : 176);
+          setPixel(rgba, px, py, border ? 140 : 235, border ? 96 : 180, border ? 45 : 105, 230);
         }
 
-        // 3. Paint Hospital spur road (276, 945..1037)
+        // 3. Paint Hospital spur road (276, 945..1037) as vanilla road cutout (low alpha)
         const dSpur = distToPolyline(wx, wy, spurPts);
         if (dSpur.dist <= 9.0) {
           const edge = dSpur.dist > 6.0;
-          setPixel(rgba, px, py, edge ? 122 : 44, edge ? 122 : 44, edge ? 128 : 48);
+          setPixel(rgba, px, py, 204, 145, 71, edge ? 70 : 0);
         }
 
-        // 4. Paint 4-lane I-287 highway
+        // 4. Paint 4-lane I-287 highway as vanilla road cutout
         const dHwy = distToPolyline(wx, wy, routes.roadPath.pts);
         if (dHwy.dist <= 13.5) {
           const edge = dHwy.dist > 10.0;
-          setPixel(rgba, px, py, edge ? 128 : 40, edge ? 128 : 40, edge ? 134 : 44);
+          setPixel(rgba, px, py, 204, 145, 71, edge ? 70 : 0);
         }
 
-        // 5. Paint West & East Tunnels (dashed underground bore, solid open approaches)
+        // 5. Paint West & East Tunnels (dashed underground bore, solid cutout open approaches)
         const dWest = distToPolyline(wx, wy, routes.westTunnelPath.pts);
         if (dWest.dist <= 9.0) {
           const isOpen = wx >= -288.0;
           const dash = Math.floor(dWest.s / 14.0) % 2 === 0;
           if (isOpen || dash) {
             const edge = dWest.dist > 6.0;
-            setPixel(
-              rgba,
-              px,
-              py,
-              edge ? 112 : isOpen ? 42 : 76,
-              edge ? 112 : isOpen ? 42 : 76,
-              edge ? 118 : isOpen ? 46 : 84,
-            );
+            setPixel(rgba, px, py, 204, 145, 71, isOpen ? (edge ? 70 : 0) : (edge ? 140 : 100));
           }
         }
         const dEast = distToPolyline(wx, wy, routes.eastTunnelPath.pts);
@@ -305,26 +289,19 @@ export async function patchNorthRadarTiles(
           const dash = Math.floor(dEast.s / 14.0) % 2 === 0;
           if (isOpen || dash) {
             const edge = dEast.dist > 6.0;
-            setPixel(
-              rgba,
-              px,
-              py,
-              edge ? 112 : isOpen ? 42 : 76,
-              edge ? 112 : isOpen ? 42 : 76,
-              edge ? 118 : isOpen ? 46 : 84,
-            );
+            setPixel(rgba, px, py, 204, 145, 71, isOpen ? (edge ? 70 : 0) : (edge ? 140 : 100));
           }
         }
         const dSouth = distToPolyline(wx, wy, southAppPts);
         if (dSouth.dist <= 9.0) {
           const edge = dSouth.dist > 6.0;
-          setPixel(rgba, px, py, edge ? 112 : 42, edge ? 112 : 42, edge ? 118 : 46);
+          setPixel(rgba, px, py, 204, 145, 71, edge ? 70 : 0);
         }
       }
     }
 
     const txdBytes = buildRw33Txd([
-      { name: tileName, width: TILE_W, height: TILE_H, rgba, opaque: true },
+      { name: tileName, width: TILE_W, height: TILE_H, rgba, opaque: false },
     ]);
     await Deno.writeFile(join(outDir, `${tileName}.txd`), txdBytes);
     written++;

@@ -198,18 +198,35 @@ export function buildNorthRoutesPlan(
     ...UPLAND_ROAD_KNOTS,
   ];
 
-  // Underground mountain tunnel (`eastTunnelPath` x <= -250) must NOT trench
-  // the mountain down to roadZ; only trench its open surface exit (x > -250).
+  // Underground mountain tunnels (`westTunnelPath` x <= -295, `eastTunnelPath` x <= -250)
+  // must NOT trench the mountain down to roadZ; only trench their open surface exits.
+  const westExitPts = westTunnelPath.pts.filter((p) => p[0] > -295.0);
   const eastExitPts = eastTunnelPath.pts.filter((p) => p[0] > -250.0);
   const allCorridorPaths: DensePath[] = [
     uplandPath,
-    westTunnelPath,
+    ...(westExitPts.length >= 2
+      ? [{ ...westTunnelPath, pts: westExitPts }]
+      : []),
     ...(eastExitPts.length >= 2
       ? [{ ...eastTunnelPath, pts: eastExitPts }]
       : []),
   ];
 
+  const westBorePts = westTunnelPath.pts.filter((p) => p[0] >= -845.0 && p[0] <= -300.0);
+  const eastBorePts = eastTunnelPath.pts.filter((p) => p[1] >= 515.0 && p[1] <= 660.0);
+
   const trench = (x: number, y: number, z: number, isLod: boolean): number => {
+    if (!isLod) {
+      for (const borePts of [westBorePts, eastBorePts]) {
+        if (borePts.length >= 2) {
+          const hit = closestOnPolyline2D(x, y, borePts);
+          if (hit.dist < 22.0) {
+            const w = 1.0 - smoothstep(12.0, 22.0, hit.dist);
+            z = Math.max(z, lerp(z, hit.z + 14.5, w));
+          }
+        }
+      }
+    }
     if (isLod) return z;
 
     let bestDist = Infinity;
@@ -741,7 +758,7 @@ export function buildNorthRoutesPlan(
         ],
         build: (mb, field) => {
           renderRibbon(mb, field, westTunnelPath, 0, iWestMid, {
-            enclosedTube: true,
+            enclosedFn: () => true,
           });
         },
       },
@@ -764,7 +781,7 @@ export function buildNorthRoutesPlan(
             iWestMid,
             westTunnelPath.pts.length - 1,
             {
-              enclosedTube: true,
+              enclosedFn: (midP) => midP[0] < -288.0,
               skipLeftCurb: (p) => p[0] >= -260.0,
               skipRightCurb: (p) => p[0] >= -260.0,
             },
