@@ -2525,14 +2525,26 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
         sampled.push(worldPts[idx]);
       }
     }
+    // GTA III requires type=2 (internal) nodes FIRST, then type=1 (external) nodes, then type=0 (unused).
+    const ordered: { pt: Vec3; type: number; next: number }[] = [];
+    const n = sampled.length;
+    if (n >= 3) {
+      const iStart = extStart ? 1 : 0;
+      const iEndIdx = extEnd ? n - 2 : n - 1;
+      for (let i = iStart; i <= iEndIdx; i++) {
+        ordered.push({ pt: sampled[i], type: 2, next: i === iStart ? -1 : ordered.length - 1 });
+      }
+      if (extStart) ordered.push({ pt: sampled[0], type: 1, next: 0 });
+      if (extEnd) ordered.push({ pt: sampled[n - 1], type: 1, next: iEndIdx - iStart });
+    } else {
+      for (let i = 0; i < n; i++) {
+        ordered.push({ pt: sampled[i], type: 2, next: i === 0 ? -1 : i - 1 });
+      }
+    }
     const out: string[] = [`${kind}, ${id}, ${name}`];
     for (let i = 0; i < 12; i++) {
-      if (i < sampled.length) {
-        const pt = sampled[i];
-        const isExt = (i === 0 && extStart) || (i === sampled.length - 1 && extEnd);
-        const type = isExt ? 1 : 2;
-        // Root internal node sits at index 1 (next = -1); external node 0 links to 1 (type 1 never has next = -1 in GTA III).
-        const next = i === 1 ? -1 : i === 0 ? 1 : i - 1;
+      if (i < ordered.length) {
+        const { pt, type, next } = ordered[i];
         const lx = Math.round((pt[0] - origin[0]) * 16);
         const ly = Math.round((pt[1] - origin[1]) * 16);
         const lz = Math.round((pt[2] - origin[2]) * 16);
