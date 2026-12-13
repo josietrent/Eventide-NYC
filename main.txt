@@ -71,11 +71,11 @@ end
 Game.SetMaxWantedLevel(2)
 set_deatharrest_state 0
 Clock.SetTimeOfDay(20, 0)
-Streaming.LoadCollision(LevelName.Industrial)
+Streaming.LoadCollision(LevelName.Suburban)
 Camera.DoFade(0, Fade.Out)
-// Spawn the player
-$player = Player.Create(0, 933.66, -252.64, 4.50)
-Player.SetHeading($player, 287.49)
+// Spawn the player at Cochrane Dam Power Substation (Chapter 9 Lewey Lake escape)
+$player = Player.Create(0, -1142.00, 328.00, 3.41)
+Player.SetHeading($player, 180.0)
 $scplayer = Player.GetChar($player)
 Camera.SetBehindPlayer()
 wait 0
@@ -114,9 +114,7 @@ wait 0
 // Loads game shit
 LoadGameAssets()
 
-// Spawns the Callahn Bridge Barrier
-World.SwapNearestBuildingModel(1027.25, -933.75, 15.0, 50.0, #LOD_LAND014, #INDHELIX_BARRIER)
-World.SetVisibilityOfClosestObjectOfType(1027.25, -933.75, 15.0, 50.0, #INDHELIX_BARRIER, True)
+// Spawns the Callahan Bridge Barrier once intro finishes (moved to threads/barriers.txt so INIT can cross from Cochrane Dam)
 
 // All done! Run 4-shot skippable Cold Open synced to audio/EC/Intro.mp3 (88.01 s) via wall-clock RsTimer()
 Player.SetControl($player, False)
@@ -139,22 +137,22 @@ end
 
 1@ = 0
 Streaming.LoadScene(1010.0, -933.0, 20.0)
-Camera.SetFixedPosition(1072.0, -952.0, 24.5, 0.0, 0.0, 0.0)
-Camera.PointAtPoint(1015.0, -933.0, 16.5, SwitchType.JumpCut)
+Camera.SetFixedPosition(1072.0, -952.0, 44.0, 0.0, 0.0, 0.0)
+Camera.PointAtPoint(600.0, -932.0, 38.0, SwitchType.JumpCut)
 Camera.SetFadingColor(40, 0, 70)
 play_audio_stream_1channel "audio/EC/Intro.mp3", False, 1.0
 Memory.CallFunctionReturn(0x584890, 0, 0, 2@)
 Camera.DoFade(1200, Fade.In)
 
-// Shot 1 (0.0s - 23.4s): Callahan Bridge & #INDHELIX_BARRIER slow glide
+// Shot 1 (0.0s - 23.4s): Start in Portland and glide west over Callahan Bridge & offramp to Staunton west shore road (-83.2, -931.4)
 0@ = 800
 gosub @ColdOpen_WaitUntil
 if 1@ == 0
 then
     Text.Print('INTD01', 1900, 1) // "You need to rest."
     Camera.SetInterpolationParameters(0.0, 22000)
-    Camera.SetFixedPosition(835.0, -952.0, 48.0, 0.0, 0.0, 0.0)
-    Camera.PointAtPoint(600.0, -932.0, 38.0, SwitchType.Interpolation)
+    Camera.SetFixedPosition(-83.2, -931.4, 34.0, 0.0, 0.0, 0.0)
+    Camera.PointAtPoint(-83.2, -780.0, 29.0, SwitchType.Interpolation)
 end
 
 0@ = 3800
@@ -199,23 +197,15 @@ then
     Text.Print('INTD07', 2600, 1) // "You don't mean Claymoore?"
 end
 
-// Shot 2 (23.4s - 48.0s): Chinatown -> Trenton -> Red Light high aerial pan
+// Shot 2 (23.4s - 48.0s): Turn right (north) up Staunton's west shore road (-83.2) and follow the curve onto the Lift Bridge approach
 0@ = 23400
 gosub @ColdOpen_WaitUntil
 if 1@ == 0
 then
-    Streaming.LoadScene(920.0, -640.0, 30.0)
-    Camera.SetFixedPosition(850.0, -820.0, 78.0, 0.0, 0.0, 0.0)
-    Camera.PointAtPoint(970.0, -610.0, 24.0, SwitchType.JumpCut)
-end
-
-0@ = 23600
-gosub @ColdOpen_WaitUntil
-if 1@ == 0
-then
-    Camera.SetInterpolationParameters(0.0, 24200)
-    Camera.SetFixedPosition(945.0, -450.0, 72.0, 0.0, 0.0, 0.0)
-    Camera.PointAtPoint(1080.0, -340.0, 22.0, SwitchType.Interpolation)
+    Streaming.LoadScene(-83.2, -680.0, 26.0)
+    Camera.SetInterpolationParameters(0.0, 11500)
+    Camera.SetFixedPosition(-83.2, -608.9, 34.0, 0.0, 0.0, 0.0)
+    Camera.PointAtPoint(-63.3, -550.3, 30.0, SwitchType.Interpolation)
 end
 
 0@ = 23800
@@ -232,6 +222,15 @@ then
     Text.Print('INTD09', 2000, 1) // "I had a headache."
 end
 
+0@ = 35000
+gosub @ColdOpen_WaitUntil
+if 1@ == 0
+then
+    Camera.SetInterpolationParameters(0.0, 6400)
+    Camera.SetFixedPosition(-50.0, -545.0, 42.0, 0.0, 0.0, 0.0)
+    Camera.PointAtPoint(-140.0, -632.0, 46.0, SwitchType.Interpolation)
+end
+
 0@ = 36300
 gosub @ColdOpen_WaitUntil
 if 1@ == 0
@@ -246,14 +245,23 @@ then
     Text.Print('INTD11', 4800, 1) // "He asked me to see you, even though I... I don't do this anymore."
 end
 
-// Shot 3 (48.0s - 67.55s): St. Mark's & Harwood / WKWS roof drift
+0@ = 41500
+gosub @ColdOpen_WaitUntil
+if 1@ == 0
+then
+    Camera.SetInterpolationParameters(0.0, 6300)
+    Camera.SetFixedPosition(-140.0, -632.0, 58.0, 0.0, 0.0, 0.0)
+    Camera.PointAtPoint(-420.0, -632.0, 48.0, SwitchType.Interpolation)
+end
+
+// Shot 3 (48.0s - 67.55s): Fly above the Lift Bridge and across Pike Creek toward Cochrane Dam
 0@ = 48000
 gosub @ColdOpen_WaitUntil
 if 1@ == 0
 then
-    Streaming.LoadScene(1010.0, -160.0, 28.0)
-    Camera.SetFixedPosition(1090.0, -280.0, 66.0, 0.0, 0.0, 0.0)
-    Camera.PointAtPoint(1010.0, -60.0, 20.0, SwitchType.JumpCut)
+    Streaming.LoadScene(-620.0, -420.0, 35.0)
+    Camera.SetFixedPosition(-140.0, -632.0, 58.0, 0.0, 0.0, 0.0)
+    Camera.PointAtPoint(-680.0, -280.0, 32.0, SwitchType.JumpCut)
 end
 
 0@ = 48300
@@ -261,8 +269,8 @@ gosub @ColdOpen_WaitUntil
 if 1@ == 0
 then
     Camera.SetInterpolationParameters(0.0, 19050)
-    Camera.SetFixedPosition(995.0, -120.0, 54.0, 0.0, 0.0, 0.0)
-    Camera.PointAtPoint(1160.0, -200.0, 22.0, SwitchType.Interpolation)
+    Camera.SetFixedPosition(-1090.0, 210.0, 48.0, 0.0, 0.0, 0.0)
+    Camera.PointAtPoint(-1142.0, 328.0, 12.0, SwitchType.Interpolation)
 end
 
 0@ = 49600
@@ -293,24 +301,24 @@ then
     Text.Print('INTD15', 4850, 1) // "Even writers... like you."
 end
 
-// Shot 4 (67.55s - 88.0s): Portland Beach descent & narrator bridge
+// Shot 4 (67.55s - 88.0s): Look down on Cochrane Dam Power Substation, then dip & pivot to Toni
 0@ = 67550
 gosub @ColdOpen_WaitUntil
 if 1@ == 0
 then
-    Streaming.LoadScene(935.0, -240.0, 5.0)
-    Camera.SetFixedPosition(972.0, -206.0, 22.0, 0.0, 0.0, 0.0)
-    Camera.PointAtPoint(934.0, -245.0, 5.2, SwitchType.JumpCut)
+    Streaming.LoadScene(-1142.0, 328.0, 4.0)
+    Camera.SetFixedPosition(-1095.0, 275.0, 32.0, 0.0, 0.0, 0.0)
+    Camera.PointAtPoint(-1142.0, 328.0, 6.0, SwitchType.JumpCut)
 end
 
-0@ = 67750
+0@ = 71000
 gosub @ColdOpen_WaitUntil
 if 1@ == 0
 then
     Text.Print('INTN01', 4650, 1)
-    Camera.SetInterpolationParameters(0.0, 19750)
-    Camera.SetFixedPosition(937.48, -251.44, 5.55, 0.0, 0.0, 0.0)
-    Camera.PointAtPoint(933.66, -252.64, 5.15, SwitchType.Interpolation)
+    Camera.SetInterpolationParameters(0.0, 16500)
+    Camera.SetFixedPosition(-1136.50, 321.50, 5.20, 0.0, 0.0, 0.0)
+    Camera.PointAtPoint(-1142.00, 328.00, 4.10, SwitchType.Interpolation)
 end
 
 0@ = 72600
@@ -346,7 +354,7 @@ while Camera.GetFadingStatus()
     wait 0
 end
 Hud.SwitchWidescreen(False)
-Streaming.LoadScene(933.66, -252.64, 4.50)
+Streaming.LoadScene(-1142.00, 328.00, 3.41)
 Camera.RestoreJumpcut()
 Camera.DoFade(800, Fade.In)
 while Camera.GetFadingStatus()
@@ -362,7 +370,7 @@ start_new_script @CarHealth
 start_new_script @Packing // fudge 😏😈
 start_new_script @Barrier
 
-Text.Print('BEACH', 5000, 1)
+Text.Print('FINDCAR', 5000, 1)
 Player.SetControl($player, True)
 $ColdOpenDone = 1
 // Terminate the main initialization thread cleanly now that setup is complete
@@ -377,14 +385,17 @@ terminate_this_script
 {$INCLUDE_ONCE utils/assets.txt}
 {$INCLUDE_ONCE utils/garages.txt}
 
-// Spawn a Canyonero near in front of the player
-Streaming.RequestModel(#LANDSTAL)
+// Spawn Zoey's black 2011 Chrysler 200 (#MAFIA) at the Cochrane Dam turnout
+Streaming.RequestModel(#MAFIA)
 Streaming.LoadAllModelsNow()
-wait 0
-World.ClearArea(935.2039, -218.0919, 4.956, 6.0, True)
-$Canyonero = Car.Create(#LANDSTAL, 935.2039, -218.0919, 4.956)
-Car.SetHeading($Canyonero, 110)
-$MissionTriggerBlip = Blip.AddForCoord(774.45, -880.88, 14.74)
+while not Streaming.HasModelLoaded(#MAFIA)
+    wait 0
+end
+World.ClearArea(-1183.70, 312.83, 3.43, 6.0, True)
+$Chrysler = Car.Create(#MAFIA, -1183.70, 312.83, 3.43)
+Car.SetHeading($Chrysler, 180.0)
+$MissionTriggerBlip = Blip.AddForCar($Chrysler)
+Blip.ChangeColor($MissionTriggerBlip, BlipColor.Yellow)
 $MissionTriggerSphere = Sphere.Create(774.45, -880.88, 14.74, 3.0)
 return
 
@@ -443,49 +454,46 @@ while $OnCarMission == 0
         $onmission == false
         $Intro_Passed == false
     then
+        if or
+            $Chrysler == 0
+            not Car.IsStillAlive($Chrysler)
+            Car.IsInWater($Chrysler)
+        then
+            if not $MissionTriggerBlip == 0
+            then
+                Blip.Remove($MissionTriggerBlip)
+                $MissionTriggerBlip = 0
+            end
+            if not $Chrysler == 0
+            then
+                Car.Delete($Chrysler)
+                $Chrysler = 0
+            end
+            Streaming.RequestModel(#MAFIA)
+            Streaming.LoadAllModelsNow()
+            while not Streaming.HasModelLoaded(#MAFIA)
+                wait 0
+            end
+            World.ClearArea(-1183.70, 312.83, 3.43, 6.0, True)
+            $Chrysler = Car.Create(#MAFIA, -1183.70, 312.83, 3.43)
+            Car.SetHeading($Chrysler, 180.0)
+            $MissionTriggerBlip = Blip.AddForCar($Chrysler)
+            Blip.ChangeColor($MissionTriggerBlip, BlipColor.Yellow)
+        end
+
         if and
             Player.CanStartMission($player)
-            Player.LocateOnFoot3D($player, 774.45, -880.88, 14.74, 3.0, 3.0, 3.0, False)
+            Player.IsInCar($player, $Chrysler)
         then
-            Blip.Remove($MissionTriggerBlip)
-            Sphere.Remove($MissionTriggerSphere)
-            Player.SetControl($player, False)
-            Hud.SwitchWidescreen(True)
-            Text.PrintBigString("Nowhere Like Home...", 5000, TextStyle.BottomRight)
-            Camera.SetFixedPosition(782.0, -878.0, 16.5, 0.0, 0.0, 0.0)
-            Camera.PointAtPoint(700.0, -900.0, 15.0, SwitchType.JumpCut)
-            wait 0
-            Camera.SetInterpolationParameters(0.0, 3500)
-            Camera.SetFixedPosition(772.0, -882.0, 16.2, 0.0, 0.0, 0.0)
-            Camera.PointAtPoint(650.0, -915.0, 17.5, SwitchType.Interpolation)
-            // TODO (Option A Voiced Narration): play_audio_stream_1channel "audio/EC/<narration>.wav", False, 1.0 + timed subtitles (see docs/intro_narration.md)
-            TIMERA = 0
-            while TIMERA < 3500
-                wait 0
-                if or
-                    Pad.IsKeyPressed(KeyCode.Space)
-                    Pad.IsKeyPressed(KeyCode.Return)
-                    Pad.IsKeyPressed(KeyCode.LeftShift)
-                    Pad.IsKeyPressed(KeyCode.F)
-                then
-                    break
-                end
+            if not $MissionTriggerBlip == 0
+            then
+                Blip.Remove($MissionTriggerBlip)
+                $MissionTriggerBlip = 0
             end
-            Camera.SetFadingColor(40, 0, 70)
-            Camera.DoFade(1500, Fade.Out)
-            wait 1500
-            Hud.SwitchWidescreen(False)
-            Camera.RestoreJumpcut()
+            Text.PrintBigString("Nowhere Like Home...", 5000, TextStyle.BottomRight)
             $OnCarMission = 1
             stream_custom_script "INIT.cm"
             break
-        end
-        if and
-            0@ == 0
-            Player.LocateAnyMeans3D($player, 774.45, -880.88, 14.74, 17.0, 17.0, 10.0, False)
-        then
-            Text.Print('MARKERW', 3000, 0) // Walk into the blue marker to continue.
-            0@ = 1
         end
     end
 end
