@@ -88,6 +88,15 @@ while true
             Game.HasSaveGameFinished()
         then
             wait 250
+            if $ZoeyActive == 0
+            then
+                $ZoeyActive = 1
+                Char.Undress($scplayer, 'MARIA')
+                wait 0
+                Streaming.LoadAllModelsNow()
+                wait 0
+                Char.Dress($scplayer)
+            end
             Player.SetControl($player, True)
         else
             jump @WAIT_FOR_SAVE_ST
