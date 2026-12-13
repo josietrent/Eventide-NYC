@@ -131,6 +131,11 @@ Path.SwitchRoadsOff(-90.0, -625.0, 24.5, -58.0, -580.0, 26.0)
 Path.SwitchRoadsOff(-85.0, -645.0, 25.5, 40.0, -520.0, 41.0)
 Path.SwitchRoadsOff(-545.0, -645.0, 39.0, -20.0, -618.0, 46.0)
 
+// Wait until INIT intro completes so Toni can drive across Lift Bridge from Cochrane Dam
+while $Intro_Passed == 0
+    wait 250
+end
+
 World.ClearArea(532.38, 99.51, -20.12, 12.0, True)
 
 // Porter Tunnel junction (tunl_t2n SW branch toward Shoreside, at ~532.38, 99.51, -20.12)
