@@ -60,6 +60,25 @@ const H_GRID: readonly string[] = [
   "..~~~~~~~~~~~~..",
 ];
 
+const G_GRID: readonly string[] = [
+  "..~~~~~~~~~~~~..",
+  ".~###########~~.",
+  "~~#OOOOOOOOO##~~",
+  "~~#OOOOOOOOOO#~~",
+  "~~#OOO########~~",
+  "~~#OOO#~~~~~~~~~",
+  "~~#OOO#~~#####~~",
+  "~~#OOO#~~#OOO#~~",
+  "~~#OOO#~~#OOO#~~",
+  "~~#OOO#~~#OOO#~~",
+  "~~#OOO####OOO#~~",
+  "~~#OOOOOOOOOO#~~",
+  "~~#OOOOOOOOO##~~",
+  "~~#OOOOOOOO##~~~",
+  ".~##########~~~~",
+  "..~~~~~~~~~~~~..",
+];
+
 const CHAR_TO_IDX: Record<string, number> = {
   ".": 0,
   "~": 1,
@@ -656,6 +675,7 @@ export async function buildHudTxd(
 
   let patchedLuigi = false;
   let patchedKenji = false;
+  let patchedAsuka = false;
   let patchedPistol = false;
   const children: Uint8Array[] = [];
   let pos = 12;
@@ -683,6 +703,9 @@ export async function buildHudTxd(
       } else if (name === "radar_kenji") {
         patchRadarPal8Sprite(buf, dv, sOff, name, H_GRID);
         patchedKenji = true;
+      } else if (name === "radar_asuka") {
+        patchRadarPal8Sprite(buf, dv, sOff, name, G_GRID);
+        patchedAsuka = true;
       } else if (name === "pistol") {
         const pistolRgba = renderBerettaHudCard128();
         children.push(
@@ -703,6 +726,9 @@ export async function buildHudTxd(
   }
   if (!patchedKenji) {
     throw new Error(`radar_kenji texture not found in ${srcHudPath}`);
+  }
+  if (!patchedAsuka) {
+    throw new Error(`radar_asuka texture not found in ${srcHudPath}`);
   }
   if (!patchedPistol) {
     throw new Error(`pistol texture not found in ${srcHudPath}`);
