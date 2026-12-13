@@ -1607,12 +1607,11 @@ void UpdateCustomRadioStreams() {
   if (!wantWtok) {
     CloseStationStreams(g_wtokState, true);
   }
-  if (headCustomActive) {
-    if (!wantHeadCustom) {
-      CloseStationStreams(g_headState, true);
-    }
-  } else if (!wantNativeStatic) {
-    CloseStationStreams(g_headState, false);
+  if (!wantHeadCustom) {
+    CloseStationStreams(g_headState, headCustomActive);
+  }
+  if (!wantNativeStatic) {
+    CloseStationStreams(g_nativeStaticState, false);
   }
 
   uint8_t musicVol = *reinterpret_cast<const uint8_t *>(ADDR_SAMPLE_MUSIC_VOL);
@@ -1657,8 +1656,9 @@ void UpdateCustomRadioStreams() {
   if (wantHeadCustom) {
     ServiceActiveStation(g_headState, now, 7u, paused, musicVol, envScale,
                          nativeProgGain, nativeStaticGain * 0.92f);
-  } else if (wantNativeStatic) {
-    ServiceStaticOnlyStream(g_headState, now, paused, musicVol, envScale,
+  }
+  if (wantNativeStatic && !wantHeadCustom) {
+    ServiceStaticOnlyStream(g_nativeStaticState, now, paused, musicVol, envScale,
                             nativeStaticGain * 0.92f);
   }
 
@@ -1730,8 +1730,8 @@ void UpdateCustomRadioStreams() {
                              sampleRate, nativeProgGain, nativeStaticGain,
                              headDspOnFoot, &headStatDsp);
     }
-  } else if (wantNativeStatic && g_headState.staticStream != 0) {
-    ComputeStaticDspParams(AilStreamSampleHandle(g_headState.staticStream),
+  } else if (wantNativeStatic && g_nativeStaticState.staticStream != 0) {
+    ComputeStaticDspParams(AilStreamSampleHandle(g_nativeStaticState.staticStream),
                            sampleRate, nativeProgGain, nativeStaticGain,
                            headDspOnFoot, &headStatDsp);
   }

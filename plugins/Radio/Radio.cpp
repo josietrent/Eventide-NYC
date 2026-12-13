@@ -567,6 +567,7 @@ int32_t g_lastAppliedHeadVol = -1;
 CustomStationState g_wlsuState = {"WLSU"};
 CustomStationState g_wtokState = {"WTOK"};
 CustomStationState g_headState = {"HEAD"};
+CustomStationState g_nativeStaticState = {"NATIVE"};
 DspChannelSlot g_dspSlots[DSP_SLOT_COUNT] = {};
 
 const wchar_t kWkwsLabel[] = L"WKWS 94.8";
@@ -749,6 +750,14 @@ void EnsureAudioPathsResolved(DWORD now) {
     g_headState.staticPath = ResolveAudioAsset("static.wav");
     if (!g_headState.staticPath.empty()) {
       std::string msg = "Resolved HEAD static: " + g_headState.staticPath;
+      WriteLog(msg.c_str());
+    }
+  }
+  if (g_nativeStaticState.staticPath.empty()) {
+    g_nativeStaticState.staticPath = ResolveAudioAsset("static.wav");
+    if (!g_nativeStaticState.staticPath.empty()) {
+      std::string msg =
+          "Resolved NATIVE static: " + g_nativeStaticState.staticPath;
       WriteLog(msg.c_str());
     }
   }
@@ -996,6 +1005,7 @@ void CloseAllCustomStreams(bool savePosition) {
   CloseStationStreams(g_wlsuState, savePosition);
   CloseStationStreams(g_wtokState, savePosition);
   CloseStationStreams(g_headState, savePosition ? IsCustomHeadActive() : false);
+  CloseStationStreams(g_nativeStaticState, false);
 }
 
 __declspec(noinline) void __stdcall SetCurrentMixSample(uint32_t hSample) {
