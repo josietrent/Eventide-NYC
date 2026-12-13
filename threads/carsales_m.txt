@@ -108,7 +108,7 @@ function RunSingleStageDeal(Model: int, CarX: float, CarY: float, CarZ: float, H
     then
         Stage = Char.Create(PedType.Gang1, #GANG01, 1333.50, -253.00, 49.63)
         Char.GiveWeapon(Stage, WeaponType.BaseballBat, 1)
-        Char.MarkAsNoLongerNeeded(Stage)
+        Char.SetObjWaitOnFoot(Stage)
         Streaming.MarkModelAsNoLongerNeeded(#GANG01)
     end
     if Mode == 3
@@ -146,9 +146,6 @@ function RunSingleStageDeal(Model: int, CarX: float, CarY: float, CarZ: float, H
         Char.MarkAsNoLongerNeeded(Stage)
         Streaming.MarkModelAsNoLongerNeeded(#GANG11)
     end
-    Stage = 0
-
-    BlipH = Blip.AddForCar(CarH)
     switch Prompt
         case 1
             Text.PrintNow('CS_DLV', 5000, 1)
@@ -165,6 +162,16 @@ function RunSingleStageDeal(Model: int, CarX: float, CarY: float, CarZ: float, H
         case 10
             Text.PrintNow('CS_M10', 5000, 1)
     end
+    // Reuse Prompt (no longer needed after text print) to hold the Mode 2 guard handle
+    if Mode == 2
+    then
+        Prompt = Stage
+    else
+        Prompt = 0
+    end
+    Stage = 0
+
+    BlipH = Blip.AddForCar(CarH)
 
     while true
         wait 0
@@ -188,6 +195,13 @@ function RunSingleStageDeal(Model: int, CarX: float, CarY: float, CarZ: float, H
                     Car.MarkAsNoLongerNeeded(CarH)
                 end
             end
+            if not Prompt == 0
+            then
+                if not Char.IsDead(Prompt)
+                then
+                    Char.MarkAsNoLongerNeeded(Prompt)
+                end
+            end
             cleo_return 1 0
         end
 
@@ -195,6 +209,13 @@ function RunSingleStageDeal(Model: int, CarX: float, CarY: float, CarZ: float, H
         then
             if Player.IsInCar($player, CarH)
             then
+                if not Prompt == 0
+                then
+                    if not Char.IsDead(Prompt)
+                    then
+                        Char.SetObjKillPlayerAnyMeans(Prompt, $player)
+                    end
+                end
                 if Mode == 4
                 then
                     Player.AlterWantedLevelNoDrop($player, 2)
@@ -245,6 +266,13 @@ function RunSingleStageDeal(Model: int, CarX: float, CarY: float, CarZ: float, H
                     Blip.Remove(BlipH)
                     Sphere.Remove(SphereH)
                     Car.MarkAsNoLongerNeeded(CarH)
+                    if not Prompt == 0
+                    then
+                        if not Char.IsDead(Prompt)
+                        then
+                            Char.MarkAsNoLongerNeeded(Prompt)
+                        end
+                    end
                     cleo_return 1 1
                 end
             end
@@ -275,6 +303,8 @@ function RunTestDrive(Model: int, Cp1X: float, Cp1Y: float, Cp1Z: float, Cp2X: f
         Text.PrintNow('CS_M7', 5000, 1)
     end
 
+    BlipH = Blip.AddForCar(CarH)
+
     while true
         wait 0
         if or
@@ -303,6 +333,13 @@ function RunTestDrive(Model: int, Cp1X: float, Cp1Y: float, Cp1Z: float, Cp2X: f
                 if not Car.IsDead(CarH)
                 then
                     Car.MarkAsNoLongerNeeded(CarH)
+                end
+            end
+            if not Prompt == 0
+            then
+                if not Char.IsDead(Prompt)
+                then
+                    Char.MarkAsNoLongerNeeded(Prompt)
                 end
             end
             cleo_return 1 0
@@ -408,6 +445,8 @@ function RunRollingRepo(Model: int, CarX: float, CarY: float, CarZ: float, Headi
     BlipH = Blip.AddForCar(CarH)
     Text.PrintNow('CS_M4', 5000, 1)
 
+    BlipH = Blip.AddForCar(CarH)
+
     while true
         wait 0
         if or
@@ -444,12 +483,26 @@ function RunRollingRepo(Model: int, CarX: float, CarY: float, CarZ: float, Headi
                     Car.MarkAsNoLongerNeeded(CarH)
                 end
             end
+            if not Prompt == 0
+            then
+                if not Char.IsDead(Prompt)
+                then
+                    Char.MarkAsNoLongerNeeded(Prompt)
+                end
+            end
             cleo_return 1 0
         end
         if Stage == 0
         then
             if Player.IsInCar($player, CarH)
             then
+                if not Prompt == 0
+                then
+                    if not Char.IsDead(Prompt)
+                    then
+                        Char.SetObjKillPlayerAnyMeans(Prompt, $player)
+                    end
+                end
                 Blip.Remove(BlipH)
                 BlipH = Blip.AddForCoord(1233.00, -112.00, 13.94)
                 SphereH = Sphere.Create(1233.00, -112.00, 13.94, 3.0)
