@@ -186,7 +186,8 @@ CS_REP  Repo the ~b~Kuruma~w~ from Saint Mark's and bring it back to the showroo
 CS_TST  Take the buyer in the ~b~Banshee~w~ through Chinatown and Red Light, then return to the showroom.
 CS_DMG  Keep the vehicle in clean condition for the full commission bonus.
 CS_PAS  Deal complete! Commission wired to your account.
-CS_GAT  Cross-island contracts will open once the bridges are clear.
+CAR_ST	Cross-island contracts are on hold until ~y~Staunton Island~w~ is unlocked.
+CAR_SH	High-end brokerage contracts will open once ~y~Shoreside Vale~w~ is unlocked.
 CS_ACQ  Vehicle acquired for Capital Autos stock!
 CS_REV  Capital Autos brokerage profit is ready to collect at the showroom desk.
 MARHEAL Marie's Health:
