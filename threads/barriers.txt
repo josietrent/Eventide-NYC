@@ -12,6 +12,7 @@ var
     7@: float
     8@: Object
     9@: Object
+    10@: Object
 end
 
 /// Whether the player is prevented from entering Staunton
@@ -30,11 +31,15 @@ $BarrierTimer = 0
 
 // Place Staunton-end roadblocks at the foot of Callahan Bridge using generic HELIX_BARRIER (collision always loaded)
 Streaming.RequestModel(#HELIX_BARRIER)
+Streaming.RequestModel(1280) // subwaygate
 Streaming.LoadAllModelsNow()
 8@ = Object.CreateNoOffset(#HELIX_BARRIER, 200.0, -921.5, 26.125)
 Object.SetHeading(8@, 90.0)
 9@ = Object.CreateNoOffset(#HELIX_BARRIER, 200.0, -941.5, 26.125)
 Object.SetHeading(9@, 90.0)
+// Portland Chinatown subway gate (blocks stairs while $BarrierIND == 1)
+10@ = Object.CreateNoOffset(1280, 1001.0, -475.5, 11.5)
+Object.SetHeading(10@, 90.0)
 
 :BarrierSniffer
 while $BarrierIND == true
@@ -172,6 +177,8 @@ end
 
 Object.Delete(8@)
 Object.Delete(9@)
+Object.Delete(10@)
+Streaming.MarkModelAsNoLongerNeeded(1280)
 if
     $BarrierCOM == false
 then

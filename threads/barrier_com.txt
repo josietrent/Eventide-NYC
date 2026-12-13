@@ -7,8 +7,11 @@ nop
 script_name 'BARCOM'
 
 const MODEL_HELIX_BARRIER = 1299
+const MODEL_SUBWAYGATE = 1280
 
 int waitCount = 0
+int SubwayGateSTA = 0
+int SubwayGateSUB = 0
 float px = 0.0
 float py = 0.0
 float pz = 0.0
@@ -54,6 +57,22 @@ then
     end
     $BarrierLift2Obj = 0
 end
+if not SubwayGateSTA == 0
+then
+    if Object.DoesExist(SubwayGateSTA)
+    then
+        Object.Delete(SubwayGateSTA)
+    end
+    SubwayGateSTA = 0
+end
+if not SubwayGateSUB == 0
+then
+    if Object.DoesExist(SubwayGateSUB)
+    then
+        Object.Delete(SubwayGateSUB)
+    end
+    SubwayGateSUB = 0
+end
 
 if $BarrierCOM == 0
 then
@@ -75,8 +94,12 @@ then
 end
 
 Streaming.RequestModel(MODEL_HELIX_BARRIER)
+Streaming.RequestModel(MODEL_SUBWAYGATE)
 Streaming.LoadAllModelsNow()
 while not Streaming.HasModelLoaded(MODEL_HELIX_BARRIER)
+    wait 0
+end
+while not Streaming.HasModelLoaded(MODEL_SUBWAYGATE)
     wait 0
 end
 
@@ -90,6 +113,7 @@ then
     then
         Streaming.MarkModelAsNoLongerNeeded(MODEL_HELIX_BARRIER)
     end
+    Streaming.MarkModelAsNoLongerNeeded(MODEL_SUBWAYGATE)
     if $HorticMissionDone >= 3
     then
         terminate_this_custom_script
@@ -119,6 +143,12 @@ $BarrierLift1Obj = Object.CreateNoOffset(MODEL_HELIX_BARRIER, -132.0, -621.5, 43
 Object.SetHeading($BarrierLift1Obj, 90.0)
 $BarrierLift2Obj = Object.CreateNoOffset(MODEL_HELIX_BARRIER, -132.0, -641.5, 43.84)
 Object.SetHeading($BarrierLift2Obj, 90.0)
+
+// Subway gates (Staunton Campus/Rockford & Shoreside Airport) while Shoreside is locked ($BarrierCOM == 1)
+SubwayGateSTA = Object.CreateNoOffset(MODEL_SUBWAYGATE, 230.0, -70.0, 18.0)
+Object.SetHeading(SubwayGateSTA, 0.0)
+SubwayGateSUB = Object.CreateNoOffset(MODEL_SUBWAYGATE, -614.86, -767.42, 13.46)
+Object.SetHeading(SubwayGateSUB, 90.0)
 
 while $BarrierCOM == 1
     wait 200
@@ -194,6 +224,22 @@ then
     end
     $BarrierLift2Obj = 0
 end
+if not SubwayGateSTA == 0
+then
+    if Object.DoesExist(SubwayGateSTA)
+    then
+        Object.Delete(SubwayGateSTA)
+    end
+    SubwayGateSTA = 0
+end
+if not SubwayGateSUB == 0
+then
+    if Object.DoesExist(SubwayGateSUB)
+    then
+        Object.Delete(SubwayGateSUB)
+    end
+    SubwayGateSUB = 0
+end
 
 if $HorticMissionDone >= 3
 then
@@ -201,6 +247,7 @@ then
     then
         Streaming.MarkModelAsNoLongerNeeded(MODEL_HELIX_BARRIER)
     end
+    Streaming.MarkModelAsNoLongerNeeded(MODEL_SUBWAYGATE)
     terminate_this_custom_script
 end
 
