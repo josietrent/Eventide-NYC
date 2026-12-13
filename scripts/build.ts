@@ -1171,6 +1171,17 @@ if (shouldRun(28, "seasonalweather")) {
   say.done(`  Packaged modloader/${modName}/${basename(txdOutput)}`);
 }
 
+// Step 29: FlyableHeli ASI Plugin
+if (shouldRun(29, "flyableheli")) {
+  say.heading("Step 29 (flyableheli): Compiling FlyableHeli.asi...");
+  const asiInput = join(cwd, "plugins", "FlyableHeli", "FlyableHeli.cpp");
+  const asiOutput = join(cwd, "plugins", "FlyableHeli", "FlyableHeli.asi");
+  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+
+  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+}
+
 // Step 12: PauseMusic ASI Plugin
 if (shouldRun(12, "pausemusic")) {
   say.heading("Step 12 (pausemusic): Compiling PauseMusic.asi...");
@@ -1391,6 +1402,17 @@ if (shouldRun(28, "seasonalweather")) {
   say.done(`  Packaged modloader/${modName}/${basename(txdOutput)}`);
 }
 
+// Step 29: FlyableHeli ASI Plugin
+if (shouldRun(29, "flyableheli")) {
+  say.heading("Step 29 (flyableheli): Compiling FlyableHeli.asi...");
+  const asiInput = join(cwd, "plugins", "FlyableHeli", "FlyableHeli.cpp");
+  const asiOutput = join(cwd, "plugins", "FlyableHeli", "FlyableHeli.asi");
+  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+
+  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+}
+
 // Step 21: ParamedicCash ASI Plugin
 if (shouldRun(21, "paramediccash")) {
   say.heading("Step 21 (paramediccash): Compiling ParamedicCash.asi...");
@@ -1415,6 +1437,17 @@ if (shouldRun(28, "seasonalweather")) {
   say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
   await Deno.copyFile(txdOutput, join(modStagingDir, basename(txdOutput)));
   say.done(`  Packaged modloader/${modName}/${basename(txdOutput)}`);
+}
+
+// Step 29: FlyableHeli ASI Plugin
+if (shouldRun(29, "flyableheli")) {
+  say.heading("Step 29 (flyableheli): Compiling FlyableHeli.asi...");
+  const asiInput = join(cwd, "plugins", "FlyableHeli", "FlyableHeli.cpp");
+  const asiOutput = join(cwd, "plugins", "FlyableHeli", "FlyableHeli.asi");
+  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+
+  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
 }
 
 // Step 22: TrafficLaw ASI Plugin
@@ -1545,6 +1578,17 @@ if (shouldRun(28, "seasonalweather")) {
   say.done(`  Packaged modloader/${modName}/${basename(txdOutput)}`);
 }
 
+// Step 29: FlyableHeli ASI Plugin
+if (shouldRun(29, "flyableheli")) {
+  say.heading("Step 29 (flyableheli): Compiling FlyableHeli.asi...");
+  const asiInput = join(cwd, "plugins", "FlyableHeli", "FlyableHeli.cpp");
+  const asiOutput = join(cwd, "plugins", "FlyableHeli", "FlyableHeli.asi");
+  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+
+  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+}
+
 // Step 25: BusTransit ASI Plugin
 if (shouldRun(25, "bustransit")) {
   say.heading("Step 25 (bustransit): Compiling BusTransit.asi...");
@@ -1585,6 +1629,17 @@ if (shouldRun(28, "seasonalweather")) {
   say.done(`  Packaged modloader/${modName}/${basename(txdOutput)}`);
 }
 
+// Step 29: FlyableHeli ASI Plugin
+if (shouldRun(29, "flyableheli")) {
+  say.heading("Step 29 (flyableheli): Compiling FlyableHeli.asi...");
+  const asiInput = join(cwd, "plugins", "FlyableHeli", "FlyableHeli.cpp");
+  const asiOutput = join(cwd, "plugins", "FlyableHeli", "FlyableHeli.asi");
+  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+
+  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+}
+
 // Step 27: PlayerSkinFix ASI Plugin
 if (shouldRun(27, "playerskinfix")) {
   say.heading("Step 27 (playerskinfix): Compiling PlayerSkinFix.asi...");
@@ -1609,6 +1664,17 @@ if (shouldRun(28, "seasonalweather")) {
   say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
   await Deno.copyFile(txdOutput, join(modStagingDir, basename(txdOutput)));
   say.done(`  Packaged modloader/${modName}/${basename(txdOutput)}`);
+}
+
+// Step 29: FlyableHeli ASI Plugin
+if (shouldRun(29, "flyableheli")) {
+  say.heading("Step 29 (flyableheli): Compiling FlyableHeli.asi...");
+  const asiInput = join(cwd, "plugins", "FlyableHeli", "FlyableHeli.cpp");
+  const asiOutput = join(cwd, "plugins", "FlyableHeli", "FlyableHeli.asi");
+  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+
+  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
 }
 
 // Ensure speed limit signs, Cedar Grove cliff access & switchback stairs, northern Shoreside Vale terrain, Ammu-Nation barricades, Chinatown WTOK antenna & Hepburn Heights dirt road (TXD/DFF/COL/IDE/IPLs) are current before map & models packaging
