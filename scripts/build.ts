@@ -36,6 +36,7 @@ import { buildWkwsAssets, WKWS_BILLBOARD_TXDS } from "./build-wkws-assets.ts";
 import { buildBeretta92Fs } from "./build-beretta-92fs.ts";
 import { buildChinatownAntenna } from "./build-chinatown-antenna.ts";
 import { buildHepburnDirtRoad } from "./build-hepburn-dirt-road.ts";
+import { buildSeasonsTxd } from "./build-seasons-txd.ts";
 
 // Bisection / filtering arguments
 const args = Deno.args;
@@ -1155,6 +1156,21 @@ if (shouldRun(11, "pauseradio")) {
   say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
 }
 
+// Step 28: SeasonalWeather ASI Plugin & eventide_seasons.txd
+if (shouldRun(28, "seasonalweather")) {
+  say.heading("Step 28 (seasonalweather): Compiling SeasonalWeather.asi & eventide_seasons.txd...");
+  const asiInput = join(cwd, "plugins", "SeasonalWeather", "SeasonalWeather.cpp");
+  const asiOutput = join(cwd, "plugins", "SeasonalWeather", "SeasonalWeather.asi");
+  const txdOutput = join(cwd, "plugins", "SeasonalWeather", "eventide_seasons.txd");
+  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+  await buildSeasonsTxd(txdOutput);
+
+  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+  await Deno.copyFile(txdOutput, join(modStagingDir, basename(txdOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(txdOutput)}`);
+}
+
 // Step 12: PauseMusic ASI Plugin
 if (shouldRun(12, "pausemusic")) {
   say.heading("Step 12 (pausemusic): Compiling PauseMusic.asi...");
@@ -1360,6 +1376,21 @@ if (shouldRun(17, "fleeonshot")) {
   say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
 }
 
+// Step 28: SeasonalWeather ASI Plugin & eventide_seasons.txd
+if (shouldRun(28, "seasonalweather")) {
+  say.heading("Step 28 (seasonalweather): Compiling SeasonalWeather.asi & eventide_seasons.txd...");
+  const asiInput = join(cwd, "plugins", "SeasonalWeather", "SeasonalWeather.cpp");
+  const asiOutput = join(cwd, "plugins", "SeasonalWeather", "SeasonalWeather.asi");
+  const txdOutput = join(cwd, "plugins", "SeasonalWeather", "eventide_seasons.txd");
+  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+  await buildSeasonsTxd(txdOutput);
+
+  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+  await Deno.copyFile(txdOutput, join(modStagingDir, basename(txdOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(txdOutput)}`);
+}
+
 // Step 21: ParamedicCash ASI Plugin
 if (shouldRun(21, "paramediccash")) {
   say.heading("Step 21 (paramediccash): Compiling ParamedicCash.asi...");
@@ -1369,6 +1400,21 @@ if (shouldRun(21, "paramediccash")) {
 
   await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
   say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+}
+
+// Step 28: SeasonalWeather ASI Plugin & eventide_seasons.txd
+if (shouldRun(28, "seasonalweather")) {
+  say.heading("Step 28 (seasonalweather): Compiling SeasonalWeather.asi & eventide_seasons.txd...");
+  const asiInput = join(cwd, "plugins", "SeasonalWeather", "SeasonalWeather.cpp");
+  const asiOutput = join(cwd, "plugins", "SeasonalWeather", "SeasonalWeather.asi");
+  const txdOutput = join(cwd, "plugins", "SeasonalWeather", "eventide_seasons.txd");
+  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+  await buildSeasonsTxd(txdOutput);
+
+  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+  await Deno.copyFile(txdOutput, join(modStagingDir, basename(txdOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(txdOutput)}`);
 }
 
 // Step 22: TrafficLaw ASI Plugin
@@ -1484,6 +1530,21 @@ if (shouldRun(24, "batmove")) {
   say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
 }
 
+// Step 28: SeasonalWeather ASI Plugin & eventide_seasons.txd
+if (shouldRun(28, "seasonalweather")) {
+  say.heading("Step 28 (seasonalweather): Compiling SeasonalWeather.asi & eventide_seasons.txd...");
+  const asiInput = join(cwd, "plugins", "SeasonalWeather", "SeasonalWeather.cpp");
+  const asiOutput = join(cwd, "plugins", "SeasonalWeather", "SeasonalWeather.asi");
+  const txdOutput = join(cwd, "plugins", "SeasonalWeather", "eventide_seasons.txd");
+  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+  await buildSeasonsTxd(txdOutput);
+
+  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+  await Deno.copyFile(txdOutput, join(modStagingDir, basename(txdOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(txdOutput)}`);
+}
+
 // Step 25: BusTransit ASI Plugin
 if (shouldRun(25, "bustransit")) {
   say.heading("Step 25 (bustransit): Compiling BusTransit.asi...");
@@ -1509,6 +1570,21 @@ if (shouldRun(26, "garagedoorfix")) {
   say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
 }
 
+// Step 28: SeasonalWeather ASI Plugin & eventide_seasons.txd
+if (shouldRun(28, "seasonalweather")) {
+  say.heading("Step 28 (seasonalweather): Compiling SeasonalWeather.asi & eventide_seasons.txd...");
+  const asiInput = join(cwd, "plugins", "SeasonalWeather", "SeasonalWeather.cpp");
+  const asiOutput = join(cwd, "plugins", "SeasonalWeather", "SeasonalWeather.asi");
+  const txdOutput = join(cwd, "plugins", "SeasonalWeather", "eventide_seasons.txd");
+  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+  await buildSeasonsTxd(txdOutput);
+
+  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+  await Deno.copyFile(txdOutput, join(modStagingDir, basename(txdOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(txdOutput)}`);
+}
+
 // Step 27: PlayerSkinFix ASI Plugin
 if (shouldRun(27, "playerskinfix")) {
   say.heading("Step 27 (playerskinfix): Compiling PlayerSkinFix.asi...");
@@ -1518,6 +1594,21 @@ if (shouldRun(27, "playerskinfix")) {
 
   await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
   say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+}
+
+// Step 28: SeasonalWeather ASI Plugin & eventide_seasons.txd
+if (shouldRun(28, "seasonalweather")) {
+  say.heading("Step 28 (seasonalweather): Compiling SeasonalWeather.asi & eventide_seasons.txd...");
+  const asiInput = join(cwd, "plugins", "SeasonalWeather", "SeasonalWeather.cpp");
+  const asiOutput = join(cwd, "plugins", "SeasonalWeather", "SeasonalWeather.asi");
+  const txdOutput = join(cwd, "plugins", "SeasonalWeather", "eventide_seasons.txd");
+  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+  await buildSeasonsTxd(txdOutput);
+
+  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+  await Deno.copyFile(txdOutput, join(modStagingDir, basename(txdOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(txdOutput)}`);
 }
 
 // Ensure speed limit signs, Cedar Grove cliff access & switchback stairs, northern Shoreside Vale terrain, Ammu-Nation barricades, Chinatown WTOK antenna & Hepburn Heights dirt road (TXD/DFF/COL/IDE/IPLs) are current before map & models packaging
