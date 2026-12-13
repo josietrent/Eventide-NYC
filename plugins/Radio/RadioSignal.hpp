@@ -397,23 +397,23 @@ inline float ComputeTropoDuctingFactor() {
                           static_cast<float>(minute) / 60.0f +
                           static_cast<float>(second) / 3600.0f;
 
-  // Sunset / dusk temperature inversion window:
-  // Ramps up from 15:30, peaks from 17:00 to 18:30 (sunset), and tapers off
-  // through late evening by 22:30 (plus a weaker dawn lift around 05:00 -
-  // 08:00).
+  // Sunset -> overnight -> dawn temperature inversion window:
+  // Ramps up from 15:30, peaks 17:00-19:00 (sunset), holds an overnight
+  // coastal inversion (0.65-0.80) through 07:00 dawn, and fades out by 09:00.
   float diurnal = 0.0f;
-  if (timeHours >= 15.5f && timeHours <= 22.5f) {
-    if (timeHours < 17.0f) {
-      diurnal = (timeHours - 15.5f) / 1.5f;
-    } else if (timeHours <= 18.5f) {
-      diurnal = 1.0f;
-    } else {
-      diurnal = 1.0f - (timeHours - 18.5f) / 4.0f;
-    }
-  } else if (timeHours >= 5.0f && timeHours <= 8.0f) {
-    // Secondary morning inversion (about 45% of sunset peak)
-    const float dawnT = 1.0f - std::fabs(timeHours - 6.5f) / 1.5f;
-    diurnal = 0.45f * Clamp01(dawnT);
+  if (timeHours >= 15.5f && timeHours < 17.0f) {
+    diurnal = (timeHours - 15.5f) / 1.5f;
+  } else if (timeHours >= 17.0f && timeHours <= 19.0f) {
+    diurnal = 1.0f;
+  } else if (timeHours > 19.0f && timeHours <= 22.0f) {
+    diurnal = 1.0f - 0.35f * ((timeHours - 19.0f) / 3.0f);
+  } else if (timeHours > 22.0f || timeHours < 5.0f) {
+    diurnal = 0.65f;
+  } else if (timeHours >= 5.0f && timeHours <= 7.0f) {
+    const float dawnT = 1.0f - std::fabs(timeHours - 6.0f) / 1.0f;
+    diurnal = 0.65f + 0.15f * Clamp01(dawnT);
+  } else if (timeHours > 7.0f && timeHours <= 9.0f) {
+    diurnal = 0.65f * (1.0f - (timeHours - 7.0f) / 2.0f);
   }
 
   // Clear / calm skies favor strong temperature inversions; rain mixes the
@@ -793,7 +793,7 @@ inline void ComputeWlsuPortlandMix(float px, float py, float pz,
   const float elev = Clamp01((pz - 5.0f) / 65.0f);
   const float seaFactor = inBoat ? 0.10f : 0.0f;
   const float effDist =
-      dist * (1.14f - 0.22f * elev - 0.22f * tropo - seaFactor);
+      dist * (1.14f - 0.22f * elev - 0.28f * tropo - seaFactor);
 
   if (effDist <= 150.0f) {
     *outProgGain = 1.0f;
@@ -821,6 +821,34 @@ inline void ComputeWlsuPortlandMix(float px, float py, float pz,
     *outProgGain *= (1.0f - 0.42f * lowClutter);
     *outStaticGain =
         *outStaticGain + (0.98f - *outStaticGain) * (0.48f * lowClutter);
+
+    // Portland low-rise urban blocks + Saint Mark's leeward east slope
+    float ptShadow = 0.0f;
+    const float chinaX =
+        Clamp01((px - 820.0f) / 50.0f) * Clamp01((1070.0f - px) / 50.0f);
+    const float chinaY =
+        Clamp01((py + 780.0f) / 60.0f) * Clamp01((-360.0f - py) / 60.0f);
+    const float chinaS = chinaX * chinaY * Clamp01((24.0f - pz) / 14.0f) * 0.18f;
+    if (chinaS > ptShadow) ptShadow = chinaS;
+
+    const float indX =
+        Clamp01((px - 1070.0f) / 60.0f) * Clamp01((1460.0f - px) / 60.0f);
+    const float indY =
+        Clamp01((py + 1120.0f) / 60.0f) * Clamp01((-620.0f - py) / 60.0f);
+    const float indS = indX * indY * Clamp01((24.0f - pz) / 14.0f) * 0.16f;
+    if (indS > ptShadow) ptShadow = indS;
+
+    const float hillX = Clamp01((px - 1380.0f) / 60.0f);
+    const float hillY =
+        Clamp01((py + 460.0f) / 60.0f) * Clamp01((-40.0f - py) / 60.0f);
+    const float hillS = hillX * hillY * Clamp01((26.0f - pz) / 16.0f) * 0.36f;
+    if (hillS > ptShadow) ptShadow = hillS;
+
+    if (ptShadow > 0.0f) {
+      *outProgGain *= (1.0f - ptShadow);
+      *outStaticGain =
+          *outStaticGain + (0.98f - *outStaticGain) * (ptShadow * 0.85f);
+    }
   }
 
   ApplyTerrainLineOfSightShadow(WLSU_TX_X, WLSU_TX_Y, 68.0f, px, py, pz,
@@ -866,9 +894,9 @@ inline void ComputeWlsuSignalMix(float *outProgGain, float *outStaticGain) {
     const float distNorm = Clamp01((dist - 620.0f) / 1080.0f);
     const float elevNorm =
         IsPlayerInRadioBoat() ? 0.35f : Clamp01((pz - 2.0f) / 88.0f);
-    *outProgGain = 0.38f - 0.07f * distNorm + 0.11f * elevNorm + 0.24f * tropo;
+    *outProgGain = 0.38f - 0.07f * distNorm + 0.11f * elevNorm + 0.30f * tropo;
     *outStaticGain =
-        0.71f + 0.06f * distNorm - 0.10f * elevNorm - 0.28f * tropo;
+        0.71f + 0.06f * distNorm - 0.10f * elevNorm - 0.32f * tropo;
 
     // Seamless transition across the Shoreside Lift Bridge deck into Staunton.
     float bridgeW = 0.0f;
@@ -926,6 +954,49 @@ inline void ComputeWlsuSignalMix(float *outProgGain, float *outStaticGain) {
             (*outStaticGain > 0.94f) ? *outStaticGain : 0.94f;
         *outProgGain = 0.0f;
         *outStaticGain = staticAtKnee * (1.0f - u);
+      }
+    }
+
+    // Shoreside Vale building & terrain shadows (from WLSU at Liberty Campus
+    // to the East)
+    if (!IsPlayerInRadioBoat()) {
+      float subShadow = 0.0f;
+      // Wichita Gardens brick apartment canyon
+      const float wgX =
+          Clamp01((px + 710.0f) / 50.0f) * Clamp01((-470.0f - px) / 50.0f);
+      const float wgY =
+          Clamp01((py + 360.0f) / 50.0f) * Clamp01((-90.0f - py) / 50.0f);
+      const float wgS = wgX * wgY * Clamp01((24.0f - pz) / 14.0f) * 0.22f;
+      if (wgS > subShadow) subShadow = wgS;
+
+      // Pike Creek industrial warehouses & silos
+      const float pkX =
+          Clamp01((px + 1260.0f) / 60.0f) * Clamp01((-960.0f - px) / 60.0f);
+      const float pkY =
+          Clamp01((py + 240.0f) / 60.0f) * Clamp01((120.0f - py) / 60.0f);
+      const float pkS = pkX * pkY * Clamp01((54.0f - pz) / 14.0f) * 0.20f;
+      if (pkS > subShadow) subShadow = pkS;
+
+      // Cedar Grove west-facing slope behind mansion crest
+      const float cgX =
+          Clamp01((px + 760.0f) / 60.0f) * Clamp01((-520.0f - px) / 60.0f);
+      const float cgY =
+          Clamp01((py - 180.0f) / 50.0f) * Clamp01((390.0f - py) / 50.0f);
+      const float cgS = cgX * cgY * Clamp01((72.0f - pz) / 18.0f) * 0.24f;
+      if (cgS > subShadow) subShadow = cgS;
+
+      // Cochrane Dam lower gorge floor (deeply shielded below dam crest)
+      const float damX =
+          Clamp01((px + 1250.0f) / 60.0f) * Clamp01((-960.0f - px) / 60.0f);
+      const float damY =
+          Clamp01((py - 160.0f) / 50.0f) * Clamp01((390.0f - py) / 50.0f);
+      const float damS = damX * damY * Clamp01((28.0f - pz) / 16.0f) * 0.34f;
+      if (damS > subShadow) subShadow = damS;
+
+      if (subShadow > 0.0f) {
+        *outProgGain *= (1.0f - subShadow);
+        *outStaticGain =
+            *outStaticGain + (0.98f - *outStaticGain) * (subShadow * 0.85f);
       }
     }
 
@@ -1063,6 +1134,66 @@ inline void ComputeObservatorySignalMix(float *outProgGain,
     *outProgGain *= (1.0f - 0.25f * farMask * lowClutter);
     *outStaticGain = *outStaticGain +
                      (0.94f - *outStaticGain) * (0.30f * farMask * lowClutter);
+  }
+
+  // Staunton Island & Portland building/hillside urban-canyon shadowing
+  // (Observatory mast at 207m Z arrives from NW at ~4-8 deg downward angle,
+  // so tall Staunton skyscrapers and dense Portland blocks cast smooth
+  // street-level SE shadows without blocking rooftops or bridges).
+  if (!inBoat) {
+    float urbanShadow = 0.0f;
+
+    // Staunton: Bedford Point / Torrington skyscraper core (tallest towers ->
+    // strongest urban-canyon diffraction shadow despite closer distance)
+    const float stCoreX =
+        Clamp01((px - 40.0f) / 60.0f) * Clamp01((390.0f - px) / 60.0f);
+    const float stCoreY =
+        Clamp01((py + 1550.0f) / 80.0f) * Clamp01((-850.0f - py) / 80.0f);
+    const float stCoreElev = Clamp01((34.0f - pz) / 16.0f);
+    const float stTowerShadow = stCoreX * stCoreY * stCoreElev * 0.34f;
+    if (stTowerShadow > urbanShadow) urbanShadow = stTowerShadow;
+
+    // Staunton: Newport / Fort Staunton mid-rise blocks
+    const float stMidX =
+        Clamp01((px - 120.0f) / 50.0f) * Clamp01((420.0f - px) / 50.0f);
+    const float stMidY =
+        Clamp01((py + 800.0f) / 60.0f) * Clamp01((-200.0f - py) / 60.0f);
+    const float stMidElev = Clamp01((28.0f - pz) / 14.0f);
+    const float stMidShadow = stMidX * stMidY * stMidElev * 0.20f;
+    if (stMidShadow > urbanShadow) urbanShadow = stMidShadow;
+
+    // Portland: Chinatown / Red Light District low-rise tenements (milder
+    // building shadow than Staunton; distance + El-train canopy compound it)
+    const float ptChinaX =
+        Clamp01((px - 820.0f) / 50.0f) * Clamp01((1070.0f - px) / 50.0f);
+    const float ptChinaY =
+        Clamp01((py + 780.0f) / 60.0f) * Clamp01((-360.0f - py) / 60.0f);
+    const float ptChinaElev = Clamp01((24.0f - pz) / 14.0f);
+    const float ptChinaShadow = ptChinaX * ptChinaY * ptChinaElev * 0.18f;
+    if (ptChinaShadow > urbanShadow) urbanShadow = ptChinaShadow;
+
+    // Portland: Trenton / Portland Docks low industrial blocks
+    const float ptIndX =
+        Clamp01((px - 1070.0f) / 60.0f) * Clamp01((1460.0f - px) / 60.0f);
+    const float ptIndY =
+        Clamp01((py + 1120.0f) / 60.0f) * Clamp01((-620.0f - py) / 60.0f);
+    const float ptIndElev = Clamp01((24.0f - pz) / 14.0f);
+    const float ptIndShadow = ptIndX * ptIndY * ptIndElev * 0.16f;
+    if (ptIndShadow > urbanShadow) urbanShadow = ptIndShadow;
+
+    // Portland: Saint Mark's ridge leeward east slope (SE behind 50m hill)
+    const float ptHillX = Clamp01((px - 1380.0f) / 60.0f);
+    const float ptHillY =
+        Clamp01((py + 460.0f) / 60.0f) * Clamp01((-40.0f - py) / 60.0f);
+    const float ptHillElev = Clamp01((26.0f - pz) / 16.0f);
+    const float ptHillShadow = ptHillX * ptHillY * ptHillElev * 0.36f;
+    if (ptHillShadow > urbanShadow) urbanShadow = ptHillShadow;
+
+    if (urbanShadow > 0.0f) {
+      *outProgGain *= (1.0f - urbanShadow);
+      *outStaticGain =
+          *outStaticGain + (0.94f - *outStaticGain) * (urbanShadow * 0.85f);
+    }
   }
 
   ApplyTerrainLineOfSightShadow(OBS_TX_X, OBS_TX_Y, 207.0f, px, py, pz,
