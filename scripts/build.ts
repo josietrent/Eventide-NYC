@@ -1612,7 +1612,12 @@ if (shouldRun(18, "map") || shouldRun(20, "models")) {
     join(cwd, "data", "maps", "landne", "landne.ipl"),
   ];
   const northShoresideHash = await sha256(
-    await Deno.readFile(northShoresideScript),
+    [
+      await Deno.readTextFile(northShoresideScript),
+      await Deno.readTextFile(join(cwd, "scripts", "ns", "core.ts")),
+      await Deno.readTextFile(join(cwd, "scripts", "north-routes.ts")),
+      await Deno.readTextFile(join(cwd, "scripts", "north-tunnels.ts")),
+    ].join("\n"),
   );
   if (
     forceArg ||

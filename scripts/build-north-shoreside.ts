@@ -25,6 +25,7 @@ import {
   RIDGE_RELIGHT_CHUNKS,
   RW_VER,
   rwChunk,
+  smoothstep,
   SPEC_BY_NAME,
   u32,
   type Vec3,
@@ -493,17 +494,51 @@ function buildValleyTileGrid(
     [-310.7, 487.5, 88.5],
     [-325.0, 493.0, 90.0],
     [-343.0, 501.0, 91.5],
-    ...routes.eastTunnelPath.pts,
+    // Clamp only the underground portion of eastTunnelPath so the open surface
+    // portal around (-256, 680) keeps southRim flush with clif12_2.
+    ...routes.eastTunnelPath.pts.filter((p) => p[1] < 658.0),
   ];
   const pt = (px: number, py: number): Vec3 => {
     const p = mb.pt(px, py);
     return [p[0], p[1], clampCorridorEnvelopeZ(p[0], p[1], p[2], corridorPts)];
   };
-  const clampedRimSlice: Vec3[] = rimSlice.map((r) => [
-    r[0],
-    r[1],
-    clampCorridorEnvelopeZ(r[0], r[1], r[2], corridorPts),
-  ]);
+  const clampedRimSlice: Vec3[] = [];
+  for (let i = 0; i < rimSlice.length; i++) {
+    const r = rimSlice[i];
+    clampedRimSlice.push([
+      r[0],
+      r[1],
+      clampCorridorEnvelopeZ(r[0], r[1], r[2], corridorPts),
+    ]);
+    // Subdivide the long straight rim span across eastTunnelPath (-395.3..-329.4)
+    // so the rim chord doesn't bridge above the curved tunnel around x=-383.
+    if (i < rimSlice.length - 1 && r[0] < -394.0 && rimSlice[i + 1][0] > -331.0) {
+      for (const sx of [-384.0, -374.0, -362.0, -351.0, -346.0]) {
+        const [sy, sz] = field.southRimYZ(sx);
+        clampedRimSlice.push([
+          sx,
+          sy,
+          clampCorridorEnvelopeZ(sx, sy, sz, corridorPts),
+        ]);
+      }
+    }
+    // Subdivide the steep Y-step rim span (-263.9 -> -261.9, dY = 46.2m) across the
+    // upper tunnel exit bend so no rim chord cuts above (-262, 652.6).
+    if (
+      i < rimSlice.length - 1 &&
+      Math.abs(r[0] - -263.9) < 0.2 &&
+      Math.abs(rimSlice[i + 1][0] - -261.9) < 0.2
+    ) {
+      for (const sx of [-263.5, -263.1, -262.7, -262.3]) {
+        const [sy, sz] = field.southRimYZ(sx);
+        clampedRimSlice.push([
+          sx,
+          sy,
+          clampCorridorEnvelopeZ(sx, sy, sz, corridorPts),
+        ]);
+      }
+    }
+  }
 
   const cols: Vec3[][] = gridXs.map((x, idx) => {
     const isLeft = idx === 0;
@@ -634,7 +669,7 @@ const clampCorridorEnvelopeZ = (
   z: number,
   pts: readonly Vec3[],
 ): number => {
-  if (x < -425.0 || x > -235.0 || y < 440.0 || y > 700.0) return z;
+  if (x < -870.0 || x > -235.0 || y < 430.0 || y > 900.0) return z;
 
   let bestDistSq = Infinity;
   let bestZ = pts[0][2];
@@ -658,10 +693,10 @@ const clampCorridorEnvelopeZ = (
     }
   }
 
-  // Keep narrow walking squeeze between y=512 and y=620; clear roadbed before y=512 and after y=620
-  const maxRadius = y >= 512.0 && y <= 605.0 ? 14.5 : 30.0;
-  if (bestDistSq > maxRadius * maxRadius) return z;
-  return Math.min(z, bestZ - 1.5);
+  const dist = Math.sqrt(bestDistSq);
+  if (dist > 30.0) return z;
+  const target = lerp(bestZ - 2.4, z, smoothstep(18.0, 30.0, dist));
+  return Math.min(z, target);
 };
 
 function generateAllTiles(
@@ -767,30 +802,113 @@ function generateAllTiles(
     [-310.7, 487.5, 88.5],
     [-325.0, 493.0, 90.0],
     [-343.0, 501.0, 91.5],
-    ...routes.eastTunnelPath.pts,
+    // Clamp only the underground portion of eastTunnelPath so the open surface
+    // portal around (-256, 680) keeps southRim flush with clif12_2.
+    ...routes.eastTunnelPath.pts.filter((p) => p[1] < 658.0),
   ];
   const builds: TileBuild[] = [];
 
+  const PLUG_ORIGIN: Vec3 = [-286.0, 650.9, 163.0];
   builds.push(
     makeTile(
       "nshore_plug",
-      [-368.08, 635.21, 150.0],
+      PLUG_ORIGIN,
       terrainDonorMatChunks,
       false,
       (mb) => {
-        // Angled grass mound sealing the upper tunnel exit until $ENDGAME == 1
-        const pts: Vec3[] = [
-          [-11.0, -7.0, -0.5],
-          [11.0, -7.0, -0.5],
-          [11.0, 7.0, -0.5],
-          [-11.0, 7.0, -0.5],
-          [-11.0, 0.0, 8.5],
-          [11.0, 0.0, 8.5],
+        // Grass earthslide blocking vehicles inside the upper tunnel while leaving
+        // a 1.8m walkable overgrown footpath along the south shoulder (Y_local in [-9.6, -7.8]).
+        const w = (lx: number, ly: number, lz: number): Vec3 => [
+          PLUG_ORIGIN[0] + lx,
+          PLUG_ORIGIN[1] + ly,
+          PLUG_ORIGIN[2] + lz,
         ];
-        mb.addUpTri(pts[0], pts[1], pts[5], 0);
-        mb.addUpTri(pts[0], pts[5], pts[4], 0);
-        mb.addUpTri(pts[4], pts[5], pts[2], 0);
-        mb.addUpTri(pts[4], pts[2], pts[3], 0);
+        const quad = (
+          a: Vec3,
+          b: Vec3,
+          c: Vec3,
+          d: Vec3,
+          hint: Vec3,
+          up = false,
+        ) => {
+          if (up) {
+            mb.addUpTri(a, b, c, 0);
+            mb.addUpTri(a, c, d, 0);
+          } else {
+            mb.addOrientedTri(a, b, c, hint, 0, false);
+            mb.addOrientedTri(a, c, d, hint, 0, false);
+          }
+        };
+
+        // Match tunnel grade (+0.111 Z per +1 X from 162.43 at lx=-6 to 164.09 at lx=+9)
+        const slopeZ = (lx: number): number => 0.111 * lx;
+
+        // Main car-blocking grass mound across Y_local in [-7.8, +9.6]
+        const xs = [-6.0, -3.8, -0.8, 2.2, 4.2, 9.0];
+        const zs = [
+          slopeZ(-6.0) - 0.35,
+          slopeZ(-3.8) + 3.6,
+          slopeZ(-0.8) + 3.9,
+          slopeZ(2.2) + 3.6,
+          slopeZ(4.2) + 3.3,
+          slopeZ(9.0) - 0.35,
+        ];
+        const hints: Vec3[] = [
+          [-1, 0, 0.5],
+          [0, 0, 1],
+          [0, 0, 1],
+          [0, 0, 1],
+          [1, 0, 0.5],
+        ];
+        for (let i = 0; i < xs.length - 1; i++) {
+          quad(
+            w(xs[i], -7.8, zs[i]),
+            w(xs[i], 9.6, zs[i]),
+            w(xs[i + 1], 9.6, zs[i + 1]),
+            w(xs[i + 1], -7.8, zs[i + 1]),
+            hints[i],
+            i >= 1 && i <= 3,
+          );
+        }
+
+        // Gentle walkable footpath along south wall (Y_local in [-9.6, -7.8])
+        const fxs = [-6.0, -1.0, 4.0, 9.0];
+        const fzs = [
+          slopeZ(-6.0) - 0.35,
+          slopeZ(-1.0) + 0.85,
+          slopeZ(4.0) + 0.55,
+          slopeZ(9.0) - 0.35,
+        ];
+        for (let i = 0; i < fxs.length - 1; i++) {
+          quad(
+            w(fxs[i], -9.6, fzs[i]),
+            w(fxs[i], -7.8, fzs[i]),
+            w(fxs[i + 1], -7.8, fzs[i + 1]),
+            w(fxs[i + 1], -9.6, fzs[i + 1]),
+            [0, 0, 1],
+            true,
+          );
+        }
+
+        // Steep inner grass wall at Y_local = -7.8 separating footpath from mound
+        const fzAt = (x: number): number => {
+          for (let i = 0; i < fxs.length - 1; i++) {
+            if (x <= fxs[i + 1]) {
+              const t = Math.max(0, Math.min(1, (x - fxs[i]) / (fxs[i + 1] - fxs[i])));
+              return lerp(fzs[i], fzs[i + 1], t);
+            }
+          }
+          return fzs[fzs.length - 1];
+        };
+        for (let i = 0; i < xs.length - 1; i++) {
+          quad(
+            w(xs[i], -7.8, fzAt(xs[i])),
+            w(xs[i], -7.8, zs[i]),
+            w(xs[i + 1], -7.8, zs[i + 1]),
+            w(xs[i + 1], -7.8, fzAt(xs[i + 1])),
+            [0, -1, 0.2],
+          );
+        }
       },
     ),
   );
@@ -878,8 +996,8 @@ function generateAllTiles(
           -263.9,
         ];
         const approachYs = [
-          445.0, 480.0, 493.0, 502.0, 520.0, 560.0, 595.0, 610.0, 622.0, 631.0,
-          636.0,
+          445.0, 480.0, 493.0, 502.0, 510.0, 520.0, 535.0, 550.0, 565.0, 580.0,
+          595.0, 610.0, 622.0, 631.0, 636.0,
         ];
         const clampPt = (pt: Vec3): Vec3 => [
           pt[0],
@@ -911,6 +1029,10 @@ function generateAllTiles(
             -296.0,
             -280.0,
             -263.9,
+            -263.1,
+            -262.5,
+            -261.9,
+            -259.5,
             -256.0,
             -244.0,
             -236.0,
@@ -920,7 +1042,7 @@ function generateAllTiles(
           ],
           field,
           routes,
-          (x) => (x >= -264 ? 10.0 : 22.0),
+          (x) => (x >= -264 ? 2.5 : 22.0),
         );
       }),
     );
@@ -1297,8 +1419,8 @@ function generateAllTiles(
       false,
       (mb) => {
         const appXs = [
-          -429.4, -424.4, -390.8, -377.9, -355.2, -325.5, -308.0, -293.1,
-          -290.5,
+          -429.4, -424.4, -390.8, -377.9, -365.0, -355.2, -345.0, -335.0,
+          -325.5, -308.0, -293.1, -290.5,
         ];
         const curbKnots: [number, number, number][] = [
           [-429.4, 364.55, 89.15],
@@ -1324,7 +1446,7 @@ function generateAllTiles(
           return [last[1], last[2]];
         };
 
-        const rowFracs = [0.0, 0.25, 0.5, 0.75, 1.0];
+        const rowFracs = [0.0, 0.25, 0.5, 0.65, 0.78, 0.9, 1.0];
         const grid: Vec3[][] = appXs.map((x) => {
           const [yS, zS] = southEdgeYZ(x);
           const [yRim, zRim] = field.southRimYZ(x);
@@ -1384,7 +1506,21 @@ function generateAllTiles(
           -597.898,
           -496.5,
           -395.251,
+          -384.0,
+          -374.0,
+          -362.0,
+          -351.0,
+          -346.0,
+          -329.38,
           -295.0,
+          -280.0,
+          -263.9,
+          -263.1,
+          -262.5,
+          -261.9,
+          -259.5,
+          -244.0,
+          -236.0,
           -194.2,
           -115.0,
           -42.16,
@@ -1397,13 +1533,13 @@ function generateAllTiles(
           690.0,
           825.18,
         ];
-        const lodFracs = [0.0, 0.16, 0.33, 0.5, 0.67, 0.84, 1.0];
+        const lodFracs = [0.0, 0.03, 0.08, 0.16, 0.33, 0.5, 0.67, 0.84, 1.0];
         const lodSouthY = (x: number): number =>
           x <= -167.45 ? field.southRimYZ(x)[0] : field.lodCrestPt(x)[1];
         const clampPt = (pt: Vec3): Vec3 => [
           pt[0],
           pt[1],
-          clampCorridorEnvelopeZ(pt[0], pt[1], pt[2], corridorPts),
+          clampCorridorEnvelopeZ(pt[0], pt[1], pt[2], corridorPts) - 1.5,
         ];
 
         for (let c = 0; c < lodXs.length - 1; c++) {
@@ -1470,7 +1606,7 @@ function verifySeamsAndGeometry(
   field: TerrainField,
   routes: NorthRoutesPlan,
 ): void {
-  const nonLodGnd = builds.filter((b) => !b.lod && !b.isRoad);
+  const nonLodGnd = builds.filter((b) => !b.lod && !b.isRoad && b.name !== "nshore_plug");
   const seamPairs: [string, string[]][] = [
     ["nshore_gnd01", ["nshore_gnd02"]],
     ["nshore_gnd02", ["nshore_gnd03"]],
@@ -1840,21 +1976,38 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
     await Deno.writeTextFile(idePath, patchedIde);
   }
 
-  // 6. Patch landne.ipl (always seed from vanilla LANDne.ipl so prior broken runs don't persist)
+  // 6. Patch landne.ipl (seed from vanilla LANDne.ipl so prior broken runs don't persist,
+  // while preserving custom placements from sibling builders such as stairs and speed signs)
     const HILL_TUNNEL2_INST =
       "2614, hill_tunnel2, -280.278, 456.105, 93.9979, 1, 1, 1, 0, 0, 0, 1";
     const iplPath = join(landneDir, "landne.ipl");
     const vanillaIplPath = join(gta3Dir, "data", "maps", "landne", "LANDne.ipl");
     const iplText = await Deno.readTextFile(vanillaIplPath);
 
+    const PRESERVED_SIBLING_IDS = new Set([1271, 1272, 1273, 1274]);
+    const siblingLines: string[] = [];
+    if (await fileExists(iplPath)) {
+      const existingIpl = await Deno.readTextFile(iplPath);
+      const instMatch = existingIpl.match(/^inst\r?\n([\s\S]*?)\r?\nend/m);
+      if (instMatch) {
+        for (const ln of instMatch[1].split(/\r?\n/)) {
+          const id = Number(ln.split(",")[0]?.trim());
+          if (PRESERVED_SIBLING_IDS.has(id)) siblingLines.push(ln.trim());
+        }
+      }
+    }
+
     const instLines = [
-      ...tiles.map(
-        (b) =>
-          `${b.id}, ${b.name}, ${b.origin[0].toFixed(2)}, ${b.origin[1].toFixed(2)}, ${b.origin[2].toFixed(2)}, 1, 1, 1, 0, 0, 0, 1`,
-      ),
+      ...tiles
+        .filter((b) => b.name !== "nshore_plug")
+        .map(
+          (b) =>
+            `${b.id}, ${b.name}, ${b.origin[0].toFixed(2)}, ${b.origin[1].toFixed(2)}, ${b.origin[2].toFixed(2)}, 1, 1, 1, 0, 0, 0, 1`,
+        ),
       `3172, wchospital, ${HOSP_CENTER[0].toFixed(2)}, ${HOSP_CENTER[1].toFixed(2)}, ${HOSP_CENTER[2].toFixed(3)}, 1, 1, 1, 0, 0, 0, 1`,
       `3173, LODospital, ${HOSP_CENTER[0].toFixed(2)}, ${HOSP_CENTER[1].toFixed(2)}, ${HOSP_CENTER[2].toFixed(3)}, 1, 1, 1, 0, 0, 0, 1`,
       ...routes.barrierPlacements(),
+      ...siblingLines,
     ];
 
     const { updated: patchedIpl } = patchSectionLines(

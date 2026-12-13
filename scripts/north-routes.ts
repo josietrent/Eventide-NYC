@@ -133,17 +133,15 @@ function buildTunnelConnectorKnots(
 
   if (isWest) {
     const p1: Vec3 = [px + hx * 28.0, py + hy * 28.0, pz + 2.5];
-    const p2: Vec3 = [-815.0, 710.0, lerp(pz, 128.0, 0.45)];
-    const p3: Vec3 = [-765.0, 815.0, 134.0];
-    const p4: Vec3 = [-695.0, 875.0, 148.0];
+    const p2: Vec3 = [-815.0, 710.0, lerp(pz, 112.0, 0.45)];
+    const p3: Vec3 = [-765.0, 815.0, 125.0];
+    const p4: Vec3 = [-695.0, 875.0, 142.0];
     const p5: Vec3 = [-560.0, 880.0, 159.0];
     const p6: Vec3 = [-410.0, 820.0, 166.5];
-    const p7: Vec3 = [
-      tx - approachDir[0] * 35.0,
-      ty - approachDir[1] * 35.0,
-      lerp(166.5, tz, 0.65),
-    ];
-    return [[px, py, pz], p1, p2, p3, p4, p5, p6, p7, [tx, ty, tz]];
+    const p7: Vec3 = [-345.0, 775.0, 169.0];
+    const p8: Vec3 = [-288.0, 744.0, 170.5];
+    const p9: Vec3 = [-258.0, 736.0, 171.1];
+    return [[px, py, pz], p1, p2, p3, p4, p5, p6, p7, p8, p9, [-244.0, 740.0, 171.2]];
   } else {
     const southStart: Vec3 = [-279.5, 374.5, 77.3];
       const southMid: Vec3 = [-279.6, 395.0, 80.5];
@@ -152,10 +150,12 @@ function buildTunnelConnectorKnots(
       const p2: Vec3 = [-365.0, 520.0, 108.0];
       const p3: Vec3 = [-395.0, 585.0, 132.0];
       const p4: Vec3 = [-355.0, 645.0, 154.0];
-      const p5: Vec3 = [
-        tx - approachDir[0] * 28.0,
-        ty - approachDir[1] * 28.0,
-        lerp(154.0, tz, 0.7),
+      const p5: Vec3 = [-274.0, 652.0, 164.5];
+      const p5b: Vec3 = [-265.0, 657.0, 166.7];
+      const p6: Vec3 = [
+        tx - approachDir[0] * 14.0,
+        ty - approachDir[1] * 14.0,
+        169.3,
       ];
       return [
         [px, py, pz],
@@ -164,6 +164,8 @@ function buildTunnelConnectorKnots(
         p3,
         p4,
         p5,
+        p5b,
+        p6,
         [tx, ty, tz],
       ];
     }
@@ -296,8 +298,9 @@ export function buildNorthRoutesPlan(
     ): Vec3 => [p[0] + n[0] * distLeft, p[1] + n[1] * distLeft, p[2] + dz];
 
     for (let i = iStart; i < iEnd; i++) {
-      const p0 = pts[i];
-      const p1 = pts[i + 1];
+      const zBias = opts.isLod ? -0.5 : 0.0;
+      const p0: Vec3 = [pts[i][0], pts[i][1], pts[i][2] + zBias];
+      const p1: Vec3 = [pts[i + 1][0], pts[i + 1][1], pts[i + 1][2] + zBias];
       const s0 = sArr[i];
       const s1 = sArr[i + 1];
       const t0 = tangents[i];
@@ -955,37 +958,21 @@ export function buildNorthRoutesPlan(
   };
 
   const barrierPlacements = (): string[] => {
-    const lines: string[] = [];
-    const idx = uplandPath.pts.length - 1;
-    const p = uplandPath.pts[idx];
-    const t = uplandPath.tangents[idx];
-    const nL: [number, number] = [-t[1], t[0]];
-    const angle = Math.atan2(-t[1], t[0]);
-    const qz = (-Math.sin(angle / 2)).toFixed(6);
-    const qw = Math.cos(angle / 2).toFixed(6);
-    for (const d of [-4.6, -2.8, -1.0, 1.0, 2.8, 4.6]) {
-      const bx = (p[0] + nL[0] * d - t[0] * 1.5).toFixed(2);
-      const by = (p[1] + nL[1] * d - t[1] * 1.5).toFixed(2);
-      // Cedar Grove tunnel entrance construction barriers (left/right lane chicane)
-          lines.push(
-            `1349, roadworkbarrier1, -283.60, 418.00, 84.85, 1, 1, 1, 0, 0, 0, 1`,
-            `1349, roadworkbarrier1, -281.80, 418.00, 84.85, 1, 1, 1, 0, 0, 0, 1`,
-            `1349, roadworkbarrier1, -276.60, 424.00, 85.95, 1, 1, 1, 0, 0, 0, 1`,
-            `1349, roadworkbarrier1, -279.40, 438.28, 88.95, 1, 1, 1, 0, 0, 0, 1`,
-          );
-    }
-    for (const d of [-3.7, 0.0, 3.7]) {
-      const cx = (p[0] + nL[0] * d - t[0] * 3.0).toFixed(2);
-      const cy = (p[1] + nL[1] * d - t[1] * 3.0).toFixed(2);
-      lines.push(
-         `1360, trafficcone, -280.29, 452.00, 90.76, 1, 1, 1, 0, 0, 0, 1`,
-         `1360, trafficcone, -280.10, 424.00, 85.86, 1, 1, 1, 0, 0, 0, 1`,
-      );
-    }
-    return lines;
+    // Cedar Grove tunnel entrance construction barriers (left/right lane chicane)
+    return [
+      `1349, roadworkbarrier1, -283.60, 418.00, 84.85, 1, 1, 1, 0, 0, 0, 1`,
+      `1349, roadworkbarrier1, -281.80, 418.00, 84.85, 1, 1, 1, 0, 0, 0, 1`,
+      `1349, roadworkbarrier1, -276.60, 424.00, 85.95, 1, 1, 1, 0, 0, 0, 1`,
+      `1349, roadworkbarrier1, -279.40, 438.28, 88.95, 1, 1, 1, 0, 0, 0, 1`,
+      `1360, trafficcone, -280.29, 452.00, 90.76, 1, 1, 1, 0, 0, 0, 1`,
+      `1360, trafficcone, -280.10, 424.00, 85.86, 1, 1, 1, 0, 0, 0, 1`,
+    ];
   };
 
-  const isStaleBarrier = (_id: number, x: number, y: number): boolean => {
+  const isStaleBarrier = (id: number, x: number, y: number): boolean => {
+    // Only strip vanilla roadwork barriers/cones near the tunnel portals and upland joins;
+    // leaving non-barrier IDs untouched preserves hill_tunnel1, landpart_mount1, and CTreadable roads.
+    if (id !== 1349 && id !== 1359 && id !== 1360) return false;
     return (
       Math.hypot(x - -256.0, y - 680.0) < 20.0 ||
       Math.hypot(x - 600.0, y - 1224.0) < 20.0 ||
