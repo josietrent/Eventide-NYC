@@ -14,7 +14,9 @@ Char TriadThug = 0
 while $BarrierIND == 1
     wait 250
 
-    if not Player.IsPlaying($player)
+    if or
+        not Player.IsPlaying($player)
+        $Intro_Passed == 0
     then
         continue
     end
