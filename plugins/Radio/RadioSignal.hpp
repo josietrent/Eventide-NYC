@@ -149,9 +149,7 @@ inline float ComputeUndergroundDepth(float x, float y, float z,
 
     if (inNorthTunnel) {
       constexpr float kEntryKneeS = 35.0f;
-      constexpr float kEntryCutS = 65.0f;
       const float exitKneeS = totalLen - 28.0f;
-      const float exitCutS = totalLen - 60.0f;
 
       if (bestS <= 0.0f || bestS >= totalLen) {
         return 0.0f;
@@ -159,20 +157,10 @@ inline float ComputeUndergroundDepth(float x, float y, float z,
       if (bestS < kEntryKneeS) {
         return kTunnelKnee * (bestS / kEntryKneeS);
       }
-      if (bestS < kEntryCutS) {
-        return kTunnelKnee + (1.0f - kTunnelKnee) *
-                                 ((bestS - kEntryKneeS) /
-                                  (kEntryCutS - kEntryKneeS));
-      }
       if (bestS > exitKneeS) {
         return kTunnelKnee * ((totalLen - bestS) / (totalLen - exitKneeS));
       }
-      if (bestS > exitCutS) {
-        return kTunnelKnee + (1.0f - kTunnelKnee) *
-                                 ((exitKneeS - bestS) /
-                                  (exitKneeS - exitCutS));
-      }
-      return 1.0f;
+      return kTunnelKnee;
     }
   }
 
