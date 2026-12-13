@@ -9,11 +9,13 @@
 script_name 'INIT'
 
 int NoodleVisited = 0
-int PlayerNotInStallion = 0
-int StallionHealth = 0
+int PlayerNotInCar = 0
+int CarHealth = 0
+int LiftHelpShown = 0
 Blip CarBlip = 0
 Blip PunkNoodles = 0
 Blip Destination = 0
+Blip TunnelBlip = 0
 Sphere NoodleSphere = 0
 Sphere SafehouseSphere = 0
 
@@ -28,44 +30,57 @@ $SprayShop_Active = 0
 TIMERA = 10000
 wait 0
 
+if not $Chrysler == 0
+then
+    if and
+        Car.IsStillAlive($Chrysler)
+        Player.IsInCar($player, $Chrysler)
+    then
+        jump @INIT_Drive
+    end
+end
+
 :INIT_Car
 wait 500
 if NoodleVisited == 0
 then
-    Player.GetHealth($player, StallionHealth)
-    if StallionHealth > 35
+    Player.GetHealth($player, CarHealth)
+    if CarHealth > 35
     then
         Player.SetHealth($player, 35)
     end
 end
-if not $Stallion == 0
+if not $Chrysler == 0
 then
-    if Car.IsStillAlive($Stallion)
+    if Car.IsStillAlive($Chrysler)
     then
-        if Player.IsInCar($player, $Stallion)
+        if Player.IsInCar($player, $Chrysler)
         then
-            Car.MarkAsNoLongerNeeded($Stallion)
+            Car.MarkAsNoLongerNeeded($Chrysler)
         else
-            Car.Delete($Stallion)
+            Car.Delete($Chrysler)
         end
     else
-        Car.Delete($Stallion)
+        Car.Delete($Chrysler)
     end
-    $Stallion = 0
+    $Chrysler = 0
 end
 if not CarBlip == 0
 then
     Blip.Remove(CarBlip)
     CarBlip = 0
 end
-World.ClearArea(750.85, 84.69, 3.55, 6.0, True)
+World.ClearArea(-1183.70, 312.83, 3.43, 6.0, True)
 
-Streaming.RequestModel(#STALLION)
+Streaming.RequestModel(#MAFIA)
 Streaming.LoadAllModelsNow()
-$Stallion = Car.Create(#STALLION, 750.85, 84.69, 3.55)
-Car.SetHeading($Stallion, 270.0)
+while not Streaming.HasModelLoaded(#MAFIA)
+    wait 0
+end
+$Chrysler = Car.Create(#MAFIA, -1183.70, 312.83, 3.43)
+Car.SetHeading($Chrysler, 180.0)
 wait 100
-CarBlip = Blip.AddForCar($Stallion)
+CarBlip = Blip.AddForCar($Chrysler)
 Blip.ChangeColor(CarBlip, BlipColor.Yellow)
 Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(1500, Fade.In)
@@ -82,13 +97,13 @@ while true
     end
 
     if or
-        not Car.IsStillAlive($Stallion)
-        Car.IsInWater($Stallion)
+        not Car.IsStillAlive($Chrysler)
+        Car.IsInWater($Chrysler)
     then
         jump @Car_Dead
     end
 
-    if Player.LocateAnyMeans3D($player, 750.85, 84.69, 3.55, 30.0, 30.0, 2.5, False)
+    if Player.LocateAnyMeans3D($player, -1183.70, 312.83, 3.43, 30.0, 30.0, 2.5, False)
     then
         break
     end
@@ -118,17 +133,22 @@ then
     Blip.Remove(Destination)
     Destination = 0
 end
+if not TunnelBlip == 0
+then
+    Blip.Remove(TunnelBlip)
+    TunnelBlip = 0
+end
 if not SafehouseSphere == 0
 then
     Sphere.Remove(SafehouseSphere)
     SafehouseSphere = 0
 end
 Hud.ClearTimer($TIMER)
-PlayerNotInStallion = 0
-if not $Stallion == 0
+PlayerNotInCar = 0
+if not $Chrysler == 0
 then
-    Car.Delete($Stallion)
-    $Stallion = 0
+    Car.Delete($Chrysler)
+    $Chrysler = 0
 end
 if $SprayShop_Active == 1
 then
@@ -140,7 +160,7 @@ wait 500
 jump @INIT_Car
 
 :Car_Enter
-while not Player.IsInCar($player, $Stallion)
+while not Player.IsInCar($player, $Chrysler)
     wait 0
     if not Player.IsPlaying($player)
     then
@@ -148,13 +168,13 @@ while not Player.IsInCar($player, $Stallion)
     end
 
     if or
-        not Car.IsStillAlive($Stallion)
-        Car.IsInWater($Stallion)
+        not Car.IsStillAlive($Chrysler)
+        Car.IsInWater($Chrysler)
     then
         jump @Car_Dead
     end
 
-    if Player.IsInCar($player, $Stallion)
+    if Player.IsInCar($player, $Chrysler)
     then
         stop_audio_stream_1channel
         break
@@ -173,16 +193,7 @@ then
 end
 
 :INIT_Drive
-Player.SetControl($player, False)
-Camera.DoFade(1000, Fade.Out)
-wait 1000
-World.ClearArea(758.46, 80.57, 4.0, 50.0, False)
-wait 500
-Camera.DoFade(1000, Fade.In)
-wait 1000
 Text.Print('STARVE', 3000, 0)
-wait 3000
-Player.SetControl($player, True)
 
 :INIT_Noodle
 PunkNoodles = Blip.AddSpriteForCoord(1041.73, -653.05, 14.82, RadarSprite.Love)
@@ -200,13 +211,13 @@ while not Player.LocateAnyMeans3D($player, 1041.73, -653.05, 14.82, 15.0, 15.0, 
     end
 
     if or
-        not Car.IsStillAlive($Stallion)
-        Car.IsInWater($Stallion)
+        not Car.IsStillAlive($Chrysler)
+        Car.IsInWater($Chrysler)
     then
         jump @Car_Dead
     end
 
-    if not Player.IsInCar($player, $Stallion)
+    if not Player.IsInCar($player, $Chrysler)
     then
         if not PunkNoodles == 0
         then
@@ -218,15 +229,36 @@ while not Player.LocateAnyMeans3D($player, 1041.73, -653.05, 14.82, 15.0, 15.0, 
             Sphere.Remove(NoodleSphere)
             NoodleSphere = 0
         end
-        CarBlip = Blip.AddForCar($Stallion)
+        CarBlip = Blip.AddForCar($Chrysler)
         Text.Print('INCAR', 5000, 0)
-        PlayerNotInStallion = 1
+        PlayerNotInCar = 1
         jump @INIT_ReturnCar
     end
 
-    if Car.IsUpsidedown($Stallion)
+    if Car.IsUpsidedown($Chrysler)
     then
         jump @INIT_Upside
+    end
+
+    if and
+        LiftHelpShown == 0
+        Player.LocateAnyMeans3D($player, -334.57, -641.02, 45.03, 45.0, 30.0, 12.0, False)
+    then
+        LiftHelpShown = 1
+        Text.PrintHelp('NOLIFT')
+        if TunnelBlip == 0
+        then
+            TunnelBlip = Blip.AddForCoord(-694.53, -554.49, 16.33)
+            Blip.ChangeColor(TunnelBlip, BlipColor.LightBlue)
+        end
+    end
+
+    if and
+        not TunnelBlip == 0
+        Player.LocateAnyMeans3D($player, -694.53, -554.49, 16.33, 25.0, 25.0, 10.0, False)
+    then
+        Blip.Remove(TunnelBlip)
+        TunnelBlip = 0
     end
 end
 
@@ -243,18 +275,18 @@ while not Player.LocateAnyMeans3D($player, 1041.73, -653.05, 14.82, 2.0, 2.0, 3.
     end
 
     if or
-        not Car.IsStillAlive($Stallion)
-        Car.IsInWater($Stallion)
+        not Car.IsStillAlive($Chrysler)
+        Car.IsInWater($Chrysler)
     then
         jump @Car_Dead
     end
 
-    if Car.IsUpsidedown($Stallion)
+    if Car.IsUpsidedown($Chrysler)
     then
         jump @INIT_Upside
     end
 
-    if not Player.IsInCar($player, $Stallion)
+    if not Player.IsInCar($player, $Chrysler)
     then
         if not PunkNoodles == 0
         then
@@ -266,9 +298,9 @@ while not Player.LocateAnyMeans3D($player, 1041.73, -653.05, 14.82, 2.0, 2.0, 3.
             Sphere.Remove(NoodleSphere)
             NoodleSphere = 0
         end
-        CarBlip = Blip.AddForCar($Stallion)
+        CarBlip = Blip.AddForCar($Chrysler)
         Text.Print('INCAR', 5000, 0)
-        PlayerNotInStallion = 1
+        PlayerNotInCar = 1
         jump @INIT_ReturnCar
     end
 end
@@ -291,7 +323,7 @@ NoodleVisited = 1
 jump @INIT_Safehouse
 
 :INIT_ReturnCar
-while PlayerNotInStallion == 1
+while PlayerNotInCar == 1
     wait 0
     if not Player.IsPlaying($player)
     then
@@ -299,20 +331,20 @@ while PlayerNotInStallion == 1
     end
 
     if or
-        not Car.IsStillAlive($Stallion)
-        Car.IsInWater($Stallion)
+        not Car.IsStillAlive($Chrysler)
+        Car.IsInWater($Chrysler)
     then
         jump @Car_Dead
     end
 
-    if Player.IsInCar($player, $Stallion)
+    if Player.IsInCar($player, $Chrysler)
     then
         if not CarBlip == 0
         then
             Blip.Remove(CarBlip)
             CarBlip = 0
         end
-        PlayerNotInStallion = 0
+        PlayerNotInCar = 0
         PunkNoodles = Blip.AddSpriteForCoord(1041.73, -653.05, 14.82, RadarSprite.Love)
         NoodleSphere = Sphere.Create(1041.73, -653.05, 14.82, 3.0)
         Text.Print('NOODLE', 5000, 1)
@@ -344,22 +376,22 @@ while true
     end
 
     if or
-        not Car.IsStillAlive($Stallion)
-        Car.IsInWater($Stallion)
+        not Car.IsStillAlive($Chrysler)
+        Car.IsInWater($Chrysler)
     then
         jump @Car_Dead
     end
 
-    if Car.IsUpsidedown($Stallion)
+    if Car.IsUpsidedown($Chrysler)
     then
         jump @INIT_Upside
     end
 
-    if Player.IsInCar($player, $Stallion)
+    if Player.IsInCar($player, $Chrysler)
     then
-        if PlayerNotInStallion == 1
+        if PlayerNotInCar == 1
         then
-            PlayerNotInStallion = 0
+            PlayerNotInCar = 0
             if not CarBlip == 0
             then
                 Blip.Remove(CarBlip)
@@ -368,8 +400,8 @@ while true
             Hud.ClearTimer($TIMER)
         end
 
-        Car.GetHealth($Stallion, StallionHealth)
-        if StallionHealth < 750
+        Car.GetHealth($Chrysler, CarHealth)
+        if CarHealth < 750
         then
             if $SprayShop_Active == 0
             then
@@ -390,7 +422,7 @@ while true
             end
         end
 
-        if StallionHealth == 1000
+        if CarHealth == 1000
         then
             if $SprayShop_Active == 1
             then
@@ -438,13 +470,13 @@ while true
         end
     else
         // Handle Exit Timer
-        if PlayerNotInStallion == 0
+        if PlayerNotInCar == 0
         then
             $TIMER = 15000
-            CarBlip = Blip.AddForCar($Stallion)
+            CarBlip = Blip.AddForCar($Chrysler)
             Hud.DisplayTimer($TIMER)
             Text.PrintBig('INCAR', 3000, TextStyle.MiddleSmallerHigher) // Get back in the car!
-            PlayerNotInStallion = 1
+            PlayerNotInCar = 1
         end
 
         if $TIMER <= 0
@@ -545,7 +577,7 @@ end
 jump @INIT_Fail
 
 :INIT_Upside
-while Car.IsUpsidedown($Stallion)
+while Car.IsUpsidedown($Chrysler)
     wait 0
     Text.Print('UPSIDE', 5000, 0)
     wait 5000
@@ -553,7 +585,7 @@ while Car.IsUpsidedown($Stallion)
     then
         jump @INIT_Fail
     end
-    if Car.IsUpright($Stallion)
+    if Car.IsUpright($Chrysler)
     then
         if NoodleVisited == 1
         then
@@ -589,6 +621,11 @@ then
     Blip.Remove(Destination)
     Destination = 0
 end
+if not TunnelBlip == 0
+then
+    Blip.Remove(TunnelBlip)
+    TunnelBlip = 0
+end
 if not NoodleSphere == 0
 then
     Sphere.Remove(NoodleSphere)
@@ -613,22 +650,22 @@ end
 Hud.ClearTimer($TIMER)
 wait 0
 Text.PrintBig('MISFAIL', 5000, TextStyle.Middle)
-if not $Stallion == 0
+if not $Chrysler == 0
 then
-    if Car.IsStillAlive($Stallion)
+    if Car.IsStillAlive($Chrysler)
     then
-        if Player.IsInCar($player, $Stallion)
+        if Player.IsInCar($player, $Chrysler)
         then
-            Car.MarkAsNoLongerNeeded($Stallion)
+            Car.MarkAsNoLongerNeeded($Chrysler)
         else
-            Car.Delete($Stallion)
+            Car.Delete($Chrysler)
         end
     else
-        Car.Delete($Stallion)
+        Car.Delete($Chrysler)
     end
-    $Stallion = 0
+    $Chrysler = 0
 end
-Streaming.MarkModelAsNoLongerNeeded(#STALLION)
+Streaming.MarkModelAsNoLongerNeeded(#MAFIA)
 wait 500
 Player.SetControl($player, True)
 $OnCarMission = 0
