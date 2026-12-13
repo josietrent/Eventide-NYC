@@ -120,6 +120,7 @@ cars
 149,	toyz,		toyz,		car,	PONY,		TOYZ,			ignore,		1,	7,	0,	162, 0.7
 150, 	ghost, 		ghost,	 	boat,	PREDATOR,	GHOST,			ignore,		1,	7,	0
 151, 	packer, 	packer, 	car, 	FLATBED, 	PACKER, 		big,		10, 7,	0,	165, 1.1
+152, 	maverick, 	maverick, 	car, 	MAVERICK, 	MAVERIC, 		ignore,		10, 7,	0,	166, 0.01
 end
 peds
 #POOR_FAMILY_CAR 	1

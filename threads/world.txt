@@ -18,8 +18,6 @@ script_name 'WORLD'
 
 int HealthTmp = 0
 int TunnelRoadsOff = 0
-int PoleBlipsCreated = 0
-int PoleBlipTmp = 0
 int NoodleCool = 0
 int DamSphereRES = 0
 int SprayNeed = 0
@@ -29,6 +27,7 @@ int TunnelPlugObj = 0
 int TunnelPlugHelpShown = 0
 int TunnelPlugDisabled = 0
 int CallahanTestUnlock = 0
+int MaverickDirtCar = 0
 float PlayerX = 0.0
 float PlayerY = 0.0
 float PlayerZ = 0.0
@@ -68,7 +67,7 @@ else
     World.SetPedDensityMultiplier(0.1)
 end
 
-// Keep density multipliers, Pay 'n' Spray states & blips (activated when wanted or car HP < 350 on the loaded island), Harwood Bomb Shop state, short-range weapon blips, Act 2/3 contact markers, Noodle Shop healing, and Shoreside test unlock shortcut (? / TESTING) active
+// Keep density multipliers, Pay 'n' Spray states & blips (activated when wanted or car HP < 800 on the loaded island), Harwood Bomb Shop state, short-range weapon blips, Act 2/3 contact markers, Noodle Shop healing, and Shoreside test unlock shortcut (? / TESTING) active
 TIMERA = 1000
 while true
     wait 0
@@ -165,7 +164,7 @@ while true
                 if not Car.IsDead(SprayCar)
                 then
                     Car.GetHealth(SprayCar, SprayCarHP)
-                    if SprayCarHP < 350
+                    if SprayCarHP < 800
                     then
                         SprayNeed = 1
                     end
@@ -543,41 +542,6 @@ while true
                 TunnelRoadsOff = 0
             end
         end
-        // Telephone pole & pylon tracking blips (Yellow) across Shoreside / lower dam / Cedar Grove / Westchester
-        if and
-            PoleBlipsCreated == 0
-            Streaming.IsCollisionInMemory(LevelName.Suburban)
-        then
-            PoleBlipsCreated = 1
-            PoleBlipTmp = Blip.AddForCoord(-764.554, 336.327, 64.2335)
-            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
-            PoleBlipTmp = Blip.AddForCoord(-720.408, 369.56, 91.1032)
-            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
-            PoleBlipTmp = Blip.AddForCoord(-683.094, 444.029, 129.09)
-            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
-            PoleBlipTmp = Blip.AddForCoord(-723.911, 551.135, 155.394)
-            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
-            PoleBlipTmp = Blip.AddForCoord(-721.417, 595.184, 167.25)
-            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
-            PoleBlipTmp = Blip.AddForCoord(-620.00, 625.00, 178.33)
-            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
-            PoleBlipTmp = Blip.AddForCoord(-455.00, 635.00, 166.12)
-            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
-            PoleBlipTmp = Blip.AddForCoord(-274.00, 759.00, 169.80)
-            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
-            PoleBlipTmp = Blip.AddForCoord(-65.00, 1016.00, 159.11)
-            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
-            PoleBlipTmp = Blip.AddForCoord(175.00, 1015.00, 159.45)
-            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
-            PoleBlipTmp = Blip.AddForCoord(365.00, 1020.00, 159.73)
-            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
-            PoleBlipTmp = Blip.AddForCoord(-850.00, 555.00, 100.74)
-            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
-            PoleBlipTmp = Blip.AddForCoord(-985.00, 475.00, 47.12)
-            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
-            PoleBlipTmp = Blip.AddForCoord(-1150.00, 345.00, 30.00)
-            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
-        end
         // North Shoreside tunnel overgrowth plug (model 3178 = nshore_plug):
         // Active while $ENDGAME == 0 and TunnelPlugDisabled == 0; removed otherwise
         if and
@@ -608,6 +572,30 @@ while true
                     end
                     World.ClearArea(-286.0, 650.9, 163.0, 15.0, True)
                     TunnelPlugObj = 0
+                end
+            end
+
+            // Spawn Maverick in flat clearing beside the Shoreside dirt road
+            if MaverickDirtCar == 0
+            then
+                if and
+                    Streaming.IsCollisionInMemory(LevelName.Suburban)
+                    not Streaming.IsCollisionInMemory(LevelName.Commercial)
+                then
+                    Streaming.RequestModel(152)
+                    Streaming.LoadAllModelsNow()
+                    if Streaming.HasModelLoaded(152)
+                    then
+                        MaverickDirtCar = Car.Create(152, -813.0, 625.0, 120.2)
+                        Car.SetHeading(MaverickDirtCar, 0.0)
+                        Car.MarkAsNoLongerNeeded(MaverickDirtCar)
+                        Streaming.MarkModelAsNoLongerNeeded(152)
+                    end
+                end
+            else
+                if Car.IsDead(MaverickDirtCar)
+                then
+                    MaverickDirtCar = 0
                 end
             end
 
