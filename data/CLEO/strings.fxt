@@ -25,10 +25,10 @@ INSTAL	Get in the car.
 JUNKYRD	Drive to the Junkyard.
 FEA_FM0	WKWS 94.8
 FEA_FM5	KPSA 109.1
-FINHIDE Find a place to stay for the night.
+FINHIDE	Find somewhere solid to hole up until this blows over.
 FINSHSV	Find a place to lay low.
 FINACAR	Nick a car off the street, and make it snappy!
-FINDCAR	Find your car.
+FINDCAR	Get into Zoey's Car.
 FINDPIS	Find a pistol.
 FIREP   You are now invulneable to any and all flames!
 FOUNDMS	There she is!
@@ -47,6 +47,7 @@ GRASS   It looks like the tunnel has become ~g~overgrown~w~ with Eventide Flora~
 LANDSTA Canyonero
 LIFTDN	The Lift Bridge between Staunton and Shoreside is now operational.
 LIFTUP	The Lift Bridge is currently being repaired. Please come back later.
+NOLIFT	The bridge is out. Use the nearby Porter Tunnel network to get to Portland.
 LI_SHOP	Go to the Shops in Little Italy.
 LIQUOR	It looks like she's been raiding her mother's liquor cabinet.
 LIQUOR2	She's taking her sweet-ass time walking to her apartment.
@@ -118,11 +119,12 @@ MISWREK Your car is a wreck! I'm not getting in that shit-heap!
 MYGOD   Бож мои!
 NOCAR   You need a car for this gig!
 NOCHASE I'm not chasing you!
-NOODLE	Drive to Dong's Noodle Shop.
+NOODLE	Head for King of the Frosties in Portland.
 MISTAXI That's it, I'm taking a taxi!
 OUCH	Ouch! That looks like it hurt!
 OUTCAR	Get out of the car.
 PACKER	Packer
+MAVERIC	Maverick
 PACK6	A Baseball Bat has been delivered to your safehouse!
 PACK12	A Pistol has been delivered to your safehouse!
 PACK18	A Shotgun has been delivered to your safehouse!
@@ -153,7 +155,7 @@ SAVE_1  This abandoned house will serve as a nice hideout.
 SAVE_2  For now, at least...
 SAVE_3  Walking into this ~b~sphere~w~ behind the bar will save the game.
 SAVE_4  When saving the game, you will lose any wanted level you may have, and time will advance by six hours.
-STARVE  Jesus, I'm starving!
+STARVE  Jesus, I'm starving. I haven't eaten since yesterday...
 SEVEN	Go to ~b~Sex Club 7~w~ in the ~y~Red Light District~w~.
 SPRINT	Press the ~k~~PED_SPRINT~ ~w~key to sprint.
 SPRINT2 You will never tire, and can sprint for as long as you like.
@@ -274,12 +276,12 @@ ASHF	You killed Reinhardt before he could talk!
 ASHFTK	The Firetruck was destroyed!
 BLEED1	The Sap caches cracked their outer ward, Toni, but the Callahan barrier is leaking.
 BLEED2	Reinhardt's crews locked down Chinatown and the bridge mouth with heavy hardware.
-BLEED3	Take the beat-up car out back, punch through their Punk Noodles ambush, and hit the bridge.
+BLEED3	Take the beat-up car out back, punch through their King of the Frosties ambush, and hit the bridge.
 BLEED4	Plant a charge on the barrier and cross into Staunton!
 BLEED5	Get in the ~b~car~w~ and head south to the ~y~Red Light~w~ roadblock!
-BLEED5B	Take out the roadblock guards and destroy their ~r~Mafia Sentinel~w~!
-BLEED6	Roadblock cleared! Head for ~y~Punk Noodles~w~ in Chinatown!
-BLEED7	Reinhardt and his squad have posted up at Punk Noodles! Take them out and destroy their ~r~car~w~!
+BLEED5B	Take out the roadblock guards and destroy their ~r~car~w~!
+BLEED6	Roadblock cleared! Head for ~y~King of the Frosties~w~ in Chinatown!
+BLEED7	Reinhardt and his squad have posted up at King of the Frosties! Take them out and destroy their ~r~car~w~!
 BLEED8	Chinatown's clear! Assault the ~y~Callahan Bridge~w~ blockade and blow the barrier!
 BLEED9	Defenders down! Enter the ~y~marker~w~ at the barrier to plant the Sap charge!
 BLEEDA	Charge armed - stand clear!
@@ -289,9 +291,9 @@ STAU1	The first Barrier is down. Staunton Island is finally open.
 STAU2	Expect heavier police patrols across the river, so watch your heat out here.
 STAU3	I've heard that Hortic has managed to slip through from THe Eventide and is waiting for us with some important information!
 STAU4	First, find somewhere to lie low.
-NOODLEH	Go to ~y~Dong's Noodle Shop~w~. You can stop by on foot anytime to heal up.
-NOODLE2	You grab a hot bowl of noodles and feel much stronger.
-NOODLEV	Bought a hot bowl of noodles. Health restored!
+NOODLEH	Go to ~y~King of the Frosties~w~. You can stop by on foot anytime to heal up.
+NOODLE2	You grab a hot burger and shake and feel much stronger.
+NOODLEV	Bought a burger and Frostie. Health restored!
 POLEH	If you need some extra cash, why not 'accidentaly' knock down a couple of streetlights?
 POLE1	Streetlamp down! ~g~+$~1~
 POLE2	Traffic signal down! ~g~+$~1~
@@ -334,14 +336,14 @@ AS1RAY2 He's got news on the enchantments that are obscuring Toni's true locatio
 AS1FCIT	A courier reached City Hall!
 AS1FLOS	The manifest was lost!
 AS2_1	Someone tipped off Meran's dockers on our raw Enbenite shipment coming in through Newport.
-AS2_2	A heavily armored Securicar's pinned at the east loading bay while their hijacker crew cuts into the vault.
+AS2_2	A heavily armored truck's pinned at the east loading bay while their hijacker crew cuts into the vault.
 AS2_3	Hit Newport Docks, wipe out the hijackers without wrecking the truck, and bring the rig straight back here.
 AS2_4	Expect ambush vehicles once you leave the gate -- that freight keeps this whole tower powered.
-AS2OBJ1	Head to ~y~Newport East Docks~w~ and reach the pinned ~b~Securicar~w~!
+AS2OBJ1	Head to ~y~Newport East Docks~w~ and reach the pinned ~b~armored truck~w~!
 AS2TRUK	Armor:
-AS2CLR	Hijackers spotted! Wipe out the ~r~dock crew~w~ without wrecking the ~b~Securicar~w~!
+AS2CLR	Hijackers spotted! Wipe out the ~r~dock crew~w~ without wrecking the ~b~armored truck~w~!
 AS2OBJ2	Crew cleared! Drive back to ~y~AMCo. HQ~w~!
-AS2AMB	~r~Ambush trucks~w~ closing in -- keep the ~b~Securicar~w~ moving!
+AS2AMB	~r~Ambush trucks~w~ closing in -- keep the ~b~armored truck~w~ moving!
 AS2HEAT	Lose the ~r~cops~w~ before returning to ~y~AMCo. HQ~w~!
 AS2OT1	This is a solid haul, Zoey. Well done. Not a single canister was lost to those dock rats.
 AS2OT2	Meran's brokers aren't stopping at freight raids -- next time, we go straight after his money men.
@@ -359,7 +361,7 @@ AS3AMB	That's the meet! Wipe out ~r~Vance and his brokers~w~!
 AS3KIL	Eliminate ~r~Vance~w~ and his crew!
 AS3PK	Targets eliminated! Pick up Meran's ~b~slush ledger~w~!
 AS3HEAT	Lose the ~r~cops~w~ before returning to ~y~AMCo. HQ~w~!
-AS3RET	Ledger secured! Return to ~y~Asuka~w~ at ~y~AMCo. HQ~w~.
+AS3RET	Ledger secured! Return to ~y~Galinda~w~ at ~y~AMCo. HQ~w~.
 AS3OT1	Offshore accounts, quarantine bribes, Judge signatures... every dirty nick is in here.
 AS3OT2	With their books wide open, Meran's strike teams will be gunning straight for this courtyard next.
 AS3FESC	Vance slipped away through the marina!
@@ -374,7 +376,7 @@ AS4WAV2	Here comes a ~r~second wave~w~ -- wipe out the reinforcements!
 AS4OBJ2	Courtyard clear! Hit Meran's ~y~staging yard~w~ in southern Torrington!
 AS4CLR	Destroy both ~r~command vehicles~w~ and eliminate the ~r~staging crew~w~!
 AS4HEAT	Lose the ~r~cops~w~ before returning to ~y~AMCo. HQ~w~!
-AS4RET	Staging yard wiped out! Return to ~y~Asuka~w~ at ~y~AMCo. HQ~w~.
+AS4RET	Staging yard wiped out! Return to ~y~Galinda~w~ at ~y~AMCo. HQ~w~.
 AS4OT1	Quiet on the plaza at last. Meran's Staunton muscle won't walk through these gates again.
 AS4OT2	Whatever's left standing between us and Toni is across the Lift Bridge in Shoreside Vale.
 AS4OT3	Take the cut from the vault, patch up, and get ready -- Hortic and Father Ignatius are tightening the net too.
@@ -383,7 +385,7 @@ RAY1_1	Somebody has to audit this rotten Council.
 RAY1_2	City Hall's chief clerk just slipped out with sealed Medical Wing and Barrier ledgers.
 RAY1_3	He's heading to a quiet meet with Meran's people. Tail that limo, keep your distance, and don't spook him.
 RAY1_4	Wait for them to show their faces, wipe the meet clean, and bring those ledgers back to me.
-RAY1OBJ	Tail the Council auditor's ~y~Stretch~w~ without spooking him!
+RAY1OBJ	Tail the Council auditor's ~y~limo~w~ without spooking him!
 RAY1WRN	~r~Too close! Drop back before he spots you!~w~
 RAY1FAR	~y~He's getting away! Close the distance!~w~
 RAY1AMB	That's the meet -- eliminate the ~r~auditor's crew~w~ and seize the ledgers!
@@ -413,9 +415,9 @@ RAY2FHQ	The Ambulance made it inside Torrington Police HQ!
 CL1_1	Stand still in the doorway, child -- the air off the river reeks of sulfur and stolen wax.
 CL1_2	Heretics wearing blackened cassocks have claimed the Bedford steps since midnight, poisoning the parish against me.
 CL1_3	A getaway van is already idling along Broadway to whisk their cell leaders north if the noise turns sour.
-CL1_4	Sweep the courtyard clean of their zealots, catch their Rumpo runners before they cross Liberty Campus, and return here.
+CL1_4	Sweep the courtyard clean of their zealots, catch their fleeing vans before they cross Liberty Campus, and return here.
 CL1OBJ1	Clear the ~r~cult zealots~w~ off the Cathedral courtyard!
-CL1OBJ2	Intercept the fleeing ~r~cult Rumpo~w~ heading north up Broadway!
+CL1OBJ2	Intercept the fleeing ~r~cult van~w~ heading north up Broadway!
 CL1RUN	The zealots are bolting on foot -- cut down both ~r~runners~w~!
 CL1HEAT	Lose the ~r~cops~w~ before returning to ~y~Bedford Point Cathedral~w~!
 CL1RET	Steps purged! Return to ~y~Father Ignatius~w~ at the ~y~Cathedral~w~!
@@ -423,12 +425,12 @@ CL1OT1	Peace returns to the stone, though their ash still stains my threshold.
 CL1OT2	Those rats were ferrying cursed reliquaries out of Shoreside. Ready yourself -- we cut off their supply lines next.
 CL1FESC	The cult runners escaped north up Broadway!
 CL2_1	They did not burn everything on my steps -- half the parish vestments were swapped for false reliquaries.
-CL2_2	Two Pony vans are circling midtown as we speak, smuggling miasma-soaked crates out to street preachers before curfew.
-CL2_3	An armored Bobcat follows right behind them once their patrols thin out. Take this Uzi and shatter all three before dawn.
+CL2_2	Two vans are circling midtown as we speak, smuggling miasma-soaked crates out to street preachers before curfew.
+CL2_3	An armored pickup follows right behind them once their patrols thin out. Take this Uzi and shatter all three before dawn.
 CL2_4	Leave nothing standing on wheels that carries their rot!
 CL2CNT	Transports:
-CL2OBJ1	Destroy both patrolling ~r~cult Pony vans~w~ before the timer expires!
-CL2OBJ2	Both vans down! Intercept their heavy ~r~lead Bobcat~w~ near Fort Staunton!
+CL2OBJ1	Destroy both patrolling ~r~cult vans~w~ before the timer expires!
+CL2OBJ2	Both vans down! Intercept their heavy ~r~lead pickup~w~ near Fort Staunton!
 CL2HEAT	Lose the ~r~cops~w~ before returning to ~y~Bedford Point Cathedral~w~!
 CL2RET	All transports destroyed! Return to ~y~Father Ignatius~w~ at the ~y~Cathedral~w~!
 CL2OT1	The streets smell cleaner without those rolling censers fouling Staunton's streets.
@@ -457,26 +459,26 @@ CL4_4	Stand fast beside an old priest -- let us sing them home in lead and fire!
 CL4CNT	Cultists:
 CL4WAV1	First wave approaching! Fight beside ~g~Father Ignatius~w~ and hold the steps!
 CL4WAV2	Incendiaries on the flanks! Wipe out the ~r~second cult choir~w~!
-CL4WAV3	An armored Patriot on Broadway! Kill ~r~The Pale Herald~w~ and his bodyguards!
+CL4WAV3	An armored SUV on Broadway! Kill ~r~The Pale Herald~w~ and his bodyguards!
 CL4OT1	The choir is silent, and the smoke lifts off Bedford stone at last.
 CL4OT2	Listen closely, Zoey -- the Herald whispered that your Toni's keepers locked the Lift Bridge out of Shoreside Vale.
 CL4OT3	King Meran's citadel sits on the far shore. Whatever war awaits across that river, this priest remembers his debts.
 CL4FGRI	Father Ignatius was killed during the Cathedral siege!
-ASUKAHP	Asuka:
-RAY3RDY	Hortic, Asuka, and Father Ignatius are ready at ~y~City Hall~w~ to breach the ~y~Shoreside Lift Bridge~w~!
+ASUKAHP	Galinda:
+RAY3RDY	Hortic, Galinda, and Father Ignatius are ready at ~y~City Hall~w~ to breach the ~y~Shoreside Lift Bridge~w~!
 RAY3_1	All three threads pull tight tonight, Zoey. Meran's keepers sealed the Lift Bridge and Porter Tunnel to bury Toni in Shoreside Vale.
-RAY3_2	Asuka's vaults are stripped clean, and she's walking out here with an M16 to collect on Meran's head herself.
+RAY3_2	Galinda's vaults are stripped clean, and she's walking out here with an M16 to collect on Meran's head herself.
 RAY3_3	And an old parish shepherd keeps his word -- Father Ignatius marches at your shoulder until those bridge locks shatter.
-RAY3_4	Take the Patriot out front. Clear Meran's advance unit in Belleville Park, climb the Helix Ramp to break the barrier, and punch across to Pike Creek.
-RAY3CAR	Grab a ~b~4-door vehicle~w~ so ~g~Asuka~w~ and ~g~Father Ignatius~w~ can ride with you!
-RAY3OB1	Lead ~g~Asuka~w~ and ~g~Father Ignatius~w~ to Meran's staging unit in ~y~Belleville Park~w~!
-RAY3ST1	Meran's advance unit is holding their position nearby! Fight alongside ~g~Asuka~w~ and ~g~Father Ignatius~w~ and wipe them out!
+RAY3_4	Take the SUV out front. Clear Meran's advance unit in Belleville Park, climb the Helix Ramp to break the barrier, and punch across to Pike Creek.
+RAY3CAR	Grab a ~b~4-door vehicle~w~ so ~g~Galinda~w~ and ~g~Father Ignatius~w~ can ride with you!
+RAY3OB1	Lead ~g~Galinda~w~ and ~g~Father Ignatius~w~ to Meran's staging unit in ~y~Belleville Park~w~!
+RAY3ST1	Meran's advance unit is holding their position nearby! Fight alongside ~g~Galinda~w~ and ~g~Father Ignatius~w~ and wipe them out!
 RAY3OB2	Park cleared! Ascend the ~y~Ramp~w~ and dismantle the ~y~Shoreside~w~ barricades!
 RAY3ST2	Eliminate the ~r~garrison~w~!
 RAY3BRH	Garrison wiped out! Enter the ~y~marker~w~ to blow the Lift Bridge barrier!
 RAY3DET	Charges armed -- stand clear!
 RAY3OPN	The Lift Bridge is operational! Push on!
-RAY3OB3	Cross the ~y~Lift Bridge~w~ with ~g~Asuka~w~ and ~g~Father Ignatius~w~!
+RAY3OB3	Cross the ~y~Lift Bridge~w~ with ~g~Galinda~w~ and ~g~Father Ignatius~w~!
 RAY3ST3	Meran's reception crew is in Pike Creek! Clear every ~r~hostile~w~ off the bridgehead!
 RAY3HET	Lose the ~r~cops~w~ before regrouping at the ~y~Pike Creek Bridgehead~w~!
 RAY3REG	Heat shaken! Regroup at the ~y~Pike Creek Bridgehead~w~ landing!
@@ -484,7 +486,7 @@ RAY3OT1	Shoreside's pavement is under our boots at last! No longer are we under 
 RAY3OT2 We have but a few more things to accomplish before we march toward Meran's doorstep...
 RAY3OT3	Take the vault cut, patch up, and keep that rifle oiled. Whatever cages Toni is holding inside this borough comes down next.
 RAY3OT4	Until Meran strikes, my parish watch stays across this river, Zoey. Call when you march on his citadel.
-RAY3FAS	Asuka was killed during the bridge assault!
+RAY3FAS	Galinda was killed during the bridge assault!
 RAY3FGR	Father Ignatius was killed during the bridge assault!
 INTD01	You need to rest.
 INTD02	Oh... I'll go home and take a nap.
@@ -503,8 +505,8 @@ INTD14	A lot of people go there.
 INTD15	Even writers... like you.
 INTN01	Four padded walls Upstate -- and strangers with hypodermic needles and sleeping pills deciding what a genuine rest looks like.
 INTN02	No one could ever build a cage I couldn't squeeze my way out of.
-INTN03	The bridge west is sealed behind glowing concrete. Every block smells like burnt sap.
-INTN04	I'd better get a move on before an abomination from that Cursed Forest comes sniffing around.
+INTN03	Everything out here smells like burnt copper and stagnant swamp water.
+INTN04	There's Zoey's car by the turnout. Let's get out of here before whatever's coming catches up.
 WESTCH	Westchester County
 BK_GO	~y~Bakery Delivery:~w~ Hop in the ~b~Bakery Van~w~ out front to start a bread run.
 BK_DROP	Deliver the fresh bread to the ~y~marked drop-off~w~.
