@@ -1,0 +1,194 @@
+{$CLEO .cs}
+{$USE CLEO}
+{$INCLUDE ../utils/globals.txt}
+
+nop
+
+script_name 'BAKERY'
+
+int BakeryVan = 0
+int DispatchSphere = 0
+int DropBlip = 0
+int DropSphere = 0
+int StopIdx = 0
+int VanHP = 0
+int Payout = 0
+int HelpShown = 0
+int StopCool = 0
+float DropX = 0.0
+float DropY = 0.0
+float DropZ = 0.0
+
+while not Player.IsPlaying($player)
+    wait 0
+end
+
+while true
+    wait 0
+    if and
+        not Camera.GetFadingStatus()
+        Game.HasSaveGameFinished()
+    then
+        break
+    end
+end
+
+while true
+    wait 250
+    if and
+        Player.IsPlaying($player)
+        not Camera.GetFadingStatus()
+        Game.HasSaveGameFinished()
+        $Intro_Passed == 1
+        $BarrierCOM == 0
+        $onmission == 0
+        Streaming.IsCollisionInMemory(LevelName.Suburban)
+    then
+        if DispatchSphere == 0
+        then
+            DispatchSphere = Sphere.Create(-1170.00, -185.00, 43.05, 1.8)
+        end
+
+        if BakeryVan == 0
+        then
+            Streaming.RequestModel(#PONY)
+            Streaming.LoadAllModelsNow()
+            BakeryVan = Car.Create(#PONY, -1174.35, -187.17, 44.07)
+            Car.SetHeading(BakeryVan, 90.0)
+            Streaming.MarkModelAsNoLongerNeeded(#PONY)
+            StopIdx = 0
+        end
+
+        if Car.IsDead(BakeryVan)
+        then
+            gosub @CleanupBakeryRun
+            Car.MarkAsNoLongerNeeded(BakeryVan)
+            BakeryVan = 0
+            HelpShown = 0
+        else
+            if Player.LocateOnFoot3D($player, -1170.00, -185.00, 43.05, 2.0, 2.0, 2.5, False)
+            then
+                if HelpShown == 0
+                then
+                    Text.PrintHelp('BK_GO')
+                    HelpShown = 1
+                end
+            else
+                HelpShown = 0
+            end
+
+            if Player.IsInCar($player, BakeryVan)
+            then
+                if StopIdx == 0
+                then
+                    StopIdx = 1
+                    gosub @SetNextDrop
+                    Text.PrintNow('BK_DROP', 5000, 1)
+                end
+
+                if Player.LocateInCar3D($player, DropX, DropY, DropZ, 3.5, 3.5, 3.0, False)
+                then
+                    if Car.IsStopped(BakeryVan)
+                    then
+                        Car.GetHealth(BakeryVan, VanHP)
+                        Payout = 600
+                        Payout *= VanHP
+                        Payout /= 1000
+                        if Payout < 150
+                        then
+                            Payout = 150
+                        end
+                        Player.AddScore($player, Payout)
+                        Sound.AddOneOffSound(DropX, DropY, DropZ, ScriptSound.SoundPartMissionComplete)
+                        Text.PrintWithNumberBig('MISPASS', Payout, 3000, 1)
+
+                        StopIdx += 1
+                        if StopIdx > 4
+                        then
+                            Text.PrintHelp('BK_DONE')
+                            StopIdx = 1
+                        end
+                        gosub @SetNextDrop
+                        Text.PrintNow('BK_DROP', 4000, 1)
+                        StopCool = 0
+                    else
+                        if StopCool == 0
+                        then
+                            Text.PrintNow('BK_STOP', 2500, 1)
+                            StopCool = 1
+                        end
+                    end
+                else
+                    StopCool = 0
+                end
+            else
+                if not StopIdx == 0
+                then
+                    gosub @CleanupBakeryRun
+                    StopIdx = 0
+                end
+            end
+        end
+    else
+        gosub @CleanupBakeryRun
+        if not DispatchSphere == 0
+        then
+            Sphere.Remove(DispatchSphere)
+            DispatchSphere = 0
+        end
+        if not BakeryVan == 0
+        then
+            if not Car.IsDead(BakeryVan)
+            then
+                Car.MarkAsNoLongerNeeded(BakeryVan)
+            end
+            BakeryVan = 0
+        end
+        StopIdx = 0
+        HelpShown = 0
+    end
+end
+
+:SetNextDrop
+gosub @CleanupBakeryRun
+if StopIdx == 1
+then
+    DropX = -691.20
+    DropY = -218.48
+    DropZ = 17.31
+end
+if StopIdx == 2
+then
+    DropX = -380.67
+    DropY = 299.28
+    DropZ = 62.92
+end
+if StopIdx == 3
+then
+    DropX = -1107.93
+    DropY = -76.45
+    DropZ = 45.55
+end
+if StopIdx == 4
+then
+    DropX = 300.07
+    DropY = 952.33
+    DropZ = 160.00
+end
+DropBlip = Blip.AddForCoord(DropX, DropY, DropZ)
+DropSphere = Sphere.Create(DropX, DropY, DropZ, 3.0)
+return
+
+:CleanupBakeryRun
+if not DropBlip == 0
+then
+    Blip.Remove(DropBlip)
+    DropBlip = 0
+end
+if not DropSphere == 0
+then
+    Sphere.Remove(DropSphere)
+    DropSphere = 0
+end
+StopCool = 0
+return

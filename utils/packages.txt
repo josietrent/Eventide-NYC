@@ -93,4 +93,7 @@ Game.CreateCollectable(-619.24, -84.13, 3.03)
 Game.CreateCollectable(-1010.18, -29.05, 50.47)
 Game.CreateCollectable(-1159.66, 105.66, 68.79)
 Game.CreateCollectable(-1049.00, -140.06, 35.70)
+Game.CreateCollectable(-394.08, 425.97, 138.49)
+Game.CreateCollectable(-746.00, 509.27, 161.68)
+Game.CreateCollectable(-370.20, -1778.82, 15.01)
 wait 0

@@ -2,20 +2,9 @@
 {$USE CLEO}
 {$INCLUDE ../utils/globals.txt}
 
-// CLEO-only world spawn globals (kept in unused 4900..4999 band so main.scm varSpace stays frozen)
-Alloc($StallionNewportGen, 4900)
-Alloc($StallionNewportCreated, 4901)
-Alloc($YakuzaNewportGen, 4902)
-Alloc($YakuzaNewportCreated, 4903)
-Alloc($InfernusNewportGen, 4904)
-Alloc($InfernusNewportCreated, 4905)
-Alloc($HospitalWCHCreated, 4984)
+// CLEO-only runtime globals (kept in unused 4900..4999 band)
 Alloc($DamBlipRES, 4985)
 Alloc($ShoresideTestUnlock, 4986)
-Alloc($HiddenPkgRES3Created, 4987)
-Alloc($HiddenPkgRES4Created, 4988)
-Alloc($BansheeCedarGen, 4989)
-Alloc($BansheeCedarCreated, 4990)
 Alloc($ENDGAME, 4992)
 Alloc($ShorsesideOpen, 4993)
 Alloc($TrafficHelpShown, 4997)
@@ -28,6 +17,9 @@ nop
 script_name 'WORLD'
 
 int HealthTmp = 0
+int TunnelRoadsOff = 0
+int PoleBlipsCreated = 0
+int PoleBlipTmp = 0
 int NoodleCool = 0
 int DamSphereRES = 0
 int SprayNeed = 0
@@ -74,124 +66,6 @@ then
 else
     World.SetCarDensityMultiplier(0.25)
     World.SetPedDensityMultiplier(0.1)
-end
-
-// Ensure late-added pickups also spawn when loading an existing savegame
-if $AK47Spawn == 0
-then
-    $AK47Spawn = Pickup.CreateWithAmmo(#AK47, PickupType.OnStreet, 150, 85.13, -986.52, 26.17)
-end
-if $AK47RoofSpawn == 0
-then
-    $AK47RoofSpawn = Pickup.CreateWithAmmo(#AK47, PickupType.OnStreet, 150, 1019.40, -26.80, 20.35)
-end
-if $HEAL_COM6 == 0
-then
-    $HEAL_COM6 = Pickup.Create(#HEALTH, PickupType.OnStreet, 242.83, -1117.11, 21.11)
-end
-if $ShotgunSiloSpawn == 0
-then
-    $ShotgunSiloSpawn = Pickup.CreateWithAmmo(#SHOTGUN, PickupType.OnStreet, 48, 1514.21, -856.59, 27.41)
-end
-if $GrenadeSpawnIND2 == 0
-then
-    $GrenadeSpawnIND2 = Pickup.CreateWithAmmo(#GRENADE, PickupType.OnStreet, 10, 1209.56, -315.61, 29.96)
-end
-if $HiddenPkgRES3Created == 0
-then
-    Game.CreateCollectable(-394.08, 425.97, 138.49)
-    Game.SetCollectableTotal(92)
-    $HiddenPkgRES3Created = 1
-end
-if $HiddenPkgRES4Created == 0
-then
-    Game.CreateCollectable(-746.00, 509.27, 161.68)
-    Game.SetCollectableTotal(93)
-    $HiddenPkgRES4Created = 1
-end
-if $HospitalWCHCreated == 0
-then
-    Restart.AddHospital(300.07, 952.33, 161.05, 260.0)
-    $HospitalWCHCreated = 1
-end
-if $LinerunDocksCreated < 2
-then
-    if $LinerunDocksCreated == 1
-    then
-        CarGenerator.Switch($LinerunDocksGen, 0)
-    end
-    // Imported Vice City Packer (model ID 151 in data/default.ide)
-    $LinerunDocksGen = CarGenerator.Create(1411.48, -803.43, 11.83, 270.0, 151, -1, -1, False, 0, 0, 0, 10000)
-    CarGenerator.Switch($LinerunDocksGen, 101)
-    $LinerunDocksCreated = 2
-end
-
-// Ensure Newport Condo Stallion exists on older savegames too
-if $StallionNewportCreated == 0
-then
-    $StallionNewportGen = CarGenerator.Create(519.21, -660.87, 16.11, 180.0, #STALLION, -1, -1, False, 0, 0, 0, 10000)
-    CarGenerator.Switch($StallionNewportGen, 101)
-    $StallionNewportCreated = 1
-end
-
-// Ensure Newport Condo Yakuza Stinger exists on older savegames too
-if $YakuzaNewportCreated == 0
-then
-    $YakuzaNewportGen = CarGenerator.Create(517.32, -644.44, 16.14, 180.0, #YAKUZA, -1, -1, False, 0, 0, 0, 10000)
-    CarGenerator.Switch($YakuzaNewportGen, 101)
-    $YakuzaNewportCreated = 1
-end
-
-// Ensure Newport Condo Infernus exists on older savegames too
-if $InfernusNewportCreated == 0
-then
-    $InfernusNewportGen = CarGenerator.Create(487.88, -660.03, 16.12, 180.0, #INFERNUS, -1, -1, False, 0, 0, 0, 10000)
-    CarGenerator.Switch($InfernusNewportGen, 101)
-    $InfernusNewportCreated = 1
-end
-
-// Ensure Cedar Grove Safehouse Banshee exists on older savegames too
-if $BansheeCedarCreated == 0
-then
-    $BansheeCedarGen = CarGenerator.Create(-379.64, 266.14, 62.59, 180.0, #BANSHEE, -1, -1, False, 0, 0, 0, 10000)
-    CarGenerator.Switch($BansheeCedarGen, 101)
-    $BansheeCedarCreated = 1
-end
-
-// Ensure Staunton Newport Pay 'n' Spray exists on older savegames too (vertical roll-up door)
-if $SprayGarageCOMCreated == 0
-then
-    $SprayGarageCOM = Garage.Create(376.25, -496.5, 24.8, 385.6, -490.8, 29.0, GarageType.Respray)
-    $SprayGarageCOMCreated = 1
-    if $BarrierIND == 0
-    then
-        Garage.Activate($SprayGarageCOM)
-        $SprayCOMActive = 1
-    else
-        Garage.Deactivate($SprayGarageCOM)
-        $SprayCOMActive = 0
-    end
-end
-
-// Ensure Portland Harwood 8-Ball Bomb Shop exists on older savegames too
-if $BombGarageINDCreated == 0
-then
-    $BombGarageIND = Garage.Create(1278.5, -110.75, 13.5, 1285.25, -99.5, 17.5, GarageType.BombShop1)
-    $BombGarageINDCreated = 1
-    if $SmuggleMissionDone == 1
-    then
-        Garage.Activate($BombGarageIND)
-        $BombINDActive = 1
-    else
-        Garage.Deactivate($BombGarageIND)
-        $BombINDActive = 0
-    end
-end
-
-// Ensure Aspatria stadium parking lot cars exist on older savegames too (< 2 upgrades saves from Z=15.13->15.125)
-if $LotCarsCreated < 2
-then
-    {$INCLUDE ../utils/lot_cars.txt}
 end
 
 // Keep density multipliers, Pay 'n' Spray states & blips (activated when wanted or car HP < 350 on the loaded island), Harwood Bomb Shop state, short-range weapon blips, Act 2/3 contact markers, Noodle Shop healing, and Shoreside test unlock shortcut (? / TESTING) active
@@ -653,6 +527,56 @@ while true
                 Blip.Remove($AK47RoofRESBlip)
                 $AK47RoofRESBlip = 0
             end
+        end
+        // North Shoreside tunnel traffic & ped routing: keep nshore_tune closed until $ENDGAME == 1
+        if $ENDGAME == 0
+        then
+            if TunnelRoadsOff == 0
+            then
+                Path.SwitchRoadsOff(-415.0, 470.0, 80.0, -245.0, 690.0, 180.0)
+                TunnelRoadsOff = 1
+            end
+        else
+            if TunnelRoadsOff == 1
+            then
+                Path.SwitchRoadsOn(-415.0, 470.0, 80.0, -245.0, 690.0, 180.0)
+                TunnelRoadsOff = 0
+            end
+        end
+        // Telephone pole & pylon tracking blips (Yellow) across Shoreside / lower dam / Cedar Grove / Westchester
+        if and
+            PoleBlipsCreated == 0
+            Streaming.IsCollisionInMemory(LevelName.Suburban)
+        then
+            PoleBlipsCreated = 1
+            PoleBlipTmp = Blip.AddForCoord(-764.554, 336.327, 64.2335)
+            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
+            PoleBlipTmp = Blip.AddForCoord(-720.408, 369.56, 91.1032)
+            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
+            PoleBlipTmp = Blip.AddForCoord(-683.094, 444.029, 129.09)
+            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
+            PoleBlipTmp = Blip.AddForCoord(-723.911, 551.135, 155.394)
+            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
+            PoleBlipTmp = Blip.AddForCoord(-721.417, 595.184, 167.25)
+            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
+            PoleBlipTmp = Blip.AddForCoord(-620.00, 625.00, 178.33)
+            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
+            PoleBlipTmp = Blip.AddForCoord(-455.00, 635.00, 166.12)
+            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
+            PoleBlipTmp = Blip.AddForCoord(-274.00, 759.00, 169.80)
+            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
+            PoleBlipTmp = Blip.AddForCoord(-65.00, 1016.00, 159.11)
+            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
+            PoleBlipTmp = Blip.AddForCoord(175.00, 1015.00, 159.45)
+            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
+            PoleBlipTmp = Blip.AddForCoord(365.00, 1020.00, 159.73)
+            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
+            PoleBlipTmp = Blip.AddForCoord(-850.00, 555.00, 100.74)
+            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
+            PoleBlipTmp = Blip.AddForCoord(-985.00, 475.00, 47.12)
+            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
+            PoleBlipTmp = Blip.AddForCoord(-1150.00, 345.00, 30.00)
+            Blip.ChangeColor(PoleBlipTmp, BlipColor.Yellow)
         end
         // North Shoreside tunnel overgrowth plug (model 3178 = nshore_plug):
         // Active while $ENDGAME == 0 and TunnelPlugDisabled == 0; removed otherwise

@@ -19,6 +19,7 @@ int CurMin = 0
 int CurDay = 0
 int WaitMsgCool = 0
 int $CarSalesLastPaidDay = 0
+int IntakeMsgCool = 0
 
 while not Player.IsPlaying($player)
     wait 0
@@ -180,34 +181,43 @@ while true
                 end
     
                 // Freeroam Intake Appraisal Bay (active only when current act isn't bridge-locked)
-                if and
-                    $CarSalesDone >= 3
-                    $BarrierIND == 0
-                then
-                    if and
-                        $CarSalesDone >= 8
-                        $BarrierCOM == 1
-                    then
-                        if not IntakeSphere == 0
-                        then
-                            Sphere.Remove(IntakeSphere)
-                            IntakeSphere = 0
-                        end
-                    else
-                        if IntakeSphere == 0
-                        then
-                            IntakeSphere = Sphere.Create(1233.00, -112.00, 13.94, 3.0)
-                        end
-                        if Player.LocateInCar3D($player, 1233.00, -112.00, 13.94, 3.2, 3.2, 2.5, False)
-                        then
-                            Player.StoreCarIsInNoSave($player, PlayerCar)
-                            if Car.IsStopped(PlayerCar)
-                            then
-                                gosub @CheckIntakeSale
-                            end
-                        end
-                    end
-                end
+                                if and
+                                    $CarSalesDone >= 3
+                                    $BarrierIND == 0
+                                then
+                                    if and
+                                        $CarSalesDone >= 8
+                                        $BarrierCOM == 1
+                                    then
+                                        if not IntakeSphere == 0
+                                        then
+                                            Sphere.Remove(IntakeSphere)
+                                            IntakeSphere = 0
+                                        end
+                                    else
+                                        if IntakeSphere == 0
+                                        then
+                                            IntakeSphere = Sphere.Create(1233.00, -112.00, 13.94, 3.0)
+                                        end
+                                        if Player.LocateOnFoot3D($player, 1233.00, -112.00, 13.94, 3.2, 3.2, 2.5, False)
+                                        then
+                                            if IntakeMsgCool == 0
+                                            then
+                                                Text.PrintHelp('CS_BAY')
+                                                Text.Print('CS_LIST', 6000, 1)
+                                                IntakeMsgCool = 1
+                                            end
+                                        else
+                                            if Player.LocateInCar3D($player, 1233.00, -112.00, 13.94, 3.2, 3.2, 2.5, False)
+                                            then
+                                                Player.StoreCarIsInNoSave($player, PlayerCar)
+                                                gosub @CheckIntakeSale
+                                            else
+                                                IntakeMsgCool = 0
+                                            end
+                                        end
+                                    end
+                                end
             else
                 if not DeskSphere == 0
                 then
@@ -293,33 +303,67 @@ then
     end
 end
 
-if Payout > 0
+if Payout == 0
 then
-    Car.GetHealth(PlayerCar, CarHP)
-    if CarHP >= 500
+    if IntakeMsgCool == 0
     then
-        // Scale payout by condition (CarHP / 1000)
-        Payout *= CarHP
-        Payout /= 1000
-        $CarSalesListMask |= BitFlag
-        Player.AddScore($player, Payout)
-        Sound.AddOneOffSound(1233.00, -112.00, 13.94, ScriptSound.SoundPartMissionComplete)
-        Text.PrintHelp('CS_ACQ')
-        Text.PrintWithNumberBig('MISPASS', Payout, 3000, 1)
+        Text.PrintHelp('CS_NO')
+        Text.Print('CS_LIST', 6000, 1)
+        IntakeMsgCool = 1
+    end
+    return
+end
 
-        // Safely remove player from car and delete it
-        Camera.DoFade(300, Fade.Out)
-        while Camera.GetFadingStatus()
-            wait 0
-        end
-        Char.WarpFromCarToCoord($player, 1233.78, -124.00, 13.94)
-        Car.Delete(PlayerCar)
-        Camera.DoFade(300, Fade.In)
-        while Camera.GetFadingStatus()
-            wait 0
-        end
-    else
+// Uncomment if you want each wanted model accepted once like Lighthaus.txt (CARDEL):
+// if $CarSalesListMask & BitFlag
+// then
+//     if IntakeMsgCool == 0
+//     then
+//         Text.PrintHelp('CS_DUP')
+//         IntakeMsgCool = 1
+//     end
+//     return
+// end
+
+if not Car.IsStopped(PlayerCar)
+then
+    if IntakeMsgCool == 0
+    then
+        Text.PrintHelp('CS_STOP')
+        IntakeMsgCool = 1
+    end
+    return
+end
+
+Car.GetHealth(PlayerCar, CarHP)
+if CarHP >= 500
+then
+    // Scale payout by condition (CarHP / 1000)
+    Payout *= CarHP
+    Payout /= 1000
+    $CarSalesListMask |= BitFlag
+    Player.AddScore($player, Payout)
+    Sound.AddOneOffSound(1233.00, -112.00, 13.94, ScriptSound.SoundPartMissionComplete)
+    Text.PrintHelp('CS_ACQ')
+    Text.PrintWithNumberBig('MISPASS', Payout, 3000, 1)
+    IntakeMsgCool = 0
+
+    // Safely remove player from car and delete it
+    Camera.DoFade(300, Fade.Out)
+    while Camera.GetFadingStatus()
+        wait 0
+    end
+    Char.WarpFromCarToCoord($player, 1233.78, -124.00, 13.94)
+    Car.Delete(PlayerCar)
+    Camera.DoFade(300, Fade.In)
+    while Camera.GetFadingStatus()
+        wait 0
+    end
+else
+    if IntakeMsgCool == 0
+    then
         Text.PrintNow('CS_FIX', 3000, 1)
+        IntakeMsgCool = 1
     end
 end
 return

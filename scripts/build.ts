@@ -1117,6 +1117,24 @@ if (shouldRun(10, "carsales")) {
   }
 }
 
+// Step 10m: Pike Creek Bakery Delivery Thread
+if (shouldRun(10, "bakery")) {
+  const bakeryInput = join(cwd, "threads", "bakery.txt");
+  const bakeryOutput = join(cwd, "threads", "bakery.cs");
+  if (await allExist([bakeryInput])) {
+    say.heading("Step 10m (bakery): Compiling Pike Creek bakery thread...");
+    await compileIfChanged(bakeryInput, bakeryOutput);
+
+    const cleoStagingDir = join(modStagingDir, "CLEO");
+    await ensureDir(cleoStagingDir);
+    await Deno.copyFile(
+      bakeryOutput,
+      join(cleoStagingDir, basename(bakeryOutput)),
+    );
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(bakeryOutput)}`);
+  }
+}
+
 // Package CLEO custom strings into CLEO/cleo_text (CLEO reads .fxt from here, not modloader)
 const stringsSrc = join(cwd, "data", "CLEO", "strings.fxt");
 if (await allExist([stringsSrc])) {

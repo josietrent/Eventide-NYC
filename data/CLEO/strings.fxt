@@ -173,6 +173,11 @@ WHEELS	You need some wheels for this gig!
 WHERE	Where are you going?!
 ZOEYBAD	...What have I done?!
 LANDSTK	Canyonero
+CS_BAY  Capital Autos Intake Bay: bring wanted stock models here for cash appraisal.
+CS_LIST Wanted Stock: Stallion, Kuruma, Idaho, BF Injection, Yakuza Stinger, Stinger, Cheetah, Landstalker, Yardie Lobo, Cartel Cruiser.
+CS_STOP Bring the vehicle to a complete stop inside the bay for appraisal.
+CS_NO   Capital Autos isn't buying this model right now.
+CS_DUP  You have already delivered this model to Capital Autos.
 CS_WAIT Brokerage payout is only available at ~y~18:00~w~.
 CS_M4   Repo the ~b~Mafia Sentinel~w~ in Trenton and return it to the showroom.
 CS_M5   Deliver the ~b~Stinger~w~ to the buyer at Newport Condo in Staunton.
@@ -501,3 +506,7 @@ INTN02	No one could ever build a cage I couldn't squeeze my way out of.
 INTN03	The bridge west is sealed behind glowing concrete. Every block smells like burnt sap.
 INTN04	I'd better get a move on before an abomination from that Cursed Forest comes sniffing around.
 WESTCH	Westchester County
+BK_GO	~y~Bakery Delivery:~w~ Hop in the ~b~Bakery Van~w~ out front to start a bread run.
+BK_DROP	Deliver the fresh bread to the ~y~marked drop-off~w~.
+BK_STOP	Stop inside the marker to unload the bread crate.
+BK_DONE	Route complete! Fresh loaves delivered.
