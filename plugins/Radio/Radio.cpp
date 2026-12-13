@@ -24,7 +24,8 @@ constexpr uintptr_t ADDR_OLD_WEATHER_TYPE =
 constexpr uintptr_t ADDR_NEW_WEATHER_TYPE = 0x95CDAE; // int16_t
 
 // 11025 ms/min = ~11.025 real minutes per in-game hour (~4.41-hour real-time day cycle)
-constexpr uint32_t CUSTOM_MS_PER_GAME_MINUTE = 11025;
+constexpr uint32_t DEFAULT_MS_PER_GAME_MINUTE = 11025;
+uint32_t g_msPerGameMinute = DEFAULT_MS_PER_GAME_MINUTE;
 
 // Music Manager
 constexpr uintptr_t ADDR_MUSIC_MANAGER = 0x8F3964;
@@ -646,6 +647,28 @@ void InitLogPath(HMODULE hModule) {
                          CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
   if (f != INVALID_HANDLE_VALUE) {
     CloseHandle(f);
+  }
+}
+
+void LoadClockSpeedConfig() {
+  std::string iniPath;
+  if (!g_asiDir.empty()) {
+    const std::string cand = g_asiDir + "\\ClockSpeed.ini";
+    if (GetFileAttributesA(cand.c_str()) != INVALID_FILE_ATTRIBUTES) {
+      iniPath = cand;
+    }
+  }
+  if (iniPath.empty() && !g_exeDir.empty()) {
+    const std::string cand = g_exeDir + "\\ClockSpeed.ini";
+    if (GetFileAttributesA(cand.c_str()) != INVALID_FILE_ATTRIBUTES) {
+      iniPath = cand;
+    }
+  }
+  if (!iniPath.empty()) {
+    const UINT val = GetPrivateProfileIntA(
+        "Clock", "MsPerGameMinute", DEFAULT_MS_PER_GAME_MINUTE,
+        iniPath.c_str());
+    g_msPerGameMinute = (val >= 100) ? static_cast<uint32_t>(val) : 100;
   }
 }
 
@@ -2151,8 +2174,7 @@ void __fastcall Hook_ResetMusicAfterReload(void *self, uintptr_t) {
   g_dspMissDiagCount = 0;
   g_lastDspDiagTick = 0;
   *reinterpret_cast<const wchar_t **>(ADDR_CURRENT_STATION_PTR) = nullptr;
-  *reinterpret_cast<uint32_t *>(ADDR_MS_PER_GAME_MINUTE) =
-      CUSTOM_MS_PER_GAME_MINUTE;
+  *reinterpret_cast<uint32_t *>(ADDR_MS_PER_GAME_MINUTE) = g_msPerGameMinute;
   g_origResetMusicAfterReload(self);
 }
 
@@ -2272,8 +2294,7 @@ void InstallDeferredHooks() {
 bool __fastcall Hook_Initialise(void *self, uintptr_t) {
   const bool ok = g_origInitialise(self);
   InstallDeferredHooks();
-  *reinterpret_cast<uint32_t *>(ADDR_MS_PER_GAME_MINUTE) =
-      CUSTOM_MS_PER_GAME_MINUTE;
+  *reinterpret_cast<uint32_t *>(ADDR_MS_PER_GAME_MINUTE) = g_msPerGameMinute;
   return ok;
 }
 
@@ -2294,6 +2315,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID lpReserved) {
     InitializeCriticalSection(&g_radioLock);
     g_radioLockInit = true;
     InitLogPath(hModule);
+    LoadClockSpeedConfig();
     InstallBootHook();
   } else if (reason == DLL_PROCESS_DETACH) {
     g_shuttingDown = true;

@@ -979,54 +979,48 @@ export function buildNorthRoutesPlan(
         lod: false,
         origin: segOrigin(westTunnelPath.pts, i0, i1),
         build: (mb, field) => {
-          renderRibbon(mb, field, westTunnelPath, i0, i1, {
+          let iEnd = i1;
+          if (isLast) {
+            while (iEnd > i0 + 1 && westTunnelPath.pts[iEnd][0] > -266.0) {
+              iEnd--;
+            }
+          }
+          renderRibbon(mb, field, westTunnelPath, i0, iEnd, {
             enclosedFn: isWestUnder,
-            skipLeftCurb: isLast ? (p) => p[0] >= -260.0 : undefined,
-            skipRightCurb: isLast ? (p) => p[0] >= -260.0 : undefined,
           });
           if (!isLast) return;
           // Clean T-junction apron + mitered curbs/sidewalks joining nshore_tunw2 to 4-lane uplandPath
-          const pe = westTunnelPath.pts[westTunnelPath.pts.length - 1];
-          const te = westTunnelPath.tangents[westTunnelPath.pts.length - 1];
+          const pe = westTunnelPath.pts[iEnd];
+          const te = westTunnelPath.tangents[iEnd];
           const nL: [number, number] = [-te[1], te[0]];
-          const findUpPt = (targetY: number): { p: Vec3; nL: [number, number] } => {
-            for (let k = 0; k < uplandPath.pts.length - 1; k++) {
-              const a = uplandPath.pts[k];
-              const b = uplandPath.pts[k + 1];
-              if ((a[1] <= targetY && b[1] >= targetY) || k === uplandPath.pts.length - 2) {
-                const f = Math.max(0, Math.min(1, (targetY - a[1]) / Math.max(1e-4, b[1] - a[1])));
-                const p: Vec3 = [lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)];
-                const t = uplandPath.tangents[k];
-                return { p, nL: [-t[1], t[0]] };
-              }
+          // Match exact uplandPath indices where nshore_rd01 skips its left curb (726 <= midP.y <= 754)
+          let upStartIdx = 0;
+          let upEndIdx = uplandPath.pts.length - 1;
+          for (let k = 0; k < uplandPath.pts.length - 1; k++) {
+            const my = (uplandPath.pts[k][1] + uplandPath.pts[k + 1][1]) * 0.5;
+            if (my >= 726.0 && my <= 754.0) {
+              if (upStartIdx === 0) upStartIdx = k;
+              upEndIdx = k + 1;
             }
-            const a = uplandPath.pts[0];
-            const t = uplandPath.tangents[0];
-            return { p: a, nL: [-t[1], t[0]] };
+          }
+          const makeUpEdge = (idx: number) => {
+            const p = uplandPath.pts[idx];
+            const t = uplandPath.tangents[idx];
+            return { p, nL: [-t[1], t[0]] as [number, number] };
           };
-          const upS = findUpPt(726.0);
-          const upN = findUpPt(754.0);
+          const upS = makeUpEdge(upStartIdx);
+          const upN = makeUpEdge(upEndIdx);
           const upSL: Vec3 = [upS.p[0] + upS.nL[0] * 10.0, upS.p[1] + upS.nL[1] * 10.0, upS.p[2]];
           const upNL: Vec3 = [upN.p[0] + upN.nL[0] * 10.0, upN.p[1] + upN.nL[1] * 10.0, upN.p[2]];
           const wS: Vec3 = [pe[0] - nL[0] * 6.0, pe[1] - nL[1] * 6.0, pe[2]];
           const wN: Vec3 = [pe[0] + nL[0] * 6.0, pe[1] + nL[1] * 6.0, pe[2]];
           emitQuad(mb, wS, wN, upNL, upSL, 0.5, 1, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 0, [0, 0, 1]);
-          const pPre = westTunnelPath.pts[westTunnelPath.pts.length - 2];
-          const tPre = westTunnelPath.tangents[westTunnelPath.pts.length - 2];
-          const nPreL: [number, number] = [-tPre[1], tPre[0]];
           const upSLu: Vec3 = [upSL[0], upSL[1], upSL[2] + 0.16];
           const upSL64: Vec3 = [upS.p[0] + upS.nL[0] * 10.4, upS.p[1] + upS.nL[1] * 10.4, upS.p[2] + 0.16];
           const upSL92: Vec3 = [upS.p[0] + upS.nL[0] * 13.2, upS.p[1] + upS.nL[1] * 13.2, upS.p[2] + 0.16];
           const wSu: Vec3 = [wS[0], wS[1], wS[2] + 0.16];
           const wS64: Vec3 = [pe[0] - nL[0] * 6.4, pe[1] - nL[1] * 6.4, pe[2] + 0.16];
           const wS92: Vec3 = [pe[0] - nL[0] * 9.2, pe[1] - nL[1] * 9.2, pe[2] + 0.16];
-          const preR0: Vec3 = [pPre[0] - nPreL[0] * 6.0, pPre[1] - nPreL[1] * 6.0, pPre[2]];
-          const preRu: Vec3 = [preR0[0], preR0[1], preR0[2] + 0.16];
-          const preR64: Vec3 = [pPre[0] - nPreL[0] * 6.4, pPre[1] - nPreL[1] * 6.4, pPre[2] + 0.16];
-          const preR92: Vec3 = [pPre[0] - nPreL[0] * 9.2, pPre[1] - nPreL[1] * 9.2, pPre[2] + 0.16];
-          emitQuad(mb, preRu, preR0, wS, wSu, 0.5, 0, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 1, [0, 0, 1]);
-          emitQuad(mb, preR64, preRu, wSu, wS64, 1, 0.5, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 1, [0, 0, 1]);
-          emitQuad(mb, preR92, preR64, wS64, wS92, 0, 1, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 2, [0, 0, 1]);
           emitQuad(mb, wSu, wS, upSL, upSLu, 0.5, 0, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 1, [0, 0, 1]);
           emitQuad(mb, wS64, wSu, upSLu, upSL64, 1, 0.5, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 1, [0, 0, 1]);
           emitQuad(mb, wS92, wS64, upSL64, upSL92, 0, 1, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 2, [0, 0, 1]);
@@ -1036,13 +1030,6 @@ export function buildNorthRoutesPlan(
           const wNu: Vec3 = [wN[0], wN[1], wN[2] + 0.16];
           const wN64: Vec3 = [pe[0] + nL[0] * 6.4, pe[1] + nL[1] * 6.4, pe[2] + 0.16];
           const wN92: Vec3 = [pe[0] + nL[0] * 9.2, pe[1] + nL[1] * 9.2, pe[2] + 0.16];
-          const preL0: Vec3 = [pPre[0] + nPreL[0] * 6.0, pPre[1] + nPreL[1] * 6.0, pPre[2]];
-          const preLu: Vec3 = [preL0[0], preL0[1], preL0[2] + 0.16];
-          const preL64: Vec3 = [pPre[0] + nPreL[0] * 6.4, pPre[1] + nPreL[1] * 6.4, pPre[2] + 0.16];
-          const preL92: Vec3 = [pPre[0] + nPreL[0] * 9.2, pPre[1] + nPreL[1] * 9.2, pPre[2] + 0.16];
-          emitQuad(mb, preL0, preLu, wNu, wN, 0, 0.5, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 1, [0, 0, 1]);
-          emitQuad(mb, preLu, preL64, wN64, wNu, 0.5, 1, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 1, [0, 0, 1]);
-          emitQuad(mb, preL64, preL92, wN92, wN64, 0, 1, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 2, [0, 0, 1]);
           emitQuad(mb, wN, wNu, upNLu, upNL, 0, 0.5, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 1, [0, 0, 1]);
           emitQuad(mb, wNu, wN64, upNL64, upNLu, 0.5, 1, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 1, [0, 0, 1]);
           emitQuad(mb, wN64, wN92, upNL92, upNL64, 0, 1, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 2, [0, 0, 1]);

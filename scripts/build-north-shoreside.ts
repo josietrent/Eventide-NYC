@@ -975,6 +975,7 @@ function generateAllTiles(
       terrainDonorMatChunks,
       false,
       (mb) => {
+        const dirtBranchPts = densifyRoadPath(DIRT_BRANCH_KNOTS.slice(6), 6.0).pts;
         const wRim = field.westRim.map((pt): Vec3 => {
           let mz = pt[2];
           for (const rp of routes.westTunnelPath.pts) {
@@ -984,8 +985,29 @@ function generateAllTiles(
               mz = Math.max(mz, lerp(mz, rp[2] + 15.5, w));
             }
           }
+          // Match dirt-road trench elevation along the west rim seam
+          let bestD = Infinity;
+          let bestZ = mz;
+          for (let k = 0; k < dirtBranchPts.length - 1; k++) {
+            const a = dirtBranchPts[k], b = dirtBranchPts[k + 1];
+            const dx = b[0] - a[0], dy = b[1] - a[1];
+            const lenSq = dx * dx + dy * dy;
+            const t = lenSq > 0 ? Math.max(0, Math.min(1, ((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dy) / lenSq)) : 0;
+            const d = Math.hypot(pt[0] - (a[0] + dx * t), pt[1] - (a[1] + dy * t));
+            if (d < bestD) { bestD = d; bestZ = a[2] + (b[2] - a[2]) * t; }
+          }
+          if (bestD < 13.0) {
+            const w = 1.0 - smoothstep(5.0, 13.0, bestD);
+            mz = lerp(mz, bestZ - 0.30, w);
+          }
           return [pt[0], pt[1], mz];
         });
+        // Westward skirt tucked 8m into landpart_mount44 to seal any seam gaps
+        const wRimSkirt = wRim.map((pt): Vec3 => [pt[0] - 8.0, pt[1], pt[2] - 8.0]);
+        for (let i = 0; i < wRim.length - 1; i++) {
+          mb.addUpTri(wRimSkirt[i], wRim[i], wRim[i + 1], 0);
+          mb.addUpTri(wRimSkirt[i], wRim[i + 1], wRimSkirt[i + 1], 0);
+        }
         const x0 = rim[i754][0];
         const col0Pts: Vec3[] = boundaryColYs(x0, field, routes).map((y, j) => {
           const pt = j === 0 ? rim[i754] : mb.pt(x0, y);
@@ -1717,6 +1739,27 @@ function generateAllTiles(
 
   // Dirt access road from Cochrane Dam service road up to telepole03 + north branch
   if (dirtRoadPolys.length > 0) {
+    const samplePolyZ = (poly: Vec3[], wx: number, wy: number): number => {
+      let bestDist = Infinity;
+      let bestZ = 0;
+      for (let k = 0; k < poly.length - 1; k++) {
+        const a = poly[k];
+        const b = poly[k + 1];
+        const dx = b[0] - a[0];
+        const dy = b[1] - a[1];
+        const lenSq = dx * dx + dy * dy;
+        const t = lenSq > 0 ? Math.max(0, Math.min(1, ((wx - a[0]) * dx + (wy - a[1]) * dy) / lenSq)) : 0;
+        const px = a[0] + dx * t;
+        const py = a[1] + dy * t;
+        const d = Math.hypot(wx - px, wy - py);
+        if (d < bestDist) {
+          bestDist = d;
+          bestZ = a[2] + (b[2] - a[2]) * t;
+        }
+      }
+      return bestZ;
+    };
+
     const emitDirtRibbon = (
       mb: ReturnType<typeof createMeshBuilder>,
       pts: Vec3[],
@@ -1751,11 +1794,27 @@ function generateAllTiles(
         const dz0 = isBranch && i === 0 ? -0.02 : (isBranch && i === pts.length - 2 ? 0.04 : 0.06);
         const dz1 = isBranch && i === pts.length - 2 ? -0.08 : 0.06;
 
-        const c0: Vec3 = [p0[0], p0[1], p0[2] + dz0 + 0.02];
+        const c0: Vec3 = [
+          p0[0],
+          p0[1],
+          isBranch && i === 0 ? samplePolyZ(dirtRoadPolys[0], p0[0], p0[1]) + 0.08 : p0[2] + dz0 + 0.02,
+        ];
         const c1: Vec3 = [p1[0], p1[1], p1[2] + dz1 + 0.02];
-        const lD0: Vec3 = [p0[0] + n0L[0] * W_DIRT, p0[1] + n0L[1] * W_DIRT, p0[2] + dz0];
+        const lD0x = p0[0] + n0L[0] * W_DIRT;
+        const lD0y = p0[1] + n0L[1] * W_DIRT;
+        const rD0x = p0[0] - n0L[0] * W_DIRT;
+        const rD0y = p0[1] - n0L[1] * W_DIRT;
+        const lD0: Vec3 = [
+          lD0x,
+          lD0y,
+          isBranch && i === 0 ? samplePolyZ(dirtRoadPolys[0], lD0x, lD0y) + 0.06 : p0[2] + dz0,
+        ];
         const lD1: Vec3 = [p1[0] + n1L[0] * W_DIRT, p1[1] + n1L[1] * W_DIRT, p1[2] + dz1];
-        const rD0: Vec3 = [p0[0] - n0L[0] * W_DIRT, p0[1] - n0L[1] * W_DIRT, p0[2] + dz0];
+        const rD0: Vec3 = [
+          rD0x,
+          rD0y,
+          isBranch && i === 0 ? samplePolyZ(dirtRoadPolys[0], rD0x, rD0y) + 0.06 : p0[2] + dz0,
+        ];
         const rD1: Vec3 = [p1[0] - n1L[0] * W_DIRT, p1[1] - n1L[1] * W_DIRT, p1[2] + dz1];
         const lE0: Vec3 = [p0[0] + n0L[0] * W_EDGE, p0[1] + n0L[1] * W_EDGE, p0[2] - 0.35];
         const lE1: Vec3 = [p1[0] + n1L[0] * W_EDGE, p1[1] + n1L[1] * W_EDGE, p1[2] - 0.35];
