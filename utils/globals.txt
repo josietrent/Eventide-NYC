@@ -39,7 +39,7 @@ Alloc($Ammunation, 5029)
 Alloc($Ammunation2, 5030)
 Alloc($Ammunation3, 5031)
 
-Alloc($Stallion, 5032)
+Alloc($Chrysler, 5032)
 Alloc($SafeBlip, 5033)
 Alloc($CarDealerBlip, 5034)
 Alloc($OnAlleyMission, 5035)
