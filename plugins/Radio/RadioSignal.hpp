@@ -6,14 +6,78 @@
 
 constexpr float kTunnelKnee = 0.85f;
 
+struct TunnelPt {
+  float x;
+  float y;
+  float zDeck;
+};
+
+inline bool ProjectPointOntoTunnelSpline(float x, float y, float z,
+                                         const TunnelPt *pts, int numPts,
+                                         float halfWidth, float zFloorOffset,
+                                         float zCeilOffset, float *outBestS,
+                                         float *outTotalLen) {
+  float bestDistSq = halfWidth * halfWidth;
+  float bestS = 0.0f;
+  bool inCorridor = false;
+  float totalLen = 0.0f;
+
+  for (int i = 0; i < numPts - 1; ++i) {
+    const float x0 = pts[i].x;
+    const float y0 = pts[i].y;
+    const float z0 = pts[i].zDeck;
+    const float sx = pts[i + 1].x - x0;
+    const float sy = pts[i + 1].y - y0;
+    const float lenSq = sx * sx + sy * sy;
+    const float segLen = std::sqrt(lenSq);
+
+    float t = ((x - x0) * sx + (y - y0) * sy) / lenSq;
+    if (t < 0.0f) {
+      t = 0.0f;
+    } else if (t > 1.0f) {
+      t = 1.0f;
+    }
+
+    const float px = x0 + t * sx;
+    const float py = y0 + t * sy;
+    const float pzDeck = z0 + t * (pts[i + 1].zDeck - z0);
+    const float dx = x - px;
+    const float dy = y - py;
+    const float dSq = dx * dx + dy * dy;
+
+    if (dSq <= bestDistSq && z >= pzDeck + zFloorOffset &&
+        z <= pzDeck + zCeilOffset) {
+      bestDistSq = dSq;
+      bestS = totalLen + t * segLen;
+      inCorridor = true;
+    }
+
+    totalLen += segLen;
+  }
+
+  *outBestS = bestS;
+  *outTotalLen = totalLen;
+  return inCorridor;
+}
+
+inline float EvalMountainTunnelDepth(float bestS, float totalLen,
+                                     float entryKneeS, float exitFadeDist) {
+  const float exitKneeS = totalLen - exitFadeDist;
+  if (bestS <= 0.0f || bestS >= totalLen) {
+    return 0.0f;
+  }
+  if (bestS < entryKneeS) {
+    return kTunnelKnee * (bestS / entryKneeS);
+  }
+  if (bestS > exitKneeS) {
+    return kTunnelKnee * ((totalLen - bestS) / (totalLen - exitKneeS));
+  }
+  return kTunnelKnee;
+}
+
 inline float ComputeUndergroundDepth(float x, float y, float z,
                                      bool useStauntonTunnelSpline) {
   if (useStauntonTunnelSpline && z <= 10.5f) {
-    struct TunnelPt {
-      float x;
-      float y;
-      float zDeck;
-    };
     static constexpr TunnelPt kPts[] = {
         {289.15f, 13.18f, 8.18f},     // P0: tunl_2_cus1 north portal opening
         {377.30f, -166.21f, -21.03f}, // P1: bottom of straight ramp
@@ -28,48 +92,13 @@ inline float ComputeUndergroundDepth(float x, float y, float z,
         {541.21f, 108.08f, -21.03f},  // P10: tunl_t2 T-junction center
     };
     constexpr int kNumPts = static_cast<int>(sizeof(kPts) / sizeof(kPts[0]));
-    constexpr float kHalfWidth = 22.0f;
     constexpr float kRampEndS = 715.0f;
     constexpr float kCutoffS = 738.0f;
 
-    float bestDistSq = kHalfWidth * kHalfWidth;
     float bestS = 0.0f;
-    bool inCorridor = false;
-
-    float cumS = 0.0f;
-    for (int i = 0; i < kNumPts - 1; ++i) {
-      const float x0 = kPts[i].x;
-      const float y0 = kPts[i].y;
-      const float z0 = kPts[i].zDeck;
-      const float sx = kPts[i + 1].x - x0;
-      const float sy = kPts[i + 1].y - y0;
-      const float lenSq = sx * sx + sy * sy;
-      const float segLen = std::sqrt(lenSq);
-
-      float t = ((x - x0) * sx + (y - y0) * sy) / lenSq;
-      if (t < 0.0f) {
-        t = 0.0f;
-      } else if (t > 1.0f) {
-        t = 1.0f;
-      }
-
-      const float px = x0 + t * sx;
-      const float py = y0 + t * sy;
-      const float pzDeck = z0 + t * (kPts[i + 1].zDeck - z0);
-      const float dx = x - px;
-      const float dy = y - py;
-      const float dSq = dx * dx + dy * dy;
-
-      if (dSq <= bestDistSq && z >= pzDeck - 2.5f && z <= pzDeck + 4.5f) {
-        bestDistSq = dSq;
-        bestS = cumS + t * segLen;
-        inCorridor = true;
-      }
-
-      cumS += segLen;
-    }
-
-    if (inCorridor) {
+    float totalLen = 0.0f;
+    if (ProjectPointOntoTunnelSpline(x, y, z, kPts, kNumPts, 22.0f, -2.5f, 4.5f,
+                                     &bestS, &totalLen)) {
       if (bestS <= 0.0f) {
         return 0.0f;
       }
@@ -84,15 +113,10 @@ inline float ComputeUndergroundDepth(float x, float y, float z,
     }
   }
 
-  // North Shoreside mountain tunnel (`hill_tunnel2` at -280.3, 456.1 up
+  // East North-Shoreside mountain tunnel (`hill_tunnel2` at -280.3, 456.1 up
   // through `nshore_tune` to the upper opening at -256.0, 680.0)
   if (z >= 82.0f && z <= 182.0f && x >= -420.0f && x <= -230.0f &&
       y >= 445.0f && y <= 690.0f) {
-    struct TunnelPt {
-      float x;
-      float y;
-      float zDeck;
-    };
     static constexpr TunnelPt kNorthPts[] = {
         {-280.3f, 456.1f, 88.0f},  // hill_tunnel2 south entrance
         {-295.5f, 471.8f, 89.0f},  // hill_tunnel2 mid
@@ -108,59 +132,51 @@ inline float ComputeUndergroundDepth(float x, float y, float z,
     };
     constexpr int kNumNorthPts =
         static_cast<int>(sizeof(kNorthPts) / sizeof(kNorthPts[0]));
-    constexpr float kNorthHalfWidth = 18.0f;
 
-    float bestDistSq = kNorthHalfWidth * kNorthHalfWidth;
     float bestS = 0.0f;
-    bool inNorthTunnel = false;
     float totalLen = 0.0f;
-
-    for (int i = 0; i < kNumNorthPts - 1; ++i) {
-      const float x0 = kNorthPts[i].x;
-      const float y0 = kNorthPts[i].y;
-      const float z0 = kNorthPts[i].zDeck;
-      const float sx = kNorthPts[i + 1].x - x0;
-      const float sy = kNorthPts[i + 1].y - y0;
-      const float lenSq = sx * sx + sy * sy;
-      const float segLen = std::sqrt(lenSq);
-
-      float t = ((x - x0) * sx + (y - y0) * sy) / lenSq;
-      if (t < 0.0f) {
-        t = 0.0f;
-      } else if (t > 1.0f) {
-        t = 1.0f;
-      }
-
-      const float px = x0 + t * sx;
-      const float py = y0 + t * sy;
-      const float pzDeck = z0 + t * (kNorthPts[i + 1].zDeck - z0);
-      const float dx = x - px;
-      const float dy = y - py;
-      const float dSq = dx * dx + dy * dy;
-
-      if (dSq <= bestDistSq && z >= pzDeck - 3.5f && z <= pzDeck + 8.5f) {
-        bestDistSq = dSq;
-        bestS = totalLen + t * segLen;
-        inNorthTunnel = true;
-      }
-
-      totalLen += segLen;
+    if (ProjectPointOntoTunnelSpline(x, y, z, kNorthPts, kNumNorthPts, 18.0f,
+                                     -3.5f, 8.5f, &bestS, &totalLen)) {
+      return EvalMountainTunnelDepth(bestS, totalLen, 35.0f, 28.0f);
     }
+  }
 
-    if (inNorthTunnel) {
-      constexpr float kEntryKneeS = 35.0f;
-      const float exitKneeS = totalLen - 28.0f;
+  // West North-Shoreside mountain tunnel (`hill_tunnel1` rock-cut approach
+  // from (-891.1, 505.0) through `hill_tunnel1` and `nshore_tunw1..tunw2b` up
+  // to the upper West opening at (-294.7, 747.1))
+  if (z >= 58.0f && z <= 182.0f && x >= -915.0f && x <= -275.0f &&
+      y >= 500.0f && y <= 905.0f) {
+    static constexpr TunnelPt kWestNorthPts[] = {
+        {-891.10f, 505.00f, 62.90f}, // rock-cut approach start south of portal
+        {-890.70f, 545.00f, 70.50f}, // mid approach canyon
+        {-890.30f, 582.40f, 77.50f}, // hill_tunnel1 south concrete portal mouth
+        {-890.20f, 606.10f, 77.30f}, // hill_tunnel1 center / curve entry
+        {-861.76f, 632.81f, 77.07f}, // hill_tunnel1 north join -> nshore_tunw1
+        {-832.07f, 660.59f, 82.01f}, // climb entry
+        {-815.00f, 710.00f, 92.79f},
+        {-797.10f, 753.02f, 105.63f},
+        {-774.80f, 799.61f, 120.29f},
+        {-747.52f, 838.04f, 131.22f},
+        {-713.48f, 867.24f, 138.84f},
+        {-670.64f, 880.88f, 145.81f},
+        {-622.32f, 885.29f, 152.38f},
+        {-570.26f, 881.77f, 158.08f},
+        {-523.94f, 870.04f, 161.52f},
+        {-475.86f, 851.06f, 163.86f},
+        {-431.58f, 830.52f, 165.60f},
+        {-387.59f, 807.37f, 167.50f},
+        {-352.16f, 779.85f, 168.77f},
+        {-310.12f, 754.94f, 169.97f},
+        {-294.70f, 747.10f, 170.34f}, // upper west tunnel opening (x = -294.7)
+    };
+    constexpr int kNumWestPts =
+        static_cast<int>(sizeof(kWestNorthPts) / sizeof(kWestNorthPts[0]));
 
-      if (bestS <= 0.0f || bestS >= totalLen) {
-        return 0.0f;
-      }
-      if (bestS < kEntryKneeS) {
-        return kTunnelKnee * (bestS / kEntryKneeS);
-      }
-      if (bestS > exitKneeS) {
-        return kTunnelKnee * ((totalLen - bestS) / (totalLen - exitKneeS));
-      }
-      return kTunnelKnee;
+    float bestS = 0.0f;
+    float totalLen = 0.0f;
+    if (ProjectPointOntoTunnelSpline(x, y, z, kWestNorthPts, kNumWestPts, 15.0f,
+                                     -3.5f, 8.5f, &bestS, &totalLen)) {
+      return EvalMountainTunnelDepth(bestS, totalLen, 110.0f, 28.0f);
     }
   }
 
@@ -177,9 +193,176 @@ inline float ComputeUndergroundDepth(float x, float y, float z,
   return 0.0f;
 }
 
+struct OverheadDeckZone {
+  float xMin, xMax, xFeather;
+  float yMin, yMax, yFeather;
+  float zCeiling; // height below which the lower road sits under the deck
+  float zFeather; // vertical blend band up into open bridge deck space
+  float weight;   // 0..1 peak overhead attenuation weight
+};
+
+inline float EvalDeckPolylineWeight(float x, float y, float z,
+                                    const TunnelPt *pts, int numPts,
+                                    float halfWidth, float latFeather,
+                                    float zFeather, float weight) {
+  float bestDist = 1.0e9f;
+  float bestDeckZ = 0.0f;
+  for (int i = 0; i < numPts - 1; ++i) {
+    const float x0 = pts[i].x;
+    const float y0 = pts[i].y;
+    const float sx = pts[i + 1].x - x0;
+    const float sy = pts[i + 1].y - y0;
+    const float lenSq = sx * sx + sy * sy;
+    if (lenSq < 1e-4f) {
+      continue;
+    }
+    const float t = Clamp01(((x - x0) * sx + (y - y0) * sy) / lenSq);
+    const float d = std::hypot(x - (x0 + t * sx), y - (y0 + t * sy));
+    if (d < bestDist) {
+      bestDist = d;
+      bestDeckZ = pts[i].zDeck + t * (pts[i + 1].zDeck - pts[i].zDeck);
+    }
+  }
+  const float wHoriz = 1.0f - Clamp01((bestDist - halfWidth) / latFeather);
+  const float wVert =
+      1.0f - Clamp01((z - (bestDeckZ - zFeather)) / zFeather);
+  return weight * wHoriz * wVert;
+}
+
+inline void ApplyUnderBridgeShadow(float px, float py, float pz,
+                                   float *outProgGain, float *outStaticGain) {
+  if (IsPlayerInRadioBoat()) {
+    return;
+  }
+
+  // Verified road-under-bridge / overpass / overhang coordinates across all 3
+  // islands (from GTA III IPL + DFF collision bounds: lower road Z vs upper
+  // deck Z, ensuring vehicles on top of a bridge are never attenuated).
+  static constexpr OverheadDeckZone kZones[] = {
+      // Staunton: Callahan Bridge western underpasses (com_1way50 &
+      // com_roadkb12 under com_roadkb22/23 + kb_underpass; road Z=20.8..25.1m,
+      // deck Z=27.7..38.0m)
+      {289.0f, 436.0f, 16.0f, -951.0f, -911.0f, 12.0f, 27.5f, 2.5f, 0.78f},
+      // Staunton: Shoreside Lift Bridge eastern deck (com_roadkb05/13/57 under
+      // subbridge01/07; road Z=15.0..25.2m, deck Z=35.8..42.1m)
+      {-115.0f, -23.0f, 16.0f, -650.0f, -612.0f, 12.0f, 31.0f, 4.0f, 0.78f},
+      // Staunton: West coastal highway northern concrete overhang
+      // (custom_rd4/5_ug under underground_over5..15; road Z=14.8..16.6m,
+      // deck Z>=22.3m)
+      {-96.0f, -45.0f, 14.0f, -1026.0f, -567.0f, 16.0f, 21.5f, 3.5f, 0.85f},
+      // Staunton: Newport waterfront overpass (com_cust_roads22 under
+      // overpasscom04; road Z=15.0..15.3m, deck Z=22.2..24.6m)
+      {395.0f, 437.0f, 12.0f, -631.0f, -613.0f, 10.0f, 21.0f, 3.0f, 0.75f},
+      // Staunton: Bedford Point arched building colonnade (rd_srroad2a50 under
+      // archedbuilding; road Z=25.1m, arch Z=28.1m)
+      {-43.0f, 27.0f, 10.0f, -1251.0f, -1159.0f, 10.0f, 27.8f, 1.8f, 0.45f},
+      // Staunton: Torrington pedestrian footbridge (com_1way25 under
+      // subway_footbridge; road Z=25.0m, deck Z=29.4m)
+      {137.0f, 156.0f, 8.0f, -1586.0f, -1582.0f, 8.0f, 28.5f, 2.0f, 0.38f},
+      // Staunton: Liberty Campus waterfront arch bridge (com_cust_roads42b
+      // under arc_bridge; road Z=11.7..13.2m, deck Z=17.6..20.8m)
+      {542.0f, 569.0f, 10.0f, -241.0f, -220.0f, 10.0f, 16.8f, 2.5f, 0.72f},
+      // Portland: Callahan Bridge eastern waterfront underpass
+      // (ind_customroad114 under bridge_support / ind_customroad003/004; road
+      // Z=3.8..8.6m, deck Z=29.9..37.6m)
+      {806.0f, 823.0f, 10.0f, -954.0f, -909.0f, 12.0f, 20.0f, 4.0f, 0.75f},
+      // Portland: Chinatown / Red Light overpass (overpassind; road
+      // Z=13.8..14.6m, deck Z=18.0..22.8m)
+      {783.0f, 849.0f, 12.0f, -570.0f, -552.0f, 10.0f, 17.2f, 2.2f, 0.68f},
+      // Portland: Trenton / Harbor skybridge (ind_customroad116 under
+      // indbilbridge1; road Z=13.8..14.0m, deck Z=17.7..18.7m)
+      {993.0f, 1079.0f, 10.0f, -1048.0f, -1014.0f, 10.0f, 16.8f, 2.0f, 0.55f},
+      // Shoreside: Pike Creek / Wichita Gardens courtyard overpass
+      // (rd_road1a50 under subpro_bridge; road Z=2.7..2.9m, deck Z=12.0..15.0m)
+      {-592.0f, -556.0f, 12.0f, -66.0f, -30.0f, 12.0f, 11.2f, 2.5f, 0.75f},
+      // Shoreside: Cochrane Dam west lower bridge (rd_slroad1b50 under
+      // suburbbridge1 / undersubridge1; road Z=11.0..14.0m, deck Z=29.8..42.6m)
+      {-1010.0f, -986.0f, 12.0f, 101.0f, 131.0f, 12.0f, 24.0f, 4.0f, 0.76f},
+      // Shoreside: Cochrane Dam spillway bridge (custm_rd19 under
+      // suburbbridge1 / undersubridge1; road Z=17.1..21.4m, deck Z=30.7..42.6m)
+      {-851.0f, -803.0f, 12.0f, 188.0f, 218.0f, 12.0f, 26.0f, 4.0f, 0.76f},
+      // Shoreside: Cedar Grove upper dam loop bridge (custm_rd20/21 under
+      // rd_corner2 / rd_road2b50; road Z=5.8..13.1m, deck Z=25.0..27.8m)
+      {-791.0f, -737.0f, 12.0f, 109.0f, 170.0f, 12.0f, 22.0f, 4.0f, 0.74f},
+  };
+
+  float peakW = 0.0f;
+  for (const auto &z : kZones) {
+    const float wx = Clamp01((px - (z.xMin - z.xFeather)) / z.xFeather) *
+                     Clamp01(((z.xMax + z.xFeather) - px) / z.xFeather);
+    const float wy = Clamp01((py - (z.yMin - z.yFeather)) / z.yFeather) *
+                     Clamp01(((z.yMax + z.yFeather) - py) / z.yFeather);
+    const float wz =
+        1.0f - Clamp01((pz - (z.zCeiling - z.zFeather)) / z.zFeather);
+    const float w = z.weight * wx * wy * wz;
+    if (w > peakW) {
+      peakW = w;
+    }
+  }
+
+  // Staunton west coastal highway southern diagonal curve (custom_rd1..3_ug
+  // under underground_over1..4; road Z=14.8..16.2m, deck Z>=21.0m)
+  if (px >= -220.0f && px <= -25.0f && py >= -1315.0f && py <= -970.0f &&
+      pz <= 22.0f) {
+    static constexpr TunnelPt kWestUgDiag[] = {
+        {-74.0f, -1026.0f, 21.5f},
+        {-105.0f, -1085.0f, 21.5f},
+        {-136.0f, -1140.0f, 21.5f},
+        {-168.0f, -1262.0f, 21.5f},
+    };
+    const float wDiag = EvalDeckPolylineWeight(
+        px, py, pz, kWestUgDiag,
+        static_cast<int>(sizeof(kWestUgDiag) / sizeof(kWestUgDiag[0])), 28.0f,
+        14.0f, 3.5f, 0.85f);
+    if (wDiag > peakW) {
+      peakW = wDiag;
+    }
+  }
+
+  // Portland elevated El-Train viaduct (`railtrax_*` / `newtrackaaa`) running
+  // above Red Light, Chinatown, Harwood, St. Mark's, and Trenton avenues.
+  if (px >= 760.0f && px <= 1335.0f && py >= -875.0f && py <= 40.0f &&
+      pz <= 42.0f) {
+    static constexpr TunnelPt kElChinatown[] = {
+        {818.5f, -500.0f, 21.3f},
+        {818.5f, -310.0f, 21.3f},
+    };
+    static constexpr TunnelPt kElLoop[] = {
+        {1003.0f, 12.0f, 21.3f},   {1052.0f, -45.0f, 21.3f},
+        {1052.0f, -230.0f, 21.3f}, {1002.0f, -280.0f, 21.3f},
+        {1002.0f, -460.0f, 21.3f}, {1035.0f, -496.0f, 21.3f},
+        {1195.0f, -496.0f, 36.0f}, {1270.0f, -502.0f, 41.5f},
+        {1298.0f, -692.0f, 32.8f}, {1215.0f, -764.0f, 26.0f},
+        {1150.0f, -816.0f, 22.0f}, {995.0f, -816.0f, 26.8f},
+        {845.0f, -842.0f, 22.5f},  {782.0f, -830.0f, 21.7f},
+    };
+    const float wEl1 = EvalDeckPolylineWeight(
+        px, py, pz, kElChinatown,
+        static_cast<int>(sizeof(kElChinatown) / sizeof(kElChinatown[0])), 10.0f,
+        6.0f, 3.0f, 0.48f);
+    const float wEl2 = EvalDeckPolylineWeight(
+        px, py, pz, kElLoop,
+        static_cast<int>(sizeof(kElLoop) / sizeof(kElLoop[0])), 10.0f, 6.0f,
+        3.0f, 0.48f);
+    if (wEl1 > peakW) {
+      peakW = wEl1;
+    }
+    if (wEl2 > peakW) {
+      peakW = wEl2;
+    }
+  }
+
+  if (peakW > 0.0f) {
+    *outProgGain *= (1.0f - 0.56f * peakW);
+    *outStaticGain =
+        *outStaticGain + (0.88f - *outStaticGain) * (0.76f * peakW);
+  }
+}
+
 inline void ApplyUndergroundFade(float px, float py, float pz,
                                  bool useStauntonTunnelSpline,
                                  float *outProgGain, float *outStaticGain) {
+  ApplyUnderBridgeShadow(px, py, pz, outProgGain, outStaticGain);
   const float depth =
       ComputeUndergroundDepth(px, py, pz, useStauntonTunnelSpline);
   if (depth > 0.0f) {
@@ -276,6 +459,8 @@ inline void ApplyTerrainLineOfSightShadow(float txX, float txY, float txZ,
       {-930.0f, 495.0f, -260.0f, 465.0f, 95.0f, 65.0f, 0.92f, 0.56f},
       // 5. Cochrane Dam eastern rock wall (~94 m)
       {-845.0f, 260.0f, -865.0f, 510.0f, 94.0f, 45.0f, 0.90f, 0.54f},
+      // 6. West Tunnel / landpart_mount4 eastern mountain wall (~104 m)
+      {-852.0f, 490.0f, -822.0f, 645.0f, 104.0f, 45.0f, 0.92f, 0.56f},
       // 6. Wichita Gardens / Pike Creek bluff (~48 m)
       {-680.0f, -140.0f, -460.0f, 90.0f, 48.0f, 40.0f, 0.78f, 0.36f},
       // 7. Francis Intl Airport terminal / southern seawall (~34 m)
@@ -312,7 +497,7 @@ inline void ApplyTerrainLineOfSightShadow(float txX, float txY, float txZ,
     const float t = (qpx * ry - qpy * rx) / denom; // 0..1 along ridge segment
 
     // Ridge must lie strictly between transmitter and receiver
-    if (s <= 0.02f || s >= 0.995f) {
+    if (s <= 0.02f || s >= 1.0f) {
       continue;
     }
 
@@ -332,9 +517,10 @@ inline void ApplyTerrainLineOfSightShadow(float txX, float txY, float txZ,
     // True geometric angles from transmitter -> crest and crest -> receiver
     const float dTxToCrest = s * rayLen;
     const float dCrestToRx = (1.0f - s) * rayLen;
-    if (dTxToCrest < 1.0f || dCrestToRx < 1.0f) {
+    if (dTxToCrest < 1.0f || dCrestToRx <= 0.0f) {
       continue;
     }
+    const float postCrestRamp = Clamp01(dCrestToRx / 45.0f);
 
     // Angle of ray from TX to ridge crest vs. ray from crest to RX (radians)
     const float slopeTxToCrest = (r.zCrest - txZ) / dTxToCrest;
@@ -351,7 +537,7 @@ inline void ApplyTerrainLineOfSightShadow(float txX, float txY, float txZ,
     // naturally recovers into listenable diffracted mono as dCrestToRx grows
     // and diffAngle flattens out
     const float knifeEdge = Clamp01((diffAngle + 0.015f) / 0.16f);
-    const float w = knifeEdge * endWeight;
+    const float w = knifeEdge * endWeight * postCrestRamp;
     if (w > peakShadow) {
       peakShadow = w;
       peakStaticTarget = r.maxStatic;
@@ -463,21 +649,14 @@ inline void ComputeHeadRadioSignalMix(float *outProgGain,
     }
 
     // Sunken Fort Staunton retaining-wall pocket (426.69, -410.15, Z = 20.53 m)
-    // and Callahan Bridge overpass underpass in Newport (422.37, -1004.72)
     const float fortPocket =
         Clamp01((460.0f - px) / 35.0f) * Clamp01((px - 375.0f) / 35.0f) *
         Clamp01((-365.0f - py) / 30.0f) * Clamp01((py - (-455.0f)) / 30.0f) *
         Clamp01((23.5f - pz) / 3.5f);
-    const float callahanOverpass =
-        Clamp01((465.0f - px) / 35.0f) * Clamp01((px - 365.0f) / 35.0f) *
-        (1.0f - Clamp01((std::fabs(py - (-1000.0f)) - 22.0f) / 18.0f)) *
-        (1.0f - Clamp01((pz - 27.5f) / 4.0f));
-    const float localDip =
-        (callahanOverpass > fortPocket) ? callahanOverpass : fortPocket;
-    if (localDip > 0.0f) {
-      *outProgGain *= (1.0f - 0.16f * localDip);
+    if (fortPocket > 0.0f) {
+      *outProgGain *= (1.0f - 0.16f * fortPocket);
       *outStaticGain =
-          *outStaticGain + (0.58f - *outStaticGain) * (0.34f * localDip);
+          *outStaticGain + (0.58f - *outStaticGain) * (0.34f * fortPocket);
     }
 
   } else if (coll == LEVEL_SUBURBAN && !inBoat) {
@@ -1014,30 +1193,8 @@ inline void ComputeWtokSignalMix(float *outProgGain, float *outStaticGain) {
     const float callahanBaseShadow =
         0.65f * rampBaseX * rampBaseY * rampBaseElev;
 
-    // West coastal sunken highway / concrete underpass (custom_rd1..5_ug
-    // and underground_over1..15 at Z = 14.8..21 m, e.g. (-169.47,
-    // -1215.05, 15.81)) tucked beneath the Z = 25 m deck/overhang and east
-    // of Midtown/Bedford Point skyscrapers.
-    const float ugEast = Clamp01((-15.0f - px) / 45.0f);
-    const float ugNorth = Clamp01((-485.0f - py) / 55.0f);
-    const float ugSouth = Clamp01((py - (-1435.0f)) / 50.0f);
-    const float ugElev = Clamp01((22.5f - pz) / 5.5f);
-    const float westUnderpassShadow = ugEast * ugNorth * ugSouth * ugElev;
-
     const float lowTerrain = 0.50f * Clamp01((23.0f - pz) / 14.0f) *
                              eastShadow * southShadow * corridorMask;
-
-    // Concrete Shoreside Lift Bridge approach deck overhead around Y = -650
-    // (e.g. (-60.27, -650.31, Z = 25.67 m)) casts a brief deck/pier shadow
-    // on the surface road beneath it (Z < 30.5 m) without affecting cars
-    // driving on top of the elevated bridge deck (Z >= 34 m).
-    const float liftDeckX =
-        Clamp01((px - (-145.0f)) / 25.0f) * Clamp01((35.0f - px) / 25.0f);
-    const float liftDeckY =
-        1.0f - Clamp01((std::fabs(py - (-648.0f)) - 14.0f) / 12.0f);
-    const float liftDeckElev = 1.0f - Clamp01((pz - 28.0f) / 3.0f);
-    const float liftUnderDeckShadow =
-        0.70f * liftDeckX * liftDeckY * liftDeckElev;
 
     // Open street-trench & courtyard multipath (Belleville E-W trench
     // com_cust_roads28, N-S avenue, campus alleys): ~50%-60% static.
@@ -1049,16 +1206,10 @@ inline void ComputeWtokSignalMix(float *outProgGain, float *outStaticGain) {
       trenchShadow = lowTerrain;
     }
 
-    // Hard urban underpass obstructions (west coastal underpasses
-    // custom_rd1..5_ug, Torrington underpass walls, Lift Bridge under-deck):
-    // retains 75%+ static wall.
-    float hardUnderpassShadow = westUnderpassShadow;
-    if (torringtonSouthShadow > hardUnderpassShadow) {
-      hardUnderpassShadow = torringtonSouthShadow;
-    }
-    if (liftUnderDeckShadow > hardUnderpassShadow) {
-      hardUnderpassShadow = liftUnderDeckShadow;
-    }
+    // Hard Torrington underpass / tower canyon obstructions (overhead bridge
+    // decks such as custom_rd1..5_ug and Lift Bridge subbridge01/07 are handled
+    // uniformly across every channel in ApplyUnderBridgeShadow).
+    float hardUnderpassShadow = torringtonSouthShadow;
 
     float buildingShadow = urbanShadow;
     if (callahanBaseShadow > buildingShadow) {
