@@ -109,7 +109,7 @@ export function generateShoresideHillTrees(input: HillTreeInput): string[] {
         }
       }
       if (nearDirt) continue;
-      if (Math.hypot(x - -813.0, y - 625.0) < 14.0) continue;
+      if (Math.hypot(x - -834.96, y - 644.66) < 14.0) continue;
 
       // Exclude I-287 upland highway and tunnel approaches
       if (closestOnPolyline2D(x, y, roadPath.pts).dist < 18.0) continue;
