@@ -9,6 +9,7 @@
 
 import {
   lerp,
+  MANAGED_OBJ_SPECS,
   registerSpec,
   ROUTE_ID_BASE,
   smoothstep,
@@ -23,6 +24,24 @@ import {
 } from "./ns/geom.ts";
 import type { RouteHooks, TerrainField } from "./ns/terrain.ts";
 import type { CleanTunnel } from "./north-tunnels.ts";
+
+export const DIRT_BRANCH_KNOTS: Vec3[] = [
+  [-785.99, 577.25, 128.80],
+  [-799.50, 594.00, 123.60],
+  [-811.50, 610.50, 118.80],
+  [-807.50, 645.00, 119.80],
+  [-805.00, 662.77, 122.80],
+  [-796.00, 686.00, 128.20],
+  [-787.54, 706.00, 133.51],
+  [-754.80, 728.00, 133.47],
+  [-738.00, 754.00, 133.50],
+  [-722.00, 788.00, 140.00],
+  [-709.00, 820.00, 147.20],
+  [-697.00, 845.00, 154.00],
+  [-688.00, 860.50, 158.60],
+  [-682.00, 869.00, 160.20],
+  [-677.15, 874.39, 161.00],
+];
 
 // Upland I-287 control knots from above Cedar Grove tunnel into Westchester County
 export const UPLAND_ROAD_KNOTS: Vec3[] = [
@@ -198,9 +217,9 @@ export function buildNorthRoutesPlan(
     ...UPLAND_ROAD_KNOTS,
   ];
 
-  // Underground mountain tunnels (`westTunnelPath` x <= -295, `eastTunnelPath` x <= -250)
+  // Underground mountain tunnels (`westTunnelPath` x <= -280, `eastTunnelPath` x <= -250)
   // must NOT trench the mountain down to roadZ; only trench their open surface exits.
-  const westExitPts = westTunnelPath.pts.filter((p) => p[0] > -295.0);
+  const westExitPts = westTunnelPath.pts.filter((p) => p[0] > -296.0);
   const eastExitPts = eastTunnelPath.pts.filter((p) => p[0] > -250.0);
   const allCorridorPaths: DensePath[] = [
     uplandPath,
@@ -212,22 +231,21 @@ export function buildNorthRoutesPlan(
       : []),
   ];
 
-  const westBorePts = westTunnelPath.pts.filter((p) => p[0] >= -845.0 && p[0] <= -300.0);
-  const eastBorePts = eastTunnelPath.pts.filter((p) => p[1] >= 515.0 && p[1] <= 660.0);
+  const westBorePts = westTunnelPath.pts.filter((p) => p[0] >= -845.0 && p[0] <= -304.0);
+  const eastBorePts = eastTunnelPath.pts.filter((p) => p[1] >= 497.0 && p[1] <= 658.0);
+  const dirtBranchNorthPts: Vec3[] = densifyRoadPath(
+    DIRT_BRANCH_KNOTS.slice(6),
+    6.0,
+  ).pts;
 
   const trench = (x: number, y: number, z: number, isLod: boolean): number => {
-    if (!isLod) {
-      for (const borePts of [westBorePts, eastBorePts]) {
-        if (borePts.length >= 2) {
-          const hit = closestOnPolyline2D(x, y, borePts);
-          if (hit.dist < 22.0) {
-            const w = 1.0 - smoothstep(12.0, 22.0, hit.dist);
-            z = Math.max(z, lerp(z, hit.z + 14.5, w));
-          }
-        }
-      }
-    }
     if (isLod) return z;
+
+    const rampHit = closestOnPolyline2D(x, y, dirtBranchNorthPts);
+    if (rampHit.dist < 13.0) {
+      const w = 1.0 - smoothstep(5.0, 13.0, rampHit.dist);
+      z = lerp(z, rampHit.z - 0.30, w);
+    }
 
     let bestDist = Infinity;
     let bestTargetZ = z;
@@ -255,9 +273,21 @@ export function buildNorthRoutesPlan(
     }
 
     if (bestDist < 22.0) {
-          const w = 1.0 - smoothstep(12.0, 22.0, bestDist);
-          return lerp(z, bestTargetZ - 0.45, w);
+      const w = 1.0 - smoothstep(12.0, 22.0, bestDist);
+      z = lerp(z, bestTargetZ - 0.65, w);
+    }
+
+    // Apply mountain bore roof AFTER surface trenching so exit trenches never pull
+    // underground terrain vertices down below the tunnel ceiling near portals.
+    for (const borePts of [westBorePts, eastBorePts]) {
+      if (borePts.length >= 2) {
+        const hit = closestOnPolyline2D(x, y, borePts);
+        if (hit.dist < 22.0) {
+          const w = 1.0 - smoothstep(12.0, 22.0, hit.dist);
+          z = Math.max(z, lerp(z, hit.z + 16.0, w));
         }
+      }
+    }
     return z;
   };
 
@@ -291,6 +321,22 @@ export function buildNorthRoutesPlan(
       const bandLo = Math.max(yLoBound + 1.5, minRY - 15.0);
       const bandHi = Math.min(yHiBound - 1.5, maxRY + 15.0);
       for (let by = Math.ceil(bandLo / 8.0) * 8.0; by <= bandHi; by += 8.0) {
+        ys.push(by);
+      }
+    }
+
+    let minDY = Infinity;
+    let maxDY = -Infinity;
+    for (const p of dirtBranchNorthPts) {
+      if (Math.abs(p[0] - x) <= 28.0) {
+        if (p[1] < minDY) minDY = p[1];
+        if (p[1] > maxDY) maxDY = p[1];
+      }
+    }
+    if (minDY <= maxDY) {
+      const bandLo = Math.max(yLoBound + 1.5, minDY - 14.0);
+      const bandHi = Math.min(yHiBound - 1.5, maxDY + 14.0);
+      for (let by = Math.ceil(bandLo / 6.0) * 6.0; by <= bandHi; by += 6.0) {
         ys.push(by);
       }
     }
@@ -439,13 +485,13 @@ export function buildNorthRoutesPlan(
           2,
           UP,
         );
-        // Lower walls
+        // Lower walls (winding inward into tunnel)
         emitQuad(
           mb,
           off(p0, n0L, halfW),
-          lKnee0,
-          lKnee1,
           off(p1, n1L, halfW),
+          lKnee1,
+          lKnee0,
           0,
           1,
           uCurb0,
@@ -458,9 +504,9 @@ export function buildNorthRoutesPlan(
         emitQuad(
           mb,
           rKnee0,
-          off(p0, n0L, -halfW),
-          off(p1, n1L, -halfW),
           rKnee1,
+          off(p1, n1L, -halfW),
+          off(p0, n0L, -halfW),
           0,
           1,
           uCurb0,
@@ -470,13 +516,13 @@ export function buildNorthRoutesPlan(
           4,
           [n0L[0], n0L[1], 0],
         );
-        // Upper chamfered corner bevels
+        // Upper chamfered corner bevels (winding inward/downward into tunnel)
         emitQuad(
           mb,
           lKnee0,
-          lCrown0,
-          lCrown1,
           lKnee1,
+          lCrown1,
+          lCrown0,
           0,
           1,
           uCurb0,
@@ -489,9 +535,9 @@ export function buildNorthRoutesPlan(
         emitQuad(
           mb,
           rCrown0,
-          rKnee0,
-          rKnee1,
           rCrown1,
+          rKnee1,
+          rKnee0,
           0,
           1,
           uCurb0,
@@ -501,13 +547,13 @@ export function buildNorthRoutesPlan(
           4,
           [n0L[0] * 0.7, n0L[1] * 0.7, -0.7],
         );
-        // Peaked tunnel crown ceiling
+        // Peaked tunnel crown ceiling (winding downward into tunnel)
         emitQuad(
           mb,
           lCrown0,
-          apex0,
-          apex1,
           lCrown1,
+          apex1,
+          apex0,
           0,
           1,
           uPave0,
@@ -520,9 +566,9 @@ export function buildNorthRoutesPlan(
         emitQuad(
           mb,
           apex0,
-          rCrown0,
-          rCrown1,
           apex1,
+          rCrown1,
+          rCrown0,
           0,
           1,
           uPave0,
@@ -697,31 +743,34 @@ export function buildNorthRoutesPlan(
     }
   };
 
+  const existingIds = new Set(MANAGED_OBJ_SPECS.map((s) => s.id));
   let nextId = ROUTE_ID_BASE;
-  const westConn1Spec = {
-    id: nextId++,
-    name: "nshore_tunw1",
-    txd: "nshoretun",
-    drawDist: 299,
-    lod: false,
+  const allocRouteSpec = (
+    name: string,
+    txd = "nshoretun",
+    drawDist = 299,
+  ) => {
+    while (existingIds.has(nextId)) nextId++;
+    const spec = { id: nextId++, name, txd, drawDist, lod: false };
+    registerSpec(spec);
+    return spec;
   };
-  const westConn2Spec = {
-    id: nextId++,
-    name: "nshore_tunw2",
-    txd: "nshoretun",
-    drawDist: 299,
-    lod: false,
-  };
-  const eastConnSpec = {
-    id: nextId++,
-    name: "nshore_tune",
-    txd: "nshoretun",
-    drawDist: 299,
-    lod: false,
-  };
-  registerSpec(westConn1Spec);
-  registerSpec(westConn2Spec);
-  registerSpec(eastConnSpec);
+
+  // Split long tunnels into ~80-115m sector-local chunks so GTA III's 40m-sector
+  // CRenderer::ScanWorld never culls an entire tunnel from a portal entrance.
+  const westSplitSpecs = [
+    allocRouteSpec("nshore_tunw1"),
+    allocRouteSpec("nshore_tunw1b"),
+    allocRouteSpec("nshore_tunw1c"),
+    allocRouteSpec("nshore_tunw1d"),
+    allocRouteSpec("nshore_tunw2"),
+    allocRouteSpec("nshore_tunw2b"),
+  ];
+  const eastSplitSpecs = [
+    allocRouteSpec("nshore_tune"),
+    allocRouteSpec("nshore_tuneb"),
+    allocRouteSpec("nshore_tunec"),
+  ];
 
   const routeTileSpecs = (): RouteTileSpec[] => {
     const { pts: rPts, s: rS } = uplandPath;
@@ -741,51 +790,42 @@ export function buildNorthRoutesPlan(
     const iCut2 = idxS(640);
     const iCut3 = idxS(900);
     const iEnd = rPts.length - 1;
-    const iWestMid = Math.floor((westTunnelPath.pts.length - 1) / 2);
-    const westMidPt = westTunnelPath.pts[iWestMid];
 
-    return [
-      {
-        id: westConn1Spec.id,
-        name: westConn1Spec.name,
-        txd: westConn1Spec.txd,
-        drawDist: westConn1Spec.drawDist,
+    const splitIndices = (len: number, parts: number): number[] => {
+      const cuts = [0];
+      for (let k = 1; k < parts; k++) {
+        cuts.push(Math.round(((len - 1) * k) / parts));
+      }
+      cuts.push(len - 1);
+      return cuts;
+    };
+
+    const segOrigin = (pts: Vec3[], a: number, b: number): Vec3 => {
+      const mid = pts[Math.floor((a + b) / 2)];
+      return [mid[0], mid[1], mid[2]];
+    };
+
+    const westCuts = splitIndices(westTunnelPath.pts.length, westSplitSpecs.length);
+    const eastCuts = splitIndices(eastTunnelPath.pts.length, eastSplitSpecs.length);
+
+    const westTiles: RouteTileSpec[] = westSplitSpecs.map((spec, idx) => {
+      const i0 = westCuts[idx];
+      const i1 = westCuts[idx + 1];
+      const isLast = idx === westSplitSpecs.length - 1;
+      return {
+        id: spec.id,
+        name: spec.name,
+        txd: spec.txd,
+        drawDist: spec.drawDist,
         lod: false,
-        origin: [
-          (westTunnelPath.pts[0][0] + westMidPt[0]) * 0.5,
-          (westTunnelPath.pts[0][1] + westMidPt[1]) * 0.5,
-          (westTunnelPath.pts[0][2] + westMidPt[2]) * 0.5,
-        ],
+        origin: segOrigin(westTunnelPath.pts, i0, i1),
         build: (mb, field) => {
-          renderRibbon(mb, field, westTunnelPath, 0, iWestMid, {
-            enclosedFn: () => true,
+          renderRibbon(mb, field, westTunnelPath, i0, i1, {
+            enclosedFn: (midP) => midP[0] < -296.0,
+            skipLeftCurb: isLast ? (p) => p[0] >= -260.0 : undefined,
+            skipRightCurb: isLast ? (p) => p[0] >= -260.0 : undefined,
           });
-        },
-      },
-      {
-        id: westConn2Spec.id,
-        name: westConn2Spec.name,
-        txd: westConn2Spec.txd,
-        drawDist: westConn2Spec.drawDist,
-        lod: false,
-        origin: [
-          (westMidPt[0] + westJoin[0]) * 0.5,
-          (westMidPt[1] + westJoin[1]) * 0.5,
-          (westMidPt[2] + westJoin[2]) * 0.5,
-        ],
-        build: (mb, field) => {
-          renderRibbon(
-            mb,
-            field,
-            westTunnelPath,
-            iWestMid,
-            westTunnelPath.pts.length - 1,
-            {
-              enclosedFn: (midP) => midP[0] < -288.0,
-              skipLeftCurb: (p) => p[0] >= -260.0,
-              skipRightCurb: (p) => p[0] >= -260.0,
-            },
-          );
+          if (!isLast) return;
           // Clean T-junction apron + mitered curbs/sidewalks joining nshore_tunw2 to 4-lane uplandPath
           const pe = westTunnelPath.pts[westTunnelPath.pts.length - 1];
           const te = westTunnelPath.tangents[westTunnelPath.pts.length - 1];
@@ -848,74 +888,30 @@ export function buildNorthRoutesPlan(
           emitQuad(mb, wNu, wN64, upNL64, upNLu, 0.5, 1, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 1, [0, 0, 1]);
           emitQuad(mb, wN64, wN92, upNL92, upNL64, 0, 1, 0, 1, ROAD_PRELIT, ROAD_PRELIT, 2, [0, 0, 1]);
         },
-      },
-      {
-         id: eastConnSpec.id,
-         name: eastConnSpec.name,
-         txd: eastConnSpec.txd,
-         drawDist: eastConnSpec.drawDist,
-         lod: false,
-         origin: [-325.0, 540.0, 120.0],
-         build: (mb, field) => {
-           const southApproach = densifyRoadPath(
-                       [
-                         [-280.0, 374.5, 77.5],
-                         [-280.12, 402.0, 81.4],
-                         [-280.24, 428.0, 86.5],
-                         [-280.28, 434.5, 87.55],
-                       ],
-                       5.0,
-                     );
-                     renderRibbon(mb, field, southApproach, 0, southApproach.pts.length - 1, {
-                       skipLeftCurb: () => true,
-                       skipRightCurb: () => true,
-                     });
-                     // Wide asphalt shoulders bridging road edge (±6.0m) to tunnel walls (±10.6m)
-                     for (let i = 0; i < southApproach.pts.length - 1; i++) {
-                       const p0 = southApproach.pts[i];
-                       const p1 = southApproach.pts[i + 1];
-                       const t0 = southApproach.tangents[i];
-                       const t1 = southApproach.tangents[i + 1];
-                       const n0L: [number, number] = [-t0[1], t0[0]];
-                       const n1L: [number, number] = [-t1[1], t1[0]];
-                       const v0 = -southApproach.s[i] / 6.25;
-                       const v1 = -southApproach.s[i + 1] / 6.25;
-                       emitQuad(
-                         mb,
-                         [p0[0] + n0L[0] * 6.0, p0[1] + n0L[1] * 6.0, p0[2]],
-                         [p0[0] + n0L[0] * 10.6, p0[1] + n0L[1] * 10.6, p0[2]],
-                         [p1[0] + n1L[0] * 10.6, p1[1] + n1L[1] * 10.6, p1[2]],
-                         [p1[0] + n1L[0] * 6.0, p1[1] + n1L[1] * 6.0, p1[2]],
-                         0,
-                         1,
-                         v0,
-                         v1,
-                         ROAD_PRELIT,
-                         ROAD_PRELIT,
-                         2,
-                         [0, 0, 1],
-                       );
-                       emitQuad(
-                         mb,
-                         [p0[0] - n0L[0] * 10.6, p0[1] - n0L[1] * 10.6, p0[2]],
-                         [p0[0] - n0L[0] * 6.0, p0[1] - n0L[1] * 6.0, p0[2]],
-                         [p1[0] - n1L[0] * 6.0, p1[1] - n1L[1] * 6.0, p1[2]],
-                         [p1[0] - n1L[0] * 10.6, p1[1] - n1L[1] * 10.6, p1[2]],
-                         0,
-                         1,
-                         v0,
-                         v1,
-                         ROAD_PRELIT,
-                         ROAD_PRELIT,
-                         2,
-                         [0, 0, 1],
-                       );
-                     }
-           renderRibbon(mb, field, eastTunnelPath, 0, eastTunnelPath.pts.length - 1, {
-             enclosedFn: (midP) => midP[1] < 672.0,
-           });
-         },
-       },
+      };
+    });
+
+    const eastTiles: RouteTileSpec[] = eastSplitSpecs.map((spec, idx) => {
+      const i0 = eastCuts[idx];
+      const i1 = eastCuts[idx + 1];
+      return {
+        id: spec.id,
+        name: spec.name,
+        txd: spec.txd,
+        drawDist: spec.drawDist,
+        lod: false,
+        origin: segOrigin(eastTunnelPath.pts, i0, i1),
+        build: (mb, field) => {
+          renderRibbon(mb, field, eastTunnelPath, i0, i1, {
+            enclosedFn: (midP) => midP[1] < 672.0,
+          });
+        },
+      };
+    });
+
+    return [
+      ...westTiles,
+      ...eastTiles,
       {
         id: 3167,
         name: "nshore_rd01",
@@ -1077,7 +1073,18 @@ export function buildNorthRoutesPlan(
   };
 
   const barrierPlacements = (): string[] => {
-    // Cedar Grove tunnel entrance construction barriers (left/right lane chicane)
+    // Cedar Grove tunnel entrance + I-287 northern terminus (600, 1224) construction barriers
+    const pe = uplandPath.pts[uplandPath.pts.length - 1];
+    const te = uplandPath.tangents[uplandPath.pts.length - 1];
+    const nL: [number, number] = [-te[1], te[0]];
+    const yaw = Math.atan2(te[1], te[0]) - Math.PI * 0.5;
+    const qz = Math.sin(yaw * 0.5);
+    const qw = Math.cos(yaw * 0.5);
+    const endBarriers = [-7.5, -3.5, 0.5, 4.5, 8.0].map((lat) => {
+      const bx = pe[0] + nL[0] * lat - te[0] * 1.5;
+      const by = pe[1] + nL[1] * lat - te[1] * 1.5;
+      return `1349, roadworkbarrier1, ${bx.toFixed(2)}, ${by.toFixed(2)}, ${pe[2].toFixed(2)}, 1, 1, 1, 0, 0, ${qz.toFixed(6)}, ${qw.toFixed(6)}`;
+    });
     return [
       `1349, roadworkbarrier1, -283.60, 418.00, 84.85, 1, 1, 1, 0, 0, 0, 1`,
       `1349, roadworkbarrier1, -281.80, 418.00, 84.85, 1, 1, 1, 0, 0, 0, 1`,
@@ -1085,6 +1092,7 @@ export function buildNorthRoutesPlan(
       `1349, roadworkbarrier1, -279.40, 438.28, 88.95, 1, 1, 1, 0, 0, 0, 1`,
       `1360, trafficcone, -280.29, 452.00, 90.76, 1, 1, 1, 0, 0, 0, 1`,
       `1360, trafficcone, -280.10, 424.00, 85.86, 1, 1, 1, 0, 0, 0, 1`,
+      ...endBarriers,
     ];
   };
 
