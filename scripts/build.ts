@@ -1342,6 +1342,10 @@ if (shouldRun(16, "radio")) {
   await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
   say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
 
+  const clockIni = join(cwd, "plugins", "Radio", "ClockSpeed.ini");
+  await Deno.copyFile(clockIni, join(modStagingDir, basename(clockIni)));
+  say.done(`  Packaged modloader/${modName}/${basename(clockIni)}`);
+
   const radioAudioFiles = [
     "WKWS.mp3",
     "WLSU.mp3",

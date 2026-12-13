@@ -1,4 +1,5 @@
 #pragma once
+#include "PortlandBuildings.hpp"
 
 // Spatial/underground signal propagation models and custom + native DSP
 // stream servicing for Head Radio, WLSU 88.5, WTOK, WPSA, and the portable
@@ -552,6 +553,114 @@ inline void ApplyTerrainLineOfSightShadow(float txX, float txY, float txZ,
   }
 }
 
+inline float BoxShadow(float px, float py, float pz, float xMin, float xMax,
+                       float xFade, float yMin, float yMax, float yFade,
+                       float zCeil, float zSpan, float strength) {
+  const float wx =
+      Clamp01((px - xMin) / xFade) * Clamp01((xMax - px) / xFade);
+  const float wy =
+      Clamp01((py - yMin) / yFade) * Clamp01((yMax - py) / yFade);
+  const float wz = Clamp01((zCeil - pz) / zSpan);
+  return wx * wy * wz * strength;
+}
+
+inline void ApplyUrbanShadowBlend(float shadow, float staticCap,
+                                  float *outProgGain, float *outStaticGain) {
+  if (shadow <= 0.0f) {
+    return;
+  }
+  *outProgGain *= (1.0f - shadow);
+  *outStaticGain =
+      *outStaticGain + (staticCap - *outStaticGain) * (shadow * 0.85f);
+}
+
+inline void ApplyPortlandBuildingDiffraction(float txX, float txY, float txZ,
+                                             float px, float py, float pz,
+                                             float weight, float *outProgGain,
+                                             float *outStaticGain) {
+  const int32_t coll =
+      *reinterpret_cast<const int32_t *>(ADDR_COLLISION_IN_MEMORY);
+  if (coll != LEVEL_INDUSTRIAL || IsPlayerInRadioBoat() || weight <= 0.0f) {
+    return;
+  }
+
+  const float rx = px - txX;
+  const float ry = py - txY;
+  const float rayLen = std::hypot(rx, ry);
+  if (rayLen < 1.0f) {
+    return;
+  }
+  const float invRx = (std::fabs(rx) > 1e-5f) ? (1.0f / rx) : 1e5f;
+  const float invRy = (std::fabs(ry) > 1e-5f) ? (1.0f / ry) : 1e5f;
+  const float txSlope = (txZ - pz) / rayLen;
+
+  float peakRayShadow = 0.0f;
+  float canyonAccum = 0.0f;
+
+  for (const auto &b : kPortlandBuildings) {
+    if (b.z2 <= pz + 1.5f) {
+      continue;
+    }
+
+    // Proximity multipath for narrow alleys / retaining walls within 10 m
+    const float dxBox = (px < b.x1) ? (b.x1 - px) : ((px > b.x2) ? (px - b.x2) : 0.0f);
+    const float dyBox = (py < b.y1) ? (b.y1 - py) : ((py > b.y2) ? (py - b.y2) : 0.0f);
+    const float wallDist = std::hypot(dxBox, dyBox);
+    if (wallDist > 0.25f && wallDist < 10.0f) {
+      const float wallH = Clamp01((b.z2 - pz - 2.0f) / 14.0f);
+      const float wallProx = (1.0f - wallDist / 10.0f) * wallH;
+      canyonAccum += wallProx * 0.14f;
+    }
+
+    // Skip ray-blocking if receiver is inside the box footprint
+    if (dxBox <= 0.0f && dyBox <= 0.0f) {
+      continue;
+    }
+
+    // 2D ray-vs-AABB slab intersection from TX -> player
+    float tx0 = (b.x1 - txX) * invRx;
+    float tx1 = (b.x2 - txX) * invRx;
+    if (tx0 > tx1) {
+      const float tmp = tx0;
+      tx0 = tx1;
+      tx1 = tmp;
+    }
+    float ty0 = (b.y1 - txY) * invRy;
+    float ty1 = (b.y2 - txY) * invRy;
+    if (ty0 > ty1) {
+      const float tmp = ty0;
+      ty0 = ty1;
+      ty1 = tmp;
+    }
+    const float tEnter = (tx0 > ty0) ? tx0 : ty0;
+    const float tExit = (tx1 < ty1) ? tx1 : ty1;
+    if (tExit < tEnter || tExit <= 0.02f || tEnter >= 0.995f) {
+      continue;
+    }
+
+    const float exitClamped = (tExit < 1.0f) ? tExit : 1.0f;
+    const float dWall = (1.0f - exitClamped) * rayLen;
+    if (dWall > 180.0f) {
+      continue;
+    }
+    const float effDist = (dWall > 6.0f) ? dWall : 6.0f;
+    const float diffAngle = (b.z2 - pz) / effDist - txSlope;
+    if (diffAngle <= -0.02f) {
+      continue;
+    }
+    const float distFade = 1.0f - Clamp01((dWall - 90.0f) / 90.0f);
+    const float s = Clamp01((diffAngle + 0.02f) / 0.65f) * distFade;
+    if (s > peakRayShadow) {
+      peakRayShadow = s;
+    }
+  }
+
+  const float canyonTerm = (canyonAccum < 0.30f) ? canyonAccum : 0.30f;
+  const float totalShadow =
+      Clamp01((peakRayShadow * 0.42f + canyonTerm) * weight);
+  ApplyUrbanShadowBlend(totalShadow, 0.92f, outProgGain, outStaticGain);
+}
+
 inline void ComputeHeadRadioSignalMix(float *outProgGain,
                                       float *outStaticGain) {
   const void *entity = GetPlayerEntity();
@@ -702,10 +811,29 @@ inline void ComputeHeadRadioSignalMix(float *outProgGain,
       *outStaticGain =
           *outStaticGain + (0.98f - *outStaticGain) * (0.55f * footValley);
     }
+  } else if (coll == LEVEL_INDUSTRIAL && !inBoat) {
+    // Chinatown alleyway (X = 1055..1068, Y = -595..-500): ~9m-wide canyon
+    // flanked by newbuildind (172.7m tall on west) and ind_tendragblk (31.2m
+    // on east) plus El-Train tracks to the north — causes multipath hiss.
+    float ptShadow = BoxShadow(px, py, pz, 1052.0f, 1071.0f, 5.0f, -598.0f,
+                               -496.0f, 14.0f, 34.0f, 12.0f, 0.24f);
+    // South shadow of newbuildind (172.7m tower at 1019.5, -560.2)
+    const float towerSouth = BoxShadow(px, py, pz, 975.0f, 1068.0f, 30.0f,
+                                       -690.0f, -585.0f, 25.0f, 32.0f, 14.0f,
+                                       0.22f);
+    if (towerSouth > ptShadow) ptShadow = towerSouth;
+    // Trenton / Portland Docks low industrial block clutter
+    const float docksClutter = BoxShadow(px, py, pz, 1070.0f, 1460.0f, 60.0f,
+                                         -1120.0f, -620.0f, 60.0f, 24.0f,
+                                         14.0f, 0.14f);
+    if (docksClutter > ptShadow) ptShadow = docksClutter;
+    ApplyUrbanShadowBlend(ptShadow, 0.88f, outProgGain, outStaticGain);
   }
 
   ApplyTerrainLineOfSightShadow(HEAD_TX_X, HEAD_TX_Y, 225.80f, px, py, pz,
                                 outProgGain, outStaticGain);
+  ApplyPortlandBuildingDiffraction(HEAD_TX_X, HEAD_TX_Y, 225.80f, px, py, pz,
+                                   0.50f, outProgGain, outStaticGain);
   ApplyUndergroundFade(px, py, pz, true, outProgGain, outStaticGain);
 }
 
@@ -853,6 +981,8 @@ inline void ComputeWlsuPortlandMix(float px, float py, float pz,
 
   ApplyTerrainLineOfSightShadow(WLSU_TX_X, WLSU_TX_Y, 68.0f, px, py, pz,
                                 outProgGain, outStaticGain);
+  ApplyPortlandBuildingDiffraction(WLSU_TX_X, WLSU_TX_Y, 68.0f, px, py, pz,
+                                   1.0f, outProgGain, outStaticGain);
   ApplyUndergroundFade(px, py, pz, false, outProgGain, outStaticGain);
 }
 
@@ -878,6 +1008,16 @@ inline void ComputeWlsuSignalMix(float *outProgGain, float *outStaticGain) {
   if (coll == LEVEL_COMMERCIAL) {
     ComputeRadialSignalMix(px, py, pz, WLSU_TX_X, WLSU_TX_Y, 68.0f, true,
                            outProgGain, outStaticGain);
+    if (!IsPlayerInRadioBoat()) {
+      // WLSU_TX at 68m Z on Liberty Campus sits lower than surrounding
+      // Torrington / Bedford Point skyscrapers (60..180m) and Newport towers.
+      float stShadow = BoxShadow(px, py, pz, 40.0f, 410.0f, 55.0f, -1580.0f,
+                                 -840.0f, 70.0f, 34.0f, 16.0f, 0.28f);
+      const float stMid = BoxShadow(px, py, pz, 265.0f, 440.0f, 45.0f, -820.0f,
+                                    -220.0f, 55.0f, 28.0f, 14.0f, 0.16f);
+      if (stMid > stShadow) stShadow = stMid;
+      ApplyUrbanShadowBlend(stShadow, 0.88f, outProgGain, outStaticGain);
+    }
     return;
   }
 
@@ -1064,8 +1204,42 @@ inline void ComputeWpsaSignalMix(float *outProgGain, float *outStaticGain) {
         *outStaticGain + (0.94f - *outStaticGain) * (0.30f * lowClutter);
   }
 
+  if (!inBoat) {
+    float wpsaShadow = 0.0f;
+    // Staunton: Torrington / Bedford Point skyscraper core & Newport blocks
+    const float stCore = BoxShadow(px, py, pz, 40.0f, 390.0f, 60.0f, -1550.0f,
+                                   -850.0f, 80.0f, 34.0f, 16.0f, 0.30f);
+    const float stMid = BoxShadow(px, py, pz, 120.0f, 420.0f, 50.0f, -800.0f,
+                                  -200.0f, 60.0f, 28.0f, 14.0f, 0.18f);
+    // Portland: Chinatown / Red Light, Chinatown alley, Trenton / Docks, St. Mark's
+    const float ptChina = BoxShadow(px, py, pz, 820.0f, 1070.0f, 50.0f, -780.0f,
+                                    -360.0f, 60.0f, 24.0f, 14.0f, 0.16f);
+    const float ptAlley = BoxShadow(px, py, pz, 1052.0f, 1071.0f, 5.0f, -598.0f,
+                                    -496.0f, 14.0f, 34.0f, 12.0f, 0.20f);
+    const float ptInd = BoxShadow(px, py, pz, 1070.0f, 1460.0f, 60.0f, -1120.0f,
+                                  -620.0f, 60.0f, 24.0f, 14.0f, 0.14f);
+    const float ptHill = BoxShadow(px, py, pz, 1380.0f, 1700.0f, 60.0f, -460.0f,
+                                   -40.0f, 60.0f, 26.0f, 16.0f, 0.28f);
+    // Shoreside: Wichita Gardens, Pike Creek warehouses, Cochrane Dam gorge
+    const float subWg = BoxShadow(px, py, pz, -660.0f, -440.0f, 45.0f, -90.0f,
+                                  95.0f, 45.0f, 30.0f, 16.0f, 0.20f);
+    const float subPike = BoxShadow(px, py, pz, -1240.0f, -820.0f, 60.0f,
+                                    -360.0f, 80.0f, 55.0f, 22.0f, 12.0f, 0.18f);
+    const float subDam = BoxShadow(px, py, pz, -1260.0f, -920.0f, 55.0f, 190.0f,
+                                   480.0f, 55.0f, 28.0f, 18.0f, 0.30f);
+
+    const float candidates[] = {stCore, stMid, ptChina, ptAlley, ptInd,
+                                ptHill, subWg, subPike, subDam};
+    for (float s : candidates) {
+      if (s > wpsaShadow) wpsaShadow = s;
+    }
+    ApplyUrbanShadowBlend(wpsaShadow, 0.94f, outProgGain, outStaticGain);
+  }
+
   ApplyTerrainLineOfSightShadow(WPSA_TX_X, WPSA_TX_Y, 165.0f, px, py, pz,
                                 outProgGain, outStaticGain);
+  ApplyPortlandBuildingDiffraction(WPSA_TX_X, WPSA_TX_Y, 165.0f, px, py, pz,
+                                   1.0f, outProgGain, outStaticGain);
   ApplyUndergroundFade(px, py, pz, true, outProgGain, outStaticGain);
 }
 
@@ -1189,6 +1363,22 @@ inline void ComputeObservatorySignalMix(float *outProgGain,
     const float ptHillShadow = ptHillX * ptHillY * ptHillElev * 0.36f;
     if (ptHillShadow > urbanShadow) urbanShadow = ptHillShadow;
 
+    // Portland: Chinatown alleyway (9m canyon beside 172.7m newbuildind)
+    const float ptAlley = BoxShadow(px, py, pz, 1052.0f, 1071.0f, 5.0f, -598.0f,
+                                    -496.0f, 14.0f, 34.0f, 12.0f, 0.20f);
+    if (ptAlley > urbanShadow) urbanShadow = ptAlley;
+
+    // Shoreside Vale: Wichita Gardens, Pike Creek warehouses, Cochrane Dam gorge
+    const float subWg = BoxShadow(px, py, pz, -660.0f, -440.0f, 45.0f, -90.0f,
+                                  95.0f, 45.0f, 30.0f, 16.0f, 0.18f);
+    if (subWg > urbanShadow) urbanShadow = subWg;
+    const float subPike = BoxShadow(px, py, pz, -1240.0f, -820.0f, 60.0f,
+                                    -360.0f, 80.0f, 55.0f, 22.0f, 12.0f, 0.16f);
+    if (subPike > urbanShadow) urbanShadow = subPike;
+    const float subDam = BoxShadow(px, py, pz, -1260.0f, -920.0f, 55.0f, 190.0f,
+                                   480.0f, 55.0f, 28.0f, 18.0f, 0.28f);
+    if (subDam > urbanShadow) urbanShadow = subDam;
+
     if (urbanShadow > 0.0f) {
       *outProgGain *= (1.0f - urbanShadow);
       *outStaticGain =
@@ -1198,6 +1388,8 @@ inline void ComputeObservatorySignalMix(float *outProgGain,
 
   ApplyTerrainLineOfSightShadow(OBS_TX_X, OBS_TX_Y, 207.0f, px, py, pz,
                                 outProgGain, outStaticGain);
+  ApplyPortlandBuildingDiffraction(OBS_TX_X, OBS_TX_Y, 207.0f, px, py, pz,
+                                   1.0f, outProgGain, outStaticGain);
   ApplyUndergroundFade(px, py, pz, true, outProgGain, outStaticGain);
 }
 
@@ -1566,8 +1758,21 @@ inline void ComputeWtokSignalMix(float *outProgGain, float *outStaticGain) {
   }
 
   ComputeWtokRadialMix(px, py, outProgGain, outStaticGain);
+  if (coll == LEVEL_INDUSTRIAL && !IsPlayerInRadioBoat()) {
+    // Chinatown alleyway multipath right beside WTOK's newbuildind tower &
+    // Trenton/Docks low industrial clutter.
+    float wtokPt = BoxShadow(px, py, pz, 1052.0f, 1071.0f, 5.0f, -598.0f,
+                             -496.0f, 14.0f, 34.0f, 12.0f, 0.16f);
+    const float wtokDocks = BoxShadow(px, py, pz, 1070.0f, 1460.0f, 60.0f,
+                                      -1120.0f, -620.0f, 60.0f, 24.0f, 14.0f,
+                                      0.12f);
+    if (wtokDocks > wtokPt) wtokPt = wtokDocks;
+    ApplyUrbanShadowBlend(wtokPt, 0.72f, outProgGain, outStaticGain);
+  }
   ApplyTerrainLineOfSightShadow(WTOK_TX_X, WTOK_TX_Y, 225.80f, px, py, pz,
                                 outProgGain, outStaticGain);
+  ApplyPortlandBuildingDiffraction(WTOK_TX_X, WTOK_TX_Y, 225.80f, px, py, pz,
+                                   0.50f, outProgGain, outStaticGain);
   ApplyUndergroundFade(px, py, pz, false, outProgGain, outStaticGain);
 }
 

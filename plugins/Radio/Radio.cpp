@@ -23,8 +23,8 @@ constexpr uintptr_t ADDR_OLD_WEATHER_TYPE =
     0x95CDAC; // int16_t (0=Sun, 1=Cloud, 2=Rain, 3=Fog)
 constexpr uintptr_t ADDR_NEW_WEATHER_TYPE = 0x95CDAE; // int16_t
 
-// 5000 ms/min = 5.0 real minutes per in-game hour (2-hour real-time day cycle)
-constexpr uint32_t CUSTOM_MS_PER_GAME_MINUTE = 5000;
+// 11025 ms/min = ~11.025 real minutes per in-game hour (~4.41-hour real-time day cycle)
+constexpr uint32_t CUSTOM_MS_PER_GAME_MINUTE = 11025;
 
 // Music Manager
 constexpr uintptr_t ADDR_MUSIC_MANAGER = 0x8F3964;
