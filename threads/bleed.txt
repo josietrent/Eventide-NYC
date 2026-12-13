@@ -727,6 +727,7 @@ wait 350
 
 // Unlock Staunton: threads/barriers.txt deletes #HELIX_BARRIERs and hides/swaps #INDHELIX_BARRIER -> #LOD_LAND014
 $BarrierIND = 0
+Weather.Release()
 wait 150
 
 // Clear exploded mouth blockade so lanes are passable
@@ -854,9 +855,13 @@ while true
     end
 end
 
-// Shot 1: Staunton bridgehead landing
-Camera.SetFixedPosition(139.00, -923.00, 27.50, 0.0, 0.0, 0.0)
+// Shot 1: High above Staunton bridgehead, immediately panning toward WLSU tower
+Camera.SetFixedPosition(139.00, -923.00, 40.00, 0.0, 0.0, 0.0)
 Camera.PointAtChar($scplayer, CameraMode.FollowPed, SwitchType.JumpCut)
+wait 0
+Camera.SetInterpolationParameters(0.0, 4500)
+Camera.SetFixedPosition(165.00, -520.00, 96.00, 0.0, 0.0, 0.0)
+Camera.PointAtPoint(179.60, -300.00, 84.00, SwitchType.Interpolation)
 Text.Print('STAU1', 4500, 1)
 TIMERA = 0
 while TIMERA < 4500
@@ -871,6 +876,10 @@ while TIMERA < 4500
     end
 end
 
+// Shot 2: Sweep from WLSU tower south toward Times Square / Broadway (Torrington/Bedford Point)
+Camera.SetInterpolationParameters(0.0, 5500)
+Camera.SetFixedPosition(55.00, -980.00, 52.00, 0.0, 0.0, 0.0)
+Camera.PointAtPoint(55.00, -1180.00, 35.00, SwitchType.Interpolation)
 Text.Print('STAU2', 5500, 1)
 TIMERA = 0
 while TIMERA < 5500
@@ -885,6 +894,10 @@ while TIMERA < 5500
     end
 end
 
+// Shot 3: Pan through the Times Square / Broadway corridor in Torrington/Bedford Point
+Camera.SetInterpolationParameters(0.0, 5500)
+Camera.SetFixedPosition(55.00, -1240.00, 38.00, 0.0, 0.0, 0.0)
+Camera.PointAtPoint(65.00, -1380.00, 32.00, SwitchType.Interpolation)
 Text.Print('STAU3', 5500, 1)
 TIMERA = 0
 while TIMERA < 5500
