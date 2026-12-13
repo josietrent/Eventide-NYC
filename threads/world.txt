@@ -586,7 +586,7 @@ while true
                     Streaming.LoadAllModelsNow()
                     if Streaming.HasModelLoaded(152)
                     then
-                        MaverickDirtCar = Car.Create(152, -813.0, 625.0, 120.2)
+                        MaverickDirtCar = Car.Create(152, -834.96, 644.66, 121.8)
                         Car.SetHeading(MaverickDirtCar, 0.0)
                         Car.MarkAsNoLongerNeeded(MaverickDirtCar)
                         Streaming.MarkModelAsNoLongerNeeded(152)
