@@ -859,12 +859,12 @@ end
 Camera.SetFixedPosition(139.00, -923.00, 40.00, 0.0, 0.0, 0.0)
 Camera.PointAtChar($scplayer, CameraMode.FollowPed, SwitchType.JumpCut)
 wait 0
-Camera.SetInterpolationParameters(0.0, 4500)
+Camera.SetInterpolationParameters(0.0, 5500)
 Camera.SetFixedPosition(165.00, -520.00, 96.00, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(179.60, -300.00, 84.00, SwitchType.Interpolation)
-Text.Print('STAU1', 4500, 1)
+Text.Print('STAU1', 5500, 1)
 TIMERA = 0
-while TIMERA < 4500
+while TIMERA < 5500
     wait 0
     if or
         Pad.IsKeyPressed(KeyCode.LeftShift)
@@ -877,12 +877,12 @@ while TIMERA < 4500
 end
 
 // Shot 2: Sweep from WLSU tower south toward Times Square / Broadway (Torrington/Bedford Point)
-Camera.SetInterpolationParameters(0.0, 5500)
-Camera.SetFixedPosition(55.00, -980.00, 52.00, 0.0, 0.0, 0.0)
+Camera.SetInterpolationParameters(0.0, 6500)
+Camera.SetFixedPosition(55.00, -980.00, 54.00, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(55.00, -1180.00, 35.00, SwitchType.Interpolation)
-Text.Print('STAU2', 5500, 1)
+Text.Print('STAU2', 6500, 1)
 TIMERA = 0
-while TIMERA < 5500
+while TIMERA < 6500
     wait 0
     if or
         Pad.IsKeyPressed(KeyCode.LeftShift)
@@ -894,13 +894,13 @@ while TIMERA < 5500
     end
 end
 
-// Shot 3: Pan through the Times Square / Broadway corridor in Torrington/Bedford Point
-Camera.SetInterpolationParameters(0.0, 5500)
-Camera.SetFixedPosition(55.00, -1240.00, 38.00, 0.0, 0.0, 0.0)
-Camera.PointAtPoint(65.00, -1380.00, 32.00, SwitchType.Interpolation)
-Text.Print('STAU3', 5500, 1)
+// Shot 3: Pan through Broadway / Times Square, swinging around the blocks to frame Bedford Point Cathedral
+Camera.SetInterpolationParameters(0.0, 7000)
+Camera.SetFixedPosition(45.00, -1260.00, 56.00, 0.0, 0.0, 0.0)
+Camera.PointAtPoint(-29.00, -1102.80, 48.00, SwitchType.Interpolation)
+Text.Print('STAU3', 7000, 1)
 TIMERA = 0
-while TIMERA < 5500
+while TIMERA < 7000
     wait 0
     if or
         Pad.IsKeyPressed(KeyCode.LeftShift)
@@ -912,7 +912,7 @@ while TIMERA < 5500
     end
 end
 
-// Shot 2: Aspatria / Newport Condo Safehouse overview
+// Shot 4: Aspatria / Newport Condo Safehouse overview
 Text.ClearPrints()
 Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(350, Fade.Out)
@@ -924,13 +924,13 @@ Camera.SetFixedPosition(492.00, -650.00, 21.00, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(513.55, -627.24, 16.66, SwitchType.JumpCut)
 Camera.DoFade(400, Fade.In)
 wait 400
-Camera.SetInterpolationParameters(0.0, 5000)
+Camera.SetInterpolationParameters(0.0, 6500)
 Camera.SetFixedPosition(500.00, -641.00, 19.00, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(513.55, -627.24, 16.66, SwitchType.Interpolation)
 
-Text.Print('STAU4', 5500, 1)
+Text.Print('STAU4', 6500, 1)
 TIMERA = 0
-while TIMERA < 5500
+while TIMERA < 6500
     wait 0
     if or
         Pad.IsKeyPressed(KeyCode.LeftShift)
