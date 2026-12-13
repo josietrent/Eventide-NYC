@@ -670,6 +670,8 @@ while true
                     then
                         TunnelPlugObj = Object.CreateNoOffset(3178, -286.0, 650.9, 163.0)
                         Object.SetHeading(TunnelPlugObj, 0.0)
+                        Object.SetDynamic(TunnelPlugObj, False)
+                        Object.SetCollision(TunnelPlugObj, True)
                         Streaming.MarkModelAsNoLongerNeeded(3178)
                     end
                 end
