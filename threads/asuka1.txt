@@ -932,6 +932,8 @@ Player.SetCoordinates($player, 245.59, -1202.50, 25.63)
 Player.SetHeading($player, 0.0)
 Camera.RestoreJumpcut()
 Hud.SwitchWidescreen(False)
+Weather.ForceNow(WeatherType.Cloudy)
+Weather.Release()
 Camera.DoFade(800, Fade.In)
 wait 800
 
