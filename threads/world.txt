@@ -641,6 +641,16 @@ while true
             TunnelPlugHelpShown = 0
         end
 
+        // One-time CLEO world spawn: Police Bribe on Rockford coastal road (46.49, 190.88, 5.29)
+        if $RockfordBribeCreated == 0
+        then
+            if Streaming.IsCollisionInMemory(LevelName.Commercial)
+            then
+                5@ = Pickup.Create(#BRIBE, PickupType.OnStreet, 46.49, 190.88, 5.45)
+                $RockfordBribeCreated = 1
+            end
+        end
+
         // Vice-City-style food vendor healing at Dong's Noodle Shop (Chinatown) in freeroam
         if and
             $Intro_Passed == 1

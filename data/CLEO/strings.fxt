@@ -532,3 +532,26 @@ BK_GO	~y~Bakery Delivery:~w~ Hop in the ~b~Bakery Van~w~ out front to start a br
 BK_DROP	Deliver the fresh bread to the ~y~marked drop-off~w~.
 BK_STOP	Stop inside the marker to unload the bread crate.
 BK_DONE	Route complete! Fresh loaves delivered.
+
+PH1NAM	AWOL Recon
+PH2NAM	Silent Surplus
+PH3NAM	Iron Breakout
+PH1_1	Listen up. My old unit turned Rockford's surplus yard into a private garrison, and they're locking down North Staunton.
+PH1_2	Two of their ~r~armored SUVs~w~ are running patrol loops between the hospital and the university.
+PH1_3	Take out both patrols and bring me the ~g~security keycard~w~ they're carrying.
+PH1OBJ	Intercept the ~r~two military patrols~w~ in North Staunton and recover the keycard.
+PH1KEY	~r~Both patrols~w~ are down! Grab the ~g~keycard~w~ they dropped.
+PH1RET	Bring the ~g~keycard~w~ back to ~y~Corporal Vance~w~ outside the surplus yard.
+PH2_1	That keycard opens the yard's supply grid, but my old squad doubled the night watch inside the fence.
+PH2_2	Slip into the compound ~g~unseen~w~, grab the ~g~two encrypted crates~w~ behind the warehouse and sandbags, and get back out.
+PH2_3	If a guard spots you, they'll scramble to ~r~block the exits~w~ -- keep low behind the crates and camo netting.
+PH2OBJ	Infiltrate the surplus yard ~g~unseen~w~ and collect the ~g~two encrypted crates~w~.
+PH2ALRT	~r~You've been spotted!~w~ Guards are scrambling to ~r~block the compound exits~w~!
+PH2RET	You have both crates! Get back to ~y~Corporal Vance~w~ outside the yard!
+PH2STLH	~g~Stealth Bonus: +$10,000~w~ (Undetected!)
+PH3_1	Last push. They've got a loaded ~b~military truck~w~ sitting inside the surplus yard, ready to roll out.
+PH3_2	Hijack that ~b~military truck~w~, punch through their ~r~roadblock~w~ on the Rockford highway, and stash it at ~y~Cedar Grove~w~.
+PH3OBJ	Steal the ~b~military truck~w~ from inside the surplus yard.
+PH3BLK	Punch through the ~r~military roadblock~w~ on the Rockford highway and head for ~y~Cedar Grove~w~!
+PH3DEST	Deliver the ~b~military truck~w~ to the ~y~Cedar Grove Mansion~w~ driveway.
+PH3FTRK	The ~b~military truck~w~ was destroyed!

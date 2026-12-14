@@ -1,0 +1,191 @@
+// Act 3 North Staunton Rogue Army Corporal contact manager (Phil's Army Surplus)
+{$CLEO .cs}
+{$USE CLEO}
+{$INCLUDE ../utils/globals.txt}
+{$INCLUDE ../utils/act3_globals.txt}
+nop
+
+script_name 'PHIL'
+
+int SprayActive = 0
+Blip SprayBlip = 0
+
+while not Player.IsPlaying($player)
+    wait 250
+end
+
+while true
+    wait 100
+    if and
+        not Camera.GetFadingStatus()
+        Game.HasSaveGameFinished()
+    then
+        break
+    end
+end
+
+while true
+    wait 0
+
+    if not Player.IsPlaying($player)
+    then
+        if not SprayBlip == 0
+        then
+            Blip.Remove(SprayBlip)
+            SprayBlip = 0
+        end
+        SprayActive = 0
+        continue
+    end
+
+    // Gate behind Act 3 ($BarrierCOM == 0) and stop once all 3 missions are done
+    if or
+        $BarrierCOM == 1
+        $PhilMissionDone >= 3
+        $OnPhilMission == 1
+    then
+        if not $PhilBlip == 0
+        then
+            Blip.Remove($PhilBlip)
+            $PhilBlip = 0
+        end
+        if not $PhilSphere == 0
+        then
+            Sphere.Remove($PhilSphere)
+            $PhilSphere = 0
+        end
+        if not SprayBlip == 0
+        then
+            Blip.Remove(SprayBlip)
+            SprayBlip = 0
+            SprayActive = 0
+        end
+        continue
+    end
+
+    // Green Army Man contact blip (radar_ray patched in hud.txd)
+    if $PhilBlip == 0
+    then
+        $PhilBlip = Blip.AddSpriteForContactPoint(106.50, 154.50, 11.50, RadarSprite.Ray)
+    end
+
+    // Persistent mission sphere only while Staunton collision is loaded
+    if Streaming.IsCollisionInMemory(LevelName.Commercial)
+    then
+        if $PhilSphere == 0
+        then
+            $PhilSphere = Sphere.Create(106.50, 154.50, 11.50, 1.5)
+        end
+    else
+        if not $PhilSphere == 0
+        then
+            Sphere.Remove($PhilSphere)
+            $PhilSphere = 0
+        end
+        if not SprayBlip == 0
+        then
+            Blip.Remove(SprayBlip)
+            SprayBlip = 0
+            SprayActive = 0
+        end
+        continue
+    end
+
+    if Camera.GetFadingStatus()
+    then
+        continue
+    end
+
+    // Wanted heat check near Phil's Surplus gate
+    if and
+        Player.LocateAnyMeans3D($player, 106.50, 154.50, 11.50, 4.0, 4.0, 3.0, False)
+        Player.IsWantedLevelGreater($player, 0)
+    then
+        if SprayActive == 0
+        then
+            Text.Print('HEAT', 4000, 1)
+            SprayBlip = Blip.AddSpriteForCoord(381.0, -493.5, 25.5, RadarSprite.Spray)
+            SprayActive = 1
+        end
+    else
+        if and
+            SprayActive == 1
+            not Player.IsWantedLevelGreater($player, 0)
+        then
+            if not SprayBlip == 0
+            then
+                Blip.Remove(SprayBlip)
+                SprayBlip = 0
+            end
+            SprayActive = 0
+        end
+    end
+
+    // Mission trigger
+    if and
+        Player.CanStartMission($player)
+        $onmission == 0
+        not Player.IsWantedLevelGreater($player, 0)
+        Player.LocateOnFoot3D($player, 106.50, 154.50, 11.50, 1.5, 1.5, 2.0, False)
+    then
+        if not $PhilBlip == 0
+        then
+            Blip.Remove($PhilBlip)
+            $PhilBlip = 0
+        end
+        if not $PhilSphere == 0
+        then
+            Sphere.Remove($PhilSphere)
+            $PhilSphere = 0
+        end
+        if not SprayBlip == 0
+        then
+            Blip.Remove(SprayBlip)
+            SprayBlip = 0
+        end
+        SprayActive = 0
+
+        Player.SetControl($player, False)
+        if $PhilMissionDone == 0
+        then
+            Text.PrintBig('PH1NAM', 5000, TextStyle.BottomRight)
+        else
+            if $PhilMissionDone == 1
+            then
+                Text.PrintBig('PH2NAM', 5000, TextStyle.BottomRight)
+            else
+                Text.PrintBig('PH3NAM', 5000, TextStyle.BottomRight)
+            end
+        end
+
+        Camera.SetFadingColor(40, 0, 70)
+        Camera.DoFade(1500, Fade.Out)
+        wait 1500
+        $OnPhilMission = 1
+        if $PhilMissionDone == 0
+        then
+            stream_custom_script "phil1.cm"
+        else
+            if $PhilMissionDone == 1
+            then
+                stream_custom_script "phil2.cm"
+            else
+                stream_custom_script "phil3.cm"
+            end
+        end
+
+        while $OnPhilMission == 1
+            wait 250
+        end
+
+        while true
+            wait 100
+            if and
+                Player.IsPlaying($player)
+                not Camera.GetFadingStatus()
+            then
+                break
+            end
+        end
+    end
+end

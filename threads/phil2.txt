@@ -1,0 +1,540 @@
+{$CLEO .cm}
+{$USE CLEO, AUDIO}
+{$INCLUDE ../utils/globals.txt}
+{$INCLUDE ../utils/act3_globals.txt}
+
+//-------------Act 3 Mission P2 (triggered by phil.cs): "Silent Surplus" (Stealth)---------------
+:Phil2
+script_name 'Phil2'
+
+// Strict <= 15 locals (0@..14@) so TIMERA (16@) / TIMERB (17@) never collide
+Char Guard1 = 0
+Char Guard2 = 0
+Char Guard3 = 0
+Char Guard4 = 0
+Pickup Case1 = 0
+Pickup Case2 = 0
+Char CheckGuard = 0
+float PX = 0.0
+float PY = 0.0
+float PZ = 0.0
+float TmpA = 0.0
+float TmpB = 0.0
+float DX = 0.0
+float DY = 0.0
+
+$onmission = 1
+$OnPhilMission = 1
+$PhilMissionDone = 1
+$PhilAlerted = 0
+$PhilBlip1 = 0
+$PhilBlip2 = 0
+$PhilBlip3 = 0
+$PhilTargetCar = 0
+$PhilGateBar = 0
+$PhilGateG1 = 0
+$PhilGateG2 = 0
+$PhilGX = 0
+wait 100
+
+if Char.IsInAnyCar($scplayer)
+then
+    Char.WarpFromCarToCoord($scplayer, 106.50, 152.00, 11.50)
+end
+
+Streaming.RequestModel(#ARMY)
+Streaming.RequestModel(#BARRACKS)
+Streaming.RequestModel(#PATRIOT)
+Streaming.RequestModel(#M16)
+Streaming.RequestModel(#COLT45)
+wait 200
+Streaming.LoadAllModelsNow()
+while true
+    wait 0
+    if and
+        Streaming.HasModelLoaded(#ARMY)
+        Streaming.HasModelLoaded(#BARRACKS)
+        Streaming.HasModelLoaded(#PATRIOT)
+        Streaming.HasModelLoaded(#M16)
+        Streaming.HasModelLoaded(#COLT45)
+    then
+        break
+    end
+end
+
+// Briefing Setup outside Phil's Army Surplus
+Hud.SwitchWidescreen(True)
+Player.SetControl($player, False)
+World.ClearArea(106.50, 154.50, 11.50, 12.0, True)
+$PhilGateG1 = Char.Create(PedType.CivMale, #ARMY, 106.50, 156.20, 11.50)
+Char.SetObjNoObj($PhilGateG1)
+Char.SetHeading($PhilGateG1, 180.0)
+Player.SetCoordinates($player, 106.50, 153.20, 11.50)
+Player.SetHeading($player, 0.0)
+wait 0
+Char.SetHeading($PhilGateG1, 180.0)
+Char.SetObjWaitOnFoot($PhilGateG1)
+Char.TurnToFacePlayer($PhilGateG1, $player)
+
+Camera.SetFixedPosition(109.20, 151.40, 12.80, 0.0, 0.0, 0.0)
+Camera.PointAtPoint(106.50, 155.00, 12.10, SwitchType.JumpCut)
+Camera.DoFade(800, Fade.In)
+wait 800
+
+Text.Print('PH2_1', 4500, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        not Player.IsPlaying($player)
+        Pad.IsButtonPressed(PadId.Pad1, Button.Cross)
+    then
+        jump @Phil2_SkipCut
+    end
+end
+
+Text.Print('PH2_2', 4500, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        not Player.IsPlaying($player)
+        Pad.IsButtonPressed(PadId.Pad1, Button.Cross)
+    then
+        jump @Phil2_SkipCut
+    end
+end
+
+Text.Print('PH2_3', 4500, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        not Player.IsPlaying($player)
+        Pad.IsButtonPressed(PadId.Pad1, Button.Cross)
+    then
+        jump @Phil2_SkipCut
+    end
+end
+
+:Phil2_SkipCut
+Text.ClearPrints()
+while Pad.IsButtonPressed(PadId.Pad1, Button.Cross)
+    wait 0
+end
+if not $PhilGateG1 == 0
+then
+    Char.Delete($PhilGateG1)
+    $PhilGateG1 = 0
+end
+
+// Spawn 4 patrolling #ARMY sentries inside Phil's yard (using crates/sandbags/warehouse as cover)
+World.ClearArea(135.00, 210.00, 11.50, 45.0, True)
+Guard1 = Char.Create(PedType.CivMale, #ARMY, 134.00, 180.00, 11.50)
+Char.SetHeading(Guard1, 90.0)
+Char.GiveWeapon(Guard1, WeaponType.M16, 200)
+0211: actor Guard1 walk_to 124.00 180.00
+
+Guard2 = Char.Create(PedType.CivMale, #ARMY, 124.00, 212.00, 11.50)
+Char.SetHeading(Guard2, 0.0)
+Char.GiveWeapon(Guard2, WeaponType.M16, 200)
+0211: actor Guard2 walk_to 124.00 234.00
+
+Guard3 = Char.Create(PedType.CivMale, #ARMY, 152.00, 202.00, 11.50)
+Char.SetHeading(Guard3, 270.0)
+Char.GiveWeapon(Guard3, WeaponType.Pistol, 120)
+0211: actor Guard3 walk_to 152.00 226.00
+
+Guard4 = Char.Create(PedType.CivMale, #ARMY, 146.00, 245.00, 11.50)
+Char.SetHeading(Guard4, 180.0)
+Char.GiveWeapon(Guard4, WeaponType.M16, 200)
+0211: actor Guard4 walk_to 128.00 245.00
+
+// Spawn 2 encrypted supply cases inside the compound
+Case1 = Pickup.Create(#BRIEFCASE, PickupType.Once, 128.50, 200.00, 11.50)
+Case2 = Pickup.Create(#BRIEFCASE, PickupType.Once, 148.00, 238.00, 11.50)
+$PhilBlip1 = Blip.AddForCoord(128.50, 200.00, 11.50)
+$PhilBlip2 = Blip.AddForCoord(148.00, 238.00, 11.50)
+
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Player.SetControl($player, True)
+Text.Print('PH2OBJ', 5000, 1)
+TIMERB = 0
+
+while true
+    wait 50
+    if not Player.IsPlaying($player)
+    then
+        jump @Phil2_Fail
+    end
+
+    // Collect cases
+    if not Case1 == 0
+    then
+        if Pickup.HasBeenCollected(Case1)
+        then
+            Pickup.Remove(Case1)
+            Case1 = 0
+            if not $PhilBlip1 == 0
+            then
+                Blip.Remove($PhilBlip1)
+                $PhilBlip1 = 0
+            end
+        end
+    end
+
+    if not Case2 == 0
+    then
+        if Pickup.HasBeenCollected(Case2)
+        then
+            Pickup.Remove(Case2)
+            Case2 = 0
+            if not $PhilBlip2 == 0
+            then
+                Blip.Remove($PhilBlip2)
+                $PhilBlip2 = 0
+            end
+        end
+    end
+
+    if and
+        Case1 == 0
+        Case2 == 0
+        $PhilGX == 0
+    then
+        $PhilBlip3 = Blip.AddForCoord(106.50, 154.50, 11.50)
+        $PhilGX = Sphere.Create(106.50, 154.50, 11.50, 1.5)
+        Text.Print('PH2RET', 5000, 1)
+    end
+
+    if and
+        Case1 == 0
+        Case2 == 0
+    then
+        if Player.LocateAnyMeans3D($player, 106.50, 154.50, 11.50, 2.0, 2.0, 2.5, False)
+        then
+            break
+        end
+    end
+
+    // Patrol loops + stealth detection while undetected
+    if $PhilAlerted == 0
+    then
+        Player.GetCoordinates($player, PX, PY, PZ)
+
+        // Simple patrol ping-pong every ~4.5s
+        if TIMERB >= 4500
+        then
+            TIMERB = 0
+            if not Char.IsDead(Guard1)
+            then
+                if Char.LocateOnFoot2D(Guard1, 124.00, 180.00, 3.0, 3.0, False)
+                then
+                    0211: actor Guard1 walk_to 144.00 180.00
+                else
+                    0211: actor Guard1 walk_to 124.00 180.00
+                end
+            end
+            if not Char.IsDead(Guard2)
+            then
+                if Char.LocateOnFoot2D(Guard2, 124.00, 234.00, 3.0, 3.0, False)
+                then
+                    0211: actor Guard2 walk_to 124.00 212.00
+                else
+                    0211: actor Guard2 walk_to 124.00 234.00
+                end
+            end
+            if not Char.IsDead(Guard3)
+            then
+                if Char.LocateOnFoot2D(Guard3, 152.00, 226.00, 3.0, 3.0, False)
+                then
+                    0211: actor Guard3 walk_to 152.00 202.00
+                else
+                    0211: actor Guard3 walk_to 152.00 226.00
+                end
+            end
+            if not Char.IsDead(Guard4)
+            then
+                if Char.LocateOnFoot2D(Guard4, 128.00, 245.00, 3.0, 3.0, False)
+                then
+                    0211: actor Guard4 walk_to 148.00 245.00
+                else
+                    0211: actor Guard4 walk_to 128.00 245.00
+                end
+            end
+        end
+
+        // Check if any guard spots or hears player (damage/gunfire or close LOS)
+        CheckGuard = Guard1
+        gosub @Phil2_CheckGuardSpot
+        if $PhilAlerted == 0
+        then
+            CheckGuard = Guard2
+            gosub @Phil2_CheckGuardSpot
+        end
+        if $PhilAlerted == 0
+        then
+            CheckGuard = Guard3
+            gosub @Phil2_CheckGuardSpot
+        end
+        if $PhilAlerted == 0
+        then
+            CheckGuard = Guard4
+            gosub @Phil2_CheckGuardSpot
+        end
+
+        // If spotted, scramble vehicles & reinforcements to block the compound exits!
+        if $PhilAlerted == 1
+        then
+            Text.Print('PH2ALRT', 5000, 1)
+            if not Char.IsDead(Guard1)
+            then
+                Char.SetObjKillCharAnyMeans(Guard1, $scplayer)
+            end
+            if not Char.IsDead(Guard2)
+            then
+                Char.SetObjKillCharAnyMeans(Guard2, $scplayer)
+            end
+            if not Char.IsDead(Guard3)
+            then
+                Char.SetObjKillCharAnyMeans(Guard3, $scplayer)
+            end
+            if not Char.IsDead(Guard4)
+            then
+                Char.SetObjKillCharAnyMeans(Guard4, $scplayer)
+            end
+
+            World.ClearArea(114.50, 160.00, 11.50, 6.0, True)
+            $PhilTargetCar = Car.Create(#BARRACKS, 114.50, 160.00, 11.50)
+            Car.SetHeading($PhilTargetCar, 90.0)
+            $PhilGateG1 = Char.Create(PedType.CivMale, #ARMY, 112.00, 158.00, 11.50)
+            Char.GiveWeapon($PhilGateG1, WeaponType.M16, 200)
+            Char.SetObjKillCharAnyMeans($PhilGateG1, $scplayer)
+
+            World.ClearArea(103.50, 149.00, 11.50, 6.0, True)
+            $PhilGateBar = Car.Create(#PATRIOT, 103.50, 149.00, 11.50)
+            Car.SetHeading($PhilGateBar, 45.0)
+            $PhilGateG2 = Char.Create(PedType.CivMale, #ARMY, 105.00, 151.00, 11.50)
+            Char.GiveWeapon($PhilGateG2, WeaponType.M16, 200)
+            Char.SetObjKillCharAnyMeans($PhilGateG2, $scplayer)
+        end
+    end
+end
+
+// Mission Passed
+if not $PhilBlip3 == 0
+then
+    Blip.Remove($PhilBlip3)
+    $PhilBlip3 = 0
+end
+if not $PhilGX == 0
+then
+    Sphere.Remove($PhilGX)
+    $PhilGX = 0
+end
+
+Player.SetControl($player, False)
+Hud.SwitchWidescreen(True)
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(500, Fade.Out)
+wait 500
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Camera.DoFade(600, Fade.In)
+wait 600
+
+if $PhilAlerted == 0
+then
+    Text.PrintWithNumberBig('MISPASS', 35000, 5000, TextStyle.Middle)
+    Player.AddScore($player, 35000)
+    Text.Print('PH2STLH', 4500, 1)
+else
+    Text.PrintWithNumberBig('MISPASS', 25000, 5000, TextStyle.Middle)
+    Player.AddScore($player, 25000)
+end
+Audio.PlayMissionPassedTune(1)
+Stat.RegisterMissionPassed('PH2NAM')
+Mission.Finish()
+$PhilMissionDone = 2
+$onmission = 0
+$OnPhilMission = 0
+Player.SetControl($player, True)
+gosub @Phil2_Cleanup
+terminate_this_custom_script
+
+// Subroutine: check if CheckGuard spots or hears player
+:Phil2_CheckGuardSpot
+if CheckGuard == 0
+then
+    return
+end
+if Char.IsDead(CheckGuard)
+then
+    $PhilAlerted = 1
+    return
+end
+if Char.IsInAnyCar($scplayer)
+then
+    if Player.LocateAnyMeans3D($player, 138.00, 210.00, 11.50, 28.0, 42.0, 8.0, False)
+    then
+        $PhilAlerted = 1
+        return
+    end
+end
+// Close proximity detection (5 m) or clear LOS within 19 m inside yard
+if Char.LocateAnyMeansChar3D(CheckGuard, $player, 5.0, 5.0, 3.0, False)
+then
+    $PhilAlerted = 1
+    return
+end
+if Char.LocateAnyMeansChar3D(CheckGuard, $player, 19.0, 19.0, 4.0, False)
+then
+    Char.GetCoordinates(CheckGuard, DX, DY, TmpA)
+    // Cover occlusion check at midpoint between guard and player (warehouse1z4 / phil_crates / camo_sups)
+    TmpA = DX
+    TmpA += PX
+    TmpA *= 0.5
+    TmpB = DY
+    TmpB += PY
+    TmpB *= 0.5
+    if and
+        TmpA >= 122.7
+        TmpA <= 143.5
+        TmpB >= 213.6
+        TmpB <= 244.0
+    then
+        return
+    end
+    if and
+        TmpA >= 119.4
+        TmpA <= 128.4
+        TmpB >= 186.5
+        TmpB <= 203.5
+    then
+        return
+    end
+    if and
+        TmpA >= 128.2
+        TmpA <= 146.8
+        TmpB >= 168.6
+        TmpB <= 183.8
+    then
+        return
+    end
+
+    // Facing cone check using local floats (zero sqrt needed)
+    Char.GetHeading(CheckGuard, TmpB)
+    TmpA = Math.Sin(TmpB)
+    TmpA *= -1.0
+    TmpB = Math.Cos(TmpB)
+    DX -= PX
+    DX *= -1.0
+    DY -= PY
+    DY *= -1.0
+    TmpA *= DX
+    TmpB *= DY
+    TmpA += TmpB
+    if TmpA > 0.0
+    then
+        TmpA *= TmpA
+        DX *= DX
+        DY *= DY
+        DX += DY
+        DX *= 0.20
+        if TmpA > DX
+        then
+            $PhilAlerted = 1
+        end
+    end
+end
+return
+
+:Phil2_Fail
+Text.ClearPrints()
+$PhilMissionDone = 1
+$onmission = 0
+$OnPhilMission = 0
+gosub @Phil2_Cleanup
+Text.PrintBig('M_FAIL', 4000, TextStyle.Middle)
+Mission.Finish()
+terminate_this_custom_script
+
+:Phil2_Cleanup
+if not $PhilBlip1 == 0
+then
+    Blip.Remove($PhilBlip1)
+    $PhilBlip1 = 0
+end
+if not $PhilBlip2 == 0
+then
+    Blip.Remove($PhilBlip2)
+    $PhilBlip2 = 0
+end
+if not $PhilBlip3 == 0
+then
+    Blip.Remove($PhilBlip3)
+    $PhilBlip3 = 0
+end
+if not $PhilGX == 0
+then
+    Sphere.Remove($PhilGX)
+    $PhilGX = 0
+end
+if not Case1 == 0
+then
+    Pickup.Remove(Case1)
+    Case1 = 0
+end
+if not Case2 == 0
+then
+    Pickup.Remove(Case2)
+    Case2 = 0
+end
+if not $PhilGateG1 == 0
+then
+    Char.Delete($PhilGateG1)
+    $PhilGateG1 = 0
+end
+if not Guard1 == 0
+then
+    Char.MarkAsNoLongerNeeded(Guard1)
+end
+if not Guard2 == 0
+then
+    Char.MarkAsNoLongerNeeded(Guard2)
+end
+if not Guard3 == 0
+then
+    Char.MarkAsNoLongerNeeded(Guard3)
+end
+if not Guard4 == 0
+then
+    Char.MarkAsNoLongerNeeded(Guard4)
+end
+if not $PhilGateG1 == 0
+then
+    Char.MarkAsNoLongerNeeded($PhilGateG1)
+    $PhilGateG1 = 0
+end
+if not $PhilGateG2 == 0
+then
+    Char.MarkAsNoLongerNeeded($PhilGateG2)
+    $PhilGateG2 = 0
+end
+if not $PhilTargetCar == 0
+then
+    Car.MarkAsNoLongerNeeded($PhilTargetCar)
+    $PhilTargetCar = 0
+end
+if not $PhilGateBar == 0
+then
+    Car.MarkAsNoLongerNeeded($PhilGateBar)
+    $PhilGateBar = 0
+end
+Streaming.MarkModelAsNoLongerNeeded(#ARMY)
+Streaming.MarkModelAsNoLongerNeeded(#BARRACKS)
+Streaming.MarkModelAsNoLongerNeeded(#PATRIOT)
+Streaming.MarkModelAsNoLongerNeeded(#M16)
+Streaming.MarkModelAsNoLongerNeeded(#COLT45)
+return

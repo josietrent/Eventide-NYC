@@ -1,0 +1,352 @@
+{$CLEO .cm}
+{$USE CLEO, AUDIO}
+{$INCLUDE ../utils/globals.txt}
+{$INCLUDE ../utils/act3_globals.txt}
+
+//-------------Act 3 Mission P1 (triggered by phil.cs): "AWOL Recon"---------------
+:Phil1
+script_name 'Phil1'
+
+// Strict <= 15 locals (0@..14@) so TIMERA (16@) / TIMERB (17@) never collide
+Char Vance = 0
+Car Pat1 = 0
+Car Pat2 = 0
+Char Guard1 = 0
+Char Guard2 = 0
+Char Guard3 = 0
+Char Guard4 = 0
+Pickup KeyPickup = 0
+Sphere DropSphere = 0
+int Pat1Dead = 0
+int Pat2Dead = 0
+float DropX = 0.0
+float DropY = 0.0
+float DropZ = 0.0
+
+$onmission = 1
+$OnPhilMission = 1
+$PhilMissionDone = 0
+$PhilBlip1 = 0
+$PhilBlip2 = 0
+$PhilBlip3 = 0
+wait 100
+
+if Char.IsInAnyCar($scplayer)
+then
+    Char.WarpFromCarToCoord($scplayer, 106.50, 152.00, 11.50)
+end
+
+Streaming.RequestModel(#ARMY)
+Streaming.RequestModel(#PATRIOT)
+Streaming.RequestModel(#M16)
+Streaming.RequestModel(#COLT45)
+wait 200
+Streaming.LoadAllModelsNow()
+while true
+    wait 0
+    if and
+        Streaming.HasModelLoaded(#ARMY)
+        Streaming.HasModelLoaded(#PATRIOT)
+        Streaming.HasModelLoaded(#M16)
+        Streaming.HasModelLoaded(#COLT45)
+    then
+        break
+    end
+end
+
+// Briefing Setup outside Phil's Army Surplus
+Hud.SwitchWidescreen(True)
+Player.SetControl($player, False)
+World.ClearArea(106.50, 154.50, 11.50, 10.0, True)
+Vance = Char.Create(PedType.CivMale, #ARMY, 106.50, 156.20, 11.50)
+Char.SetObjNoObj(Vance)
+Char.SetHeading(Vance, 180.0)
+Player.SetCoordinates($player, 106.50, 153.20, 11.50)
+Player.SetHeading($player, 0.0)
+wait 0
+Char.SetHeading(Vance, 180.0)
+Char.SetObjWaitOnFoot(Vance)
+Char.TurnToFacePlayer(Vance, $player)
+
+Camera.SetFixedPosition(109.20, 151.40, 12.80, 0.0, 0.0, 0.0)
+Camera.PointAtPoint(106.50, 155.00, 12.10, SwitchType.JumpCut)
+Camera.DoFade(800, Fade.In)
+wait 800
+
+Text.Print('PH1_1', 4500, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        not Player.IsPlaying($player)
+        Pad.IsButtonPressed(PadId.Pad1, Button.Cross)
+    then
+        jump @Phil1_SkipCut
+    end
+end
+
+Text.Print('PH1_2', 4500, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        not Player.IsPlaying($player)
+        Pad.IsButtonPressed(PadId.Pad1, Button.Cross)
+    then
+        jump @Phil1_SkipCut
+    end
+end
+
+Text.Print('PH1_3', 4500, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        not Player.IsPlaying($player)
+        Pad.IsButtonPressed(PadId.Pad1, Button.Cross)
+    then
+        jump @Phil1_SkipCut
+    end
+end
+
+:Phil1_SkipCut
+Text.ClearPrints()
+while Pad.IsButtonPressed(PadId.Pad1, Button.Cross)
+    wait 0
+end
+if not Vance == 0
+then
+    Char.Delete(Vance)
+    Vance = 0
+end
+
+// Spawn 2 North Staunton Patriot patrols
+World.ClearArea(168.00, -35.00, 16.00, 8.0, True)
+Pat1 = Car.Create(#PATRIOT, 168.00, -35.00, 16.00)
+Car.SetHeading(Pat1, 180.0)
+Guard1 = Char.CreateInsideCar(Pat1, PedType.CivMale, #ARMY)
+Guard2 = Char.CreateAsPassenger(Pat1, PedType.CivMale, #ARMY, SeatId.FrontRight)
+Char.GiveWeapon(Guard1, WeaponType.M16, 200)
+Char.GiveWeapon(Guard2, WeaponType.Pistol, 120)
+Car.SetCruiseSpeed(Pat1, 16.0)
+Car.SetDrivingStyle(Pat1, DrivingMode.AvoidCars)
+$PhilBlip1 = Blip.AddForCar(Pat1)
+
+World.ClearArea(55.00, -210.00, 16.00, 8.0, True)
+Pat2 = Car.Create(#PATRIOT, 55.00, -210.00, 16.00)
+Car.SetHeading(Pat2, 0.0)
+Guard3 = Char.CreateInsideCar(Pat2, PedType.CivMale, #ARMY)
+Guard4 = Char.CreateAsPassenger(Pat2, PedType.CivMale, #ARMY, SeatId.FrontRight)
+Char.GiveWeapon(Guard3, WeaponType.M16, 200)
+Char.GiveWeapon(Guard4, WeaponType.Pistol, 120)
+Car.SetCruiseSpeed(Pat2, 16.0)
+Car.SetDrivingStyle(Pat2, DrivingMode.AvoidCars)
+$PhilBlip2 = Blip.AddForCar(Pat2)
+
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Player.SetControl($player, True)
+Text.Print('PH1OBJ', 5000, 1)
+
+// Phase 1: Eliminate both North Staunton military patrols
+while true
+    wait 100
+    if not Player.IsPlaying($player)
+    then
+        jump @Phil1_Fail
+    end
+
+    if Pat1Dead == 0
+    then
+        if Car.IsDead(Pat1)
+        then
+            Pat1Dead = 1
+        else
+            if and
+                Char.IsDead(Guard1)
+                Char.IsDead(Guard2)
+            then
+                Pat1Dead = 1
+            end
+        end
+        if Pat1Dead == 1
+        then
+            Car.GetCoordinates(Pat1, DropX, DropY, DropZ)
+            if not $PhilBlip1 == 0
+            then
+                Blip.Remove($PhilBlip1)
+                $PhilBlip1 = 0
+            end
+        end
+    end
+
+    if Pat2Dead == 0
+    then
+        if Car.IsDead(Pat2)
+        then
+            Pat2Dead = 1
+        else
+            if and
+                Char.IsDead(Guard3)
+                Char.IsDead(Guard4)
+            then
+                Pat2Dead = 1
+            end
+        end
+        if Pat2Dead == 1
+        then
+            Car.GetCoordinates(Pat2, DropX, DropY, DropZ)
+            if not $PhilBlip2 == 0
+            then
+                Blip.Remove($PhilBlip2)
+                $PhilBlip2 = 0
+            end
+        end
+    end
+
+    if and
+        Pat1Dead == 1
+        Pat2Dead == 1
+    then
+        break
+    end
+end
+
+// Spawn dropped security keycard near the last patrol taken down
+DropZ += 0.5
+KeyPickup = Pickup.Create(#BRIEFCASE, PickupType.Once, DropX, DropY, DropZ)
+$PhilBlip3 = Blip.AddForCoord(DropX, DropY, DropZ)
+Text.Print('PH1KEY', 5000, 1)
+
+while not Pickup.HasBeenCollected(KeyPickup)
+    wait 50
+    if not Player.IsPlaying($player)
+    then
+        jump @Phil1_Fail
+    end
+end
+
+if not $PhilBlip3 == 0
+then
+    Blip.Remove($PhilBlip3)
+    $PhilBlip3 = 0
+end
+Pickup.Remove(KeyPickup)
+KeyPickup = 0
+
+// Phase 2: Return keycard to Corporal Vance outside Phil's Surplus
+$PhilBlip3 = Blip.AddForCoord(106.50, 154.50, 11.50)
+DropSphere = Sphere.Create(106.50, 154.50, 11.50, 1.5)
+Text.Print('PH1RET', 5000, 1)
+
+while not Player.LocateAnyMeans3D($player, 106.50, 154.50, 11.50, 2.0, 2.0, 2.5, False)
+    wait 50
+    if not Player.IsPlaying($player)
+    then
+        jump @Phil1_Fail
+    end
+end
+
+if not $PhilBlip3 == 0
+then
+    Blip.Remove($PhilBlip3)
+    $PhilBlip3 = 0
+end
+if not DropSphere == 0
+then
+    Sphere.Remove(DropSphere)
+    DropSphere = 0
+end
+
+Player.SetControl($player, False)
+Hud.SwitchWidescreen(True)
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(500, Fade.Out)
+wait 500
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Camera.DoFade(600, Fade.In)
+wait 600
+
+Text.PrintWithNumberBig('MISPASS', 20000, 5000, TextStyle.Middle)
+Audio.PlayMissionPassedTune(1)
+Player.AddScore($player, 20000)
+Stat.RegisterMissionPassed('PH1NAM')
+Mission.Finish()
+$PhilMissionDone = 1
+$onmission = 0
+$OnPhilMission = 0
+Player.SetControl($player, True)
+gosub @Phil1_Cleanup
+terminate_this_custom_script
+
+:Phil1_Fail
+Text.ClearPrints()
+$PhilMissionDone = 0
+$onmission = 0
+$OnPhilMission = 0
+gosub @Phil1_Cleanup
+Text.PrintBig('M_FAIL', 4000, TextStyle.Middle)
+Mission.Finish()
+terminate_this_custom_script
+
+:Phil1_Cleanup
+if not $PhilBlip1 == 0
+then
+    Blip.Remove($PhilBlip1)
+    $PhilBlip1 = 0
+end
+if not $PhilBlip2 == 0
+then
+    Blip.Remove($PhilBlip2)
+    $PhilBlip2 = 0
+end
+if not $PhilBlip3 == 0
+then
+    Blip.Remove($PhilBlip3)
+    $PhilBlip3 = 0
+end
+if not DropSphere == 0
+then
+    Sphere.Remove(DropSphere)
+    DropSphere = 0
+end
+if not KeyPickup == 0
+then
+    Pickup.Remove(KeyPickup)
+    KeyPickup = 0
+end
+if not Vance == 0
+then
+    Char.Delete(Vance)
+    Vance = 0
+end
+if not Guard1 == 0
+then
+    Char.MarkAsNoLongerNeeded(Guard1)
+end
+if not Guard2 == 0
+then
+    Char.MarkAsNoLongerNeeded(Guard2)
+end
+if not Guard3 == 0
+then
+    Char.MarkAsNoLongerNeeded(Guard3)
+end
+if not Guard4 == 0
+then
+    Char.MarkAsNoLongerNeeded(Guard4)
+end
+if not Pat1 == 0
+then
+    Car.MarkAsNoLongerNeeded(Pat1)
+end
+if not Pat2 == 0
+then
+    Car.MarkAsNoLongerNeeded(Pat2)
+end
+Streaming.MarkModelAsNoLongerNeeded(#ARMY)
+Streaming.MarkModelAsNoLongerNeeded(#PATRIOT)
+Streaming.MarkModelAsNoLongerNeeded(#M16)
+Streaming.MarkModelAsNoLongerNeeded(#COLT45)
+return

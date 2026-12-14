@@ -1,0 +1,299 @@
+{$CLEO .cm}
+{$USE CLEO, AUDIO}
+{$INCLUDE ../utils/globals.txt}
+{$INCLUDE ../utils/act3_globals.txt}
+
+//-------------Act 3 Mission P3 (triggered by phil.cs): "Iron Breakout"---------------
+:Phil3
+script_name 'Phil3'
+
+// Strict <= 15 locals (0@..14@) so TIMERA (16@) / TIMERB (17@) never collide
+Char Vance = 0
+Car Truck = 0
+Car Block1 = 0
+Car Block2 = 0
+Char Guard1 = 0
+Char Guard2 = 0
+Char Guard3 = 0
+Char Guard4 = 0
+Sphere DestSphere = 0
+int Stage = 0
+
+$onmission = 1
+$OnPhilMission = 1
+$PhilMissionDone = 2
+$PhilBlip1 = 0
+$PhilBlip2 = 0
+wait 100
+
+if Char.IsInAnyCar($scplayer)
+then
+    Char.WarpFromCarToCoord($scplayer, 106.50, 152.00, 11.50)
+end
+
+Streaming.RequestModel(#ARMY)
+Streaming.RequestModel(#BARRACKS)
+Streaming.RequestModel(#PATRIOT)
+Streaming.RequestModel(#M16)
+Streaming.RequestModel(#COLT45)
+wait 200
+Streaming.LoadAllModelsNow()
+while true
+    wait 0
+    if and
+        Streaming.HasModelLoaded(#ARMY)
+        Streaming.HasModelLoaded(#BARRACKS)
+        Streaming.HasModelLoaded(#PATRIOT)
+        Streaming.HasModelLoaded(#M16)
+        Streaming.HasModelLoaded(#COLT45)
+    then
+        break
+    end
+end
+
+// Briefing Setup outside Phil's Army Surplus
+Hud.SwitchWidescreen(True)
+Player.SetControl($player, False)
+World.ClearArea(106.50, 154.50, 11.50, 12.0, True)
+Vance = Char.Create(PedType.CivMale, #ARMY, 106.50, 156.20, 11.50)
+Char.SetObjNoObj(Vance)
+Char.SetHeading(Vance, 180.0)
+Player.SetCoordinates($player, 106.50, 153.20, 11.50)
+Player.SetHeading($player, 0.0)
+wait 0
+Char.SetHeading(Vance, 180.0)
+Char.SetObjWaitOnFoot(Vance)
+Char.TurnToFacePlayer(Vance, $player)
+
+Camera.SetFixedPosition(109.20, 151.40, 12.80, 0.0, 0.0, 0.0)
+Camera.PointAtPoint(106.50, 155.00, 12.10, SwitchType.JumpCut)
+Camera.DoFade(800, Fade.In)
+wait 800
+
+Text.Print('PH3_1', 4500, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        not Player.IsPlaying($player)
+        Pad.IsButtonPressed(PadId.Pad1, Button.Cross)
+    then
+        jump @Phil3_SkipCut
+    end
+end
+
+Text.Print('PH3_2', 4500, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        not Player.IsPlaying($player)
+        Pad.IsButtonPressed(PadId.Pad1, Button.Cross)
+    then
+        jump @Phil3_SkipCut
+    end
+end
+
+:Phil3_SkipCut
+Text.ClearPrints()
+while Pad.IsButtonPressed(PadId.Pad1, Button.Cross)
+    wait 0
+end
+if not Vance == 0
+then
+    Char.Delete(Vance)
+    Vance = 0
+end
+
+// Spawn target Barracks inside Phil's yard + 2 yard guards
+World.ClearArea(145.00, 212.00, 11.50, 12.0, True)
+Truck = Car.Create(#BARRACKS, 145.00, 212.00, 11.50)
+Car.SetHeading(Truck, 180.0)
+Car.SetHealth(Truck, 2200)
+$PhilBlip1 = Blip.AddForCar(Truck)
+
+Guard1 = Char.Create(PedType.CivMale, #ARMY, 138.00, 205.00, 11.50)
+Char.GiveWeapon(Guard1, WeaponType.M16, 200)
+Char.SetObjKillCharAnyMeans(Guard1, $scplayer)
+
+Guard2 = Char.Create(PedType.CivMale, #ARMY, 142.00, 185.00, 11.50)
+Char.GiveWeapon(Guard2, WeaponType.Pistol, 120)
+Char.SetObjKillCharAnyMeans(Guard2, $scplayer)
+
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Player.SetControl($player, True)
+Text.Print('PH3OBJ', 5000, 1)
+
+// Stage 0: Steal the military truck
+while true
+    wait 50
+    if or
+        not Player.IsPlaying($player)
+        Car.IsDead(Truck)
+    then
+        if Car.IsDead(Truck)
+        then
+            Text.Print('PH3FTRK', 4000, 1)
+        end
+        jump @Phil3_Fail
+    end
+
+    if Player.IsInCar($player, Truck)
+    then
+        break
+    end
+end
+
+if not $PhilBlip1 == 0
+then
+    Blip.Remove($PhilBlip1)
+    $PhilBlip1 = 0
+end
+
+// Stage 1: Spawn Rockford highway roadblock + Cedar Grove Mansion dropoff
+World.ClearArea(102.00, 45.00, 16.00, 12.0, True)
+Block1 = Car.Create(#PATRIOT, 98.00, 45.00, 16.00)
+Car.SetHeading(Block1, 90.0)
+Block2 = Car.Create(#PATRIOT, 106.00, 45.00, 16.00)
+Car.SetHeading(Block2, 270.0)
+Guard3 = Char.Create(PedType.CivMale, #ARMY, 95.50, 42.00, 16.00)
+Char.GiveWeapon(Guard3, WeaponType.M16, 200)
+Char.SetObjKillCharAnyMeans(Guard3, $scplayer)
+Guard4 = Char.Create(PedType.CivMale, #ARMY, 108.50, 42.00, 16.00)
+Char.GiveWeapon(Guard4, WeaponType.M16, 200)
+Char.SetObjKillCharAnyMeans(Guard4, $scplayer)
+
+$PhilBlip2 = Blip.AddForCoord(-379.64, 266.14, 62.59)
+DestSphere = Sphere.Create(-379.64, 266.14, 62.59, 3.0)
+Text.Print('PH3BLK', 5000, 1)
+
+while true
+    wait 50
+    if or
+        not Player.IsPlaying($player)
+        Car.IsDead(Truck)
+    then
+        if Car.IsDead(Truck)
+        then
+            Text.Print('PH3FTRK', 4000, 1)
+        end
+        jump @Phil3_Fail
+    end
+
+    if Stage == 0
+    then
+        if Player.LocateInCar3D($player, 102.00, 45.00, 16.00, 25.0, 25.0, 8.0, False)
+        then
+            Stage = 1
+            Text.Print('PH3DEST', 5000, 1)
+        end
+    end
+
+    if Player.IsInCar($player, Truck)
+    then
+        if Player.LocateInCar3D($player, -379.64, 266.14, 62.59, 4.0, 4.0, 3.0, False)
+        then
+            break
+        end
+    end
+end
+
+if not $PhilBlip2 == 0
+then
+    Blip.Remove($PhilBlip2)
+    $PhilBlip2 = 0
+end
+if not DestSphere == 0
+then
+    Sphere.Remove(DestSphere)
+    DestSphere = 0
+end
+
+Player.SetControl($player, False)
+Hud.SwitchWidescreen(True)
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(500, Fade.Out)
+wait 500
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Camera.DoFade(600, Fade.In)
+wait 600
+
+Text.PrintWithNumberBig('MISPASS', 40000, 5000, TextStyle.Middle)
+Audio.PlayMissionPassedTune(1)
+Player.AddScore($player, 40000)
+Stat.RegisterMissionPassed('PH3NAM')
+Mission.Finish()
+$PhilMissionDone = 3
+$onmission = 0
+$OnPhilMission = 0
+Player.SetControl($player, True)
+gosub @Phil3_Cleanup
+terminate_this_custom_script
+
+:Phil3_Fail
+Text.ClearPrints()
+$PhilMissionDone = 2
+$onmission = 0
+$OnPhilMission = 0
+gosub @Phil3_Cleanup
+Text.PrintBig('M_FAIL', 4000, TextStyle.Middle)
+Mission.Finish()
+terminate_this_custom_script
+
+:Phil3_Cleanup
+if not $PhilBlip1 == 0
+then
+    Blip.Remove($PhilBlip1)
+    $PhilBlip1 = 0
+end
+if not $PhilBlip2 == 0
+then
+    Blip.Remove($PhilBlip2)
+    $PhilBlip2 = 0
+end
+if not DestSphere == 0
+then
+    Sphere.Remove(DestSphere)
+    DestSphere = 0
+end
+if not Vance == 0
+then
+    Char.Delete(Vance)
+    Vance = 0
+end
+if not Guard1 == 0
+then
+    Char.MarkAsNoLongerNeeded(Guard1)
+end
+if not Guard2 == 0
+then
+    Char.MarkAsNoLongerNeeded(Guard2)
+end
+if not Guard3 == 0
+then
+    Char.MarkAsNoLongerNeeded(Guard3)
+end
+if not Guard4 == 0
+then
+    Char.MarkAsNoLongerNeeded(Guard4)
+end
+if not Block1 == 0
+then
+    Car.MarkAsNoLongerNeeded(Block1)
+end
+if not Block2 == 0
+then
+    Car.MarkAsNoLongerNeeded(Block2)
+end
+if not Truck == 0
+then
+    Car.MarkAsNoLongerNeeded(Truck)
+end
+Streaming.MarkModelAsNoLongerNeeded(#ARMY)
+Streaming.MarkModelAsNoLongerNeeded(#BARRACKS)
+Streaming.MarkModelAsNoLongerNeeded(#PATRIOT)
+Streaming.MarkModelAsNoLongerNeeded(#M16)
+Streaming.MarkModelAsNoLongerNeeded(#COLT45)
+return

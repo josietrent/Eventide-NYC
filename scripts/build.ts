@@ -888,6 +888,27 @@ if (shouldRun(8, "hortic3") || shouldRun(8, "hortic")) {
   }
 }
 
+// Step 8r: Phil's Surplus / Corporal Vance Act 3 Missions (P1-P3)
+for (const [sub, title] of [
+  ["phil1", "AWOL Recon"],
+  ["phil2", "Silent Surplus"],
+  ["phil3", "Iron Breakout"],
+] as const) {
+  if (shouldRun(8, sub) || shouldRun(8, "phil")) {
+    const pInput = join(cwd, "threads", `${sub}.txt`);
+    const pOutput = join(cwd, "threads", `${sub}.cm`);
+    if (await allExist([pInput])) {
+      say.heading(`Step 8r (${sub}): Compiling ${title}...`);
+      await compileIfChanged(pInput, pOutput);
+
+      const cleoStagingDir = join(modStagingDir, "CLEO");
+      await ensureDir(cleoStagingDir);
+      await Deno.copyFile(pOutput, join(cleoStagingDir, basename(pOutput)));
+      say.done(`  Packaged modloader/${modName}/CLEO/${basename(pOutput)}`);
+    }
+  }
+}
+
 // Step 9: World Thread
 if (shouldRun(9, "world")) {
   say.heading("Step 9 (world): Compiling world thread...");
@@ -1072,6 +1093,24 @@ if (shouldRun(10, "savesh")) {
       join(cleoStagingDir, basename(saveStOutput)),
     );
     say.done(`  Packaged modloader/${modName}/CLEO/${basename(saveStOutput)}`);
+  }
+}
+
+// Step 10j2: Act 3 Rogue Army Corporal Contact Thread (Phil's Surplus)
+if (shouldRun(10, "phil")) {
+  const philInput = join(cwd, "threads", "phil.txt");
+  const philOutput = join(cwd, "threads", "phil.cs");
+  if (await allExist([philInput])) {
+    say.heading("Step 10j2 (phil): Compiling Corporal Vance Act 3 thread...");
+    await compileIfChanged(philInput, philOutput);
+
+    const cleoStagingDir = join(modStagingDir, "CLEO");
+    await ensureDir(cleoStagingDir);
+    await Deno.copyFile(
+      philOutput,
+      join(cleoStagingDir, basename(philOutput)),
+    );
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(philOutput)}`);
   }
 }
 

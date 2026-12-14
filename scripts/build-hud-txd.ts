@@ -6,6 +6,8 @@
  *    preserving the exact vanilla cyan badge / dark espresso outline / cream palette.
  *  - `radar_kenji` 16x16 PAL8 sprite -> Eventide III's `H` emblem (Hortic),
  *    preserving the exact vanilla cyan badge / dark espresso outline / cream palette.
+ *  - `radar_asuka` 16x16 PAL8 sprite -> Eventide III's `G` emblem (Galinda).
+ *  - `radar_ray` 16x16 PAL8 sprite -> Green toy Army Man emblem (Corporal).
  *  - `pistol` -> 128x128 32bpp BGRA Beretta 92FS Inox weapon HUD card inside
  *    GTA III's exact amber (`#FBB102`) rounded weapon card with transparent window.
  */
@@ -79,6 +81,37 @@ const G_GRID: readonly string[] = [
   "..~~~~~~~~~~~~..",
 ];
 
+// 16x16 PAL8 index map for the green toy Army Man blip (`radar_ray`):
+//   '.' (0) = transparent
+//   '~' (1) = dark forest-green outline (14, 42, 16, 255)
+//   '#' (2) = toy Army Man green body (46, 134, 42, 255)
+//   'O' (3) = bright plastic highlight green (118, 212, 92, 255)
+const ARMY_MAN_GRID: readonly string[] = [
+  ".....~~~~~......",
+  "....~#OOO#~.....",
+  "....~#####~.....",
+  ".....~###~......",
+  "....~~###~~..~~.",
+  "...~##OOO##~~#O~",
+  "...~#OOOOO###O#~",
+  "...~##OOOO####~.",
+  "....~~#####~~~..",
+  ".....~##~##~....",
+  ".....~#O~#O~....",
+  "....~##~.~##~...",
+  "....~#~...~#~...",
+  "..~~~#~~~~~#~~~.",
+  ".~#OOOOOOOOOOO#~",
+  ".~~~~~~~~~~~~~~.",
+];
+
+const ARMY_MAN_PALETTE: readonly [number, number, number, number][] = [
+  [0, 0, 0, 0],
+  [14, 42, 16, 255],
+  [46, 134, 42, 255],
+  [118, 212, 92, 255],
+];
+
 const CHAR_TO_IDX: Record<string, number> = {
   ".": 0,
   "~": 1,
@@ -92,6 +125,7 @@ function patchRadarPal8Sprite(
   sOff: number,
   name: string,
   grid: readonly string[],
+  palette?: readonly [number, number, number, number][],
 ): void {
   const rasterFormat = dv.getUint32(sOff + 72, true);
   const width = dv.getUint16(sOff + 80, true);
@@ -113,6 +147,17 @@ function patchRadarPal8Sprite(
 
   if (grid.length !== 16) {
     throw new Error(`${name} grid height ${grid.length} !== 16`);
+  }
+
+  if (palette) {
+    const palOff = sOff + 88;
+    for (let i = 0; i < palette.length; i++) {
+      const [r, g, b, a] = palette[i];
+      buf[palOff + i * 4 + 0] = r;
+      buf[palOff + i * 4 + 1] = g;
+      buf[palOff + i * 4 + 2] = b;
+      buf[palOff + i * 4 + 3] = a;
+    }
   }
 
   const idxOff = sOff + 88 + 1024 + 4;
@@ -676,6 +721,7 @@ export async function buildHudTxd(
   let patchedLuigi = false;
   let patchedKenji = false;
   let patchedAsuka = false;
+  let patchedRay = false;
   let patchedPistol = false;
   const children: Uint8Array[] = [];
   let pos = 12;
@@ -706,6 +752,9 @@ export async function buildHudTxd(
       } else if (name === "radar_asuka") {
         patchRadarPal8Sprite(buf, dv, sOff, name, G_GRID);
         patchedAsuka = true;
+      } else if (name === "radar_ray") {
+        patchRadarPal8Sprite(buf, dv, sOff, name, ARMY_MAN_GRID, ARMY_MAN_PALETTE);
+        patchedRay = true;
       } else if (name === "pistol") {
         const pistolRgba = renderBerettaHudCard128();
         children.push(
@@ -729,6 +778,9 @@ export async function buildHudTxd(
   }
   if (!patchedAsuka) {
     throw new Error(`radar_asuka texture not found in ${srcHudPath}`);
+  }
+  if (!patchedRay) {
+    throw new Error(`radar_ray texture not found in ${srcHudPath}`);
   }
   if (!patchedPistol) {
     throw new Error(`pistol texture not found in ${srcHudPath}`);
