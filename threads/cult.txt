@@ -30,7 +30,7 @@ end
  then
      $BarrierIND = 0
      $StauntonContactsCreated = 2
-     $AsukaMissionDone = 4
+     $GalindaMissionDone = 4
      $CultMissionDone = 0
      $OnCultMission = 0
      $CultBlip = 0
@@ -60,7 +60,7 @@ while true
         continue
     end
 
-    // Gate Cathedral Cult chain behind Staunton unlock & at least one Asuka or Hortic mission completed
+    // Gate Cathedral Cult chain behind Staunton unlock & at least one Galinda or Hortic mission completed
     if or
         $BarrierIND == 1
         $StauntonContactsCreated < 2
@@ -77,7 +77,7 @@ while true
     end
 
     if and
-        $AsukaMissionDone == 0
+        $GalindaMissionDone == 0
         $HorticMissionDone == 0
     then
         if not $CultBlip == 0

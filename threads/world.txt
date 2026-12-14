@@ -216,26 +216,26 @@ while true
             end
             if $StauntonContactsCreated == 0
             then
-                $AsukaBlip = Blip.AddSpriteForContactPoint(245.59, -1207.57, 26.67, RadarSprite.Asuka)
-                $AsukaSphere = Sphere.Create(245.59, -1207.57, 26.67, 1.5)
+                $GalindaBlip = Blip.AddSpriteForContactPoint(245.59, -1207.57, 26.67, RadarSprite.Asuka)
+                $GalindaSphere = Sphere.Create(245.59, -1207.57, 26.67, 1.5)
                 $HorticBlip = Blip.AddSpriteForContactPoint(151.72, -757.56, 29.18, RadarSprite.Kenji)
                 $HorticSphere = Sphere.Create(151.72, -757.56, 29.18, 1.5)
                 $StauntonContactsCreated = 2
             else
                 if $StauntonContactsCreated == 1
                 then
-                    if not $AsukaBlip == 0
+                    if not $GalindaBlip == 0
                     then
-                        Blip.Remove($AsukaBlip)
-                        $AsukaBlip = 0
+                        Blip.Remove($GalindaBlip)
+                        $GalindaBlip = 0
                     end
-                    if not $AsukaSphere == 0
+                    if not $GalindaSphere == 0
                     then
-                        Sphere.Remove($AsukaSphere)
-                        $AsukaSphere = 0
+                        Sphere.Remove($GalindaSphere)
+                        $GalindaSphere = 0
                     end
-                    $AsukaBlip = Blip.AddSpriteForContactPoint(245.59, -1207.57, 26.67, RadarSprite.Asuka)
-                    $AsukaSphere = Sphere.Create(245.59, -1207.57, 26.67, 1.5)
+                    $GalindaBlip = Blip.AddSpriteForContactPoint(245.59, -1207.57, 26.67, RadarSprite.Asuka)
+                    $GalindaSphere = Sphere.Create(245.59, -1207.57, 26.67, 1.5)
                     $StauntonContactsCreated = 2
                     if $HorticBlip == 0
                     then

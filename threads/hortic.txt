@@ -68,11 +68,11 @@ while true
         continue
     end
 
-    // Gate H3 ("Bridge Breaker") until Asuka (A4) and Father Ignatius (C4) chains are also finished
+    // Gate H3 ("Bridge Breaker") until Galinda (A4) and Father Ignatius (C4) chains are also finished
     if $HorticMissionDone == 2
     then
         if or
-            $AsukaMissionDone < 4
+            $GalindaMissionDone < 4
             $CultMissionDone < 4
         then
             if not $HorticBlip == 0

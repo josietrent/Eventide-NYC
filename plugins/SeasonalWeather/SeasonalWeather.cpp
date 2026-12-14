@@ -12,7 +12,7 @@ constexpr uintptr_t ADDR_CALL_SCRIPTS_PROCESS = 0x0048C5DE; // inside CGame::Pro
 constexpr uintptr_t ADDR_FN_SCRIPTS_PROCESS = 0x00439040;
 
 constexpr uintptr_t ADDR_SCRIPT_SPACE = 0x0074B248; // CTheScripts::ScriptSpace
-constexpr int32_t VAR_IDX_ASUKA_DONE = 4908;        // $AsukaMissionDone
+constexpr int32_t VAR_IDX_GALINDA_DONE = 4908;      // $GalindaMissionDone
 constexpr int32_t VAR_IDX_HORTIC_DONE = 4911;       // $HorticMissionDone
 constexpr int32_t VAR_IDX_CULT_DONE = 4931;         // $CultMissionDone
 constexpr int32_t VAR_IDX_INTRO_PASSED = 5005;      // $Intro_Passed
@@ -364,7 +364,7 @@ void __cdecl HookedScriptsProcess() {
   g_lastTickMs = nowMs;
 
   if (dtSec > 0.0f) {
-    const int32_t stauntonProgress = scriptSpace[VAR_IDX_ASUKA_DONE] +
+    const int32_t stauntonProgress = scriptSpace[VAR_IDX_GALINDA_DONE] +
                                      scriptSpace[VAR_IDX_HORTIC_DONE] +
                                      scriptSpace[VAR_IDX_CULT_DONE];
     SpawnSeasonalParticles(targetStage, stauntonProgress, dtSec);

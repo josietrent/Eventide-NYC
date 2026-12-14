@@ -5,12 +5,12 @@
 {$INCLUDE ../utils/globals.txt}
 {$INCLUDE ../utils/act2_globals.txt}
 
-//-------------Act 2 Mission A1 (triggered by asuka.cs): "Closed Storefront"---------------
-:Asuka1
-script_name 'Asuka1'
+//-------------Act 2 Mission A1 (triggered by galinda.cs): "Closed Storefront"---------------
+:Galinda1
+script_name 'Galind1'
 
 // Strict <= 15 locals (0@..14@) so TIMERA (16@) / TIMERB (17@) never collide
-Char Asuka = 0
+Char Galinda = 0
 Car Van = 0
 Char Driver = 0
 Char Escort = 0
@@ -27,13 +27,13 @@ float PosY = 0.0
 float PosZ = 0.0
 
 $onmission = 1
-$OnAsukaMission = 1
-$AsukaMissionDone = 0
-$AsukaStage = 0
+$OnGalindaMission = 1
+$GalindaMissionDone = 0
+$GalindaStage = 0
 $ZoeyActive = 1
 wait 100
 
-// Switch protagonist to Zoey while faded out from asuka.cs trigger
+// Switch protagonist to Zoey while faded out from galinda.cs trigger
 if Char.IsInAnyCar($scplayer)
 then
     Char.WarpFromCarToCoord($scplayer, 245.59, -1204.20, 25.63)
@@ -79,18 +79,18 @@ Car.SetHeading(GetawayCar, 270.0)
 Hud.SwitchWidescreen(True)
 Player.SetControl($player, False)
 World.ClearArea(245.59, -1205.50, 25.63, 12.0, True)
-Asuka = Char.Create(PedType.Special, #SPECIAL01, 245.59, -1207.57, 25.63)
-Char.SetObjNoObj(Asuka)
-Char.SetHeading(Asuka, 0.0)
+Galinda = Char.Create(PedType.Special, #SPECIAL01, 245.59, -1207.57, 25.63)
+Char.SetObjNoObj(Galinda)
+Char.SetHeading(Galinda, 0.0)
 Player.SetCoordinates($player, 245.59, -1204.20, 25.63)
 Player.SetHeading($player, 180.0)
 wait 0
-Char.SetHeading(Asuka, 0.0)
-Char.SetObjWaitOnFoot(Asuka)
-Char.TurnToFacePlayer(Asuka, $player)
+Char.SetHeading(Galinda, 0.0)
+Char.SetObjWaitOnFoot(Galinda)
+Char.TurnToFacePlayer(Galinda, $player)
 
 Camera.SetFixedPosition(249.20, -1202.20, 27.10, 0.0, 0.0, 0.0)
-Camera.PointAtChar(Asuka, CameraMode.Fixed, SwitchType.JumpCut)
+Camera.PointAtChar(Galinda, CameraMode.Fixed, SwitchType.JumpCut)
 Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(1200, Fade.In)
 
@@ -106,7 +106,7 @@ while TIMERA < 1200
     then
         if Flags == 1
         then
-            jump @Asuka1_Briefing_Skip
+            jump @Galinda1_Briefing_Skip
         end
     else
         Flags = 1
@@ -125,7 +125,7 @@ while TIMERA < 4500
     then
         if Flags == 1
         then
-            jump @Asuka1_Briefing_Skip
+            jump @Galinda1_Briefing_Skip
         end
     else
         Flags = 1
@@ -144,7 +144,7 @@ while TIMERA < 5000
     then
         if Flags == 1
         then
-            jump @Asuka1_Briefing_Skip
+            jump @Galinda1_Briefing_Skip
         end
     else
         Flags = 1
@@ -163,7 +163,7 @@ while TIMERA < 5000
     then
         if Flags == 1
         then
-            jump @Asuka1_Briefing_Skip
+            jump @Galinda1_Briefing_Skip
         end
     else
         Flags = 1
@@ -182,23 +182,23 @@ while TIMERA < 5000
     then
         if Flags == 1
         then
-            jump @Asuka1_Briefing_Skip
+            jump @Galinda1_Briefing_Skip
         end
     else
         Flags = 1
     end
 end
 
-:Asuka1_Briefing_Skip
+:Galinda1_Briefing_Skip
 Text.ClearPrints()
 Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(600, Fade.Out)
 wait 600
 
-if not Asuka == 0
+if not Galinda == 0
 then
-    Char.RemoveElegantly(Asuka)
-    Asuka = 0
+    Char.RemoveElegantly(Galinda)
+    Galinda = 0
 end
 Streaming.UnloadSpecialCharacter(1)
 
@@ -213,7 +213,7 @@ wait 600
 Player.SetControl($player, True)
 
 //----------------Stage 1: Intercept First Courier Van (#PONY)----------------
-$AsukaStage = 1
+$GalindaStage = 1
 Flags = 0
 RouteNode = 1
 World.ClearArea(306.60, -1306.00, 25.20, 10.0, True)
@@ -241,27 +241,27 @@ Text.Print('AS1OBJ1', 5500, 1)
 TIMERA = 0
 TIMERB = 0
 
-:Asuka1_Van1_Chase
+:Galinda1_Van1_Chase
 while true
     wait 0
     if not Player.IsPlaying($player)
     then
-        jump @Asuka1_Fail
+        jump @Galinda1_Fail
     end
 
     if not Char.IsStillAlive(Driver)
     then
-        jump @Asuka1_Van1_DropManifest
+        jump @Galinda1_Van1_DropManifest
     end
 
     if not Car.IsStillAlive(Van)
     then
-        jump @Asuka1_Van1_Bailout
+        jump @Galinda1_Van1_Bailout
     end
 
     if Car.Locate3D(Van, 121.81, -757.56, 25.10, 12.0, 12.0, 6.0, False)
     then
-        jump @Asuka1_Fail_CityHall
+        jump @Galinda1_Fail_CityHall
     end
 
     // Bail out safely if van drops below 200 HP, flips, loses driver, or stalls trapped
@@ -271,7 +271,7 @@ while true
         Car.IsUpsidedown(Van)
         VanHP < 200
     then
-        jump @Asuka1_Van1_Bailout
+        jump @Galinda1_Van1_Bailout
     end
 
     if TIMERB >= 3000
@@ -280,7 +280,7 @@ while true
         then
             if TIMERA >= 2500
             then
-                jump @Asuka1_Van1_Bailout
+                jump @Galinda1_Van1_Bailout
             end
         else
             TIMERA = 0
@@ -320,7 +320,7 @@ while true
     end
 end
 
-:Asuka1_Van1_Bailout
+:Galinda1_Van1_Bailout
 Flags = 0
 if not Van == 0
 then
@@ -343,11 +343,11 @@ then
                 wait 0
                 if not Player.IsPlaying($player)
                 then
-                    jump @Asuka1_Fail
+                    jump @Galinda1_Fail
                 end
                 if not Char.IsStillAlive(Driver)
                 then
-                    jump @Asuka1_Van1_DropManifest
+                    jump @Galinda1_Van1_DropManifest
                 end
                 if not Car.IsStillAlive(Van)
                 then
@@ -384,7 +384,7 @@ then
         wait 0
         if not Player.IsPlaying($player)
         then
-            jump @Asuka1_Fail
+            jump @Galinda1_Fail
         end
         if and
             Flags == 1
@@ -396,7 +396,7 @@ then
     end
 end
 
-:Asuka1_Van1_DropManifest
+:Galinda1_Van1_DropManifest
 if not TargetBlip == 0
 then
     Blip.Remove(TargetBlip)
@@ -413,7 +413,7 @@ PosZ += 2.0
 World.GetGroundZFor3DCoord(PosX, PosY, PosZ, PosZ)
 if PosZ < 1.0
 then
-    jump @Asuka1_Fail_Lost
+    jump @Galinda1_Fail_Lost
 end
 PosZ += 0.6
 
@@ -426,7 +426,7 @@ while true
     wait 100
     if not Player.IsPlaying($player)
     then
-        jump @Asuka1_Fail
+        jump @Galinda1_Fail
     end
     if Pickup.HasBeenCollected(Briefcase)
     then
@@ -452,7 +452,7 @@ end
 //----------------Stage 2: Intercept Second Courier Van (#RUMPO)----------------
 wait 250
 Player.AlterWantedLevelNoDrop($player, 2)
-$AsukaStage = 2
+$GalindaStage = 2
 Flags = 0
 RouteNode = 1
 
@@ -487,27 +487,27 @@ Text.Print('AS1OBJ2', 5500, 1)
 TIMERA = 0
 TIMERB = 0
 
-:Asuka1_Van2_Chase
+:Galinda1_Van2_Chase
 while true
     wait 0
     if not Player.IsPlaying($player)
     then
-        jump @Asuka1_Fail
+        jump @Galinda1_Fail
     end
 
     if not Char.IsStillAlive(Driver)
     then
-        jump @Asuka1_Van2_DropManifest
+        jump @Galinda1_Van2_DropManifest
     end
 
     if not Car.IsStillAlive(Van)
     then
-        jump @Asuka1_Van2_Bailout
+        jump @Galinda1_Van2_Bailout
     end
 
     if Car.Locate3D(Van, 121.81, -757.56, 25.10, 12.0, 12.0, 6.0, False)
     then
-        jump @Asuka1_Fail_CityHall
+        jump @Galinda1_Fail_CityHall
     end
 
     Car.GetHealth(Van, VanHP)
@@ -516,7 +516,7 @@ while true
         Car.IsUpsidedown(Van)
         VanHP < 450
     then
-        jump @Asuka1_Van2_Bailout
+        jump @Galinda1_Van2_Bailout
     end
 
     if TIMERB >= 3000
@@ -525,7 +525,7 @@ while true
         then
             if TIMERA >= 2500
             then
-                jump @Asuka1_Van2_Bailout
+                jump @Galinda1_Van2_Bailout
             end
         else
             TIMERA = 0
@@ -593,7 +593,7 @@ while true
         end
 end
 
-:Asuka1_Van2_Bailout
+:Galinda1_Van2_Bailout
 Flags = 0
 if not Van == 0
 then
@@ -627,11 +627,11 @@ then
                 wait 0
                 if not Player.IsPlaying($player)
                 then
-                    jump @Asuka1_Fail
+                    jump @Galinda1_Fail
                 end
                 if not Char.IsStillAlive(Driver)
                 then
-                    jump @Asuka1_Van2_DropManifest
+                    jump @Galinda1_Van2_DropManifest
                 end
                 if not Car.IsStillAlive(Van)
                 then
@@ -673,7 +673,7 @@ then
         wait 0
         if not Player.IsPlaying($player)
         then
-            jump @Asuka1_Fail
+            jump @Galinda1_Fail
         end
         if and
             Flags == 1
@@ -689,7 +689,7 @@ then
     end
 end
 
-:Asuka1_Van2_DropManifest
+:Galinda1_Van2_DropManifest
 if Flags == 1
 then
     if Char.IsStillAlive(Escort)
@@ -714,7 +714,7 @@ PosZ += 2.0
 World.GetGroundZFor3DCoord(PosX, PosY, PosZ, PosZ)
 if PosZ < 1.0
 then
-    jump @Asuka1_Fail_Lost
+    jump @Galinda1_Fail_Lost
 end
 PosZ += 0.6
 
@@ -727,7 +727,7 @@ while true
     wait 100
     if not Player.IsPlaying($player)
     then
-        jump @Asuka1_Fail
+        jump @Galinda1_Fail
     end
     if Pickup.HasBeenCollected(Briefcase)
     then
@@ -755,7 +755,7 @@ then
 end
 
 //----------------Stage 3: Lose Heat & Return to AMCo. HQ----------------
-$AsukaStage = 3
+$GalindaStage = 3
 Flags = 0
 
 if Player.IsWantedLevelGreater($player, 0)
@@ -767,7 +767,7 @@ then
         wait 150
         if not Player.IsPlaying($player)
         then
-            jump @Asuka1_Fail
+            jump @Galinda1_Fail
         end
     end
     Blip.Remove(DestBlip)
@@ -784,7 +784,7 @@ while true
     wait 100
     if not Player.IsPlaying($player)
     then
-        jump @Asuka1_Fail
+        jump @Galinda1_Fail
     end
 
     if Player.IsWantedLevelGreater($player, 0)
@@ -826,7 +826,7 @@ while true
 end
 
 //----------------Stage 4: Outro Cutscene & Completion----------------
-$AsukaStage = 4
+$GalindaStage = 4
 Player.SetControl($player, False)
 Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(1000, Fade.Out)
@@ -844,18 +844,18 @@ while not Streaming.HasSpecialCharacterLoaded(1)
 end
 
 World.ClearArea(245.59, -1205.50, 25.63, 12.0, True)
-Asuka = Char.Create(PedType.Special, #SPECIAL01, 245.59, -1207.57, 25.63)
-Char.SetObjNoObj(Asuka)
-Char.SetHeading(Asuka, 0.0)
+Galinda = Char.Create(PedType.Special, #SPECIAL01, 245.59, -1207.57, 25.63)
+Char.SetObjNoObj(Galinda)
+Char.SetHeading(Galinda, 0.0)
 Player.SetCoordinates($player, 245.59, -1204.20, 25.63)
 Player.SetHeading($player, 180.0)
 wait 0
-Char.SetHeading(Asuka, 0.0)
-Char.SetObjWaitOnFoot(Asuka)
-Char.TurnToFacePlayer(Asuka, $player)
+Char.SetHeading(Galinda, 0.0)
+Char.SetObjWaitOnFoot(Galinda)
+Char.TurnToFacePlayer(Galinda, $player)
 
 Camera.SetFixedPosition(249.20, -1202.20, 27.10, 0.0, 0.0, 0.0)
-Camera.PointAtChar(Asuka, CameraMode.Fixed, SwitchType.JumpCut)
+Camera.PointAtChar(Galinda, CameraMode.Fixed, SwitchType.JumpCut)
 Camera.DoFade(1000, Fade.In)
 
 Flags = 0
@@ -870,7 +870,7 @@ while TIMERA < 1000
     then
         if Flags == 1
         then
-            jump @Asuka1_Outro_Skip
+            jump @Galinda1_Outro_Skip
         end
     else
         Flags = 1
@@ -889,7 +889,7 @@ while TIMERA < 4500
     then
         if Flags == 1
         then
-            jump @Asuka1_Outro_Skip
+            jump @Galinda1_Outro_Skip
         end
     else
         Flags = 1
@@ -908,23 +908,23 @@ while TIMERA < 4500
     then
         if Flags == 1
         then
-            jump @Asuka1_Outro_Skip
+            jump @Galinda1_Outro_Skip
         end
     else
         Flags = 1
     end
 end
 
-:Asuka1_Outro_Skip
+:Galinda1_Outro_Skip
 Text.ClearPrints()
 Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(800, Fade.Out)
 wait 800
 
-if not Asuka == 0
+if not Galinda == 0
 then
-    Char.RemoveElegantly(Asuka)
-    Asuka = 0
+    Char.RemoveElegantly(Galinda)
+    Galinda = 0
 end
 Streaming.UnloadSpecialCharacter(1)
 
@@ -942,7 +942,7 @@ Audio.PlayMissionPassedTune(1)
 Player.AddScore($player, 15000)
 Stat.RegisterMissionPassed('MIS9NAM')
 Mission.Finish()
-$AsukaMissionDone = 1
+$GalindaMissionDone = 1
 $onmission = 0
 
 if not GetawayCar == 0
@@ -950,9 +950,9 @@ then
     Car.MarkAsNoLongerNeeded(GetawayCar)
     GetawayCar = 0
 end
-Asuka1_ReleaseModels()
+Galinda1_ReleaseModels()
 Player.SetControl($player, True)
-$OnAsukaMission = 0
+$OnGalindaMission = 0
 if $HorticMissionDone == 0
 then
     Text.Print('AS1RAY', 5000, 1)
@@ -964,22 +964,22 @@ then
 end
 terminate_this_custom_script
 
-:Asuka1_Fail_CityHall
+:Galinda1_Fail_CityHall
 Text.ClearPrints()
 Text.Print('AS1FCIT', 4500, 1)
-jump @Asuka1_Fail_Body
+jump @Galinda1_Fail_Body
 
-:Asuka1_Fail_Lost
+:Galinda1_Fail_Lost
 Text.ClearPrints()
 Text.Print('AS1FLOS', 4500, 1)
-jump @Asuka1_Fail_Body
+jump @Galinda1_Fail_Body
 
-:Asuka1_Fail
+:Galinda1_Fail
 Text.ClearPrints()
 
-:Asuka1_Fail_Body
+:Galinda1_Fail_Body
 $onmission = 0
-$AsukaMissionDone = 0
+$GalindaMissionDone = 0
 if not Briefcase == 0
 then
     Pickup.Remove(Briefcase)
@@ -1007,10 +1007,10 @@ Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(1500, Fade.Out)
 wait 1500
 
-if not Asuka == 0
+if not Galinda == 0
 then
-    Char.Delete(Asuka)
-    Asuka = 0
+    Char.Delete(Galinda)
+    Galinda = 0
 end
 if not Driver == 0
 then
@@ -1033,17 +1033,17 @@ then
     GetawayCar = 0
 end
 Streaming.UnloadSpecialCharacter(1)
-Asuka1_ReleaseModels()
+Galinda1_ReleaseModels()
 
 Camera.RestoreJumpcut()
 Hud.SwitchWidescreen(False)
 Camera.DoFade(1500, Fade.In)
 wait 1500
 Player.SetControl($player, True)
-$OnAsukaMission = 0
+$OnGalindaMission = 0
 terminate_this_custom_script
 
-:Asuka1_ReleaseModels
+:Galinda1_ReleaseModels
 Streaming.MarkModelAsNoLongerNeeded(#SENTINEL)
 Streaming.MarkModelAsNoLongerNeeded(#PONY)
 Streaming.MarkModelAsNoLongerNeeded(#RUMPO)

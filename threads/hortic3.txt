@@ -6,7 +6,7 @@
 {$INCLUDE ../utils/act2_globals.txt}
 
 var
-    $AsukaHPBar: int
+    $GalindaHPBar: int
     $IgnatiusHPBar: int
     $HorticTmpHP: int
     $Hortic3CurTarget: int
@@ -28,7 +28,7 @@ script_name 'Hortic3'
 
 // Strict <= 15 locals (0@..14@) so TIMERA (16@) / TIMERB (17@) never collide
 Char Hortic = 0
-Char Asuka = 0
+Char Galinda = 0
 Char Ignatius = 0
 Car SupportCar = 0
 Car V1 = 0
@@ -57,7 +57,7 @@ $HorticEnemyBlip3 = 0
 $HorticEnemyBlip4 = 0
 $HorticEnemyBlip5 = 0
 $HorticEnemyBlip6 = 0
-$AsukaHPBar = 100
+$GalindaHPBar = 100
 $IgnatiusHPBar = 100
 $Hortic3AllyMode = 0
 $Hortic3LastCar = 0
@@ -125,25 +125,25 @@ Hud.SwitchWidescreen(True)
 Player.SetControl($player, False)
 World.ClearArea(150.70, -757.56, 28.14, 12.0, True)
 Hortic = Char.Create(PedType.Special, #SPECIAL01, 152.20, -757.56, 28.14)
-Asuka = Char.Create(PedType.Special, #SPECIAL02, 151.60, -755.70, 28.14)
+Galinda = Char.Create(PedType.Special, #SPECIAL02, 151.60, -755.70, 28.14)
 Ignatius = Char.Create(PedType.Special, #SPECIAL03, 151.60, -759.40, 28.14)
 Char.SetObjNoObj(Hortic)
-Char.SetObjNoObj(Asuka)
+Char.SetObjNoObj(Galinda)
 Char.SetObjNoObj(Ignatius)
 Char.SetHeading(Hortic, 90.0)
-Char.SetHeading(Asuka, 90.0)
+Char.SetHeading(Galinda, 90.0)
 Char.SetHeading(Ignatius, 90.0)
 Player.SetCoordinates($player, 149.20, -757.56, 28.14)
 Player.SetHeading($player, 270.0)
 wait 0
 Char.SetHeading(Hortic, 90.0)
-Char.SetHeading(Asuka, 90.0)
+Char.SetHeading(Galinda, 90.0)
 Char.SetHeading(Ignatius, 90.0)
 Char.SetObjWaitOnFoot(Hortic)
-Char.SetObjWaitOnFoot(Asuka)
+Char.SetObjWaitOnFoot(Galinda)
 Char.SetObjWaitOnFoot(Ignatius)
 Char.TurnToFacePlayer(Hortic, $player)
-Char.TurnToFacePlayer(Asuka, $player)
+Char.TurnToFacePlayer(Galinda, $player)
 Char.TurnToFacePlayer(Ignatius, $player)
 
 Camera.SetFixedPosition(146.80, -754.20, 29.75, 0.0, 0.0, 0.0)
@@ -259,7 +259,7 @@ then
 end
 Streaming.UnloadSpecialCharacter(1)
 
-// Position Zoey, Asuka, and Father Ignatius together on City Hall west sidewalk beside the Patriot
+// Position Zoey, Galinda, and Father Ignatius together on City Hall west sidewalk beside the Patriot
 World.ClearArea(135.00, -761.00, 25.15, 10.0, True)
 Player.SetCoordinates($player, 134.50, -761.00, 25.15)
 Player.SetHeading($player, 135.0)
@@ -269,16 +269,16 @@ Char.GiveWeapon($scplayer, WeaponType.Shotgun, 60)
 Char.GiveWeapon($scplayer, WeaponType.Grenade, 8)
 Player.SetCurrentWeapon($player, WeaponType.M16)
 
-Char.SetCoordinates(Asuka, 137.50, -758.50, 25.15)
+Char.SetCoordinates(Galinda, 137.50, -758.50, 25.15)
 Char.SetCoordinates(Ignatius, 137.50, -763.50, 25.15)
-Char.SetObjNoObj(Asuka)
+Char.SetObjNoObj(Galinda)
 Char.SetObjNoObj(Ignatius)
-Char.SetHeading(Asuka, 135.0)
+Char.SetHeading(Galinda, 135.0)
 Char.SetHeading(Ignatius, 135.0)
 wait 0
-Char.SetHeading(Asuka, 135.0)
+Char.SetHeading(Galinda, 135.0)
 Char.SetHeading(Ignatius, 135.0)
-Char.SetObjWaitOnFoot(Asuka)
+Char.SetObjWaitOnFoot(Galinda)
 Char.SetObjWaitOnFoot(Ignatius)
 gosub @Hortic3_InitAllies
 
@@ -288,9 +288,9 @@ Camera.DoFade(600, Fade.In)
 wait 600
 Player.SetControl($player, True)
 
-$AsukaHPBar = 100
+$GalindaHPBar = 100
 $IgnatiusHPBar = 100
-Hud.DisplayCounterWithString($AsukaHPBar, CounterDisplay.Bar, 'ASUKAHP')
+Hud.DisplayCounterWithString($GalindaHPBar, CounterDisplay.Bar, 'GALHP')
 Hud.DisplayCounterWithString($IgnatiusHPBar, CounterDisplay.Bar, 'IGNATHP')
 
 //----------------Stage 1: Belleville Park SW Dry Meadow (40.00, -692.00, 24.93)----------------
@@ -529,11 +529,11 @@ else
     Player.SetCoordinates($player, -104.00, -621.50, 42.15)
 end
 Player.SetHeading($player, 90.0)
-if Char.IsInAnyCar(Asuka)
+if Char.IsInAnyCar(Galinda)
 then
-    Char.WarpFromCarToCoord(Asuka, -102.00, -620.20, 42.10)
+    Char.WarpFromCarToCoord(Galinda, -102.00, -620.20, 42.10)
 else
-    Char.SetCoordinates(Asuka, -102.00, -620.20, 42.10)
+    Char.SetCoordinates(Galinda, -102.00, -620.20, 42.10)
 end
 if Char.IsInAnyCar(Ignatius)
 then
@@ -541,14 +541,14 @@ then
 else
     Char.SetCoordinates(Ignatius, -102.00, -622.80, 42.10)
 end
-Char.SetObjNoObj(Asuka)
+Char.SetObjNoObj(Galinda)
 Char.SetObjNoObj(Ignatius)
-Char.SetHeading(Asuka, 90.0)
+Char.SetHeading(Galinda, 90.0)
 Char.SetHeading(Ignatius, 90.0)
 wait 0
-Char.SetHeading(Asuka, 90.0)
+Char.SetHeading(Galinda, 90.0)
 Char.SetHeading(Ignatius, 90.0)
-Char.SetObjWaitOnFoot(Asuka)
+Char.SetObjWaitOnFoot(Galinda)
 Char.SetObjWaitOnFoot(Ignatius)
 
 Camera.SetFixedPosition(-98.00, -619.50, 44.20, 0.0, 0.0, 0.0)
@@ -639,20 +639,20 @@ Car.SetProofs(SupportCar, True, False, False, False, False)
 
 Player.SetCoordinates($player, -104.00, -621.50, 42.15)
 Player.SetHeading($player, 90.0)
-Char.SetCoordinates(Asuka, -103.00, -620.00, 42.12)
+Char.SetCoordinates(Galinda, -103.00, -620.00, 42.12)
 Char.SetCoordinates(Ignatius, -103.00, -623.00, 42.12)
-Char.SetObjNoObj(Asuka)
+Char.SetObjNoObj(Galinda)
 Char.SetObjNoObj(Ignatius)
-Char.SetHeading(Asuka, 90.0)
+Char.SetHeading(Galinda, 90.0)
 Char.SetHeading(Ignatius, 90.0)
 wait 0
-Char.SetHeading(Asuka, 90.0)
+Char.SetHeading(Galinda, 90.0)
 Char.SetHeading(Ignatius, 90.0)
-Char.SetObjWaitOnFoot(Asuka)
+Char.SetObjWaitOnFoot(Galinda)
 Char.SetObjWaitOnFoot(Ignatius)
-Char.SetHeedThreats(Asuka, True)
+Char.SetHeedThreats(Galinda, True)
 Char.SetHeedThreats(Ignatius, True)
-Char.FollowPlayer(Asuka, $player)
+Char.FollowPlayer(Galinda, $player)
 Char.FollowPlayer(Ignatius, $player)
 $Hortic3AllyMode = 0
 $Hortic3LastCar = 0
@@ -829,7 +829,7 @@ end
 
 //----------------Stage 4: Pike Creek Bridgehead Outro & Completion----------------
 $HorticStage = 4
-Hud.ClearCounter($AsukaHPBar)
+Hud.ClearCounter($GalindaHPBar)
 Hud.ClearCounter($IgnatiusHPBar)
 if not $HorticAllyBlip1 == 0
 then
@@ -848,10 +848,10 @@ Camera.DoFade(900, Fade.Out)
 wait 900
 
 Hud.SwitchWidescreen(True)
-if not Asuka == 0
+if not Galinda == 0
 then
-    Char.Delete(Asuka)
-    Asuka = 0
+    Char.Delete(Galinda)
+    Galinda = 0
 end
 if not Ignatius == 0
 then
@@ -879,19 +879,19 @@ then
 end
 
 World.ClearArea(-646.50, -432.00, 17.52, 18.0, True)
-Asuka = Char.Create(PedType.Special, #SPECIAL02, -645.50, -430.50, 17.52)
+Galinda = Char.Create(PedType.Special, #SPECIAL02, -645.50, -430.50, 17.52)
 Ignatius = Char.Create(PedType.Special, #SPECIAL03, -645.50, -433.50, 17.52)
-Char.SetObjNoObj(Asuka)
+Char.SetObjNoObj(Galinda)
 Char.SetObjNoObj(Ignatius)
-Char.SetHeading(Asuka, 90.0)
+Char.SetHeading(Galinda, 90.0)
 Char.SetHeading(Ignatius, 90.0)
 Player.SetHeading($player, 270.0)
 wait 0
-Char.SetHeading(Asuka, 90.0)
+Char.SetHeading(Galinda, 90.0)
 Char.SetHeading(Ignatius, 90.0)
-Char.SetObjWaitOnFoot(Asuka)
+Char.SetObjWaitOnFoot(Galinda)
 Char.SetObjWaitOnFoot(Ignatius)
-Char.TurnToFacePlayer(Asuka, $player)
+Char.TurnToFacePlayer(Galinda, $player)
 Char.TurnToFacePlayer(Ignatius, $player)
 
 Camera.SetFixedPosition(-651.20, -435.20, 19.00, 0.0, 0.0, 0.0)
@@ -999,10 +999,10 @@ Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(800, Fade.Out)
 wait 800
 
-if not Asuka == 0
+if not Galinda == 0
 then
-    Char.RemoveElegantly(Asuka)
-    Asuka = 0
+    Char.RemoveElegantly(Galinda)
+    Galinda = 0
 end
 if not Ignatius == 0
 then
@@ -1126,7 +1126,7 @@ $OnHorticMission = 0
 terminate_this_custom_script
 
 //----------------Fail Handlers & Cleanup----------------
-:Hortic3_Fail_Asuka
+:Hortic3_Fail_Galinda
 Text.ClearPrints()
 Text.Print('RAY3FAS', 4500, 1)
 jump @Hortic3_Fail_Body
@@ -1143,7 +1143,7 @@ Text.ClearPrints()
 $onmission = 0
 $HorticMissionDone = 2
 Camera.Shake(0)
-Hud.ClearCounter($AsukaHPBar)
+Hud.ClearCounter($GalindaHPBar)
 Hud.ClearCounter($IgnatiusHPBar)
 
 // Re-lock Shoreside Vale if failure occurred after breaching the Lift Bridge barrier
@@ -1220,10 +1220,10 @@ then
     Char.Delete(Hortic)
     Hortic = 0
 end
-if not Asuka == 0
+if not Galinda == 0
 then
-    Char.Delete(Asuka)
-    Asuka = 0
+    Char.Delete(Galinda)
+    Galinda = 0
 end
 if not Ignatius == 0
 then
@@ -1291,16 +1291,16 @@ terminate_this_custom_script
 
 //----------------Ally Companion AI Subroutines----------------
 :Hortic3_InitAllies
-Char.SetHealth(Asuka, 750)
-Char.SetAccuracy(Asuka, 78)
-Char.SetProofs(Asuka, False, True, True, False, False)
-Char.SetRunning(Asuka, True)
-Char.GiveWeapon(Asuka, WeaponType.M16, 9999)
-Char.SetCurrentWeapon(Asuka, WeaponType.M16)
-Char.SetHeedThreats(Asuka, True)
-Char.SetObjNoObj(Asuka)
-Char.FollowPlayer(Asuka, $player)
-$HorticAllyBlip1 = Blip.AddForChar(Asuka)
+Char.SetHealth(Galinda, 750)
+Char.SetAccuracy(Galinda, 78)
+Char.SetProofs(Galinda, False, True, True, False, False)
+Char.SetRunning(Galinda, True)
+Char.GiveWeapon(Galinda, WeaponType.M16, 9999)
+Char.SetCurrentWeapon(Galinda, WeaponType.M16)
+Char.SetHeedThreats(Galinda, True)
+Char.SetObjNoObj(Galinda)
+Char.FollowPlayer(Galinda, $player)
+$HorticAllyBlip1 = Blip.AddForChar(Galinda)
 Blip.ChangeColor($HorticAllyBlip1, BlipColor.Green)
 Blip.ChangeDisplay($HorticAllyBlip1, BlipDisplay.BlipOnly)
 
@@ -1319,16 +1319,16 @@ Blip.ChangeDisplay($HorticAllyBlip2, BlipDisplay.BlipOnly)
 return
 
 :Hortic3_TickAllies
-if not Char.IsStillAlive(Asuka)
+if not Char.IsStillAlive(Galinda)
 then
-    jump @Hortic3_Fail_Asuka
+    jump @Hortic3_Fail_Galinda
 end
 if not Char.IsStillAlive(Ignatius)
 then
     jump @Hortic3_Fail_Ignatius
 end
 
-Char.GetHealth(Asuka, $HorticTmpHP)
+Char.GetHealth(Galinda, $HorticTmpHP)
 $HorticTmpHP *= 2
 $HorticTmpHP /= 15
 if $HorticTmpHP < 1
@@ -1339,7 +1339,7 @@ if $HorticTmpHP > 100
 then
     $HorticTmpHP = 100
 end
-$AsukaHPBar = $HorticTmpHP
+$GalindaHPBar = $HorticTmpHP
 
 Char.GetHealth(Ignatius, $HorticTmpHP)
 $HorticTmpHP *= 2
@@ -1361,7 +1361,7 @@ then
     Player.StoreCarIsInNoSave($player, $Hortic3Car)
     Car.GetMaximumNumberOfPassengers($Hortic3Car, $Hortic3MaxPass)
 
-    if Char.IsInCar(Asuka, $Hortic3Car)
+    if Char.IsInCar(Galinda, $Hortic3Car)
     then
         if not $HorticAllyBlip1 == 0
         then
@@ -1371,7 +1371,7 @@ then
     else
         if $HorticAllyBlip1 == 0
         then
-            $HorticAllyBlip1 = Blip.AddForChar(Asuka)
+            $HorticAllyBlip1 = Blip.AddForChar(Galinda)
             Blip.ChangeColor($HorticAllyBlip1, BlipColor.Green)
             Blip.ChangeDisplay($HorticAllyBlip1, BlipDisplay.BlipOnly)
         end
@@ -1411,16 +1411,16 @@ then
             end
         else
             $Hortic3CarWarned = 0
-            if not Char.IsInCar(Asuka, $Hortic3Car)
+            if not Char.IsInCar(Galinda, $Hortic3Car)
             then
-                if Char.IsInAnyCar(Asuka)
+                if Char.IsInAnyCar(Galinda)
                 then
-                    Char.StoreCarIsInNoSave(Asuka, $Hortic3PassCnt)
-                    Char.SetObjLeaveCar(Asuka, $Hortic3PassCnt)
+                    Char.StoreCarIsInNoSave(Galinda, $Hortic3PassCnt)
+                    Char.SetObjLeaveCar(Galinda, $Hortic3PassCnt)
                 else
-                    Char.SetObjNoObj(Asuka)
-                    Char.FollowPlayer(Asuka, $player)
-                    Char.SetObjEnterCarAsPassenger(Asuka, $Hortic3Car)
+                    Char.SetObjNoObj(Galinda)
+                    Char.FollowPlayer(Galinda, $player)
+                    Char.SetObjEnterCarAsPassenger(Galinda, $Hortic3Car)
                 end
             end
             if not Char.IsInCar(Ignatius, $Hortic3Car)
@@ -1443,27 +1443,27 @@ then
         then
             TIMERB = 0
             $Hortic3CarWarned = 0
-            if not Char.IsInCar(Asuka, $Hortic3Car)
+            if not Char.IsInCar(Galinda, $Hortic3Car)
             then
-                if Char.IsInAnyCar(Asuka)
+                if Char.IsInAnyCar(Galinda)
                 then
-                    Char.StoreCarIsInNoSave(Asuka, $Hortic3PassCnt)
-                    Char.SetObjLeaveCar(Asuka, $Hortic3PassCnt)
+                    Char.StoreCarIsInNoSave(Galinda, $Hortic3PassCnt)
+                    Char.SetObjLeaveCar(Galinda, $Hortic3PassCnt)
                 else
-                    if not Char.LocateAnyMeans3D(Asuka, $Hortic3PX, $Hortic3PY, $Hortic3PZ, 90.0, 90.0, 40.0, False)
+                    if not Char.LocateAnyMeans3D(Galinda, $Hortic3PX, $Hortic3PY, $Hortic3PZ, 90.0, 90.0, 40.0, False)
                     then
                         $HorticDropX = $Hortic3PX
                         $HorticDropX += 1.4
                         $HorticDropY = $Hortic3PY
                         $HorticDropY -= 2.0
                         $HorticDropZ = $Hortic3PZ
-                        Char.SetCoordinates(Asuka, $HorticDropX, $HorticDropY, $HorticDropZ)
+                        Char.SetCoordinates(Galinda, $HorticDropX, $HorticDropY, $HorticDropZ)
                     end
                     Car.GetNumberOfPassengers($Hortic3Car, $Hortic3PassCnt)
                     if $Hortic3PassCnt < $Hortic3MaxPass
                     then
-                        Char.FollowPlayer(Asuka, $player)
-                        Char.SetObjEnterCarAsPassenger(Asuka, $Hortic3Car)
+                        Char.FollowPlayer(Galinda, $player)
+                        Char.SetObjEnterCarAsPassenger(Galinda, $Hortic3Car)
                     end
                 end
             end
@@ -1496,7 +1496,7 @@ then
 else
     if $HorticAllyBlip1 == 0
     then
-        $HorticAllyBlip1 = Blip.AddForChar(Asuka)
+        $HorticAllyBlip1 = Blip.AddForChar(Galinda)
         Blip.ChangeColor($HorticAllyBlip1, BlipColor.Green)
         Blip.ChangeDisplay($HorticAllyBlip1, BlipDisplay.BlipOnly)
     end
@@ -1515,13 +1515,13 @@ else
         $Hortic3CurTarget = 0
         TIMERB = 1500
 
-        if Char.IsInAnyCar(Asuka)
+        if Char.IsInAnyCar(Galinda)
         then
-            Char.StoreCarIsInNoSave(Asuka, $Hortic3Car)
-            Char.SetObjLeaveCar(Asuka, $Hortic3Car)
+            Char.StoreCarIsInNoSave(Galinda, $Hortic3Car)
+            Char.SetObjLeaveCar(Galinda, $Hortic3Car)
         else
-            Char.FollowPlayer(Asuka, $player)
-            Char.SetHeedThreats(Asuka, True)
+            Char.FollowPlayer(Galinda, $player)
+            Char.SetHeedThreats(Galinda, True)
         end
 
         if Char.IsInAnyCar(Ignatius)
@@ -1535,19 +1535,19 @@ else
     end
 
     // Regroup stranded on-foot allies if left > 95m behind
-    if not Char.IsInAnyCar(Asuka)
+    if not Char.IsInAnyCar(Galinda)
     then
-        if not Char.LocateAnyMeans3D(Asuka, $Hortic3PX, $Hortic3PY, $Hortic3PZ, 95.0, 95.0, 40.0, False)
+        if not Char.LocateAnyMeans3D(Galinda, $Hortic3PX, $Hortic3PY, $Hortic3PZ, 95.0, 95.0, 40.0, False)
         then
             $HorticDropX = $Hortic3PX
             $HorticDropX += 1.4
             $HorticDropY = $Hortic3PY
             $HorticDropY -= 1.5
             $HorticDropZ = $Hortic3PZ
-            Char.SetCoordinates(Asuka, $HorticDropX, $HorticDropY, $HorticDropZ)
-            Char.SetObjNoObj(Asuka)
-            Char.FollowPlayer(Asuka, $player)
-            Char.SetHeedThreats(Asuka, True)
+            Char.SetCoordinates(Galinda, $HorticDropX, $HorticDropY, $HorticDropZ)
+            Char.SetObjNoObj(Galinda)
+            Char.FollowPlayer(Galinda, $player)
+            Char.SetHeedThreats(Galinda, True)
         end
     end
     if not Char.IsInAnyCar(Ignatius)
@@ -1589,19 +1589,19 @@ else
                 then
                     $Hortic3AllyMode = 0
                     TIMERB = 0
-                    Char.SetObjNoObj(Asuka)
-                    Char.FollowPlayer(Asuka, $player)
-                    Char.SetHeedThreats(Asuka, True)
+                    Char.SetObjNoObj(Galinda)
+                    Char.FollowPlayer(Galinda, $player)
+                    Char.SetHeedThreats(Galinda, True)
                     Char.SetObjNoObj(Ignatius)
                     Char.FollowPlayer(Ignatius, $player)
                     Char.SetHeedThreats(Ignatius, True)
                 else
-                    if not Char.IsInAnyCar(Asuka)
+                    if not Char.IsInAnyCar(Galinda)
                     then
-                        if not Char.IsInPlayersGroup(Asuka, $player)
+                        if not Char.IsInPlayersGroup(Galinda, $player)
                         then
-                            Char.FollowPlayer(Asuka, $player)
-                            Char.SetHeedThreats(Asuka, True)
+                            Char.FollowPlayer(Galinda, $player)
+                            Char.SetHeedThreats(Galinda, True)
                         end
                     end
                     if not Char.IsInAnyCar(Ignatius)
@@ -1723,9 +1723,9 @@ then
     then
         if Char.IsStillAlive(E1)
         then
-            if not Char.IsInAnyCar(Asuka)
+            if not Char.IsInAnyCar(Galinda)
             then
-                Char.SetObjKillCharOnFoot(Asuka, E1)
+                Char.SetObjKillCharOnFoot(Galinda, E1)
             end
             if not Char.IsInAnyCar(Ignatius)
             then
@@ -1741,9 +1741,9 @@ then
     then
         if Char.IsStillAlive(E2)
         then
-            if not Char.IsInAnyCar(Asuka)
+            if not Char.IsInAnyCar(Galinda)
             then
-                Char.SetObjKillCharOnFoot(Asuka, E2)
+                Char.SetObjKillCharOnFoot(Galinda, E2)
             end
             if not Char.IsInAnyCar(Ignatius)
             then
@@ -1759,9 +1759,9 @@ then
     then
         if Char.IsStillAlive(E3)
         then
-            if not Char.IsInAnyCar(Asuka)
+            if not Char.IsInAnyCar(Galinda)
             then
-                Char.SetObjKillCharOnFoot(Asuka, E3)
+                Char.SetObjKillCharOnFoot(Galinda, E3)
             end
             if not Char.IsInAnyCar(Ignatius)
             then
@@ -1777,9 +1777,9 @@ then
     then
         if Char.IsStillAlive(E4)
         then
-            if not Char.IsInAnyCar(Asuka)
+            if not Char.IsInAnyCar(Galinda)
             then
-                Char.SetObjKillCharOnFoot(Asuka, E4)
+                Char.SetObjKillCharOnFoot(Galinda, E4)
             end
             if not Char.IsInAnyCar(Ignatius)
             then
@@ -1795,9 +1795,9 @@ then
     then
         if Char.IsStillAlive(E5)
         then
-            if not Char.IsInAnyCar(Asuka)
+            if not Char.IsInAnyCar(Galinda)
             then
-                Char.SetObjKillCharOnFoot(Asuka, E5)
+                Char.SetObjKillCharOnFoot(Galinda, E5)
             end
             if not Char.IsInAnyCar(Ignatius)
             then
@@ -1813,9 +1813,9 @@ then
     then
         if Char.IsStillAlive(E6)
         then
-            if not Char.IsInAnyCar(Asuka)
+            if not Char.IsInAnyCar(Galinda)
             then
-                Char.SetObjKillCharOnFoot(Asuka, E6)
+                Char.SetObjKillCharOnFoot(Galinda, E6)
             end
             if not Char.IsInAnyCar(Ignatius)
             then

@@ -1,11 +1,11 @@
-// Act 2 Asuka contact manager & Zoey protagonist persistence thread
+// Act 2 Galinda contact manager & Zoey protagonist persistence thread
 {$CLEO .cs}
 {$USE CLEO}
 {$INCLUDE ../utils/globals.txt}
 {$INCLUDE ../utils/act2_globals.txt}
 nop
 
-script_name 'ASUKA'
+script_name 'GALINDA'
 
 int SkinApplied = 0
 int SprayActive = 0
@@ -45,7 +45,7 @@ while true
     if and
         $ZoeyActive == 1
         SkinApplied == 0
-        $OnAsukaMission == 0
+        $OnGalindaMission == 0
         not Camera.GetFadingStatus()
         Game.HasSaveGameFinished()
         not Char.IsInAnyCar($scplayer)
@@ -60,12 +60,12 @@ while true
         SkinApplied = 1
     end
 
-    // Skip mission trigger logic once A4 is complete, while an Asuka mission is running, or before Staunton opens
+    // Skip mission trigger logic once A4 is complete, while an Galinda mission is running, or before Staunton opens
     if or
         $BarrierIND == 1
         $StauntonContactsCreated < 2
-        $AsukaMissionDone >= 4
-        $OnAsukaMission == 1
+        $GalindaMissionDone >= 4
+        $OnGalindaMission == 1
     then
         if not SprayBlip == 0
         then
@@ -76,14 +76,14 @@ while true
         continue
     end
 
-    // Restore Asuka contact point if coming back from a completed mission or failed mission attempt
-    if $AsukaBlip == 0
+    // Restore Galinda contact point if coming back from a completed mission or failed mission attempt
+    if $GalindaBlip == 0
     then
-        $AsukaBlip = Blip.AddSpriteForContactPoint(245.59, -1207.57, 26.67, RadarSprite.Asuka)
+        $GalindaBlip = Blip.AddSpriteForContactPoint(245.59, -1207.57, 26.67, RadarSprite.Asuka)
     end
-    if $AsukaSphere == 0
+    if $GalindaSphere == 0
     then
-        $AsukaSphere = Sphere.Create(245.59, -1207.57, 26.67, 1.5)
+        $GalindaSphere = Sphere.Create(245.59, -1207.57, 26.67, 1.5)
     end
 
     if Camera.GetFadingStatus()
@@ -123,15 +123,15 @@ while true
         not Player.IsWantedLevelGreater($player, 0)
         Player.LocateOnFoot3D($player, 245.59, -1207.57, 26.67, 1.5, 1.5, 2.0, False)
     then
-        if not $AsukaBlip == 0
+        if not $GalindaBlip == 0
         then
-            Blip.Remove($AsukaBlip)
-            $AsukaBlip = 0
+            Blip.Remove($GalindaBlip)
+            $GalindaBlip = 0
         end
-        if not $AsukaSphere == 0
+        if not $GalindaSphere == 0
         then
-            Sphere.Remove($AsukaSphere)
-            $AsukaSphere = 0
+            Sphere.Remove($GalindaSphere)
+            $GalindaSphere = 0
         end
         if not SprayBlip == 0
         then
@@ -141,15 +141,15 @@ while true
         SprayActive = 0
 
         Player.SetControl($player, False)
-        if $AsukaMissionDone == 0
+        if $GalindaMissionDone == 0
         then
             Text.PrintBigString("Closed Storefront", 5000, TextStyle.BottomRight)
         else
-            if $AsukaMissionDone == 1
+            if $GalindaMissionDone == 1
             then
                 Text.PrintBigString("Mineral Freight", 5000, TextStyle.BottomRight)
             else
-                if $AsukaMissionDone == 2
+                if $GalindaMissionDone == 2
                 then
                     Text.PrintBigString("Executive Privilege", 5000, TextStyle.BottomRight)
                 else
@@ -160,26 +160,26 @@ while true
         Camera.SetFadingColor(40, 0, 70)
         Camera.DoFade(1500, Fade.Out)
         wait 1500
-        $OnAsukaMission = 1
+        $OnGalindaMission = 1
         SkinApplied = 1
-        if $AsukaMissionDone == 0
+        if $GalindaMissionDone == 0
         then
-            stream_custom_script "asuka1.cm"
+            stream_custom_script "galinda1.cm"
         else
-            if $AsukaMissionDone == 1
+            if $GalindaMissionDone == 1
             then
-                stream_custom_script "asuka2.cm"
+                stream_custom_script "galinda2.cm"
             else
-                if $AsukaMissionDone == 2
+                if $GalindaMissionDone == 2
                 then
-                    stream_custom_script "asuka3.cm"
+                    stream_custom_script "galinda3.cm"
                 else
-                    stream_custom_script "asuka4.cm"
+                    stream_custom_script "galinda4.cm"
                 end
             end
         end
 
-        while $OnAsukaMission == 1
+        while $OnGalindaMission == 1
             wait 250
             if not Player.IsPlaying($player)
             then

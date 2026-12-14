@@ -688,21 +688,21 @@ if (shouldRun(8, "bleed")) {
   }
 }
 
-// Step 8g: Asuka Mission 1 (Closed Storefront)
-if (shouldRun(8, "asuka1") || shouldRun(8, "asuka")) {
-  const asuka1Input = join(cwd, "threads", "asuka1.txt");
-  const asuka1Output = join(cwd, "threads", "asuka1.cm");
-  if (await allExist([asuka1Input])) {
-    say.heading("Step 8g (asuka1): Compiling Asuka Mission 1...");
-    await compileIfChanged(asuka1Input, asuka1Output);
+// Step 8g: Galinda Mission 1 (Closed Storefront)
+if (shouldRun(8, "galinda1") || shouldRun(8, "galinda")) {
+  const galinda1Input = join(cwd, "threads", "galinda1.txt");
+  const galinda1Output = join(cwd, "threads", "galinda1.cm");
+  if (await allExist([galinda1Input])) {
+    say.heading("Step 8g (galinda1): Compiling Galinda Mission 1...");
+    await compileIfChanged(galinda1Input, galinda1Output);
 
     const cleoStagingDir = join(modStagingDir, "CLEO");
     await ensureDir(cleoStagingDir);
     await Deno.copyFile(
-      asuka1Output,
-      join(cleoStagingDir, basename(asuka1Output)),
+      galinda1Output,
+      join(cleoStagingDir, basename(galinda1Output)),
     );
-    say.done(`  Packaged modloader/${modName}/CLEO/${basename(asuka1Output)}`);
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(galinda1Output)}`);
   }
 }
 
@@ -742,57 +742,57 @@ if (shouldRun(8, "hortic2") || shouldRun(8, "hortic")) {
   }
 }
 
-// Step 8j: Asuka Mission 2 (Mineral Freight)
-if (shouldRun(8, "asuka2") || shouldRun(8, "asuka")) {
-  const asuka2Input = join(cwd, "threads", "asuka2.txt");
-  const asuka2Output = join(cwd, "threads", "asuka2.cm");
-  if (await allExist([asuka2Input])) {
-    say.heading("Step 8j (asuka2): Compiling Asuka Mission 2...");
-    await compileIfChanged(asuka2Input, asuka2Output);
+// Step 8j: Galinda Mission 2 (Mineral Freight)
+if (shouldRun(8, "galinda2") || shouldRun(8, "galinda")) {
+  const galinda2Input = join(cwd, "threads", "galinda2.txt");
+  const galinda2Output = join(cwd, "threads", "galinda2.cm");
+  if (await allExist([galinda2Input])) {
+    say.heading("Step 8j (galinda2): Compiling Galinda Mission 2...");
+    await compileIfChanged(galinda2Input, galinda2Output);
 
     const cleoStagingDir = join(modStagingDir, "CLEO");
     await ensureDir(cleoStagingDir);
     await Deno.copyFile(
-      asuka2Output,
-      join(cleoStagingDir, basename(asuka2Output)),
+      galinda2Output,
+      join(cleoStagingDir, basename(galinda2Output)),
     );
-    say.done(`  Packaged modloader/${modName}/CLEO/${basename(asuka2Output)}`);
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(galinda2Output)}`);
   }
 }
 
-// Step 8k: Asuka Mission 3 (Executive Privilege)
-if (shouldRun(8, "asuka3") || shouldRun(8, "asuka")) {
-  const asuka3Input = join(cwd, "threads", "asuka3.txt");
-  const asuka3Output = join(cwd, "threads", "asuka3.cm");
-  if (await allExist([asuka3Input])) {
-    say.heading("Step 8k (asuka3): Compiling Asuka Mission 3...");
-    await compileIfChanged(asuka3Input, asuka3Output);
+// Step 8k: Galinda Mission 3 (Executive Privilege)
+if (shouldRun(8, "galinda3") || shouldRun(8, "galinda")) {
+  const galinda3Input = join(cwd, "threads", "galinda3.txt");
+  const galinda3Output = join(cwd, "threads", "galinda3.cm");
+  if (await allExist([galinda3Input])) {
+    say.heading("Step 8k (galinda3): Compiling Galinda Mission 3...");
+    await compileIfChanged(galinda3Input, galinda3Output);
 
     const cleoStagingDir = join(modStagingDir, "CLEO");
     await ensureDir(cleoStagingDir);
     await Deno.copyFile(
-      asuka3Output,
-      join(cleoStagingDir, basename(asuka3Output)),
+      galinda3Output,
+      join(cleoStagingDir, basename(galinda3Output)),
     );
-    say.done(`  Packaged modloader/${modName}/CLEO/${basename(asuka3Output)}`);
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(galinda3Output)}`);
   }
 }
 
-// Step 8l: Asuka Mission 4 (Hostile Merger)
-if (shouldRun(8, "asuka4") || shouldRun(8, "asuka")) {
-  const asuka4Input = join(cwd, "threads", "asuka4.txt");
-  const asuka4Output = join(cwd, "threads", "asuka4.cm");
-  if (await allExist([asuka4Input])) {
-    say.heading("Step 8l (asuka4): Compiling Asuka Mission 4...");
-    await compileIfChanged(asuka4Input, asuka4Output);
+// Step 8l: Galinda Mission 4 (Hostile Merger)
+if (shouldRun(8, "galinda4") || shouldRun(8, "galinda")) {
+  const galinda4Input = join(cwd, "threads", "galinda4.txt");
+  const galinda4Output = join(cwd, "threads", "galinda4.cm");
+  if (await allExist([galinda4Input])) {
+    say.heading("Step 8l (galinda4): Compiling Galinda Mission 4...");
+    await compileIfChanged(galinda4Input, galinda4Output);
 
     const cleoStagingDir = join(modStagingDir, "CLEO");
     await ensureDir(cleoStagingDir);
     await Deno.copyFile(
-      asuka4Output,
-      join(cleoStagingDir, basename(asuka4Output)),
+      galinda4Output,
+      join(cleoStagingDir, basename(galinda4Output)),
     );
-    say.done(`  Packaged modloader/${modName}/CLEO/${basename(asuka4Output)}`);
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(galinda4Output)}`);
   }
 }
 
@@ -988,21 +988,21 @@ if (shouldRun(10, "poles")) {
   }
 }
 
-// Step 10f: Asuka Contact & Zoey Protagonist Persistence Thread
-if (shouldRun(10, "asuka")) {
-  const asukaInput = join(cwd, "threads", "asuka.txt");
-  const asukaOutput = join(cwd, "threads", "asuka.cs");
-  if (await allExist([asukaInput])) {
-    say.heading("Step 10f (asuka): Compiling Asuka thread...");
-    await compileIfChanged(asukaInput, asukaOutput);
+// Step 10f: Galinda Contact & Zoey Protagonist Persistence Thread
+if (shouldRun(10, "galinda")) {
+  const galindaInput = join(cwd, "threads", "galinda.txt");
+  const galindaOutput = join(cwd, "threads", "galinda.cs");
+  if (await allExist([galindaInput])) {
+    say.heading("Step 10f (galinda): Compiling Galinda thread...");
+    await compileIfChanged(galindaInput, galindaOutput);
 
     const cleoStagingDir = join(modStagingDir, "CLEO");
     await ensureDir(cleoStagingDir);
     await Deno.copyFile(
-      asukaOutput,
-      join(cleoStagingDir, basename(asukaOutput)),
+      galindaOutput,
+      join(cleoStagingDir, basename(galindaOutput)),
     );
-    say.done(`  Packaged modloader/${modName}/CLEO/${basename(asukaOutput)}`);
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(galindaOutput)}`);
   }
 }
 
