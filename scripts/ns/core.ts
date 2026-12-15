@@ -75,6 +75,10 @@ export const MANAGED_OBJ_SPECS: ObjSpec[] = [
   { id: 3202, name: "nshore_beach1", txd: "generic", drawDist: 299, lod: false },
   { id: 3203, name: "nshore_beach2", txd: "generic", drawDist: 299, lod: false },
   { id: 3204, name: "nshore_beach3", txd: "generic", drawDist: 299, lod: false },
+  { id: 3205, name: "nshore_dirt2", txd: "generic", drawDist: 299, lod: false },
+  { id: 3206, name: "nshore_gnd03n", txd: "generic", drawDist: 299, lod: false },
+  { id: 3207, name: "nshore_beach1n", txd: "generic", drawDist: 299, lod: false },
+  { id: 3208, name: "nshore_dirt3", txd: "generic", drawDist: 299, lod: false },
 ];
 
 /** First id available for generated route tiles (3174..3250 reserved). */

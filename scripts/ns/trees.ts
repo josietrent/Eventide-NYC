@@ -162,6 +162,9 @@ export function generateShoresideHillTrees(input: HillTreeInput): string[] {
       ) {
         continue;
       }
+      const minZ = Math.min(zC, zE, zW, zN, zS);
+      const maxZ = Math.max(zC, zE, zW, zN, zS);
+      if (minZ < 10.0 || maxZ - minZ > 2.2 || zC - minZ > 1.6) continue;
       const slope = Math.max(Math.abs(zE - zW), Math.abs(zN - zS)) / 4.0;
       if (slope > 0.78) continue;
 

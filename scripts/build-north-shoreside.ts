@@ -1085,7 +1085,7 @@ function generateAllTiles(
   builds.push(
     makeTile(
       "nshore_gnd03",
-      [-295.0, 650.0, 130.0],
+      [-320.0, 560.0, 120.0],
       terrainDonorMatChunks,
       false,
       (mb) => {
@@ -1144,6 +1144,16 @@ function generateAllTiles(
               routes.isPortalCutout(a, b, cPt),
           );
         }
+      }),
+    );
+
+  builds.push(
+    makeTile(
+      "nshore_gnd03n",
+      [-295.0, 770.0, 155.0],
+      terrainDonorMatChunks,
+      false,
+      (mb) => {
         buildValleyTileGrid(
           mb,
           rim.slice(i395, i194 + 1),
@@ -1615,13 +1625,17 @@ function generateAllTiles(
 
   // Asylum east/north coastal bluffs + shoreline beaches (outside nshore_gnd10n X=934.6, Y=1285.0)
   builds.push(
-    makeTile("nshore_beach1", [845.0, 1210.0, 95.0], roadDonorMatChunks, false, (mb) => {
+    makeTile("nshore_beach1", [970.0, 1120.0, 95.0], roadDonorMatChunks, false, (mb) => {
       const yRows = [960.0, 1040.0, 1120.0, 1200.0, 1285.0];
       for (let i = 0; i < yRows.length - 1; i++) {
         const y0 = yRows[i], y1 = yRows[i + 1];
         emitBeachQuad(mb, [934.6, y0, 189.0], [975.0, y0, 4.0], [975.0, y1, 4.0], [934.6, y1, 189.0], 6);
         emitBeachQuad(mb, [975.0, y0, 4.0], [1008.0, y0, -1.8], [1008.0, y1, -1.8], [975.0, y1, 4.0], 5);
       }
+    }),
+  );
+  builds.push(
+    makeTile("nshore_beach1n", [812.0, 1320.0, 95.0], roadDonorMatChunks, false, (mb) => {
       const xCols = [690.0, 770.0, 850.0, 934.6];
       for (let i = 0; i < xCols.length - 1; i++) {
         const x0 = xCols[i], x1 = xCols[i + 1];
@@ -1932,11 +1946,31 @@ function generateAllTiles(
       }
     };
 
+    const mainPts = dirtRoadPolys[0] ?? [];
+    const branchPts = dirtRoadPolys.slice(1);
+    const splitIdx = mainPts.findIndex((p) => p[0] >= -650.0);
+    const westMain = splitIdx > 1 ? mainPts.slice(0, splitIdx + 1) : mainPts;
+    const eastMain = splitIdx > 1 ? mainPts.slice(splitIdx) : [];
+
     builds.push(
-      makeTile("nshore_dirt", [-860.0, 580.0, 110.0], roadDonorMatChunks, true, (mb) => {
-        dirtRoadPolys.forEach((poly, idx) => emitDirtRibbon(mb, poly, idx > 0));
+      makeTile("nshore_dirt", [-820.0, 565.0, 110.0], roadDonorMatChunks, true, (mb) => {
+        if (westMain.length >= 2) emitDirtRibbon(mb, westMain, false);
       }),
     );
+    if (eastMain.length >= 2) {
+      builds.push(
+        makeTile("nshore_dirt3", [-465.0, 445.0, 110.0], roadDonorMatChunks, true, (mb) => {
+          emitDirtRibbon(mb, eastMain, false);
+        }),
+      );
+    }
+    if (branchPts.length > 0) {
+      builds.push(
+        makeTile("nshore_dirt2", [-855.0, 720.0, 125.0], roadDonorMatChunks, true, (mb) => {
+          branchPts.forEach((poly) => emitDirtRibbon(mb, poly, true));
+        }),
+      );
+    }
   }
 
   return builds;
@@ -1976,8 +2010,8 @@ function verifySeamsAndGeometry(
   const nonLodGnd = builds.filter((b) => !b.lod && !b.isRoad && b.name !== "nshore_plug");
   const seamPairs: [string, string[]][] = [
     ["nshore_gnd01", ["nshore_gnd02"]],
-    ["nshore_gnd02", ["nshore_gnd03"]],
-    ["nshore_gnd03", ["nshore_gnd04"]],
+    ["nshore_gnd02", ["nshore_gnd03", "nshore_gnd03n"]],
+    ["nshore_gnd03n", ["nshore_gnd04"]],
     ["nshore_gnd04", ["nshore_gnd05"]],
     ["nshore_gnd05", ["nshore_gnd06"]],
     ["nshore_gnd06", ["nshore_gnd07"]],
@@ -2275,11 +2309,24 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
     [-748.00, 565.00, 141.60],
     [-729.35, 559.38, 147.40],
     [-723.91, 551.14, 148.50],
+    [-695.00, 525.00, 140.00],
+    [-660.00, 500.00, 137.50],
+    [-620.00, 480.00, 134.50],
+    [-575.00, 455.00, 134.00],
+    [-530.00, 435.00, 134.00],
+    [-485.00, 425.00, 121.00],
+    [-440.00, 420.00, 112.00],
+    [-395.00, 395.00, 118.00],
+    [-350.00, 395.00, 104.00],
+    [-315.00, 392.00, 93.50],
+    [-286.00, 395.00, 80.50],
   ];
   const DIRT_TRENCH_CHUNKS: [string, Vec3][] = [
     ["golf13", [-1001.33, 621.149, 71.969]],
     ["landpart_mount4", [-836.183, 585.845, 111.907]],
     ["landpart_mount3", [-657.887, 531.833, 156.883]],
+    ["landpart_mount2", [-510.514, 422.028, 109.333]],
+    ["landpart_mount1", [-346.622, 489.76, 127.682]],
     ["landpart_mount44", [-857.095, 796.324, 69.3431]],
   ];
   const rawDirtChunkDffs = new Map<string, Uint8Array>();
@@ -3406,7 +3453,7 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
     const vanillaIplPath = join(gta3Dir, "data", "maps", "landne", "LANDne.ipl");
     const iplText = await Deno.readTextFile(vanillaIplPath);
 
-    const PRESERVED_SIBLING_IDS = new Set([1271, 1272, 1273, 1274]);
+    const PRESERVED_SIBLING_IDS = new Set([1271, 1272, 1273, 1274, 3194, 3195, 3196, 3197]);
     const siblingLines: string[] = [];
     if (await fileExists(iplPath)) {
       const existingIpl = await Deno.readTextFile(iplPath);

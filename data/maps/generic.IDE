@@ -374,6 +374,10 @@ objs
 3202, nshore_beach1, generic, 1, 299, 0
 3203, nshore_beach2, generic, 1, 299, 0
 3204, nshore_beach3, generic, 1, 299, 0
+3205, nshore_dirt2, generic, 1, 299, 0
+3206, nshore_gnd03n, generic, 1, 299, 0
+3207, nshore_beach1n, generic, 1, 299, 0
+3208, nshore_dirt3, generic, 1, 299, 0
 3174, nshore_tunw1, nshoretun, 1, 299, 0
 3175, nshore_tunw1b, nshoretun, 1, 299, 0
 3176, nshore_tunw1c, nshoretun, 1, 299, 0

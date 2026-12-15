@@ -1283,6 +1283,10 @@ export function buildNorthRoutesPlan(
   };
 
   const isStaleBarrier = (id: number, x: number, y: number): boolean => {
+    // Strip floating vanilla telepole03 sitting inside the carved dirt road at (-723.91, 551.14)
+    if (id === 2609 && Math.hypot(x - -723.91, y - 551.14) < 15.0) {
+      return true;
+    }
     // Only strip vanilla roadwork barriers/cones near the tunnel portals and upland joins;
     // leaving non-barrier IDs untouched preserves hill_tunnel1, landpart_mount1, and CTreadable roads.
     if (id !== 1349 && id !== 1359 && id !== 1360) return false;
