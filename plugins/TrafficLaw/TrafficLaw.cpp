@@ -394,6 +394,9 @@ bool g_deferredInstalled = false;
 
 bool g_enabled = true;
 bool g_bypassStoryGate = false;
+bool g_debug = false;
+uint32_t g_lastAiDebugLogMs = 0;
+uint32_t g_lastCrashDebugLogMs = 0;
 bool g_userToggleEnabled = true;
 uint32_t g_limitBannerMs = 3000;
 int g_toggleKey = DEFAULT_TOGGLE_KEY;
@@ -497,6 +500,8 @@ void LoadConfig() {
     g_bypassStoryGate =
         GetPrivateProfileIntA("General", "BypassStoryGate", 0,
                               g_iniPath.c_str()) != 0;
+    g_debug =
+        GetPrivateProfileIntA("General", "Debug", 0, g_iniPath.c_str()) != 0;
     const int bannerMs = static_cast<int>(GetPrivateProfileIntA(
         "General", "LimitBannerMs", 3000, g_iniPath.c_str()));
     g_limitBannerMs =
@@ -514,10 +519,11 @@ void LoadConfig() {
     }
   }
 
-  char msg[160] = {};
+  char msg[192] = {};
   std::snprintf(msg, sizeof(msg),
-                "Config: Enabled=%d LimitBannerMs=%u ToggleKey=0x%02X",
-                g_enabled ? 1 : 0, g_limitBannerMs, g_toggleKey);
+                "Config: Enabled=%d Bypass=%d Debug=%d LimitBannerMs=%u ToggleKey=0x%02X",
+                g_enabled ? 1 : 0, g_bypassStoryGate ? 1 : 0, g_debug ? 1 : 0,
+                g_limitBannerMs, g_toggleKey);
   WriteLog(msg);
 }
 
@@ -1491,37 +1497,64 @@ void ApplyAIDriverTaming(void *veh, uint32_t nowMs) {
         oppositeLane = (pFwd.x * fwd.x + pFwd.y * fwd.y) < -0.3f;
       }
 
+      bool avoidTriggered = false;
+      float logPFwdSpd = 0.0f;
+
       if (oppositeLane) {
         // Oncoming traffic near the player: gently ease speed without touching
         // lane indices or temp actions (which can trigger road-node snapping).
-        if (along > 4.0f && along < 20.0f && std::fabs(lat) < 4.5f) {
+        if (along > 3.0f && along < 12.0f && std::fabs(lat) < 2.6f) {
+          maxSpeed = 0.0f;
+          cruise = 0;
+          avoidTriggered = true;
+        } else if (along > 4.0f && along < 20.0f && std::fabs(lat) < 4.5f) {
           if (maxSpeed > 14.0f) {
             maxSpeed = 14.0f;
           }
+          avoidTriggered = true;
         }
       } else {
         // Same-direction traffic: prevent lane-changing into the player when
-        // alongside, and match speed only if the player is directly ahead in
-        // the exact same lane (never stopping or spinning while being passed).
-        if (along > -5.5f && along < 7.5f && std::fabs(lat) < 5.5f) {
+        // alongside/closing, and brake or match speed if the player is ahead.
+        if (along > -10.0f && along < 12.0f && std::fabs(lat) < 6.0f) {
           const int8_t curLane =
               FieldAt<int8_t>(veh, OFF_VEH_AUTOPILOT_CURRENT_LANE);
           FieldAt<int8_t>(veh, OFF_VEH_AUTOPILOT_NEXT_LANE) = curLane;
+          avoidTriggered = true;
         }
-        if (along > 5.0f && along < 20.0f && std::fabs(lat) < 2.2f) {
+        if (along > 2.0f && along < 24.0f && std::fabs(lat) < 3.0f) {
           const float *pVel =
               &FieldAt<float>(playerEntity, OFF_PHYSICAL_MOVE_SPEED);
           const float pFwdSpd = pVel[0] * fwd.x + pVel[1] * fwd.y;
-          const float pAutoSpd = std::max(4.0f, pFwdSpd * 50.0f);
+          logPFwdSpd = pFwdSpd;
+          float pAutoSpd = std::max(0.0f, pFwdSpd * 50.0f);
+          if (along < 6.0f || (along < 8.5f && pFwdSpd < 0.06f)) {
+            pAutoSpd = 0.0f;
+          } else if (along < 10.0f) {
+            pAutoSpd *= 0.65f;
+          }
           if (maxSpeed > pAutoSpd) {
             maxSpeed = pAutoSpd;
           }
           const uint8_t capCruise = static_cast<uint8_t>(
-              std::min<float>(255.0f, std::max(4.0f, pAutoSpd)));
+              std::min<float>(255.0f, std::max(0.0f, pAutoSpd)));
           if (cruise > capCruise) {
             cruise = capCruise;
           }
+          avoidTriggered = true;
         }
+      }
+
+      if (g_debug && avoidTriggered && (nowMs - g_lastAiDebugLogMs >= 500)) {
+        g_lastAiDebugLogMs = nowMs;
+        char dbg[224] = {};
+        std::snprintf(
+            dbg, sizeof(dbg),
+            "AI_AVOID pos=(%.1f,%.1f,%.1f) along=%.2f lat=%.2f opp=%d "
+            "pSpd=%.3f cruise=%u maxSpd=%.1f",
+            vehPos.x, vehPos.y, vehPos.z, along, lat, oppositeLane ? 1 : 0,
+            logPFwdSpd, static_cast<unsigned>(cruise), maxSpeed);
+        WriteLog(dbg);
       }
     }
   }
@@ -2602,6 +2635,27 @@ bool __fastcall Hook_ApplyCollision(void *self, uintptr_t, void *entityB,
           &FieldAt<float>(otherVehInCrash, OFF_PHYSICAL_MOVE_SPEED);
       prePlayerSpeed = std::sqrt(pVel[0] * pVel[0] + pVel[1] * pVel[1]);
       preRelVel = {pVel[0] - oVel[0], pVel[1] - oVel[1], 0.0f};
+      if (g_debug && (nowMs - g_lastCrashDebugLogMs >= 250)) {
+        g_lastCrashDebugLogMs = nowMs;
+        const Vec3 oPos = GetEntityPos(otherVehInCrash);
+        const float oSpeed =
+            std::sqrt(oVel[0] * oVel[0] + oVel[1] * oVel[1]);
+        const uint8_t oCruise = FieldAt<uint8_t>(
+            otherVehInCrash, OFF_VEH_AUTOPILOT_CRUISE_SPEED);
+        const float oMax = FieldAt<float>(
+            otherVehInCrash, OFF_VEH_AUTOPILOT_MAX_TRAFFIC_SPEED);
+        const uint8_t oStyle = FieldAt<uint8_t>(
+            otherVehInCrash, OFF_VEH_AUTOPILOT_DRIVING_STYLE);
+        char dbg[224] = {};
+        std::snprintf(
+            dbg, sizeof(dbg),
+            "AI_CRASH oPos=(%.1f,%.1f,%.1f) pSpd=%.3f oSpd=%.3f "
+            "cruise=%u maxSpd=%.1f style=%u",
+            oPos.x, oPos.y, oPos.z, prePlayerSpeed, oSpeed,
+            static_cast<unsigned>(oCruise), oMax,
+            static_cast<unsigned>(oStyle));
+        WriteLog(dbg);
+      }
     } else {
       otherVehInCrash = nullptr;
     }
