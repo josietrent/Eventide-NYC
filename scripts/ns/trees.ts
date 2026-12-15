@@ -100,10 +100,10 @@ export function generateShoresideHillTrees(input: HillTreeInput): string[] {
       if (x >= -835 && x <= -765 && y >= 530 && y <= 600) continue;
       if (x >= -310 && x <= -230 && y >= 340 && y <= 705) continue;
 
-      // Exclude all dirt road segments (with shoulders) and dirt-road Maverick clearing
+      // Exclude all dirt road segments (with shoulders/trench slopes) and dirt-road Maverick clearing
       let nearDirt = false;
       for (const poly of dirtRoadPolys) {
-        if (closestOnPolyline2D(x, y, poly).dist < 10.5) {
+        if (closestOnPolyline2D(x, y, poly).dist < 13.5) {
           nearDirt = true;
           break;
         }
