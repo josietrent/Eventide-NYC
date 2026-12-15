@@ -1916,7 +1916,7 @@ function generateAllTiles(
         const mainEndBlendZ = (wx: number, wy: number, baseZ: number): number => {
           if (isBranch || wx <= -304.0) return baseZ;
           const t = Math.max(0, Math.min(1, (wx - -304.0) / (-292.5 - -304.0)));
-          const swZ = 80.29 + (wy - 395.0) * 0.197 + 0.015;
+          const swZ = 78.32 + (wy - 385.0) * 0.197 + 0.015;
           return lerp(baseZ, swZ, t * t * (3 - 2 * t));
         };
 
@@ -2330,9 +2330,10 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
     [-440.00, 420.00, 112.00],
     [-395.00, 395.00, 108.50],
     [-350.00, 395.00, 104.10],
-    [-315.00, 392.00, 93.50],
-    [-305.00, 393.50, 88.40],
-    [-292.50, 395.00, 80.29],
+    [-330.00, 391.00, 92.77],
+    [-315.00, 388.00, 84.43],
+    [-304.00, 385.50, 81.29],
+    [-292.50, 385.00, 78.32],
   ];
   const DIRT_TRENCH_CHUNKS: [string, Vec3][] = [
     ["golf13", [-1001.33, 621.149, 71.969]],
