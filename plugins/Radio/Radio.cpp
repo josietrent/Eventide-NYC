@@ -546,6 +546,7 @@ bool g_useStreamStructSampleOffset = false;
 void *g_lastPlayerVeh = nullptr;
 uint8_t g_currentStation = RADIO_OFF;
 bool g_wasWastedOrBusted = false;
+bool g_clearScriptRadioPending = false;
 bool g_wtokLiftBridge = false;
 int32_t g_onFootRadioFade = 100;
 DWORD g_lastFadeTick = 0;
@@ -1954,6 +1955,7 @@ void __fastcall Hook_ServiceGameMode(void *self, uintptr_t) {
         auto setRadioByScript = reinterpret_cast<MusicSetRadioByScriptFn>(
             ADDR_MUSIC_SET_RADIO_BY_SCRIPT);
         setRadioByScript(self, GAME_FM, EMERGENCY_GAME_FM_POS_MS);
+        g_clearScriptRadioPending = true;
 
         *reinterpret_cast<int32_t *>(ADDR_RETUNE_COUNTER) = 0;
         *reinterpret_cast<int32_t *>(ADDR_NUM_RETUNE_PRESSES) = 0;
@@ -2082,6 +2084,14 @@ void __fastcall Hook_ServiceGameMode(void *self, uintptr_t) {
   g_origServiceGameMode(self);
   g_inOrigServiceGameMode = false;
   g_suppressCarEntryClick = false;
+
+  if (g_clearScriptRadioPending &&
+      MusicU8(self, OFF_MUSIC_PLAYING_TRACK) == GAME_FM) {
+    MusicU8(self, OFF_MUSIC_RADIO_SET_BY_SCRIPT) = 0;
+    *reinterpret_cast<int32_t *>(reinterpret_cast<uintptr_t>(self) + 0x954) =
+        -1;
+    g_clearScriptRadioPending = false;
+  }
 
   if (IsCustomHeadActive() && g_currentStation == HEAD_RADIO) {
     MusicU8(self, OFF_MUSIC_NEXT_TRACK) = RADIO_OFF;
