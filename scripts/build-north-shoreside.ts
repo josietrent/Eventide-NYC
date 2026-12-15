@@ -1903,35 +1903,47 @@ function generateAllTiles(
         const n1L: [number, number] = [-tangents[i + 1][1], tangents[i + 1][0]];
 
         // Taper branch start/end slightly so junctions feather cleanly without protruding edges
-        const dz0 = isBranch && i === 0 ? -0.02 : (isBranch && i === pts.length - 2 ? 0.04 : 0.06);
+        const dz0 = isBranch && i === 0 ? 0.03 : (isBranch && i === pts.length - 2 ? 0.04 : 0.06);
         const dz1 = isBranch && i === pts.length - 2 ? -0.08 : 0.06;
 
-        const c0: Vec3 = [
-          p0[0],
-          p0[1],
-          isBranch && i === 0 ? samplePolyZ(dirtRoadPolys[0], p0[0], p0[1]) + 0.08 : p0[2] + dz0 + 0.02,
-        ];
-        const c1: Vec3 = [p1[0], p1[1], p1[2] + dz1 + 0.02];
+        const branchZ = (wx: number, wy: number, baseZ: number, idx: number): number => {
+          if (!isBranch || idx >= 3) return baseZ;
+          const mainZ = samplePolyZ(dirtRoadPolys[0], wx, wy) + 0.03;
+          const w = idx === 0 ? 0.0 : idx === 1 ? 0.5 : 0.85;
+          return lerp(mainZ, baseZ, w);
+        };
+
+        const mainEndBlendZ = (wx: number, wy: number, baseZ: number): number => {
+          if (isBranch || wx <= -304.0) return baseZ;
+          const t = Math.max(0, Math.min(1, (wx - -304.0) / (-292.5 - -304.0)));
+          const swZ = 80.29 + (wy - 395.0) * 0.197 + 0.015;
+          return lerp(baseZ, swZ, t * t * (3 - 2 * t));
+        };
+
+        const c0: Vec3 = [p0[0], p0[1], mainEndBlendZ(p0[0], p0[1], branchZ(p0[0], p0[1], p0[2] + dz0 + 0.02, i))];
+        const c1: Vec3 = [p1[0], p1[1], mainEndBlendZ(p1[0], p1[1], branchZ(p1[0], p1[1], p1[2] + dz1 + 0.02, i + 1))];
         const lD0x = p0[0] + n0L[0] * W_DIRT;
         const lD0y = p0[1] + n0L[1] * W_DIRT;
         const rD0x = p0[0] - n0L[0] * W_DIRT;
         const rD0y = p0[1] - n0L[1] * W_DIRT;
-        const lD0: Vec3 = [
-          lD0x,
-          lD0y,
-          isBranch && i === 0 ? samplePolyZ(dirtRoadPolys[0], lD0x, lD0y) + 0.06 : p0[2] + dz0,
-        ];
-        const lD1: Vec3 = [p1[0] + n1L[0] * W_DIRT, p1[1] + n1L[1] * W_DIRT, p1[2] + dz1];
-        const rD0: Vec3 = [
-          rD0x,
-          rD0y,
-          isBranch && i === 0 ? samplePolyZ(dirtRoadPolys[0], rD0x, rD0y) + 0.06 : p0[2] + dz0,
-        ];
-        const rD1: Vec3 = [p1[0] - n1L[0] * W_DIRT, p1[1] - n1L[1] * W_DIRT, p1[2] + dz1];
-        const lE0: Vec3 = [p0[0] + n0L[0] * W_EDGE, p0[1] + n0L[1] * W_EDGE, p0[2] - 0.35];
-        const lE1: Vec3 = [p1[0] + n1L[0] * W_EDGE, p1[1] + n1L[1] * W_EDGE, p1[2] - 0.35];
-        const rE0: Vec3 = [p0[0] - n0L[0] * W_EDGE, p0[1] - n0L[1] * W_EDGE, p0[2] - 0.35];
-        const rE1: Vec3 = [p1[0] - n1L[0] * W_EDGE, p1[1] - n1L[1] * W_EDGE, p1[2] - 0.35];
+        const lD1x = p1[0] + n1L[0] * W_DIRT;
+        const lD1y = p1[1] + n1L[1] * W_DIRT;
+        const rD1x = p1[0] - n1L[0] * W_DIRT;
+        const rD1y = p1[1] - n1L[1] * W_DIRT;
+        const lD0: Vec3 = [lD0x, lD0y, mainEndBlendZ(lD0x, lD0y, branchZ(lD0x, lD0y, p0[2] + dz0, i))];
+        const lD1: Vec3 = [lD1x, lD1y, mainEndBlendZ(lD1x, lD1y, branchZ(lD1x, lD1y, p1[2] + dz1, i + 1))];
+        const rD0: Vec3 = [rD0x, rD0y, mainEndBlendZ(rD0x, rD0y, branchZ(rD0x, rD0y, p0[2] + dz0, i))];
+        const rD1: Vec3 = [rD1x, rD1y, mainEndBlendZ(rD1x, rD1y, branchZ(rD1x, rD1y, p1[2] + dz1, i + 1))];
+        const skirtDrop0 = !isBranch && p0[0] > -312.0 && p0[0] < -296.0 ? 6.0 : 0.35;
+        const skirtDrop1 = !isBranch && p1[0] > -312.0 && p1[0] < -296.0 ? 6.0 : 0.35;
+        const lE0x = p0[0] + n0L[0] * W_EDGE, lE0y = p0[1] + n0L[1] * W_EDGE;
+        const lE1x = p1[0] + n1L[0] * W_EDGE, lE1y = p1[1] + n1L[1] * W_EDGE;
+        const rE0x = p0[0] - n0L[0] * W_EDGE, rE0y = p0[1] - n0L[1] * W_EDGE;
+        const rE1x = p1[0] - n1L[0] * W_EDGE, rE1y = p1[1] - n1L[1] * W_EDGE;
+        const lE0: Vec3 = [lE0x, lE0y, mainEndBlendZ(lE0x, lE0y, p0[2]) - skirtDrop0];
+        const lE1: Vec3 = [lE1x, lE1y, mainEndBlendZ(lE1x, lE1y, p1[2]) - skirtDrop1];
+        const rE0: Vec3 = [rE0x, rE0y, mainEndBlendZ(rE0x, rE0y, p0[2]) - skirtDrop0];
+        const rE1: Vec3 = [rE1x, rE1y, mainEndBlendZ(rE1x, rE1y, p1[2]) - skirtDrop1];
 
         const addQuad = (a0: Vec3, b0: Vec3, b1: Vec3, a1: Vec3, u0: number, u1: number, col: number, mat: number) => {
           mb.addTexturedTri({ p: a0, uv: [v0, u0], col }, { p: b0, uv: [v0, u1], col }, { p: b1, uv: [v1, u1], col }, UP, mat);
@@ -2309,22 +2321,24 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
     [-748.00, 565.00, 141.60],
     [-729.35, 559.38, 147.40],
     [-723.91, 551.14, 148.50],
-    [-695.00, 525.00, 140.00],
+    [-695.00, 525.00, 141.00],
     [-660.00, 500.00, 137.50],
-    [-620.00, 480.00, 134.50],
-    [-575.00, 455.00, 134.00],
-    [-530.00, 435.00, 134.00],
-    [-485.00, 425.00, 121.00],
+    [-620.00, 480.00, 134.30],
+    [-575.00, 455.00, 133.90],
+    [-530.00, 435.00, 134.10],
+    [-485.00, 425.00, 120.50],
     [-440.00, 420.00, 112.00],
-    [-395.00, 395.00, 118.00],
-    [-350.00, 395.00, 104.00],
+    [-395.00, 395.00, 108.50],
+    [-350.00, 395.00, 104.10],
     [-315.00, 392.00, 93.50],
-    [-286.00, 395.00, 80.50],
+    [-305.00, 393.50, 88.40],
+    [-292.50, 395.00, 80.29],
   ];
   const DIRT_TRENCH_CHUNKS: [string, Vec3][] = [
     ["golf13", [-1001.33, 621.149, 71.969]],
     ["landpart_mount4", [-836.183, 585.845, 111.907]],
     ["landpart_mount3", [-657.887, 531.833, 156.883]],
+    ["landpart_mount22", [-498.668, 542.678, 168.451]],
     ["landpart_mount2", [-510.514, 422.028, 109.333]],
     ["landpart_mount1", [-346.622, 489.76, 127.682]],
     ["landpart_mount44", [-857.095, 796.324, 69.3431]],
@@ -2414,9 +2428,15 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
       return ((a << 24) | (r << 16) | (g << 8) | b) >>> 0;
     };
 
+    const qPos = (v: Vec3) => `${Math.round(v[0] * 20)},${Math.round(v[1] * 20)},${Math.round(v[2] * 20)}`;
+    const qPosEdge = (a: Vec3, b: Vec3) => {
+      const ka = qPos(a), kb = qPos(b);
+      return ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+    };
+
     for (let pass = 0; pass < 3; pass++) {
       const edgeMid = new Map<string, number>();
-      const splitTri = new Uint8Array(tris.length);
+      const splitPosEdges = new Set<string>();
       const getMid = (i0: number, i1: number): number => {
         const key = i0 < i1 ? `${i0}|${i1}` : `${i1}|${i0}`;
         const existing = edgeMid.get(key);
@@ -2453,18 +2473,17 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
           Math.hypot(verts[t.c][0] - verts[t.a][0], verts[t.c][1] - verts[t.a][1]),
         );
         if (maxEdge > 4.0 && closestDirtTrenchHit(cx, cy).dist < 14.0 + maxEdge * 0.6) {
-          splitTri[ti] = 1;
-          getMid(t.a, t.b);
-          getMid(t.b, t.c);
-          getMid(t.c, t.a);
+          splitPosEdges.add(qPosEdge(verts[t.a], verts[t.b]));
+          splitPosEdges.add(qPosEdge(verts[t.b], verts[t.c]));
+          splitPosEdges.add(qPosEdge(verts[t.c], verts[t.a]));
         }
       }
       const nextTris: typeof tris = [];
       for (let ti = 0; ti < tris.length; ti++) {
         const t = tris[ti];
-        const mab = edgeMid.get(t.a < t.b ? `${t.a}|${t.b}` : `${t.b}|${t.a}`);
-        const mbc = edgeMid.get(t.b < t.c ? `${t.b}|${t.c}` : `${t.c}|${t.b}`);
-        const mca = edgeMid.get(t.c < t.a ? `${t.c}|${t.a}` : `${t.a}|${t.c}`);
+        const mab = !isExtEdge(t.a, t.b) && splitPosEdges.has(qPosEdge(verts[t.a], verts[t.b])) ? getMid(t.a, t.b) : undefined;
+        const mbc = !isExtEdge(t.b, t.c) && splitPosEdges.has(qPosEdge(verts[t.b], verts[t.c])) ? getMid(t.b, t.c) : undefined;
+        const mca = !isExtEdge(t.c, t.a) && splitPosEdges.has(qPosEdge(verts[t.c], verts[t.a])) ? getMid(t.c, t.a) : undefined;
         if (mab !== undefined && mbc !== undefined && mca !== undefined) {
           nextTris.push(
             { a: t.a, b: mab, c: mca, mat: t.mat },
@@ -2517,7 +2536,20 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
     return {
       dff: rebuilt.dff,
       verts,
-      faces: tris.map((t) => ({ a: t.a, b: t.b, c: t.c, mat: 0 })),
+      // COL v1 uses opposite winding [a, c, b] relative to DFF [a, b, c] so normals face +Z
+      faces: tris.map((t) => {
+        const va = verts[t.a], vb = verts[t.b], vc = verts[t.c];
+        const ax = vb[0] - va[0], ay = vb[1] - va[1], az = vb[2] - va[2];
+        const bx = vc[0] - va[0], by = vc[1] - va[1], bz = vc[2] - va[2];
+        const nz = ax * by - ay * bx;
+        const nx = ay * bz - az * by;
+        const ny = az * bx - ax * bz;
+        const len = Math.hypot(nx, ny, nz) || 1;
+        const unz = nz / len;
+        const tex = (parsed.mats[t.mat] ?? "").toLowerCase();
+        const colMat = tex.includes("grass") ? 2 : unz >= 0.4 ? 3 : 26;
+        return { a: t.a, b: t.c, c: t.b, mat: colMat, flag: 0 };
+      }),
     };
   };
 
@@ -3054,10 +3086,10 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
       colMap.set(
         lc.name,
         encodeColEntry(lc.name, lc.id, [], [], [], {
-          min: [-350, -350, -150],
-          max: [350, 350, 150],
+          min: [-1, -1, -1],
+          max: [1, 1, 1],
           center: [0, 0, 0],
-          radius: 400.0,
+          radius: 2.0,
         }),
       );
     }
@@ -3199,27 +3231,43 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
     ]);
     await Deno.writeFile(join(modelsImgDir, "nshoresigns.txd"), signsTxd);
 
-    // Patch sr_6 in localsignsub.txd (Cochrane Dam / Cedar Grove / Witchita Gardens + Westchester ^)
+    // Patch sr_6 in localsignsub.txd (Cochrane Dam / Cedar Grove / Wichita Gardens + Westchester ^)
+    // suburbansigns6.dff maps V=[0.147..0.849] (y=38..217 on 256x256) onto the sign face.
     {
       const localTxd = imgReader.read("localsignsub.txd");
       const ldv = new DataView(localTxd.buffer, localTxd.byteOffset, localTxd.byteLength);
       const texDictEnd = 12 + ldv.getUint32(4, true);
+      const sr6Rgba = renderGuideSign(
+        [24, 92, 56],
+        [
+          { text: "^  WESTCHESTER  ^", scale: 2, y: 54 },
+          { text: "COCHRANE DAM", scale: 2, y: 96 },
+          { text: "CEDAR GROVE", scale: 2, y: 138 },
+          { text: "WITCHITA GARDENS", scale: 2, y: 180 },
+        ],
+        256,
+        256,
+      );
+      // Draw top/bottom white border inside the mapped V=[0.147..0.849] (y=38..217) region
+      for (let y = 0; y < 256; y++) {
+        const inMapped = y >= 38 && y <= 217;
+        const hBorder = y >= 38 && y <= 41 || y >= 214 && y <= 217;
+        for (let x = 0; x < 256; x++) {
+          if (!inMapped) continue;
+          if (hBorder) {
+            const idx = (y * 256 + x) * 4;
+            sr6Rgba[idx] = 245;
+            sr6Rgba[idx + 1] = 245;
+            sr6Rgba[idx + 2] = 245;
+          }
+        }
+      }
       const sr6SingleTxd = buildRw33Txd([
         {
           name: "sr_6",
           width: 256,
           height: 256,
-          rgba: renderGuideSign(
-            [18, 64, 42],
-            [
-              { text: "^  WESTCHESTER  ^", scale: 2, y: 26 },
-              { text: "COCHRANE DAM", scale: 2, y: 84 },
-              { text: "CEDAR GROVE", scale: 2, y: 142 },
-              { text: "WITCHITA GARDENS", scale: 2, y: 200 },
-            ],
-            256,
-            256,
-          ),
+          rgba: sr6Rgba,
           opaque: true,
         },
       ]);

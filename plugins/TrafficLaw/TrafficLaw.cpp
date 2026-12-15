@@ -281,6 +281,7 @@ constexpr float SPEED_TO_MPH = 50.0f * 2.23693629f; // 111.8468f
 constexpr float SPEED_LIMIT_SUBURB_MPH = 33.0f;     // 25 mph + 8 mph grace
 constexpr float SPEED_LIMIT_STREET_MPH = 48.0f;     // 40 mph + 8 mph grace
 constexpr float SPEED_LIMIT_ARTERIAL_MPH = 58.0f;   // 50 mph + 8 mph grace
+constexpr float SPEED_LIMIT_DIRT_MPH = 63.0f;       // 55 mph + 8 mph grace
 constexpr float SPEED_LIMIT_BRIDGE_MPH = 78.0f;     // 70 mph + 8 mph grace
 constexpr uint32_t SPEEDING_SUSTAIN_MS = 1200;
 constexpr uint32_t SPEED_PENALTY_COOLDOWN_MS = 7000;
@@ -289,7 +290,7 @@ constexpr uint32_t PROPERTY_PENALTY_COOLDOWN_MS = 2000;
 constexpr uint32_t CRASH_PENALTY_COOLDOWN_MS = 4000;
 constexpr uint32_t CAMERA_STRIKE_WINDOW_MS = 90000;
 constexpr size_t CAMERA_STRIKE_ESCALATION_COUNT = 3;
-constexpr int DEFAULT_TOGGLE_KEY = 0x78; // VK_F9
+constexpr int DEFAULT_TOGGLE_KEY = 0x54; // 'T'
 
 struct CRGBA {
   uint8_t r;
@@ -388,6 +389,7 @@ std::vector<HookEntry> g_hooks;
 bool g_deferredInstalled = false;
 
 bool g_enabled = true;
+bool g_bypassStoryGate = false;
 bool g_userToggleEnabled = true;
 uint32_t g_limitBannerMs = 3000;
 int g_toggleKey = DEFAULT_TOGGLE_KEY;
@@ -488,6 +490,9 @@ void LoadConfig() {
       GetFileAttributesA(g_iniPath.c_str()) != INVALID_FILE_ATTRIBUTES) {
     g_enabled =
         GetPrivateProfileIntA("General", "Enabled", 1, g_iniPath.c_str()) != 0;
+    g_bypassStoryGate =
+        GetPrivateProfileIntA("General", "BypassStoryGate", 0,
+                              g_iniPath.c_str()) != 0;
     const int bannerMs = static_cast<int>(GetPrivateProfileIntA(
         "General", "LimitBannerMs", 3000, g_iniPath.c_str()));
     g_limitBannerMs =
@@ -1134,13 +1139,13 @@ bool IsIntactCityProperty(const void *entity, int16_t *outModel,
 }
 
 inline bool IsPostStoryTrafficLawActive() {
-  // Post-story gate: active once endgame is reached ($ENDGAME == 1),
-  // intro is passed, freeroam, and enabled via INI + runtime toggle hotkey.
+  // Post-story gate: active once endgame is reached ($ENDGAME == 1) unless
+  // BypassStoryGate=1 in TrafficLaw.ini, intro is passed, freeroam, and enabled.
   return g_enabled && g_userToggleEnabled &&
-         *ScriptGlobalPtr(SLOT_ENDGAME) != 0 &&
          *ScriptGlobalPtr(SLOT_INTRO_PASSED) != 0 &&
          *ScriptGlobalPtr(SLOT_ON_MISSION) == 0 &&
-         *ScriptGlobalPtr(SLOT_TRAFFIC_LAW_ACTIVE) != 0;
+         (g_bypassStoryGate || (*ScriptGlobalPtr(SLOT_ENDGAME) != 0 &&
+                                *ScriptGlobalPtr(SLOT_TRAFFIC_LAW_ACTIVE) != 0));
 }
 
 inline int32_t GetPlayerWantedLevel(const void *playerPed) {
@@ -1831,13 +1836,15 @@ inline bool IsBridgeOrInterstate(float x, float y, float z) {
     return true;
   }
   // North Shoreside West Tunnel (hill_tunnel1 + nshore_tunw1/nshore_tunw2)
+  // Bound Z ceiling along the tunnel grade (~77 at X=-862 up to ~170 at X=-288)
+  // so the mountain dirt road overhead (Z=116+) does not trigger LIMIT 70.
   if (x >= -880.0f && x <= -250.0f && y >= 534.0f && y <= 900.0f &&
-      z >= 67.0f) {
+      z >= 67.0f && z <= 98.0f + std::max(0.0f, x + 860.0f) * 0.14f) {
     return true;
   }
   // North Shoreside East Tunnel (hill_tunnel2 + nshore_tune)
   if (x >= -410.0f && x <= -245.0f && y >= 405.0f && y <= 685.0f &&
-      z >= 82.0f) {
+      z >= 82.0f && z <= 102.0f + std::max(0.0f, y - 487.0f) * 0.40f) {
     return true;
   }
   return false;
@@ -1894,10 +1901,6 @@ inline bool IsSuburbZone(float x, float y, float z) {
   if (x >= -830.0f && x <= 200.0f && y > 92.75f && y <= 560.0f && z >= 25.0f) {
     return true;
   }
-  // Cochrane Dam / Substation / rural roads
-  if (x < -820.0f && y >= 150.0f) {
-    return true;
-  }
   // St. Mark's hillside residential (Portland east ridge)
   if (x >= 1275.0f && y >= -530.0f && y <= -100.0f && z >= 26.0f) {
     return true;
@@ -1905,11 +1908,85 @@ inline bool IsSuburbZone(float x, float y, float z) {
   return false;
 }
 
+inline bool IsPointNearPolyline3D(float x, float y, float z, const Vec3 *pts,
+                                  size_t count, float maxRadius,
+                                  float maxDz) {
+  const float maxRSq = maxRadius * maxRadius;
+  for (size_t i = 0; i + 1 < count; ++i) {
+    const Vec3 &a = pts[i];
+    const Vec3 &b = pts[i + 1];
+    const float dx = b.x - a.x;
+    const float dy = b.y - a.y;
+    const float lenSq = dx * dx + dy * dy;
+    float t = 0.0f;
+    if (lenSq > 1e-4f) {
+      t = ((x - a.x) * dx + (y - a.y) * dy) / lenSq;
+      t = std::max(0.0f, std::min(1.0f, t));
+    }
+    const float px = a.x + t * dx;
+    const float py = a.y + t * dy;
+    const float pz = a.z + t * (b.z - a.z);
+    if (std::fabs(z - pz) <= maxDz) {
+      const float rx = x - px;
+      const float ry = y - py;
+      if (rx * rx + ry * ry <= maxRSq) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+inline bool IsDirtPath(float x, float y, float z) {
+  // Trim entry/exit ends so Cochrane Dam road (y < 542) and Cedar Grove main
+  // road (x > -295) keep their own posted limits.
+  if (x > -295.0f || (x > -981.0f && y < 542.0f)) {
+    return false;
+  }
+  static constexpr Vec3 kDirtMain[] = {
+      {-978.02f, 536.45f, 67.21f}, {-993.50f, 560.00f, 72.80f},
+      {-994.00f, 585.00f, 78.60f}, {-992.50f, 605.00f, 83.40f},
+      {-988.13f, 621.85f, 87.50f}, {-955.00f, 624.50f, 97.00f},
+      {-922.00f, 627.00f, 106.50f}, {-889.23f, 629.72f, 115.76f},
+      {-855.00f, 612.00f, 115.20f}, {-820.00f, 595.00f, 120.50f},
+      {-785.99f, 577.25f, 128.80f}, {-767.00f, 571.00f, 135.20f},
+      {-748.00f, 565.00f, 141.60f}, {-729.35f, 559.38f, 147.40f},
+      {-723.91f, 551.14f, 148.50f}, {-695.00f, 525.00f, 141.00f},
+      {-660.00f, 500.00f, 137.50f}, {-620.00f, 480.00f, 134.30f},
+      {-575.00f, 455.00f, 133.90f}, {-530.00f, 435.00f, 134.10f},
+      {-485.00f, 425.00f, 120.50f}, {-440.00f, 420.00f, 112.00f},
+      {-395.00f, 395.00f, 108.50f}, {-350.00f, 395.00f, 104.10f},
+      {-315.00f, 392.00f, 93.50f}, {-305.00f, 393.50f, 88.40f},
+      {-292.50f, 395.00f, 80.29f},
+  };
+  static constexpr Vec3 kDirtBranch[] = {
+      {-804.00f, 586.50f, 124.40f}, {-799.50f, 595.00f, 123.00f},
+      {-803.00f, 608.00f, 120.50f}, {-808.50f, 625.00f, 119.20f},
+      {-807.50f, 645.00f, 119.80f}, {-805.00f, 662.77f, 122.80f},
+      {-796.00f, 686.00f, 128.20f}, {-787.54f, 706.00f, 133.51f},
+      {-754.80f, 728.00f, 133.47f}, {-738.00f, 754.00f, 133.50f},
+      {-722.00f, 788.00f, 140.00f}, {-709.00f, 820.00f, 147.20f},
+      {-697.00f, 845.00f, 154.00f}, {-688.00f, 860.50f, 158.60f},
+      {-682.00f, 869.00f, 160.20f}, {-677.15f, 874.39f, 161.00f},
+      {-672.50f, 879.50f, 161.20f},
+  };
+  return IsPointNearPolyline3D(x, y, z, kDirtMain,
+                               sizeof(kDirtMain) / sizeof(kDirtMain[0]), 4.8f,
+                               4.5f) ||
+         IsPointNearPolyline3D(x, y, z, kDirtBranch,
+                               sizeof(kDirtBranch) / sizeof(kDirtBranch[0]),
+                               4.8f, 4.5f);
+}
+
 RoadQuery QueryRoadAt(const Vec3 &pos) {
   RoadQuery rq{};
   if (IsHighwayOrTunnel(pos.x, pos.y, pos.z)) {
     rq.onRoad = true;
     rq.isMultiLane = true;
+    return rq;
+  }
+  if (IsDirtPath(pos.x, pos.y, pos.z)) {
+    rq.onRoad = true;
     return rq;
   }
   if (!EnsureRoadGraphBuilt()) {
@@ -1951,6 +2028,9 @@ inline void ResolveSpeedLimit(const Vec3 &pos, const RoadQuery &rq,
     if (IsBridgeOrInterstate(pos.x, pos.y, pos.z)) {
       posted = 70;
       limit = SPEED_LIMIT_BRIDGE_MPH;
+    } else if (IsDirtPath(pos.x, pos.y, pos.z)) {
+      posted = 55;
+      limit = SPEED_LIMIT_DIRT_MPH;
     } else if (IsSuburbZone(pos.x, pos.y, pos.z)) {
       posted = 25;
       limit = SPEED_LIMIT_SUBURB_MPH;
@@ -2558,6 +2638,45 @@ bool __fastcall Hook_ApplyCollision(void *self, uintptr_t, void *entityB,
   return result;
 }
 
+using PedCalcNewVelFn = void(__thiscall *)(void *self);
+PedCalcNewVelFn g_origPedCalcNewVel = nullptr;
+
+// Clamp CTimer::ms_fTimeStep minimum from 0.01f (5000 FPS) to 0.50f (100 FPS)
+// so sub-millisecond frame dips cannot blow up CPed animMoveDelta / ms_fTimeStep.
+void PatchMinTimeStep() {
+  constexpr float MIN_TIME_STEP = 0.50f;
+  constexpr uintptr_t ADDR_MIN_STEP_CONST = 0x5F76B8;
+  constexpr uintptr_t ADDR_MIN_STEP_IMM = 0x4AD26C;
+  DWORD oldProt = 0;
+  if (VirtualProtect(reinterpret_cast<void *>(ADDR_MIN_STEP_CONST),
+                     sizeof(float), PAGE_EXECUTE_READWRITE, &oldProt)) {
+    *reinterpret_cast<float *>(ADDR_MIN_STEP_CONST) = MIN_TIME_STEP;
+    VirtualProtect(reinterpret_cast<void *>(ADDR_MIN_STEP_CONST),
+                   sizeof(float), oldProt, &oldProt);
+  }
+  if (VirtualProtect(reinterpret_cast<void *>(ADDR_MIN_STEP_IMM),
+                     sizeof(float), PAGE_EXECUTE_READWRITE, &oldProt)) {
+    *reinterpret_cast<float *>(ADDR_MIN_STEP_IMM) = MIN_TIME_STEP;
+    VirtualProtect(reinterpret_cast<void *>(ADDR_MIN_STEP_IMM),
+                   sizeof(float), oldProt, &oldProt);
+  }
+}
+
+void __fastcall Hook_PedCalculateNewVelocity(void *self, uintptr_t) {
+  if (self && FieldAt<void *>(self, 0x2EC) == nullptr) {
+    float &desX = FieldAt<float>(self, 0x2D4);
+    float &desY = FieldAt<float>(self, 0x2D8);
+    const float desSq = desX * desX + desY * desY;
+    constexpr float MAX_PED_DESIRED_SPEED = 1.0f;
+    if (desSq > MAX_PED_DESIRED_SPEED * MAX_PED_DESIRED_SPEED) {
+      const float scale = MAX_PED_DESIRED_SPEED / std::sqrt(desSq);
+      desX *= scale;
+      desY *= scale;
+    }
+  }
+  g_origPedCalcNewVel(self);
+}
+
 void __cdecl Hook_ScriptsProcess() {
   g_origScriptsProcess();
   const uint32_t nowMs = TimeMs();
@@ -2571,6 +2690,7 @@ void InstallDeferredHooks() {
     return;
   }
   g_deferredInstalled = true;
+  PatchMinTimeStep();
   ResetBuildingRemap(0);
 
   const bool okBldNew =
@@ -2595,6 +2715,12 @@ void InstallDeferredHooks() {
   const bool okCar = InstallDetour(ADDR_AUTOMOBILE_PROCESS_CONTROL,
                                    &Hook_AutomobileProcessControl,
                                    &g_origAutomobileProcessControl);
+  const bool okPedVel =
+      InstallDetour(0x4C7A00, &Hook_PedCalculateNewVelocity,
+                    &g_origPedCalcNewVel);
+
+  WriteLog(okPedVel ? "PedCalculateNewVelocity hook (0x4C7A00) OK"
+                    : "PedCalculateNewVelocity hook (0x4C7A00) FAILED");
 
   WriteLog(okBldNew ? "BuildingNew hook (0x405820) OK"
                     : "BuildingNew hook (0x405820) FAILED");

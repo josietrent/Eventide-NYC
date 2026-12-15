@@ -3,6 +3,8 @@
 {$USE CLEO}
 {$INCLUDE ../utils/globals.txt}
 
+Alloc($HideoutGarageSH, 4975)
+Alloc($HideoutGarageSHCreated, 4976)
 Alloc($SafeBlipSH, 4977)
 
 nop
@@ -24,6 +26,13 @@ while true
     then
         break
     end
+end
+
+// One-time CLEO world spawn: Cedar Grove Mansion open-bay hideout garage (-419.20, 288.50, 62.96)
+if $HideoutGarageSHCreated == 0
+then
+    $HideoutGarageSH = Garage.Create(-432.0, 282.5, 61.5, -417.5, 296.5, 68.5, GarageType.HideoutThree)
+    $HideoutGarageSHCreated = 1
 end
 
 while true

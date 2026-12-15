@@ -28,6 +28,7 @@ int TunnelPlugHelpShown = 0
 int TunnelPlugDisabled = 0
 int CallahanTestUnlock = 0
 int MaverickDirtCar = 0
+int SpeedSignBlipsCreated = 0
 float PlayerX = 0.0
 float PlayerY = 0.0
 float PlayerZ = 0.0
@@ -677,6 +678,56 @@ while true
             else
                 NoodleCool = 0
             end
+        end
+
+        // Speed limit sign tracking blips (all 22 portal/highway signs)
+        if SpeedSignBlipsCreated == 0
+        then
+            0@ = Blip.AddForCoord(1020.0, -913.0, 16.07)
+            Blip.ChangeColor(0@, BlipColor.Cyan)
+            0@ = Blip.AddForCoord(1358.0, -795.0, 16.53)
+            Blip.ChangeColor(0@, BlipColor.Cyan)
+            0@ = Blip.AddForCoord(1335.3, -247.0, 51.19)
+            Blip.ChangeColor(0@, BlipColor.Cyan)
+            0@ = Blip.AddForCoord(305.0, -946.2, 34.79)
+            Blip.ChangeColor(0@, BlipColor.Cyan)
+            0@ = Blip.AddForCoord(1033.5, 117.2, 9.84)
+            Blip.ChangeColor(0@, BlipColor.Cyan)
+            0@ = Blip.AddForCoord(271.0, 35.0, 12.71)
+            Blip.ChangeColor(0@, BlipColor.Cyan)
+            0@ = Blip.AddForCoord(286.0, 35.0, 11.95)
+            Blip.ChangeColor(0@, BlipColor.Cyan)
+            0@ = Blip.AddForCoord(230.0, -400.0, 26.76)
+            Blip.ChangeColor(0@, BlipColor.Cyan)
+            0@ = Blip.AddForCoord(-35.0, -615.4, 42.08)
+            Blip.ChangeColor(0@, BlipColor.Cyan)
+            0@ = Blip.AddForCoord(212.0, -685.0, 26.76)
+            Blip.ChangeColor(0@, BlipColor.Cyan)
+            0@ = Blip.AddForCoord(-560.0, -647.2, 40.84)
+            Blip.ChangeColor(0@, BlipColor.Cyan)
+            0@ = Blip.AddForCoord(-651.8, -480.0, 19.23)
+            Blip.ChangeColor(0@, BlipColor.Cyan)
+            0@ = Blip.AddForCoord(-730.5, 59.0, 4.36)
+            Blip.ChangeColor(0@, BlipColor.Cyan)
+            0@ = Blip.AddForCoord(-730.5, 36.0, 4.36)
+            Blip.ChangeColor(0@, BlipColor.Cyan)
+            0@ = Blip.AddForCoord(-268.8, 406.8, 84.17)
+            Blip.ChangeColor(0@, BlipColor.Cyan)
+            0@ = Blip.AddForCoord(-290.8, 407.5, 84.30)
+            Blip.ChangeColor(0@, BlipColor.Cyan)
+            0@ = Blip.AddForCoord(-901.8, 581.0, 78.48)
+            Blip.ChangeColor(0@, BlipColor.Cyan)
+            0@ = Blip.AddForCoord(-877.8, 534.14, 69.25)
+            Blip.ChangeColor(0@, BlipColor.Cyan)
+            0@ = Blip.AddForCoord(-243.8, 684.0, 173.22)
+            Blip.ChangeColor(0@, BlipColor.Cyan)
+            0@ = Blip.AddForCoord(-267.1, 684.0, 173.22)
+            Blip.ChangeColor(0@, BlipColor.Cyan)
+            0@ = Blip.AddForCoord(-270.0, 745.0, 172.57)
+            Blip.ChangeColor(0@, BlipColor.Cyan)
+            0@ = Blip.AddForCoord(-270.0, 730.0, 172.63)
+            Blip.ChangeColor(0@, BlipColor.Cyan)
+            SpeedSignBlipsCreated = 1
         end
     end
 end

@@ -96,6 +96,8 @@ MANAGED_NAMES.add("wc_hospital");
 MANAGED_NAMES.add("lodwc_hosp");
 // Reserved id range: any stale object using an id in it is stripped from the IPL.
 for (let id = ROUTE_ID_BASE; id <= ROUTE_ID_MAX; id++) MANAGED_IDS.add(id);
+// Preserve speedsign25/40/50/70 (3194..3197), owned by build-speed-signs.ts
+for (const id of [3194, 3195, 3196, 3197]) MANAGED_IDS.delete(id);
 
 /** Registers a generated tile (route tiles get ids from ROUTE_ID_BASE up). */
 export function registerSpec(spec: ObjSpec): void {

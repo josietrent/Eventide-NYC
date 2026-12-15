@@ -1409,15 +1409,30 @@ if (shouldRun(18, "map") || shouldRun(20, "models")) {
   const speedSignsScript = join(cwd, "scripts", "build-speed-signs.ts");
   const speedSignOutputs = [
     join(cwd, "data", "models", "gta3.img", "speedsigns.txd"),
+    join(cwd, "data", "models", "gta3.img", "speedsign25.dff"),
     join(cwd, "data", "models", "gta3.img", "speedsign35.dff"),
+    join(cwd, "data", "models", "gta3.img", "speedsign40.dff"),
+    join(cwd, "data", "models", "gta3.img", "speedsign50.dff"),
     join(cwd, "data", "models", "gta3.img", "speedsign55.dff"),
+    join(cwd, "data", "models", "gta3.img", "speedsign70.dff"),
     join(cwd, "data", "models", "coll", "generic.col"),
     join(cwd, "data", "maps", "generic.IDE"),
   ];
   const speedSignHash = await sha256(await Deno.readFile(speedSignsScript));
+  let speedSignsMissingInMaps = false;
+  try {
+    const ideTxt = await Deno.readTextFile(join(cwd, "data", "maps", "generic.IDE"));
+    const landneTxt = await Deno.readTextFile(join(cwd, "data", "maps", "landne", "landne.ipl"));
+    if (!ideTxt.includes("speedsign70") || !landneTxt.includes("speedsign70")) {
+      speedSignsMissingInMaps = true;
+    }
+  } catch {
+    speedSignsMissingInMaps = true;
+  }
   let rebuiltSpeedSigns = false;
   if (
     forceArg ||
+    speedSignsMissingInMaps ||
     !(await allExist(speedSignOutputs)) ||
     hashCache[speedSignsScript] !== speedSignHash
   ) {
