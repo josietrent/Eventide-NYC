@@ -1561,6 +1561,104 @@ function generateAllTiles(
     ),
   );
 
+  const emitStub = (
+    mb: MeshBuilder,
+    start: Vec3,
+    dir: [number, number],
+    len: number,
+  ) => {
+    const dl = Math.hypot(dir[0], dir[1]) || 1;
+    const tx = dir[0] / dl, ty = dir[1] / dl;
+    const lx = -ty, ly = tx;
+    const hwRoad = 10.8;
+    const hwWalk = 13.0;
+    const col = 0xffb8b8b8;
+    const steps = 4;
+    for (let i = 0; i < steps; i++) {
+      const s0 = (i / steps) * len;
+      const s1 = ((i + 1) / steps) * len;
+      const p0x = start[0] + tx * s0, p0y = start[1] + ty * s0, z0 = start[2];
+      const p1x = start[0] + tx * s1, p1y = start[1] + ty * s1, z1 = start[2];
+      const quad = (w0: number, w1: number, dz: number, mat: number) => {
+        const a0: Vec3 = [p0x + lx * w0, p0y + ly * w0, z0 + dz];
+        const b0: Vec3 = [p0x + lx * w1, p0y + ly * w1, z0 + dz];
+        const b1: Vec3 = [p1x + lx * w1, p1y + ly * w1, z1 + dz];
+        const a1: Vec3 = [p1x + lx * w0, p1y + ly * w0, z1 + dz];
+        mb.addTexturedTri({ p: a0, uv: [0, 0], col }, { p: b0, uv: [1, 0], col }, { p: b1, uv: [1, 1], col }, [0, 0, 1], mat);
+        mb.addTexturedTri({ p: a0, uv: [0, 0], col }, { p: b1, uv: [1, 1], col }, { p: a1, uv: [0, 1], col }, [0, 0, 1], mat);
+      };
+      quad(-hwRoad, hwRoad, 0.0, 0);
+      quad(-hwWalk, -hwRoad, 0.16, 2);
+      quad(hwRoad, hwWalk, 0.16, 2);
+    }
+  };
+
+  // Northwest mainland stub (toward Newark / Philadelphia, branching clear north of westTunnelPath)
+  builds.push(
+    makeTile("nshore_stubnw", [-246.0, 820.0, 167.5], roadDonorMatChunks, false, (mb) => {
+      emitStub(mb, [-230.5, 807.0, 167.5], [-0.768, 0.640], 40.0);
+    }),
+  );
+
+  // Northeast mainland stub (toward Albany / Boston, seated on solid nshore_gnd10n east of Asylum)
+  builds.push(
+    makeTile("nshore_stubne", [892.0, 1252.0, 189.54], roadDonorMatChunks, false, (mb) => {
+      emitStub(mb, [865.0, 1236.0, 189.54], [0.857, 0.514], 62.0);
+    }),
+  );
+
+  const emitBeachQuad = (mb: MeshBuilder, a0: Vec3, b0: Vec3, b1: Vec3, a1: Vec3, mat: number) => {
+    const col = 0xffb8b8b8;
+    mb.addTexturedTri({ p: a0, uv: [0, 0], col }, { p: b0, uv: [1, 0], col }, { p: b1, uv: [1, 1], col }, [0, 0, 1], mat);
+    mb.addTexturedTri({ p: a0, uv: [0, 0], col }, { p: b1, uv: [1, 1], col }, { p: a1, uv: [0, 1], col }, [0, 0, 1], mat);
+  };
+
+  // Asylum east/north coastal bluffs + shoreline beaches (outside nshore_gnd10n X=934.6, Y=1285.0)
+  builds.push(
+    makeTile("nshore_beach1", [845.0, 1210.0, 95.0], roadDonorMatChunks, false, (mb) => {
+      const yRows = [960.0, 1040.0, 1120.0, 1200.0, 1285.0];
+      for (let i = 0; i < yRows.length - 1; i++) {
+        const y0 = yRows[i], y1 = yRows[i + 1];
+        emitBeachQuad(mb, [934.6, y0, 189.0], [975.0, y0, 4.0], [975.0, y1, 4.0], [934.6, y1, 189.0], 6);
+        emitBeachQuad(mb, [975.0, y0, 4.0], [1008.0, y0, -1.8], [1008.0, y1, -1.8], [975.0, y1, 4.0], 5);
+      }
+      const xCols = [690.0, 770.0, 850.0, 934.6];
+      for (let i = 0; i < xCols.length - 1; i++) {
+        const x0 = xCols[i], x1 = xCols[i + 1];
+        emitBeachQuad(mb, [x0, 1285.0, 189.0], [x1, 1285.0, 189.0], [x1, 1325.0, 4.0], [x0, 1325.0, 4.0], 6);
+        emitBeachQuad(mb, [x0, 1325.0, 4.0], [x1, 1325.0, 4.0], [x1, 1355.0, -1.8], [x0, 1355.0, -1.8], 5);
+      }
+    }),
+  );
+
+  // Eastern shore bay beaches following exact cliff-base contour (Z = 4.2 -> -1.8 into bay)
+  const bayPts: [number, number][] = [
+    [240.0, 748.0],
+    [360.0, 735.0],
+    [480.0, 725.0],
+    [600.0, 720.0],
+    [720.0, 760.0],
+    [840.0, 825.0],
+  ];
+  builds.push(
+    makeTile("nshore_beach2", [360.0, 715.0, 1.0], roadDonorMatChunks, false, (mb) => {
+      for (let i = 0; i < 3; i++) {
+        const [x0, y0] = bayPts[i];
+        const [x1, y1] = bayPts[i + 1];
+        emitBeachQuad(mb, [x0, y0, 4.2], [x1, y1, 4.2], [x1, y1 - 40.0, -1.8], [x0, y0 - 40.0, -1.8], 5);
+      }
+    }),
+  );
+  builds.push(
+    makeTile("nshore_beach3", [720.0, 750.0, 1.0], roadDonorMatChunks, false, (mb) => {
+      for (let i = 3; i < bayPts.length - 1; i++) {
+        const [x0, y0] = bayPts[i];
+        const [x1, y1] = bayPts[i + 1];
+        emitBeachQuad(mb, [x0, y0, 4.2], [x1, y1, 4.2], [x1, y1 - 40.0, -1.8], [x0, y0 - 40.0, -1.8], 5);
+      }
+    }),
+  );
+
   builds.push(
     makeTile(
       "nshore_app01",
@@ -3023,6 +3121,28 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
         opaque: true,
       },
       {
+        name: "sign_newark",
+        width: 256,
+        height: 128,
+        rgba: renderGuideSign([14, 91, 45], [
+          { text: "I-287 NORTHWEST", scale: 2, y: 16 },
+          { text: "NEWARK   24 MI", scale: 2, y: 52 },
+          { text: "PHILADELPHIA 98", scale: 2, y: 88 },
+        ]),
+        opaque: true,
+      },
+      {
+        name: "sign_albany",
+        width: 256,
+        height: 128,
+        rgba: renderGuideSign([14, 91, 45], [
+          { text: "I-87 NORTHEAST", scale: 2, y: 16 },
+          { text: "ALBANY  135 MI", scale: 2, y: 52 },
+          { text: "BOSTON  215 MI", scale: 2, y: 88 },
+        ]),
+        opaque: true,
+      },
+      {
         name: "sign_post",
         width: 32,
         height: 32,
@@ -3130,6 +3250,8 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
     };
     await makeGuideSignDff("nshore_sign18", "sign_exit18", 3182);
     await makeGuideSignDff("nshore_signasy", "sign_asylum", 3183);
+    await makeGuideSignDff("nshore_signnw", "sign_newark", 3198);
+    await makeGuideSignDff("nshore_signne", "sign_albany", 3199);
   }
 
   const genericColPath = join(modelsCollDir, "generic.col");
@@ -3360,6 +3482,15 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
         const wz = Math.max(zL, zR, cp[2] + 0.16);
         return `${id}, ${name}, ${wx.toFixed(2)}, ${wy.toFixed(2)}, ${wz.toFixed(2)}, 1, 1, 1, 0, 0, ${qz.toFixed(6)}, ${qw.toFixed(6)}`;
       }),
+      // Northwest (Newark/Philadelphia) & Northeast (Albany/Boston) mainland stub guide signs + barricades
+      `3198, nshore_signnw, -236.00, 812.00, 167.50, 1, 1, 1, 0, 0, 0.350000, 0.936750`,
+      `3199, nshore_signne, 882.00, 1246.00, 189.54, 1, 1, 1, 0, 0, -0.529919, 0.848048`,
+      `1349, roadworkbarrier1, -252.00, 825.00, 167.50, 1, 1, 1, 0, 0, 0.350000, 0.936750`,
+      `1349, roadworkbarrier1, -257.00, 820.00, 167.50, 1, 1, 1, 0, 0, 0.350000, 0.936750`,
+      `1360, trafficcone, -249.00, 822.00, 167.50, 1, 1, 1, 0, 0, 0, 1`,
+      `1349, roadworkbarrier1, 908.00, 1262.00, 189.54, 1, 1, 1, 0, 0, -0.529919, 0.848048`,
+      `1349, roadworkbarrier1, 912.00, 1256.00, 189.54, 1, 1, 1, 0, 0, -0.529919, 0.848048`,
+      `1360, trafficcone, 904.00, 1259.00, 189.54, 1, 1, 1, 0, 0, 0, 1`,
       ...routes.barrierPlacements(),
       ...hillTreeLines,
       ...siblingLines,

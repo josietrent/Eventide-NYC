@@ -333,6 +333,8 @@ objs
 1272, speedsign55, speedsigns, 1, 120, 0
 1273, cliffstairs, cliffstairs, 1, 160, 0
 1274, picnicstairs, cliffstairs, 1, 280, 0
+1269, ammu_planks_ind, ammuboards, 1, 110, 0
+1270, ammu_cluster_com, ammuboards, 1, 130, 0
 3153, nshore_gnd01, generic, 1, 299, 0
 3154, nshore_gnd02, generic, 1, 299, 0
 3155, nshore_gnd03, generic, 1, 299, 0
@@ -365,6 +367,13 @@ objs
 3183, nshore_signasy, nshoresigns, 1, 200, 0
 3184, nshore_dirt, generic, 1, 299, 0
 3193, nshore_asylum, generic, 1, 299, 0
+3198, nshore_signnw, nshoresigns, 1, 200, 0
+3199, nshore_signne, nshoresigns, 1, 200, 0
+3200, nshore_stubnw, generic, 1, 299, 0
+3201, nshore_stubne, generic, 1, 299, 0
+3202, nshore_beach1, generic, 1, 299, 0
+3203, nshore_beach2, generic, 1, 299, 0
+3204, nshore_beach3, generic, 1, 299, 0
 3174, nshore_tunw1, nshoretun, 1, 299, 0
 3175, nshore_tunw1b, nshoretun, 1, 299, 0
 3176, nshore_tunw1c, nshoretun, 1, 299, 0
@@ -374,8 +383,6 @@ objs
 3187, nshore_tune, nshoretun, 1, 299, 0
 3188, nshore_tuneb, nshoretun, 1, 299, 0
 3189, nshore_tunec, nshoretun, 1, 299, 0
-1269, ammu_planks_ind, ammuboards, 1, 110, 0
-1270, ammu_cluster_com, ammuboards, 1, 130, 0
 end
 tobj
 end
