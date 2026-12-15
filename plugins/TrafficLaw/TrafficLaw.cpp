@@ -1479,25 +1479,11 @@ void ApplyAIDriverTaming(void *veh, uint32_t nowMs) {
     const float dx = pPos.x - vehPos.x;
     const float dy = pPos.y - vehPos.y;
     const float dz = pPos.z - vehPos.z;
-    if (std::fabs(dz) < 3.5f && (dx * dx + dy * dy) < (28.0f * 28.0f)) {
+    if (std::fabs(dz) < 3.5f && (dx * dx + dy * dy) < (24.0f * 24.0f)) {
       const Vec3 fwd = GetEntityFwd(veh);
       const Vec3 right = GetEntityRight(veh);
       const float along = dx * fwd.x + dy * fwd.y;
       const float lat = dx * right.x + dy * right.y;
-
-      // Block lane changes and swerve/turn-away temp actions whenever the player
-      // is alongside or approaching within 24m
-      if (along > -7.5f && along < 24.0f && std::fabs(lat) < 7.0f) {
-        const int8_t curLane =
-            FieldAt<int8_t>(veh, OFF_VEH_AUTOPILOT_CURRENT_LANE);
-        FieldAt<int8_t>(veh, OFF_VEH_AUTOPILOT_NEXT_LANE) = curLane;
-        uint8_t &tempAct =
-            FieldAt<uint8_t>(veh, OFF_VEH_AUTOPILOT_TEMP_ACTION);
-        if (tempAct == TEMPACT_SWERVELEFT || tempAct == TEMPACT_SWERVERIGHT ||
-            tempAct == TEMPACT_TURNLEFT || tempAct == TEMPACT_TURNRIGHT) {
-          tempAct = 0;
-        }
-      }
 
       bool oppositeLane = false;
       if (playerVeh) {
@@ -1506,47 +1492,34 @@ void ApplyAIDriverTaming(void *veh, uint32_t nowMs) {
       }
 
       if (oppositeLane) {
-        // Oncoming traffic near the player: don't swerve, just slow down
-        if (along > 2.0f && along < 24.0f && std::fabs(lat) < 7.0f) {
-          const float slowCap = (along < 12.0f) ? 6.0f : 10.0f;
-          if (maxSpeed > slowCap) {
-            maxSpeed = slowCap;
-          }
-          const uint8_t slowCruise = static_cast<uint8_t>(slowCap);
-          if (cruise > slowCruise) {
-            cruise = slowCruise;
+        // Oncoming traffic near the player: gently ease speed without touching
+        // lane indices or temp actions (which can trigger road-node snapping).
+        if (along > 4.0f && along < 20.0f && std::fabs(lat) < 4.5f) {
+          if (maxSpeed > 14.0f) {
+            maxSpeed = 14.0f;
           }
         }
-      } else if (along > 2.0f && along < 24.0f && std::fabs(lat) < 3.4f) {
-        // Same-direction traffic closing on the player ahead in-lane: match speed / brake
-        const float *aiVel = &FieldAt<float>(veh, OFF_PHYSICAL_MOVE_SPEED);
-        const float aiFwdSpd = aiVel[0] * fwd.x + aiVel[1] * fwd.y;
-        const float *pVel =
-            &FieldAt<float>(playerEntity, OFF_PHYSICAL_MOVE_SPEED);
-        const float pFwdSpd = pVel[0] * fwd.x + pVel[1] * fwd.y;
-        // CPhysical velocity is 50/sec-scaled -> convert to autopilot units (~2.237 mph)
-        const float pAutoSpd = std::max(0.0f, pFwdSpd * 50.0f);
-        const float aiAutoSpd = std::max(0.0f, aiFwdSpd * 50.0f);
-
-        const float capSpd =
-            (along < 11.0f) ? std::max(0.0f, pAutoSpd - 2.0f) : pAutoSpd;
-        if (maxSpeed > capSpd) {
-          maxSpeed = capSpd;
+      } else {
+        // Same-direction traffic: prevent lane-changing into the player when
+        // alongside, and match speed only if the player is directly ahead in
+        // the exact same lane (never stopping or spinning while being passed).
+        if (along > -5.5f && along < 7.5f && std::fabs(lat) < 5.5f) {
+          const int8_t curLane =
+              FieldAt<int8_t>(veh, OFF_VEH_AUTOPILOT_CURRENT_LANE);
+          FieldAt<int8_t>(veh, OFF_VEH_AUTOPILOT_NEXT_LANE) = curLane;
         }
-        const uint8_t capCruise = static_cast<uint8_t>(
-            std::min<float>(255.0f, std::max(1.0f, capSpd)));
-        if (cruise > capCruise) {
-          cruise = capCruise;
-        }
-
-        if (along < 9.0f && std::fabs(lat) < 2.8f &&
-            aiAutoSpd > pAutoSpd + 1.5f) {
-          uint8_t &tempAct =
-              FieldAt<uint8_t>(veh, OFF_VEH_AUTOPILOT_TEMP_ACTION);
-          if (tempAct == 0) {
-            tempAct = TEMPACT_WAIT;
-            FieldAt<uint32_t>(veh, OFF_VEH_AUTOPILOT_TIME_TEMP_ACTION) =
-                nowMs + 160;
+        if (along > 5.0f && along < 20.0f && std::fabs(lat) < 2.2f) {
+          const float *pVel =
+              &FieldAt<float>(playerEntity, OFF_PHYSICAL_MOVE_SPEED);
+          const float pFwdSpd = pVel[0] * fwd.x + pVel[1] * fwd.y;
+          const float pAutoSpd = std::max(4.0f, pFwdSpd * 50.0f);
+          if (maxSpeed > pAutoSpd) {
+            maxSpeed = pAutoSpd;
+          }
+          const uint8_t capCruise = static_cast<uint8_t>(
+              std::min<float>(255.0f, std::max(4.0f, pAutoSpd)));
+          if (cruise > capCruise) {
+            cruise = capCruise;
           }
         }
       }
