@@ -171,7 +171,7 @@ constexpr int32_t SMP_DONE = 2;
 constexpr uint8_t WBSTATE_WASTED = 1;
 constexpr uint8_t WBSTATE_BUSTED = 2;
 
-constexpr int16_t MI_PREDATOR = 112;
+constexpr int16_t MI_PREDATOR = 120;
 constexpr int16_t MI_SPEEDER = 142;
 constexpr int16_t MI_REEFER = 143;
 constexpr int16_t MI_GHOST = 150;
