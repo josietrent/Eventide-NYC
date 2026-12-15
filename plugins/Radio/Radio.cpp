@@ -175,8 +175,20 @@ constexpr int16_t MI_PREDATOR = 112;
 constexpr int16_t MI_SPEEDER = 142;
 constexpr int16_t MI_REEFER = 143;
 constexpr int16_t MI_GHOST = 150;
+constexpr uintptr_t ADDR_SCRIPT_SPACE = 0x74B248; // CTheScripts::ScriptSpace
+constexpr size_t SLOT_EMERGENCY_RADIO_SHOWN = 5154;
+
+inline int32_t *ScriptGlobalPtr(size_t slot) {
+  return reinterpret_cast<int32_t *>(ADDR_SCRIPT_SPACE + slot * 4);
+}
+
+constexpr int16_t MI_FIRETRUK = 97;
 constexpr int16_t MI_AMBULAN = 106;
+constexpr int16_t MI_FBICAR = 107;
 constexpr int16_t MI_POLICE = 116;
+constexpr int16_t MI_ENFORCER = 117;
+constexpr int16_t MI_RHINO = 122;
+constexpr int16_t MI_BARRACKS = 123;
 constexpr int16_t MI_BUS = 121;
 constexpr int16_t MI_COACH = 127;
 
@@ -533,7 +545,6 @@ bool g_useStreamStructSampleOffset = false;
 
 void *g_lastPlayerVeh = nullptr;
 uint8_t g_currentStation = RADIO_OFF;
-bool g_emergencyStationApplied = false;
 bool g_wasWastedOrBusted = false;
 bool g_wtokLiftBridge = false;
 int32_t g_onFootRadioFade = 100;
@@ -1414,10 +1425,6 @@ bool __fastcall Hook_PlayerInCar(void *self, uintptr_t) {
     return false;
   }
 
-  if (g_origPlayerInCar(self)) {
-    return true;
-  }
-
   auto findPlayerVeh =
       reinterpret_cast<FindPlayerVehicleFn>(ADDR_FIND_PLAYER_VEHICLE);
   void *veh = findPlayerVeh();
@@ -1426,7 +1433,17 @@ bool __fastcall Hook_PlayerInCar(void *self, uintptr_t) {
   }
 
   const int16_t model = GetEntityModelIndex(veh);
-  if (model != MI_AMBULAN && !IsPlayerInRadioBoat()) {
+  if (model == MI_RHINO) {
+    return false;
+  }
+
+  if (g_origPlayerInCar(self)) {
+    return true;
+  }
+
+  if (model != MI_AMBULAN && model != MI_FIRETRUK && model != MI_FBICAR &&
+      model != MI_ENFORCER && model != MI_BARRACKS &&
+      !IsPlayerInRadioBoat()) {
     return false;
   }
 
@@ -1928,10 +1945,12 @@ void __fastcall Hook_ServiceGameMode(void *self, uintptr_t) {
       const bool radioSetByScript =
           MusicU8(self, OFF_MUSIC_RADIO_SET_BY_SCRIPT) != 0;
 
-      if (!g_emergencyStationApplied &&
-          (model == MI_POLICE || model == MI_AMBULAN || model == MI_PREDATOR) &&
+      if (*ScriptGlobalPtr(SLOT_EMERGENCY_RADIO_SHOWN) == 0 &&
+          (model == MI_POLICE || model == MI_AMBULAN || model == MI_FIRETRUK ||
+           model == MI_FBICAR || model == MI_ENFORCER || model == MI_BARRACKS ||
+           model == MI_PREDATOR) &&
           !radioSetByScript) {
-        g_emergencyStationApplied = true;
+        *ScriptGlobalPtr(SLOT_EMERGENCY_RADIO_SHOWN) = 1;
         auto setRadioByScript = reinterpret_cast<MusicSetRadioByScriptFn>(
             ADDR_MUSIC_SET_RADIO_BY_SCRIPT);
         setRadioByScript(self, GAME_FM, EMERGENCY_GAME_FM_POS_MS);
@@ -2142,7 +2161,6 @@ void __fastcall Hook_ResetMusicAfterReload(void *self, uintptr_t) {
   }
   g_lastPlayerVeh = nullptr;
   g_currentStation = RADIO_OFF;
-  g_emergencyStationApplied = false;
   g_wasWastedOrBusted = false;
   g_wtokLiftBridge = false;
   g_onFootRadioFade = 100;
