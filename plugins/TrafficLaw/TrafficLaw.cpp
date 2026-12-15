@@ -188,6 +188,10 @@ constexpr int16_t MI_VHEISTLOCDOOR = 1333;
 // Physical speed limit sign model IDs (generic.IDE / object.dat)
 constexpr int16_t MI_SPEEDSIGN35 = 1271;
 constexpr int16_t MI_SPEEDSIGN55 = 1272;
+constexpr int16_t MI_SPEEDSIGN25 = 3194;
+constexpr int16_t MI_SPEEDSIGN40 = 3195;
+constexpr int16_t MI_SPEEDSIGN50 = 3196;
+constexpr int16_t MI_SPEEDSIGN70 = 3197;
 constexpr int16_t MI_NSHORE_PLUG = 3178;
 
 // Streetlight & traffic signal model IDs (generic.IDE / object.dat)
@@ -263,15 +267,19 @@ constexpr int32_t TLAW_EVT_MAILBOX = 9;
 constexpr int32_t TLAW_EVT_NOPARKING = 10;
 
 // Tuning parameters
-constexpr uint8_t AI_MAX_CRUISE_SPEED =
-    12; // ~27 mph (stock: 12..15, road-rage: 35..60)
-constexpr float AI_MAX_TRAFFIC_SPEED = 12.0f;
+// Speed-tier AI caps (GTA III autopilot speed units ~= m/s; 1 unit ~= 2.237 mph)
+constexpr uint8_t AI_CRUISE_SUBURB = 11;   // ~25 mph (25 mph zone)
+constexpr uint8_t AI_CRUISE_STREET = 17;   // ~38 mph (40 mph 2-lane road)
+constexpr uint8_t AI_CRUISE_ARTERIAL = 21; // ~47 mph (50 mph 3+ lane arterial / Porter Tunnel)
+constexpr uint8_t AI_CRUISE_BRIDGE = 29;   // ~65 mph (70 mph bridges & I-287)
 constexpr uint32_t BILLIARD_ATTRIBUTION_MS = 2500;
 constexpr float COP_WITNESS_RADIUS = 58.0f;
 constexpr float COP_WITNESS_Z_TOL = 12.0f;
 constexpr float SPEED_TO_MPH = 50.0f * 2.23693629f; // 111.8468f
-constexpr float SPEED_LIMIT_STREET_MPH = 44.0f;     // 35 mph + 9 mph grace
-constexpr float SPEED_LIMIT_HIGHWAY_MPH = 65.0f;    // 55 mph + 10 mph grace
+constexpr float SPEED_LIMIT_SUBURB_MPH = 33.0f;     // 25 mph + 8 mph grace
+constexpr float SPEED_LIMIT_STREET_MPH = 48.0f;     // 40 mph + 8 mph grace
+constexpr float SPEED_LIMIT_ARTERIAL_MPH = 58.0f;   // 50 mph + 8 mph grace
+constexpr float SPEED_LIMIT_BRIDGE_MPH = 78.0f;     // 70 mph + 8 mph grace
 constexpr uint32_t SPEEDING_SUSTAIN_MS = 1200;
 constexpr uint32_t SPEED_PENALTY_COOLDOWN_MS = 7000;
 constexpr uint32_t REDLIGHT_PENALTY_COOLDOWN_MS = 6000;
@@ -385,9 +393,9 @@ bool g_wasToggleDown = false;
 uint32_t g_toggleNoticeUntilMs = 0;
 
 bool g_hasLastZoneLimit = false;
-bool g_lastZoneWasHighway = false;
+int32_t g_lastZoneLimitMph = 40;
 uint32_t g_limitBannerUntilMs = 0;
-int32_t g_limitBannerMph = 35;
+int32_t g_limitBannerMph = 40;
 
 bool g_roadCacheBuilt = false;
 int32_t g_cachedNumCarNodes = 0;
@@ -1083,7 +1091,9 @@ inline bool IsOtherCityPropertyModel(int16_t modelIndex) {
          modelIndex == MI_WASTEBIN || modelIndex == MI_STRTBARRIER01 ||
          modelIndex == MI_TRAFFICCONE || modelIndex == MI_POSTBOX1 ||
          modelIndex == MI_PARKBENCH1 || modelIndex == MI_SPEEDSIGN35 ||
-         modelIndex == MI_SPEEDSIGN55 || IsMailboxModel(modelIndex) ||
+         modelIndex == MI_SPEEDSIGN55 || modelIndex == MI_SPEEDSIGN25 ||
+         modelIndex == MI_SPEEDSIGN40 || modelIndex == MI_SPEEDSIGN50 ||
+         modelIndex == MI_SPEEDSIGN70 || IsMailboxModel(modelIndex) ||
          IsFenceModel(modelIndex) || IsGuardrailModel(modelIndex);
 }
 
@@ -1411,6 +1421,10 @@ bool ShouldTameVehicle(void *veh, void *playerPed) {
   return true;
 }
 
+RoadQuery QueryRoadAt(const Vec3 &pos);
+inline void ResolveSpeedLimit(const Vec3 &pos, const RoadQuery &rq,
+                              float *outLimitMph, int32_t *outPostedMph);
+
 void ApplyAIDriverTaming(void *veh, uint32_t nowMs) {
   uint8_t &style = FieldAt<uint8_t>(veh, OFF_VEH_AUTOPILOT_DRIVING_STYLE);
   if (style == DRIVINGSTYLE_AVOID_CARS ||
@@ -1418,15 +1432,28 @@ void ApplyAIDriverTaming(void *veh, uint32_t nowMs) {
     style = DRIVINGSTYLE_STOP_FOR_CARS;
   }
 
+  const Vec3 vehPos = GetEntityPos(veh);
+  const RoadQuery rq = QueryRoadAt(vehPos);
+  int32_t postedMph = 40;
+  if (rq.onRoad) {
+    ResolveSpeedLimit(vehPos, rq, nullptr, &postedMph);
+  }
+  uint8_t targetCruise = AI_CRUISE_STREET;
+  if (postedMph >= 70) {
+    targetCruise = AI_CRUISE_BRIDGE;
+  } else if (postedMph >= 50) {
+    targetCruise = AI_CRUISE_ARTERIAL;
+  } else if (postedMph <= 25) {
+    targetCruise = AI_CRUISE_SUBURB;
+  }
+
   uint8_t &cruise = FieldAt<uint8_t>(veh, OFF_VEH_AUTOPILOT_CRUISE_SPEED);
-  if (cruise > AI_MAX_CRUISE_SPEED) {
-    cruise = AI_MAX_CRUISE_SPEED;
+  if (cruise > 0) {
+    cruise = targetCruise;
   }
 
   float &maxSpeed = FieldAt<float>(veh, OFF_VEH_AUTOPILOT_MAX_TRAFFIC_SPEED);
-  if (maxSpeed > AI_MAX_TRAFFIC_SPEED) {
-    maxSpeed = AI_MAX_TRAFFIC_SPEED;
-  }
+  maxSpeed = static_cast<float>(targetCruise);
 
   // Stop drivers from snapping into reverse while waiting at red traffic lights
   uint8_t &tempAct = FieldAt<uint8_t>(veh, OFF_VEH_AUTOPILOT_TEMP_ACTION);
@@ -1720,7 +1747,7 @@ inline bool IsWichitaTunnelRamp(float x, float y, float z) {
   return x >= -728.0f && x <= -645.0f && y >= 35.0f && y <= 62.0f && z <= 3.5f;
 }
 
-inline bool IsHighwayOrTunnel(float x, float y, float z) {
+inline bool IsBridgeOrInterstate(float x, float y, float z) {
   // Callahan Bridge + approaches (Portland <-> Staunton)
   if (y >= -956.0f && y <= -908.0f &&
       ((x >= 305.0f && x < 440.0f && z >= 33.5f) ||
@@ -1734,6 +1761,25 @@ inline bool IsHighwayOrTunnel(float x, float y, float z) {
       z >= 34.0f) {
     return true;
   }
+  // North Shoreside / Westchester County 4-lane Interstate (I-287)
+  if (x >= -275.0f && x <= 620.0f && y >= 675.0f && y <= 1250.0f &&
+      z >= 155.0f) {
+    return true;
+  }
+  // North Shoreside West Tunnel (hill_tunnel1 + nshore_tunw1/nshore_tunw2)
+  if (x >= -880.0f && x <= -250.0f && y >= 534.0f && y <= 900.0f &&
+      z >= 67.0f) {
+    return true;
+  }
+  // North Shoreside East Tunnel (hill_tunnel2 + nshore_tune)
+  if (x >= -410.0f && x <= -245.0f && y >= 405.0f && y <= 685.0f &&
+      z >= 82.0f) {
+    return true;
+  }
+  return false;
+}
+
+inline bool IsPorterTunnelOrRamp(float x, float y, float z) {
   // Porter Tunnel main underground network
   if (x >= -680.0f && x <= 1015.0f && y >= -440.0f && y <= 200.0f &&
       z <= -5.0f) {
@@ -1756,31 +1802,43 @@ inline bool IsHighwayOrTunnel(float x, float y, float z) {
       z <= 13.8f) {
     return true;
   }
-  // North Shoreside / Westchester County 4-lane Interstate (I-287)
-  if (x >= -275.0f && x <= 620.0f && y >= 675.0f && y <= 1250.0f &&
-      z >= 155.0f) {
-    return true;
-  }
-  // North Shoreside West Tunnel (hill_tunnel1 + nshore_tunw1/nshore_tunw2)
-  if (x >= -875.0f && x <= -250.0f && y >= 620.0f && y <= 900.0f &&
-      z >= 75.0f) {
-    return true;
-  }
-  // North Shoreside East Tunnel (hill_tunnel2 + nshore_tune)
-  if (x >= -410.0f && x <= -245.0f && y >= 485.0f && y <= 685.0f &&
-      z >= 85.0f) {
-    return true;
-  }
   return false;
+}
+
+inline bool IsHighwayOrTunnel(float x, float y, float z) {
+  return IsBridgeOrInterstate(x, y, z) || IsPorterTunnelOrRamp(x, y, z);
 }
 
 inline bool IsWichitaGardensSurface(float x, float y, float z) {
   // GTA3.ZON / MAP.ZON PROJECT zone bounds: Wichita Gardens surface streets
-  // stay 35 MPH (excluding Porter Tunnel / tunl_4_Cus1 ramp beneath/at portal).
+  // stay 25 MPH (excluding Porter Tunnel / tunl_4_Cus1 ramp beneath/at portal).
   if (z <= -4.0f || IsWichitaTunnelRamp(x, y, z)) {
     return false;
   }
   return x >= -815.0f && x <= -368.0f && y >= -270.0f && y <= 92.75f;
+}
+
+inline bool IsSuburbZone(float x, float y, float z) {
+  if (IsBridgeOrInterstate(x, y, z) || IsPorterTunnelOrRamp(x, y, z)) {
+    return false;
+  }
+  // Wichita Gardens residential suburb
+  if (IsWichitaGardensSurface(x, y, z)) {
+    return true;
+  }
+  // Cedar Grove hillside suburb (Shoreside north shore)
+  if (x >= -830.0f && x <= 200.0f && y > 92.75f && y <= 560.0f && z >= 25.0f) {
+    return true;
+  }
+  // Cochrane Dam / Substation / rural roads
+  if (x < -820.0f && y >= 150.0f) {
+    return true;
+  }
+  // St. Mark's hillside residential (Portland east ridge)
+  if (x >= 1275.0f && y >= -530.0f && y <= -100.0f && z >= 26.0f) {
+    return true;
+  }
+  return false;
 }
 
 RoadQuery QueryRoadAt(const Vec3 &pos) {
@@ -1822,16 +1880,26 @@ RoadQuery QueryRoadAt(const Vec3 &pos) {
 }
 
 inline void ResolveSpeedLimit(const Vec3 &pos, const RoadQuery &rq,
-                              float *outLimitMph, bool *outIsHighway) {
-  const bool isHwy =
-      rq.onRoad &&
-      (IsHighwayOrTunnel(pos.x, pos.y, pos.z) ||
-       (rq.isMultiLane && !IsWichitaGardensSurface(pos.x, pos.y, pos.z)));
-  if (outIsHighway) {
-    *outIsHighway = isHwy;
+                              float *outLimitMph, int32_t *outPostedMph) {
+  int32_t posted = 40;
+  float limit = SPEED_LIMIT_STREET_MPH;
+  if (rq.onRoad) {
+    if (IsBridgeOrInterstate(pos.x, pos.y, pos.z)) {
+      posted = 70;
+      limit = SPEED_LIMIT_BRIDGE_MPH;
+    } else if (IsSuburbZone(pos.x, pos.y, pos.z)) {
+      posted = 25;
+      limit = SPEED_LIMIT_SUBURB_MPH;
+    } else if (IsPorterTunnelOrRamp(pos.x, pos.y, pos.z) || rq.isMultiLane) {
+      posted = 50;
+      limit = SPEED_LIMIT_ARTERIAL_MPH;
+    }
+  }
+  if (outPostedMph) {
+    *outPostedMph = posted;
   }
   if (outLimitMph) {
-    *outLimitMph = isHwy ? SPEED_LIMIT_HIGHWAY_MPH : SPEED_LIMIT_STREET_MPH;
+    *outLimitMph = limit;
   }
 }
 
@@ -1949,8 +2017,13 @@ void DrawSpeedometer() {
       wchar_t limitLabel[32] = {};
       std::swprintf(limitLabel, sizeof(limitLabel) / sizeof(limitLabel[0]),
                     L"LIMIT %d", g_limitBannerMph);
-      const CRGBA limitFg = (g_limitBannerMph >= 55) ? CRGBA{195, 232, 244, 255}
-                                                     : CRGBA{235, 198, 72, 255};
+      const CRGBA limitFg = (g_limitBannerMph >= 70)
+                              ? CRGBA{195, 232, 244, 255}
+                              : ((g_limitBannerMph >= 50)
+                                     ? CRGBA{160, 224, 185, 255}
+                                     : ((g_limitBannerMph >= 40)
+                                            ? CRGBA{235, 198, 72, 255}
+                                            : CRGBA{240, 155, 72, 255}));
       const float limitY = posY - 19.0f * scaleY;
       setScale(0.48f * scaleX, 0.85f * scaleY);
       setColor(&shadow);
@@ -2029,14 +2102,14 @@ void UpdateToggleHotkey(uint32_t nowMs) {
   g_wasToggleDown = down;
 }
 
-void UpdateZoneLimitTracking(bool isHwy, uint32_t nowMs) {
+void UpdateZoneLimitTracking(int32_t postedMph, uint32_t nowMs) {
   if (!g_hasLastZoneLimit) {
     g_hasLastZoneLimit = true;
-    g_lastZoneWasHighway = isHwy;
-  } else if (isHwy != g_lastZoneWasHighway) {
-    g_lastZoneWasHighway = isHwy;
+    g_lastZoneLimitMph = postedMph;
+  } else if (postedMph != g_lastZoneLimitMph) {
+    g_lastZoneLimitMph = postedMph;
     if (g_limitBannerMs > 0) {
-      g_limitBannerMph = isHwy ? 55 : 35;
+      g_limitBannerMph = postedMph;
       g_limitBannerUntilMs = nowMs + g_limitBannerMs;
     }
   }
@@ -2076,9 +2149,9 @@ void UpdateTrafficLaw(uint32_t nowMs) {
   }
 
   float limitMph = SPEED_LIMIT_STREET_MPH;
-  bool isHighway = false;
-  ResolveSpeedLimit(vehPos, rq, &limitMph, &isHighway);
-  UpdateZoneLimitTracking(isHighway, nowMs);
+  int32_t postedMph = 40;
+  ResolveSpeedLimit(vehPos, rq, &limitMph, &postedMph);
+  UpdateZoneLimitTracking(postedMph, nowMs);
 
   // Don't stack speeding/red-light tickets mid-police-chase
   if (GetPlayerWantedLevel(playerPed) > 0) {

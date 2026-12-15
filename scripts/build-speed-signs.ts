@@ -2,9 +2,13 @@
  * build-speed-signs.ts
  *
  * Generates custom physical 35 MPH & 55 MPH speed limit road sign assets:
- *  - data/models/gta3.img/speedsigns.txd  (speed35_64, speed55_64, signmetal)
+ *  - data/models/gta3.img/speedsigns.txd  (speed25/35/40/50/55/70_64, signmetal)
  *  - data/models/gta3.img/speedsign35.dff (ID 1271)
  *  - data/models/gta3.img/speedsign55.dff (ID 1272)
+ *  - data/models/gta3.img/speedsign25.dff (ID 3194)
+ *  - data/models/gta3.img/speedsign40.dff (ID 3195)
+ *  - data/models/gta3.img/speedsign50.dff (ID 3196)
+ *  - data/models/gta3.img/speedsign70.dff (ID 3197)
  *  - data/models/coll/generic.col         (idempotent COLL entries for 1271 & 1272)
  *  - data/maps/generic.IDE                (cloned from $GTA3 if needed; registers 1271 & 1272)
  *  - 7 bridge/tunnel approach IPLs in data/maps/ (curb-side 55 / 35 signs)
@@ -721,39 +725,45 @@ function mergeIntoGenericCol(
 // ============================================================================
 const PORTAL_IPL_PLACEMENTS: Record<string, string[]> = {
   "industse/industSE.ipl": [
-    "1272, speedsign55, 1020.0, -913.0, 16.07, 1, 1, 1, 0, 0, -0.707107, 0.707107",
+    "3197, speedsign70, 1020.0, -913.0, 16.07, 1, 1, 1, 0, 0, -0.707107, 0.707107",
+    "3196, speedsign50, 1358.0, -795.0, 16.53, 1, 1, 1, 0, 0, 1, 0",
+  ],
+  "industne/industNE.ipl": [
+    "3194, speedsign25, 1335.3, -247.0, 51.19, 1, 1, 1, 0, 0, 1, 0",
   ],
   "comse/comSE.ipl": [
-    "1272, speedsign55, 305.0, -946.2, 34.79, 1, 1, 1, 0, 0, 0.707107, 0.707107",
+    "3197, speedsign70, 305.0, -946.2, 34.79, 1, 1, 1, 0, 0, 0.707107, 0.707107",
   ],
   "industnw/industNW.ipl": [
-    "1272, speedsign55, 1033.5, 117.2, 9.84, 1, 1, 1, 0, 0, 0.130526, 0.991445",
+    "3196, speedsign50, 1033.5, 117.2, 9.84, 1, 1, 1, 0, 0, 0.130526, 0.991445",
   ],
   "comntop/comNtop.ipl": [
-    "1272, speedsign55, 271.0, 35.0, 12.71, 1, 1, 1, 0, 0, -1, 0",
-    "1271, speedsign35, 286.0, 35.0, 11.95, 1, 1, 1, 0, 0, 0, 1",
+    "3196, speedsign50, 271.0, 35.0, 12.71, 1, 1, 1, 0, 0, -1, 0",
+    "3195, speedsign40, 286.0, 35.0, 11.95, 1, 1, 1, 0, 0, 0, 1",
+    "3196, speedsign50, 226.0, -405.0, 27.56, 1, 1, 1, 0, 0, 1, 0",
   ],
   "comnbtm/comNbtm.ipl": [
-    "1272, speedsign55, -35.0, -615.4, 42.08, 1, 1, 1, 0, 0, -0.707107, 0.707107",
+    "3197, speedsign70, -35.0, -615.4, 42.08, 1, 1, 1, 0, 0, -0.707107, 0.707107",
+    "3196, speedsign50, 212.0, -685.0, 27.56, 1, 1, 1, 0, 0, 0, 1",
   ],
   "landsw/landsw.ipl": [
-    "1272, speedsign55, -560.0, -647.2, 40.84, 1, 1, 1, 0, 0, 0.707107, 0.707107",
-    "1272, speedsign55, -651.8, -480.0, 19.23, 1, 1, 1, 0, 0, -1, 0",
+    "3197, speedsign70, -560.0, -647.2, 40.84, 1, 1, 1, 0, 0, 0.707107, 0.707107",
+    "3196, speedsign50, -651.8, -480.0, 19.23, 1, 1, 1, 0, 0, -1, 0",
   ],
   "landne/landne.ipl": [
-    "1271, speedsign35, -730.5, 59.0, 4.36, 1, 1, 1, 0, 0, -0.707107, 0.707107",
-    "1272, speedsign55, -730.5, 36.0, 4.36, 1, 1, 1, 0, 0, 0.707107, 0.707107",
-    // North Shoreside hill_tunnel2 south portal (35 <-> 55)
-    "1272, speedsign55, -268.8, 406.8, 84.17, 1, 1, 1, 0, 0, 0, 1",
-    "1271, speedsign35, -290.8, 407.5, 84.30, 1, 1, 1, 0, 0, 1, 0",
-    // North Shoreside hill_tunnel1 west portal (35 <-> 55)
-    "1271, speedsign35, -901.8, 581.0, 78.48, 1, 1, 1, 0, 0, 1, 0",
-    "1272, speedsign55, -877.8, 534.14, 69.25, 1, 1, 1, 0, 0, 0, 1",
-    // North Shoreside upper tunnel portals (55 <-> 55 Interstate, placed 0.7m behind curb on Pave04_128)
-    "1272, speedsign55, -243.8, 684.0, 173.22, 1, 1, 1, 0, 0, 0, 1",
-    "1272, speedsign55, -267.1, 684.0, 173.22, 1, 1, 1, 0, 0, 1, 0",
-    "1272, speedsign55, -270.0, 745.0, 172.57, 1, 1, 1, 0, 0, -0.707107, 0.707107",
-    "1272, speedsign55, -270.0, 730.0, 172.63, 1, 1, 1, 0, 0, 0.707107, 0.707107",
+    "3194, speedsign25, -730.5, 59.0, 4.36, 1, 1, 1, 0, 0, -0.707107, 0.707107",
+    "3196, speedsign50, -730.5, 36.0, 4.36, 1, 1, 1, 0, 0, 0.707107, 0.707107",
+    // North Shoreside hill_tunnel2 south portal (25 <-> 70)
+    "3197, speedsign70, -268.8, 406.8, 84.17, 1, 1, 1, 0, 0, 0, 1",
+    "3194, speedsign25, -290.8, 407.5, 84.30, 1, 1, 1, 0, 0, 1, 0",
+    // North Shoreside hill_tunnel1 west portal (25 <-> 70)
+    "3194, speedsign25, -901.8, 581.0, 78.48, 1, 1, 1, 0, 0, 1, 0",
+    "3197, speedsign70, -877.8, 534.14, 69.25, 1, 1, 1, 0, 0, 0, 1",
+    // North Shoreside upper tunnel portals (70 <-> 70 Interstate, placed 0.7m behind curb on Pave04_128)
+    "3197, speedsign70, -243.8, 684.0, 173.22, 1, 1, 1, 0, 0, 0, 1",
+    "3197, speedsign70, -267.1, 684.0, 173.22, 1, 1, 1, 0, 0, 1, 0",
+    "3197, speedsign70, -270.0, 745.0, 172.57, 1, 1, 1, 0, 0, -0.707107, 0.707107",
+    "3197, speedsign70, -270.0, 730.0, 172.63, 1, 1, 1, 0, 0, 0.707107, 0.707107",
   ],
 };
 
@@ -805,21 +815,23 @@ export async function buildSpeedSigns(repoDir: string): Promise<void> {
   await ensureDir(modelsCollDir);
 
   // 1. speedsigns.txd (RenderWare 3.3, 32-bit opaque BGRA)
+  const signSpecs = [
+    { id: 1271, mph: "35", model: "speedsign35", tex: "speed35_64" },
+    { id: 1272, mph: "55", model: "speedsign55", tex: "speed55_64" },
+    { id: 3194, mph: "25", model: "speedsign25", tex: "speed25_64" },
+    { id: 3195, mph: "40", model: "speedsign40", tex: "speed40_64" },
+    { id: 3196, mph: "50", model: "speedsign50", tex: "speed50_64" },
+    { id: 3197, mph: "70", model: "speedsign70", tex: "speed70_64" },
+  ] as const;
+
   const txdBytes = buildRw33Txd([
-    {
-      name: "speed35_64",
+    ...signSpecs.map((s) => ({
+      name: s.tex,
       width: 128,
       height: 128,
-      rgba: generateSpeedLimitSignRgba("35"),
+      rgba: generateSpeedLimitSignRgba(s.mph),
       opaque: true,
-    },
-    {
-      name: "speed55_64",
-      width: 128,
-      height: 128,
-      rgba: generateSpeedLimitSignRgba("55"),
-      opaque: true,
-    },
+    })),
     {
       name: "signmetal",
       width: 64,
@@ -830,17 +842,15 @@ export async function buildSpeedSigns(repoDir: string): Promise<void> {
   ]);
   await Deno.writeFile(join(modelsImgDir, "speedsigns.txd"), txdBytes);
 
-  // 2. speedsign35.dff & speedsign55.dff
-  await Deno.writeFile(
-    join(modelsImgDir, "speedsign35.dff"),
-    buildSpeedSignDff("speedsign35", "speed35_64"),
-  );
-  await Deno.writeFile(
-    join(modelsImgDir, "speedsign55.dff"),
-    buildSpeedSignDff("speedsign55", "speed55_64"),
-  );
+  // 2. speedsign*.dff
+  for (const s of signSpecs) {
+    await Deno.writeFile(
+      join(modelsImgDir, `${s.model}.dff`),
+      buildSpeedSignDff(s.model, s.tex),
+    );
+  }
 
-  // 3. Merge speedsign35 & speedsign55 COLL into data/models/coll/generic.col
+  // 3. Merge speedsign* COLL into data/models/coll/generic.col
   const genericColPath = join(modelsCollDir, "generic.col");
   let baseCol: Uint8Array;
   try {
@@ -850,14 +860,13 @@ export async function buildSpeedSigns(repoDir: string): Promise<void> {
       join(gta3Dir, "models", "coll", "generic.col"),
     );
   }
-  const colReplacements = new Map<string, Uint8Array>([
-    ["speedsign35", buildSignColEntry("speedsign35", 1271)],
-    ["speedsign55", buildSignColEntry("speedsign55", 1272)],
-  ]);
+  const colReplacements = new Map<string, Uint8Array>(
+    signSpecs.map((s) => [s.model, buildSignColEntry(s.model, s.id)]),
+  );
   const updatedCol = mergeIntoGenericCol(baseCol, colReplacements);
   await Deno.writeFile(genericColPath, updatedCol);
 
-  // 4. Register IDs 1271 & 1272 in data/maps/generic.IDE
+  // 4. Register IDs in data/maps/generic.IDE
   const idePath = join(repoDir, "data", "maps", "generic.IDE");
   await ensureDir(dirname(idePath));
   let ideText: string;
@@ -871,10 +880,7 @@ export async function buildSpeedSigns(repoDir: string): Promise<void> {
   const { updated: patchedIde, changed: ideChanged } = patchSectionLines(
     ideText,
     "objs",
-    [
-      "1271, speedsign35, speedsigns, 1, 120, 0",
-      "1272, speedsign55, speedsigns, 1, 120, 0",
-    ],
+    signSpecs.map((s) => `${s.id}, ${s.model}, speedsigns, 1, 120, 0`),
     (ln) => ln.split(",")[0]?.trim() ?? "",
   );
   if (ideChanged || !(await fileExists(idePath))) {
@@ -903,7 +909,14 @@ export async function buildSpeedSigns(repoDir: string): Promise<void> {
       },
       (ln) => {
         const id = ln.split(",")[0]?.trim();
-        return id === "1271" || id === "1272";
+        return (
+          id === "1271" ||
+          id === "1272" ||
+          id === "3194" ||
+          id === "3195" ||
+          id === "3196" ||
+          id === "3197"
+        );
       },
     );
     if (!existed || iplChanged) {
