@@ -133,6 +133,17 @@ const DIGIT_7X9: Record<string, string[]> = {
     "0111110",
     "0000000",
   ],
+  "6": [
+    "0111110",
+    "1100011",
+    "1100000",
+    "1111110",
+    "1100011",
+    "1100011",
+    "1100011",
+    "0111110",
+    "0000000",
+  ],
   "7": [
     "1111111",
     "0000011",
@@ -865,7 +876,7 @@ export async function buildSpeedSigns(repoDir: string): Promise<void> {
     { id: 3194, mph: "25", model: "speedsign25", tex: "speed25_64" },
     { id: 3195, mph: "40", model: "speedsign40", tex: "speed40_64" },
     { id: 3196, mph: "50", model: "speedsign50", tex: "speed50_64" },
-    { id: 3197, mph: "70", model: "speedsign70", tex: "speed70_64" },
+    { id: 3197, mph: "65", model: "speedsign70", tex: "speed70_64" },
   ] as const;
 
   const txdBytes = buildRw33Txd([

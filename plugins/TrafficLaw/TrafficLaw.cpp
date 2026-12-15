@@ -277,7 +277,7 @@ constexpr int32_t TLAW_EVT_NOPARKING = 10;
 constexpr uint8_t AI_CRUISE_SUBURB = 11;   // ~25 mph (25 mph zone)
 constexpr uint8_t AI_CRUISE_STREET = 17;   // ~38 mph (40 mph 2-lane road)
 constexpr uint8_t AI_CRUISE_ARTERIAL = 21; // ~47 mph (50 mph 3+ lane arterial / Porter Tunnel)
-constexpr uint8_t AI_CRUISE_BRIDGE = 29;   // ~65 mph (70 mph bridges & I-287)
+constexpr uint8_t AI_CRUISE_BRIDGE = 29;   // ~65 mph (65 mph bridges & I-287)
 constexpr uint32_t BILLIARD_ATTRIBUTION_MS = 2500;
 constexpr float COP_WITNESS_RADIUS = 58.0f;
 constexpr float COP_WITNESS_Z_TOL = 12.0f;
@@ -286,7 +286,7 @@ constexpr float SPEED_LIMIT_SUBURB_MPH = 33.0f;     // 25 mph + 8 mph grace
 constexpr float SPEED_LIMIT_STREET_MPH = 48.0f;     // 40 mph + 8 mph grace
 constexpr float SPEED_LIMIT_ARTERIAL_MPH = 58.0f;   // 50 mph + 8 mph grace
 constexpr float SPEED_LIMIT_DIRT_MPH = 63.0f;       // 55 mph + 8 mph grace
-constexpr float SPEED_LIMIT_BRIDGE_MPH = 78.0f;     // 70 mph + 8 mph grace
+constexpr float SPEED_LIMIT_BRIDGE_MPH = 73.0f;     // 65 mph + 8 mph grace
 constexpr uint32_t SPEEDING_SUSTAIN_MS = 1200;
 constexpr uint32_t SPEED_PENALTY_COOLDOWN_MS = 7000;
 constexpr uint32_t REDLIGHT_PENALTY_COOLDOWN_MS = 6000;
@@ -1450,7 +1450,7 @@ void ApplyAIDriverTaming(void *veh, uint32_t nowMs) {
     ResolveSpeedLimit(vehPos, rq, nullptr, &postedMph);
   }
   uint8_t targetCruise = AI_CRUISE_STREET;
-  if (postedMph >= 70) {
+  if (postedMph >= 65) {
     targetCruise = AI_CRUISE_BRIDGE;
   } else if (postedMph >= 50) {
     targetCruise = AI_CRUISE_ARTERIAL;
@@ -2113,7 +2113,7 @@ inline void ResolveSpeedLimit(const Vec3 &pos, const RoadQuery &rq,
   float limit = SPEED_LIMIT_STREET_MPH;
   if (rq.onRoad) {
     if (IsBridgeOrInterstate(pos.x, pos.y, pos.z)) {
-      posted = 70;
+      posted = 65;
       limit = SPEED_LIMIT_BRIDGE_MPH;
     } else if (IsDirtPath(pos.x, pos.y, pos.z)) {
       posted = 55;
@@ -2248,7 +2248,7 @@ void DrawSpeedometer() {
       wchar_t limitLabel[32] = {};
       std::swprintf(limitLabel, sizeof(limitLabel) / sizeof(limitLabel[0]),
                     L"LIMIT %d", g_limitBannerMph);
-      const CRGBA limitFg = (g_limitBannerMph >= 70)
+      const CRGBA limitFg = (g_limitBannerMph >= 65)
                               ? CRGBA{195, 232, 244, 255}
                               : ((g_limitBannerMph >= 50)
                                      ? CRGBA{160, 224, 185, 255}
