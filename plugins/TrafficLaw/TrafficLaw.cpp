@@ -162,6 +162,10 @@ constexpr uint8_t DRIVINGSTYLE_PLOUGH_THROUGH = 3;
 constexpr uint8_t CAR_MISSION_CRUISE = 1;
 constexpr uint8_t TEMPACT_WAIT = 1;
 constexpr uint8_t TEMPACT_REVERSE = 2;
+constexpr uint8_t TEMPACT_TURNLEFT = 6;
+constexpr uint8_t TEMPACT_TURNRIGHT = 7;
+constexpr uint8_t TEMPACT_SWERVELEFT = 9;
+constexpr uint8_t TEMPACT_SWERVERIGHT = 10;
 constexpr uint8_t MISSION_VEHICLE = 2;
 constexpr uint32_t VEHICLE_AUTOMOBILE = 0;
 
@@ -1481,15 +1485,40 @@ void ApplyAIDriverTaming(void *veh, uint32_t nowMs) {
       const float along = dx * fwd.x + dy * fwd.y;
       const float lat = dx * right.x + dy * right.y;
 
-      // Block lane changes whenever the player is alongside or just ahead/behind
-      if (along > -7.5f && along < 13.0f && std::fabs(lat) < 6.5f) {
+      // Block lane changes and swerve/turn-away temp actions whenever the player
+      // is alongside or approaching within 24m
+      if (along > -7.5f && along < 24.0f && std::fabs(lat) < 7.0f) {
         const int8_t curLane =
             FieldAt<int8_t>(veh, OFF_VEH_AUTOPILOT_CURRENT_LANE);
         FieldAt<int8_t>(veh, OFF_VEH_AUTOPILOT_NEXT_LANE) = curLane;
+        uint8_t &tempAct =
+            FieldAt<uint8_t>(veh, OFF_VEH_AUTOPILOT_TEMP_ACTION);
+        if (tempAct == TEMPACT_SWERVELEFT || tempAct == TEMPACT_SWERVERIGHT ||
+            tempAct == TEMPACT_TURNLEFT || tempAct == TEMPACT_TURNRIGHT) {
+          tempAct = 0;
+        }
       }
 
-      // Brake/match speed when closing on the player directly ahead in-lane
-      if (along > 2.0f && along < 24.0f && std::fabs(lat) < 3.4f) {
+      bool oppositeLane = false;
+      if (playerVeh) {
+        const Vec3 pFwd = GetEntityFwd(playerVeh);
+        oppositeLane = (pFwd.x * fwd.x + pFwd.y * fwd.y) < -0.3f;
+      }
+
+      if (oppositeLane) {
+        // Oncoming traffic near the player: don't swerve, just slow down
+        if (along > 2.0f && along < 24.0f && std::fabs(lat) < 7.0f) {
+          const float slowCap = (along < 12.0f) ? 6.0f : 10.0f;
+          if (maxSpeed > slowCap) {
+            maxSpeed = slowCap;
+          }
+          const uint8_t slowCruise = static_cast<uint8_t>(slowCap);
+          if (cruise > slowCruise) {
+            cruise = slowCruise;
+          }
+        }
+      } else if (along > 2.0f && along < 24.0f && std::fabs(lat) < 3.4f) {
+        // Same-direction traffic closing on the player ahead in-lane: match speed / brake
         const float *aiVel = &FieldAt<float>(veh, OFF_PHYSICAL_MOVE_SPEED);
         const float aiFwdSpd = aiVel[0] * fwd.x + aiVel[1] * fwd.y;
         const float *pVel =
@@ -1816,6 +1845,35 @@ inline bool IsWichitaTunnelRamp(float x, float y, float z) {
   return x >= -728.0f && x <= -645.0f && y >= 35.0f && y <= 62.0f && z <= 3.5f;
 }
 
+inline bool IsPointNearPolyline3D(float x, float y, float z, const Vec3 *pts,
+                                  size_t count, float maxRadius,
+                                  float maxDz) {
+  const float maxRSq = maxRadius * maxRadius;
+  for (size_t i = 0; i + 1 < count; ++i) {
+    const Vec3 &a = pts[i];
+    const Vec3 &b = pts[i + 1];
+    const float dx = b.x - a.x;
+    const float dy = b.y - a.y;
+    const float lenSq = dx * dx + dy * dy;
+    float t = 0.0f;
+    if (lenSq > 1e-4f) {
+      t = ((x - a.x) * dx + (y - a.y) * dy) / lenSq;
+      t = std::max(0.0f, std::min(1.0f, t));
+    }
+    const float px = a.x + t * dx;
+    const float py = a.y + t * dy;
+    const float pz = a.z + t * (b.z - a.z);
+    if (std::fabs(z - pz) <= maxDz) {
+      const float rx = x - px;
+      const float ry = y - py;
+      if (rx * rx + ry * ry <= maxRSq) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 inline bool IsBridgeOrInterstate(float x, float y, float z) {
   // Callahan Bridge + approaches (Portland <-> Staunton)
   if (y >= -956.0f && y <= -908.0f &&
@@ -1831,20 +1889,48 @@ inline bool IsBridgeOrInterstate(float x, float y, float z) {
     return true;
   }
   // North Shoreside / Westchester County 4-lane Interstate (I-287)
-  if (x >= -275.0f && x <= 620.0f && y >= 675.0f && y <= 1250.0f &&
-      z >= 155.0f) {
+  static constexpr Vec3 kI287[] = {
+      {-256.0f, 680.0f, 171.5f},  {-244.0f, 740.0f, 171.2f},
+      {-222.0f, 800.0f, 167.5f},  {-192.0f, 850.0f, 164.2f},
+      {-150.0f, 900.0f, 161.8f},  {-100.0f, 952.0f, 160.5f},
+      {-42.16f, 1000.0f, 160.0f}, {31.51f, 1020.0f, 160.0f},
+      {150.0f, 1032.0f, 160.0f},  {240.0f, 1033.0f, 160.0f},
+      {276.0f, 1037.0f, 160.0f},  {316.0f, 1042.0f, 160.0f},
+      {390.0f, 1060.0f, 160.0f},  {475.0f, 1098.0f, 161.5f},
+      {541.66f, 1148.0f, 164.0f}, {600.0f, 1224.0f, 167.0f},
+      {630.0f, 1229.0f, 174.5f},  {660.0f, 1233.0f, 182.5f},
+      {690.0f, 1236.0f, 189.5f},
+  };
+  if (IsPointNearPolyline3D(x, y, z, kI287, sizeof(kI287) / sizeof(kI287[0]),
+                            13.5f, 5.5f)) {
     return true;
   }
   // North Shoreside West Tunnel (hill_tunnel1 + nshore_tunw1/nshore_tunw2)
-  // Bound Z ceiling along the tunnel grade (~77 at X=-862 up to ~170 at X=-288)
-  // so the mountain dirt road overhead (Z=116+) does not trigger LIMIT 70.
-  if (x >= -880.0f && x <= -250.0f && y >= 534.0f && y <= 900.0f &&
-      z >= 67.0f && z <= 98.0f + std::max(0.0f, x + 860.0f) * 0.14f) {
+  static constexpr Vec3 kWestTunnel[] = {
+      {-890.0f, 578.0f, 75.5f},  {-861.76f, 632.81f, 77.07f},
+      {-837.9f, 647.4f, 79.6f},  {-815.0f, 710.0f, 96.3f},
+      {-765.0f, 815.0f, 125.0f}, {-695.0f, 875.0f, 142.0f},
+      {-560.0f, 880.0f, 159.0f}, {-410.0f, 820.0f, 166.5f},
+      {-345.0f, 775.0f, 169.0f}, {-288.0f, 744.0f, 170.5f},
+      {-254.0f, 738.0f, 171.2f},
+  };
+  if (IsPointNearPolyline3D(x, y, z, kWestTunnel,
+                            sizeof(kWestTunnel) / sizeof(kWestTunnel[0]), 11.5f,
+                            5.5f)) {
     return true;
   }
   // North Shoreside East Tunnel (hill_tunnel2 + nshore_tune)
-  if (x >= -410.0f && x <= -245.0f && y >= 405.0f && y <= 685.0f &&
-      z >= 82.0f && z <= 102.0f + std::max(0.0f, y - 487.0f) * 0.40f) {
+  static constexpr Vec3 kEastTunnel[] = {
+      {-280.0f, 412.0f, 84.5f},  {-280.28f, 456.11f, 94.0f},
+      {-310.67f, 487.43f, 87.52f}, {-334.7f, 497.4f, 90.0f},
+      {-365.0f, 520.0f, 108.0f}, {-395.0f, 585.0f, 132.0f},
+      {-355.0f, 645.0f, 154.0f}, {-274.0f, 652.0f, 164.5f},
+      {-265.0f, 657.0f, 166.7f}, {-256.0f, 700.0f, 169.3f},
+      {-254.0f, 738.0f, 171.2f},
+  };
+  if (IsPointNearPolyline3D(x, y, z, kEastTunnel,
+                            sizeof(kEastTunnel) / sizeof(kEastTunnel[0]), 11.5f,
+                            5.5f)) {
     return true;
   }
   return false;
@@ -1908,35 +1994,6 @@ inline bool IsSuburbZone(float x, float y, float z) {
   return false;
 }
 
-inline bool IsPointNearPolyline3D(float x, float y, float z, const Vec3 *pts,
-                                  size_t count, float maxRadius,
-                                  float maxDz) {
-  const float maxRSq = maxRadius * maxRadius;
-  for (size_t i = 0; i + 1 < count; ++i) {
-    const Vec3 &a = pts[i];
-    const Vec3 &b = pts[i + 1];
-    const float dx = b.x - a.x;
-    const float dy = b.y - a.y;
-    const float lenSq = dx * dx + dy * dy;
-    float t = 0.0f;
-    if (lenSq > 1e-4f) {
-      t = ((x - a.x) * dx + (y - a.y) * dy) / lenSq;
-      t = std::max(0.0f, std::min(1.0f, t));
-    }
-    const float px = a.x + t * dx;
-    const float py = a.y + t * dy;
-    const float pz = a.z + t * (b.z - a.z);
-    if (std::fabs(z - pz) <= maxDz) {
-      const float rx = x - px;
-      const float ry = y - py;
-      if (rx * rx + ry * ry <= maxRSq) {
-        return true;
-      }
-    }
-  }
-  return false;
-}
-
 inline bool IsDirtPath(float x, float y, float z) {
   // Trim entry/exit ends so Cochrane Dam road (y < 542) and Cedar Grove main
   // road (x > -295) keep their own posted limits.
@@ -1956,8 +2013,8 @@ inline bool IsDirtPath(float x, float y, float z) {
       {-575.00f, 455.00f, 133.90f}, {-530.00f, 435.00f, 134.10f},
       {-485.00f, 425.00f, 120.50f}, {-440.00f, 420.00f, 112.00f},
       {-395.00f, 395.00f, 108.50f}, {-350.00f, 395.00f, 104.10f},
-      {-315.00f, 392.00f, 93.50f}, {-305.00f, 393.50f, 88.40f},
-      {-292.50f, 395.00f, 80.29f},
+      {-330.00f, 391.00f, 92.77f}, {-315.00f, 388.00f, 84.43f},
+      {-304.00f, 385.50f, 81.29f}, {-292.50f, 385.00f, 78.32f},
   };
   static constexpr Vec3 kDirtBranch[] = {
       {-804.00f, 586.50f, 124.40f}, {-799.50f, 595.00f, 123.00f},
