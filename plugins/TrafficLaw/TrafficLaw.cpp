@@ -142,6 +142,8 @@ constexpr uint8_t STATUS_PHYSICS = 3;
 constexpr uint8_t STATUS_WRECKED = 5;
 
 // CVehicle / CAutopilot offsets
+constexpr size_t OFF_VEH_AUTOPILOT_CURRENT_LANE = 0x154;      // int8_t
+constexpr size_t OFF_VEH_AUTOPILOT_NEXT_LANE = 0x155;         // int8_t
 constexpr size_t OFF_VEH_AUTOPILOT_DRIVING_STYLE = 0x159;     // uint8_t
 constexpr size_t OFF_VEH_AUTOPILOT_CAR_MISSION = 0x15A;       // uint8_t
 constexpr size_t OFF_VEH_AUTOPILOT_TEMP_ACTION = 0x15B;       // uint8_t
@@ -1454,6 +1456,68 @@ void ApplyAIDriverTaming(void *veh, uint32_t nowMs) {
 
   float &maxSpeed = FieldAt<float>(veh, OFF_VEH_AUTOPILOT_MAX_TRAFFIC_SPEED);
   maxSpeed = static_cast<float>(targetCruise);
+
+  // Prevent blind lane changes into the player and rear-end collisions on
+  // multi-lane arterials/highways by checking the player's relative position.
+  auto findPlayerPed = reinterpret_cast<FindPlayerPedFn>(ADDR_FIND_PLAYER_PED);
+  auto findPlayerVeh =
+      reinterpret_cast<FindPlayerVehicleFn>(ADDR_FIND_PLAYER_VEHICLE);
+  void *playerPed = findPlayerPed();
+  void *playerVeh = findPlayerVeh();
+  void *playerEntity = playerVeh ? playerVeh : playerPed;
+  if (playerEntity && playerEntity != veh) {
+    const Vec3 pPos = GetEntityPos(playerEntity);
+    const float dx = pPos.x - vehPos.x;
+    const float dy = pPos.y - vehPos.y;
+    const float dz = pPos.z - vehPos.z;
+    if (std::fabs(dz) < 3.5f && (dx * dx + dy * dy) < (28.0f * 28.0f)) {
+      const Vec3 fwd = GetEntityFwd(veh);
+      const Vec3 right = GetEntityRight(veh);
+      const float along = dx * fwd.x + dy * fwd.y;
+      const float lat = dx * right.x + dy * right.y;
+
+      // Block lane changes whenever the player is alongside or just ahead/behind
+      if (along > -7.5f && along < 13.0f && std::fabs(lat) < 6.5f) {
+        const int8_t curLane =
+            FieldAt<int8_t>(veh, OFF_VEH_AUTOPILOT_CURRENT_LANE);
+        FieldAt<int8_t>(veh, OFF_VEH_AUTOPILOT_NEXT_LANE) = curLane;
+      }
+
+      // Brake/match speed when closing on the player directly ahead in-lane
+      if (along > 2.0f && along < 24.0f && std::fabs(lat) < 3.4f) {
+        const float *aiVel = &FieldAt<float>(veh, OFF_PHYSICAL_MOVE_SPEED);
+        const float aiFwdSpd = aiVel[0] * fwd.x + aiVel[1] * fwd.y;
+        const float *pVel =
+            &FieldAt<float>(playerEntity, OFF_PHYSICAL_MOVE_SPEED);
+        const float pFwdSpd = pVel[0] * fwd.x + pVel[1] * fwd.y;
+        // CPhysical velocity is 50/sec-scaled -> convert to autopilot units (~2.237 mph)
+        const float pAutoSpd = std::max(0.0f, pFwdSpd * 50.0f);
+        const float aiAutoSpd = std::max(0.0f, aiFwdSpd * 50.0f);
+
+        const float capSpd =
+            (along < 11.0f) ? std::max(0.0f, pAutoSpd - 2.0f) : pAutoSpd;
+        if (maxSpeed > capSpd) {
+          maxSpeed = capSpd;
+        }
+        const uint8_t capCruise = static_cast<uint8_t>(
+            std::min<float>(255.0f, std::max(1.0f, capSpd)));
+        if (cruise > capCruise) {
+          cruise = capCruise;
+        }
+
+        if (along < 9.0f && std::fabs(lat) < 2.8f &&
+            aiAutoSpd > pAutoSpd + 1.5f) {
+          uint8_t &tempAct =
+              FieldAt<uint8_t>(veh, OFF_VEH_AUTOPILOT_TEMP_ACTION);
+          if (tempAct == 0) {
+            tempAct = TEMPACT_WAIT;
+            FieldAt<uint32_t>(veh, OFF_VEH_AUTOPILOT_TIME_TEMP_ACTION) =
+                nowMs + 160;
+          }
+        }
+      }
+    }
+  }
 
   // Stop drivers from snapping into reverse while waiting at red traffic lights
   uint8_t &tempAct = FieldAt<uint8_t>(veh, OFF_VEH_AUTOPILOT_TEMP_ACTION);
