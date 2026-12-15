@@ -30,6 +30,7 @@ $APOC_LEVEL = 0
 $CarMissionDone = 0
 $Intro_Passed = 0
 $SprayShop_Active = 0
+Game.SetFreeResprays(True)
 TIMERA = 10000
 wait 0
 
@@ -155,7 +156,6 @@ then
 end
 if $SprayShop_Active == 1
 then
-    Game.SetFreeResprays(False)
     Blip.Remove($SprayShopIND)
     $SprayShop_Active = 0
 end
@@ -357,7 +357,11 @@ while PlayerNotInCar == 1
 end
 
 :INIT_Safehouse
-if $SprayShop_Active == 0
+Car.GetHealth($Chrysler, CarHealth)
+if and
+    $SprayShop_Active == 0
+    CarHealth >= 750
+    not Player.IsWantedLevelGreater($player, 0)
 then
     if Destination == 0
     then
@@ -404,12 +408,18 @@ while true
         end
 
         Car.GetHealth($Chrysler, CarHealth)
-        if CarHealth < 750
+        if or
+            CarHealth < 750
+            Player.IsWantedLevelGreater($player, 0)
         then
             if $SprayShop_Active == 0
             then
-                Text.PrintSoon('JM1_4', 5000, 1) // You're trashing the vehicle! Get it repaired!
-                Game.SetFreeResprays(True)
+                if CarHealth < 750
+                then
+                    Text.PrintSoon('JM1_4', 5000, 1) // You're trashing the vehicle! Get it repaired!
+                else
+                    Text.PrintSoon('SPRYCOP', 5000, 1) // Lose the cops! Respray your car at the Pay 'n' Spray to clear your wanted level.
+                end
                 if not Destination == 0
                 then
                     Blip.Remove(Destination)
@@ -425,11 +435,12 @@ while true
             end
         end
 
-        if CarHealth == 1000
+        if and
+            CarHealth >= 750
+            not Player.IsWantedLevelGreater($player, 0)
         then
             if $SprayShop_Active == 1
             then
-                Game.SetFreeResprays(False)
                 Blip.Remove($SprayShopIND)
                 Destination = Blip.AddForCoord(1419.15, -194.40, 49.74)
                 SafehouseSphere = Sphere.Create(1419.15, -194.40, 49.74, 3.0)
@@ -644,9 +655,9 @@ then
     Blip.Remove($CarDealerBlip)
     $CarDealerBlip = 0
 end
+Game.SetFreeResprays(False)
 if $SprayShop_Active == 1
 then
-    Game.SetFreeResprays(False)
     Blip.Remove($SprayShopIND)
     $SprayShop_Active = 0
 end
@@ -729,6 +740,7 @@ Text.PrintHelp('POLEH')
 wait 5000
 
 Stat.RegisterMissionPassed('MIS0NAM')
+Game.SetFreeResprays(False)
 Mission.Finish()
 $APOC_LEVEL = 1
 $Intro_Passed = 1

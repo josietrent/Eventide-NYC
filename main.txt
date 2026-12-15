@@ -339,10 +339,10 @@ end
 gosub @ColdOpen_WaitUntil
 if 1@ == 0
 then
-    Text.Print('INTN04', 4200, 1)
+    Text.Print('INTN04', 6500, 1)
 end
 
-0@ = 88000
+0@ = 90500
 gosub @ColdOpen_WaitUntil
 
 stop_audio_stream_1channel
@@ -356,6 +356,7 @@ end
 Hud.SwitchWidescreen(False)
 Streaming.LoadScene(-1142.00, 328.00, 3.41)
 Camera.RestoreJumpcut()
+Player.SetControl($player, True)
 Camera.DoFade(800, Fade.In)
 while Camera.GetFadingStatus()
     wait 0
@@ -371,7 +372,6 @@ start_new_script @Packing // fudge 😏😈
 start_new_script @Barrier
 
 Text.Print('FINDCAR', 5000, 1)
-Player.SetControl($player, True)
 $ColdOpenDone = 1
 // Terminate the main initialization thread cleanly now that setup is complete
 
