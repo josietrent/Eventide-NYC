@@ -396,7 +396,6 @@ $Chrysler = Car.Create(#MAFIA, -1183.70, 312.83, 3.43)
 Car.SetHeading($Chrysler, 180.0)
 $MissionTriggerBlip = Blip.AddForCar($Chrysler)
 Blip.ChangeColor($MissionTriggerBlip, BlipColor.Yellow)
-$MissionTriggerSphere = Sphere.Create(774.45, -880.88, 14.74, 3.0)
 return
 
 :ColdOpen_WaitUntil
@@ -512,7 +511,6 @@ else
     $OnCarMission = 0
     $Intro_Passed = 0
     $MissionTriggerBlip = Blip.AddForCoord(774.45, -880.88, 14.74)
-    $MissionTriggerSphere = Sphere.Create(774.45, -880.88, 14.74, 3.0)
     goto @Driving_Loop
 end
 
