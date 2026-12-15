@@ -26,7 +26,7 @@ import type { RouteHooks, TerrainField } from "./ns/terrain.ts";
 import type { CleanTunnel } from "./north-tunnels.ts";
 
 export const DIRT_BRANCH_KNOTS: Vec3[] = [
-  [-804.00, 586.50, 124.40],
+  [-802.80, 588.80, 124.00],
   [-799.50, 595.00, 123.00],
   [-803.00, 608.00, 120.50],
   [-808.50, 625.00, 119.20],

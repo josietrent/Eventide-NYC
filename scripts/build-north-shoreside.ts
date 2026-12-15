@@ -2473,7 +2473,9 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
           Math.hypot(verts[t.b][0] - verts[t.c][0], verts[t.b][1] - verts[t.c][1]),
           Math.hypot(verts[t.c][0] - verts[t.a][0], verts[t.c][1] - verts[t.a][1]),
         );
-        if (maxEdge > 4.0 && closestDirtTrenchHit(cx, cy).dist < 14.0 + maxEdge * 0.6) {
+        const nearTJunc = Math.hypot(cx - -800.0, cy - 590.0) < 22.0;
+        if ((maxEdge > 4.0 && closestDirtTrenchHit(cx, cy).dist < 14.0 + maxEdge * 0.6) ||
+            (nearTJunc && maxEdge > 3.0)) {
           splitPosEdges.add(qPosEdge(verts[t.a], verts[t.b]));
           splitPosEdges.add(qPosEdge(verts[t.b], verts[t.c]));
           splitPosEdges.add(qPosEdge(verts[t.c], verts[t.a]));
@@ -2524,12 +2526,14 @@ export async function buildNorthShoreside(repoDir: string): Promise<{
       const wy = verts[i][1] + origin[1];
       const wz = verts[i][2] + origin[2];
       const hit = closestDirtTrenchHit(wx, wy);
+      const nearTJunc = Math.hypot(wx - -800.0, wy - 590.0) < 22.0;
+      const shoulderDrop = nearTJunc && hit.dist >= 2.5 ? 0.02 : 0.30;
       if (hit.dist < 5.0) {
-        verts[i][2] = (hit.z - 0.30) - origin[2];
+        verts[i][2] = (hit.z - shoulderDrop) - origin[2];
       } else if (hit.dist < 13.0) {
         const s = (hit.dist - 5.0) / 8.0;
         const w = s * s * (3.0 - 2.0 * s);
-        verts[i][2] = lerp(hit.z - 0.30, wz, w) - origin[2];
+        verts[i][2] = lerp(hit.z - shoulderDrop, wz, w) - origin[2];
       }
     }
 
