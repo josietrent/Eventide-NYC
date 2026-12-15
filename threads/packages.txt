@@ -25,6 +25,7 @@ $Reward8Given = 0
 $Reward9Given = 0
 $Reward10Given = 0
 $Reward11Given = 0
+$RewardMansionHeli = 0
 start_new_script @PackageToggle
 terminate_this_script
 
@@ -158,6 +159,17 @@ while true
             Pickup.CreateWithAmmo(#GRENADE, PickupType.OnStreet, 30, 1454.61, -164.78, 55.40, 7@)
             Pickup.CreateWithAmmo(#GRENADE, PickupType.OnStreet, 30, 529.35, -629.40, 16.40, 7@)
             Pickup.CreateWithAmmo(#GRENADE, PickupType.OnStreet, 30, -394.25, 322.35, 62.92, 7@)
+        end
+    end
+
+    if $Packages >= 70
+    then
+        if $RewardMansionHeli == 0
+        then
+            $RewardMansionHeli = 1
+            Stat.PlayerMadeProgress(1)
+            Pager.AddMessage('PACK70', 140, 2, 0)
+            CarGenerator.Switch($MansionHeliGen, 101)
         end
     end
 

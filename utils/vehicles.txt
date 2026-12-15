@@ -108,4 +108,12 @@ CarGenerator.Switch(5@, 101)
 5@ = CarGenerator.Create(739.50, 1174.00, 190.50, 270.0, #AMBULAN, -1, -1, False, 40, 30, 0, 10000)
 CarGenerator.Switch(5@, 101)
 
+// Flat clearing beside Shoreside dirt road
+5@ = CarGenerator.Create(-834.96, 644.66, 121.80, 0.0, 152, -1, -1, False, 0, 0, 0, 10000)
+CarGenerator.Switch(5@, 101)
+
+// 70-package reward Maverick behind the Mansion (switched on in threads/packages.txt)
+$MansionHeliGen = CarGenerator.Create(1531.70, -195.96, 56.20, 270.0, 152, -1, -1, False, 0, 0, 0, 10000)
+CarGenerator.Switch($MansionHeliGen, 0)
+
 {$INCLUDE lot_cars.txt}

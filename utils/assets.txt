@@ -92,6 +92,7 @@ $ShotgunBlipRES = 0
 5@ = Pickup.Create(#BAT, PickupType.OnStreet, -1209.23, -96.58, 59.98)
 5@ = Pickup.CreateWithAmmo(#AK47, PickupType.OnStreet, 150, -1194.69, -8.04, 59.80)
 $AK47RoofRESBlip = 0
+5@ = Pickup.Create(#BRIBE, PickupType.OnStreet, 46.49, 190.88, 5.45)
 wait 0
 
 {$INCLUDE zones.txt}
