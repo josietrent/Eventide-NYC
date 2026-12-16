@@ -5,14 +5,14 @@
  * pagoda (`new_chinaawning`) and fish/market stalls (`fishstall03`, `fishstall04`):
  *  - data/models/gta3.img/china2chr.txd        (charred awning/wood textures)
  *  - data/models/gta3.img/fishm_chr.txd        (charred stall/seafood/sign textures)
- *  - data/models/gta3.img/chn_awning_chr.dff   (ID 3198)
- *  - data/models/gta3.img/fishstall3_chr.dff   (ID 3199)
- *  - data/models/gta3.img/fishstall4_chr.dff   (ID 3200)
- *  - data/models/gta3.img/fishstall4_des.dff   (ID 3201 - collapsed/destroyed stall)
+ *  - data/models/gta3.img/chn_awning_chr.dff   (ID 3209)
+ *  - data/models/gta3.img/fishstall3_chr.dff   (ID 3210)
+ *  - data/models/gta3.img/fishstall4_chr.dff   (ID 3211)
+ *  - data/models/gta3.img/fishstall4_des.dff   (ID 3212 - collapsed/destroyed stall)
  *  - data/models/coll/indust.col               (idempotent COLL entry for chn_awning_chr)
- *  - data/models/coll/generic.col              (idempotent COLL entries for 3199..3201)
- *  - data/maps/industsw/industsw.ide           (registers 3198)
- *  - data/maps/generic.IDE                     (registers 3199..3201)
+ *  - data/models/coll/generic.col              (idempotent COLL entries for 3210..3212)
+ *  - data/maps/industsw/industsw.ide           (registers 3209)
+ *  - data/maps/generic.IDE                     (registers 3210..3212)
  */
 
 import { join } from "@std/path";
@@ -91,7 +91,6 @@ function decodeRw33Txd(txd: Uint8Array, wantedNames: Set<string>): DecodedTex[] 
     let anyTransparent = false;
 
     if ((fmt & 0x2000) !== 0 && bpp === 8) {
-      // PAL8: 256-entry RGBA palette (1024 bytes), then uint32 dataSize + indices
       const pal = txd.subarray(pixOff, pixOff + 1024);
       pixOff += 1024;
       pixOff += 4; // skip mip0 size
@@ -160,7 +159,6 @@ function charTexture(tex: DecodedTex, seed: number): TxdTextureInput {
       const b = tex.rgba[idx + 2];
       const a = tex.rgba[idx + 3];
 
-      // Multi-octave soot blotches + vertical smoke streaks + edge charring
       const n1 = smoothNoise((x / tex.width) * 6.0, (y / tex.height) * 6.0, seed);
       const n2 = smoothNoise((x / tex.width) * 14.0, (y / tex.height) * 14.0, seed + 17);
       const edgeDist = Math.min(
@@ -172,7 +170,6 @@ function charTexture(tex: DecodedTex, seed: number): TxdTextureInput {
       const edgeChar = Math.max(0, 1 - edgeDist / 0.18);
       const soot = Math.min(1, 0.45 + 0.45 * n1 + 0.25 * n2 + 0.35 * edgeChar);
 
-      // Desaturate toward warm charcoal/ash while keeping faint underlying detail
       const lum = 0.299 * r + 0.587 * g + 0.114 * b;
       const baseR = r * 0.35 + lum * 0.65;
       const baseG = g * 0.30 + lum * 0.60;
@@ -194,10 +191,6 @@ function charTexture(tex: DecodedTex, seed: number): TxdTextureInput {
   };
 }
 
-/**
- * Walks an RW DFF buffer and transforms Geometry struct vertices/prelit colors
- * in-place on a copy.
- */
 function transformDff(
   src: Uint8Array,
   opts: { darkenPrelit: number; collapseStall?: boolean },
@@ -213,7 +206,6 @@ function transformDff(
       const bodyStart = p + 12;
       const bodyEnd = Math.min(end, bodyStart + size);
       if (type === 0x0f && bodyStart + 12 <= bodyEnd) {
-        // Geometry chunk: first child is 0x01 Struct
         const sType = dv.getUint32(bodyStart, true);
         const sSize = dv.getUint32(bodyStart + 4, true);
         if (sType === 0x01 && bodyStart + 12 + 16 <= bodyStart + 12 + sSize) {
@@ -221,16 +213,7 @@ function transformDff(
           const flags = dv.getUint32(s, true);
           const numTris = dv.getUint32(s + 4, true);
           const numVerts = dv.getUint32(s + 8, true);
-          let cur = s + 16;
-          // Note: RW 3.1/3.3 pre-lighting & surface props
-          // flags & 0x01 = tristrip, 0x02 = positions, 0x04 = texCoords, 0x08 = prelit,
-          // 0x10 = normals, 0x20 = light, 0x40 = modulateMatColor, 0x80 = texCoords2
-          const ver = dv.getUint32(p + 8, true);
-          if (ver < 0x1400ffff && ver !== 0x00000310) {
-            cur += 12; // surfaceProperties (ambient, specular, diffuse) in RW 3.1..3.3 if not 0x310? Wait: check 0x310 vs 0x800ffff
-          }
-          // Safer: in GTA III DFFs (0x310 or 0x800ffff), 12 bytes surfaceProperties is present in 0x310? Let's locate verts from end of struct!
-          // Struct contains: [header 16 + optional 12] + [prelit 4*V] + [uv 8*V * numSets] + [tris 8*T] + [16 boundingSphere] + [hasPos: 12*V] + [hasNormals: 12*V]
+
           const hasPos = (flags & 0x02) !== 0;
           const hasNormals = (flags & 0x10) !== 0;
           const hasPrelit = (flags & 0x08) !== 0;
@@ -246,14 +229,11 @@ function transformDff(
                 let x = dv.getFloat32(vo, true);
                 let y = dv.getFloat32(vo + 4, true);
                 let z = dv.getFloat32(vo + 8, true);
-                // Collapse upper canopy frame (> 0.25m) inward & down onto the stall,
-                // and tilt/crush one end of the stall table so it looks wrecked & burnt.
                 if (z > 0.25) {
                   z = 0.05 + (z - 0.25) * 0.18 + x * 0.14;
                   x *= 0.86;
                   y += 0.22;
                 } else if (z > -0.45) {
-                  // Table deck: sag & tilt toward +x / -z
                   z -= 0.12 + Math.max(0, x) * 0.18;
                 }
                 dv.setFloat32(vo, x, true);
@@ -335,7 +315,6 @@ function upsertColEntry(
   const cdv = new DataView(cloned.buffer, cloned.byteOffset, cloned.byteLength);
   cdv.setUint16(30, newModelId, true);
   if (flattenZ !== undefined) {
-    // Clamp maxZ in bounding box + COL boxes/verts so collapsed stall matches visual height
     const maxZ = cdv.getFloat32(68, true);
     if (maxZ > flattenZ) cdv.setFloat32(68, flattenZ, true);
     let p = 8 + 24 + 40;
@@ -453,32 +432,37 @@ export async function buildCharredChinatown(repoDir = Deno.cwd()) {
     transformDff(stall4Dff, { darkenPrelit: 0.30, collapseStall: true }),
   );
 
-  // 3. COL entries
+  // 3. COL entries (IDs 3209..3212 to avoid colliding with North Shoreside 3198..3208)
   upsertColEntry(
     join(outCollDir, "indust.col"),
     join(gta3Dir, "models", "coll", "indust.col"),
     "new_chinaawning",
     "chn_awning_chr",
-    3198,
+    3209,
   );
   const baseGenericCol = join(gta3Dir, "models", "coll", "generic.col");
   const outGenericCol = join(outCollDir, "generic.col");
-  upsertColEntry(outGenericCol, baseGenericCol, "fishstall03", "fishstall3_chr", 3199);
-  upsertColEntry(outGenericCol, baseGenericCol, "fishstall04", "fishstall4_chr", 3200);
-  upsertColEntry(outGenericCol, baseGenericCol, "fishstall04", "fishstall4_des", 3201, 0.25);
+  upsertColEntry(outGenericCol, baseGenericCol, "fishstall03", "fishstall3_chr", 3210);
+  upsertColEntry(outGenericCol, baseGenericCol, "fishstall04", "fishstall4_chr", 3211);
+  upsertColEntry(outGenericCol, baseGenericCol, "fishstall04", "fishstall4_des", 3212, 0.25);
 
-  // 4. IDE entries
-  upsertIdeEntry(
-    join(repoDir, "data", "maps", "industsw", "industsw.ide"),
-    3198,
-    "3198, chn_awning_chr, china2chr, 1, 95, 0",
-  );
-  const genericIde = join(repoDir, "data", "maps", "generic.IDE");
-  upsertIdeEntry(genericIde, 3199, "3199, fishstall3_chr, fishm_chr, 2, 46, 46, 0");
-  upsertIdeEntry(genericIde, 3200, "3200, fishstall4_chr, fishm_chr, 2, 46, 46, 0");
-  upsertIdeEntry(genericIde, 3201, "3201, fishstall4_des, fishm_chr, 2, 46, 46, 0");
+  // 4. IDE entries (all four registered in generic.IDE)
+    const industswIde = join(repoDir, "data", "maps", "industsw", "industsw.ide");
+    try {
+      const cleanedIndustsw = Deno.readTextFileSync(industswIde)
+        .split(/\r?\n/)
+        .filter((l) => !l.trim().startsWith("3198,") && !l.trim().startsWith("3209,"))
+        .join("\r\n");
+      Deno.writeTextFileSync(industswIde, cleanedIndustsw);
+    } catch { /* ignore if industsw.ide isn't in repo */ }
 
-  console.log("✅ Built charred Chinatown assets (3198..3201)");
+    const genericIde = join(repoDir, "data", "maps", "generic.IDE");
+    upsertIdeEntry(genericIde, 3209, "3209, chn_awning_chr, china2chr, 1, 95, 0");
+    upsertIdeEntry(genericIde, 3210, "3210, fishstall3_chr, fishm_chr, 1, 46, 0");
+    upsertIdeEntry(genericIde, 3211, "3211, fishstall4_chr, fishm_chr, 1, 46, 0");
+    upsertIdeEntry(genericIde, 3212, "3212, fishstall4_des, fishm_chr, 1, 46, 0");
+
+    console.log("✅ Built charred Chinatown assets (3209..3212) in generic.IDE");
 }
 
 if (import.meta.main) {
