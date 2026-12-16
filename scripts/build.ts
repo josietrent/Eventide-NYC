@@ -27,6 +27,8 @@ import { buildPentorSkin } from "./build-pentor-skin.ts";
 import { buildReinhardtSkin } from "./build-reinhardt-skin.ts";
 import { buildMarieSkin } from "./build-marie-skin.ts";
 import { buildSpeedSigns } from "./build-speed-signs.ts";
+import { buildCharredChinatown } from "./build-charred-chinatown.ts";
+import { buildIndustColFixes } from "./build-indust-col-fixes.ts";
 import { buildCliffAccess } from "./build-cliff-access.ts";
 import { buildPicnicStairs } from "./build-picnic-stairs.ts";
 import { buildNorthShoreside } from "./build-north-shoreside.ts";
@@ -1602,6 +1604,47 @@ if (shouldRun(18, "map") || shouldRun(20, "models")) {
     say.pass(
       "Generated wtok_antenna.dff, LOD_wtokant.dff, wtok_antenna.txd, industSW.col, industsw.ide & industSW.ipl",
     );
+  }
+
+  const charredScript = join(cwd, "scripts", "build-charred-chinatown.ts");
+  const charredOutputs = [
+    join(cwd, "data", "models", "gta3.img", "china2chr.txd"),
+    join(cwd, "data", "models", "gta3.img", "fishm_chr.txd"),
+    join(cwd, "data", "models", "gta3.img", "chn_awning_chr.dff"),
+    join(cwd, "data", "models", "gta3.img", "fishstall3_chr.dff"),
+    join(cwd, "data", "models", "gta3.img", "fishstall4_chr.dff"),
+    join(cwd, "data", "models", "gta3.img", "fishstall4_des.dff"),
+    join(cwd, "data", "models", "coll", "indust.col"),
+    join(cwd, "data", "models", "coll", "generic.col"),
+    join(cwd, "data", "maps", "industsw", "industsw.ide"),
+    join(cwd, "data", "maps", "generic.IDE"),
+  ];
+  const charredHash = await sha256(await Deno.readFile(charredScript));
+  if (
+    forceArg ||
+    rebuiltSpeedSigns ||
+    !(await allExist(charredOutputs)) ||
+    hashCache[charredScript] !== charredHash
+  ) {
+    say.heading("Generating post-Ashes charred Chinatown Square assets...");
+    await buildCharredChinatown(cwd);
+    await saveHash(charredScript, charredHash);
+    say.pass(
+      "Generated china2chr.txd, fishm_chr.txd, chn_awning_chr/fishstall*_chr/des.dff, COLs & IDEs",
+    );
+  }
+
+  const industColScript = join(cwd, "scripts", "build-indust-col-fixes.ts");
+  const industColHash = await sha256(await Deno.readFile(industColScript));
+  if (
+    forceArg ||
+    rebuiltSpeedSigns ||
+    hashCache[industColScript] !== industColHash
+  ) {
+    say.heading("Applying indust.col collision fixes...");
+    await buildIndustColFixes(cwd);
+    await saveHash(industColScript, industColHash);
+    say.pass("Patched indhibuild9 slanted steel roof collision in indust.col");
   }
 
   const hepburnRoadScript = join(cwd, "scripts", "build-hepburn-dirt-road.ts");
