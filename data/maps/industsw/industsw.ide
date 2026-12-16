@@ -127,6 +127,7 @@ objs
 855, indhelix_barrier, indbar, 1, 100, 0
 856, wtok_antenna, wtok_antenna, 1, 299, 4
 857, LOD_wtokant, wtok_antenna, 1, 1500, 4
+3198, chn_awning_chr, china2chr, 1, 95, 0
 end
 tobj
 end
