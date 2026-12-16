@@ -307,7 +307,19 @@ while true
                                             then
                                                 Text.PrintWithNumberNow('POLE9', payout, 2500, 1)
                                             else
-                                                Text.PrintWithNumberNow('POLE1', payout, 2500, 1)
+                                                if modelId == 1398 // parkbench1
+                                                then
+                                                    Text.PrintWithNumberNow('POLE11', payout, 2500, 1)
+                                                else
+                                                    if or
+                                                        modelId == 1347 // bin1
+                                                        modelId == 1356 // wastebin
+                                                    then
+                                                        Text.PrintWithNumberNow('POLE12', payout, 2500, 1)
+                                                    else
+                                                        Text.PrintWithNumberNow('POLE1', payout, 2500, 1)
+                                                    end
+                                                end
                                             end
                                         end
                                     end

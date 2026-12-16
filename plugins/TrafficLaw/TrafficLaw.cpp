@@ -27,6 +27,12 @@ constexpr uintptr_t ADDR_BIG_BLD_FOR_TREAD =
     0x8F1B8C; // aPointersToBigBuildingsForTreadables
 constexpr uintptr_t ADDR_BUILDING_POOL_PTR =
     0x8F2C04;                                      // CPools::ms_pBuildingPool
+constexpr uintptr_t ADDR_DUMMY_POOL_PTR = 0x8F2C18; // CPools::ms_pDummyPool
+constexpr uintptr_t ADDR_STREAMING_REQUEST_MODEL = 0x407EA0;
+constexpr uintptr_t ADDR_STREAMING_INFO = 0x6C7090;
+constexpr size_t STREAMING_INFO_STRIDE = 20;
+constexpr size_t DUMMY_POOL_STRIDE = 0x70;
+constexpr size_t OFF_ENTITY_RW_OBJECT = 0x4C;
 constexpr uintptr_t ADDR_PED_POOL_PTR = 0x8F2C60;  // CPools::ms_pPedPool
 constexpr uintptr_t ADDR_RS_MAX_WIDTH = 0x8F436C;  // RsGlobal.maximumWidth
 constexpr uintptr_t ADDR_RS_MAX_HEIGHT = 0x8F4370; // RsGlobal.maximumHeight
@@ -251,6 +257,7 @@ constexpr int16_t MI_MAILBOX1 = 2359;
 constexpr size_t SLOT_ENDGAME = 4990;
 constexpr size_t SLOT_ON_MISSION = 5002;
 constexpr size_t SLOT_INTRO_PASSED = 5005;
+constexpr size_t SLOT_ASHES_DONE = 5114;
 constexpr size_t SLOT_POLE_TOTAL = 5146;
 constexpr size_t SLOT_POLE_LAST_MODEL = 5147;
 constexpr size_t SLOT_POLE_ENABLED = 5148;
@@ -2695,6 +2702,8 @@ bool __fastcall Hook_ApplyCollision(void *self, uintptr_t, void *entityB,
           }
         } else if ((IsTargetPoleModel(propModel) ||
                     propModel == MI_FIRE_HYDRANT ||
+                    propModel == MI_PARKBENCH1 || propModel == MI_BIN1 ||
+                    propModel == MI_WASTEBIN ||
                     IsHighPenaltyPropModel(propModel) ||
                     IsFenceModel(propModel) || IsGuardrailModel(propModel)) &&
                    *ScriptGlobalPtr(SLOT_POLE_ENABLED) != POLE_MODE_DISABLED) {
@@ -2777,12 +2786,110 @@ void __fastcall Hook_PedCalculateNewVelocity(void *self, uintptr_t) {
   g_origPedCalcNewVel(self);
 }
 
+void UpdateChinatownArsonSwap() {
+  static int32_t s_appliedState = -1;
+  const int32_t ashesDone = (*ScriptGlobalPtr(SLOT_ASHES_DONE) != 0) ? 1 : 0;
+
+  constexpr int16_t MI_AWNING_ORIG = 735;
+  constexpr int16_t MI_STALL4_ORIG = 1401;
+  constexpr int16_t MI_STALL3_ORIG = 1407;
+  constexpr int16_t MI_AWNING_CHAR = 3198;
+  constexpr int16_t MI_STALL3_CHAR = 3199;
+  constexpr int16_t MI_STALL4_CHAR = 3200;
+  constexpr int16_t MI_STALL4_DEST = 3201;
+
+  if (ashesDone == 1) {
+    using RequestModelFn = void(__cdecl *)(int32_t, int32_t);
+    auto requestModel =
+        reinterpret_cast<RequestModelFn>(ADDR_STREAMING_REQUEST_MODEL);
+    bool allLoaded = true;
+    for (int32_t id :
+         {static_cast<int32_t>(MI_AWNING_CHAR),
+          static_cast<int32_t>(MI_STALL3_CHAR),
+          static_cast<int32_t>(MI_STALL4_CHAR),
+          static_cast<int32_t>(MI_STALL4_DEST)}) {
+      const uint8_t state = *reinterpret_cast<const uint8_t *>(
+          ADDR_STREAMING_INFO + static_cast<size_t>(id) * STREAMING_INFO_STRIDE);
+      if (state != 1) {
+        requestModel(id, 0x16);
+        allLoaded = false;
+      }
+    }
+    if (!allLoaded) {
+      return;
+    }
+  }
+
+  if (s_appliedState == ashesDone) {
+    return;
+  }
+
+  auto swapPool = [&](uintptr_t poolPtrAddr, size_t stride, bool isBuilding) {
+    const uintptr_t pool = *reinterpret_cast<const uintptr_t *>(poolPtrAddr);
+    if (!pool) {
+      return;
+    }
+    const uintptr_t objectsBase = FieldAt<uintptr_t>(
+        reinterpret_cast<const void *>(pool), OFF_POOL_OBJECTS);
+    const uint8_t *byteMap = FieldAt<const uint8_t *>(
+        reinterpret_cast<const void *>(pool), OFF_POOL_BYTEMAP);
+    const int32_t poolSize = FieldAt<int32_t>(
+        reinterpret_cast<const void *>(pool), OFF_POOL_SIZE);
+    if (!objectsBase || !byteMap || poolSize <= 0) {
+      return;
+    }
+    for (int32_t i = 0; i < poolSize; ++i) {
+      if ((byteMap[i] & 0x80) != 0) {
+        continue;
+      }
+      void *ent = reinterpret_cast<void *>(objectsBase +
+                                           static_cast<size_t>(i) * stride);
+      const Vec3 pos = GetEntityPos(ent);
+      if (pos.x < 968.0f || pos.x > 988.0f || pos.y < -690.0f ||
+          pos.y > -672.0f) {
+        continue;
+      }
+      if (FieldAt<uintptr_t>(ent, OFF_ENTITY_RW_OBJECT) != 0) {
+        // Defer swap while entity is actively streamed in view so RW clump
+        // never mismatches its model index.
+        return;
+      }
+      int16_t &mi = FieldAt<int16_t>(ent, OFF_ENTITY_MODEL_INDEX);
+      if (ashesDone == 1) {
+        if (isBuilding && mi == MI_AWNING_ORIG) {
+          mi = MI_AWNING_CHAR;
+        } else if (!isBuilding && mi == MI_STALL3_ORIG) {
+          mi = MI_STALL3_CHAR;
+        } else if (!isBuilding && mi == MI_STALL4_ORIG) {
+          const float dx = pos.x - 980.1f;
+          const float dy = pos.y - (-683.814f);
+          mi = (dx * dx + dy * dy < 4.0f) ? MI_STALL4_DEST : MI_STALL4_CHAR;
+        }
+      } else {
+        if (isBuilding && mi == MI_AWNING_CHAR) {
+          mi = MI_AWNING_ORIG;
+        } else if (!isBuilding && mi == MI_STALL3_CHAR) {
+          mi = MI_STALL3_ORIG;
+        } else if (!isBuilding &&
+                   (mi == MI_STALL4_CHAR || mi == MI_STALL4_DEST)) {
+          mi = MI_STALL4_ORIG;
+        }
+      }
+    }
+  };
+
+  swapPool(ADDR_BUILDING_POOL_PTR, BUILDING_POOL_STRIDE, true);
+  swapPool(ADDR_DUMMY_POOL_PTR, DUMMY_POOL_STRIDE, false);
+  s_appliedState = ashesDone;
+}
+
 void __cdecl Hook_ScriptsProcess() {
   g_origScriptsProcess();
   const uint32_t nowMs = TimeMs();
   PruneTrackedState(nowMs);
   UpdateToggleHotkey(nowMs);
   UpdateTrafficLaw(nowMs);
+  UpdateChinatownArsonSwap();
 }
 
 void InstallDeferredHooks() {

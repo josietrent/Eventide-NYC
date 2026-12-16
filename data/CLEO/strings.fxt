@@ -327,6 +327,8 @@ POLE7	No Parking sign down! ~g~+$~1~
 POLE8	Mailbox down! ~g~+$~1~
 POLE9	Guardrail down! ~g~+$~1~
 POLE10	Fence down! ~g~+$~1~
+POLE11	Park bench down! ~g~+$~1~
+POLE12	Trashcan down! ~g~+$~1~
 POLEC	~y~Pole Combo x~1~! ~g~+$~1~
 TLAW1	~r~Property Damage! ~w~Cop saw hydrant hit - ~r~-$~1~
 TLAW2	~r~Property Damage! ~w~Cop saw pole destroyed - ~r~-$~1~
