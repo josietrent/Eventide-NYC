@@ -46,12 +46,12 @@ Player.SetControl($player, False)
 
 // Create Pentor at Marco's Bistro
 World.ClearArea(1219.74, -313.32, 29.95, 6.0, True)
-Luigi = Char.Create(PedType.Special, #SPECIAL01, 1219.74, -313.32, 29.95)
+Luigi = Char.Create(PedType.Special, #SPECIAL01, 1219.74, -313.32, 28.91)
 Char.SetObjNoObj(Luigi)
 Char.SetHeading(Luigi, 180.0)
 
 // Position player
-Player.SetCoordinates($player, 1219.74, -316.50, 29.95)
+Player.SetCoordinates($player, 1219.74, -316.50, 27.98)
 Player.SetHeading($player, 0.0)
 wait 0
 Char.SetHeading(Luigi, 180.0)

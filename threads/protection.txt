@@ -53,10 +53,10 @@ Player.SetControl($player, False)
 
 // Create Louie at the top of the stairs
 World.ClearArea(1219.74, -313.32, 29.95, 6.0, True)
-Luigi = Char.Create(PedType.Special, #SPECIAL01, 1219.74, -313.32, 29.95)
+Luigi = Char.Create(PedType.Special, #SPECIAL01, 1219.74, -313.32, 28.91)
 
 // Position the player out of sight before fading in
-Player.SetCoordinates($player, 1207.98, -325.48, 26.07)
+Player.SetCoordinates($player, 1207.98, -325.48, 25.03)
 
 // Set up the initial camera overview at the stairs
 Camera.SetFixedPosition(1219.81, -321.13, 35.46, 0.0, 0.0, 0.0)
@@ -176,7 +176,7 @@ Camera.DoFade(1500, Fade.Out)
 wait 1500
 World.ClearArea(1202.93, -426.60, 25.07, 6.0, True)
 World.ClearArea(1199.00, -440.00, 24.20, 6.0, True)
-Deadbeat = Char.Create(PedType.CivMale, #B_MAN1, 1202.93, -426.60, 25.07)
+Deadbeat = Char.Create(PedType.CivMale, #B_MAN1, 1202.93, -426.60, 23.88)
 Char.SetObjWaitOnFoot(Deadbeat)
 DeadbeatCar = Car.Create(#KURUMA, 1199.00, -440.00, 24.20)
 Car.SetHeading(DeadbeatCar, 180.0)
@@ -198,11 +198,11 @@ jump @Protection_Approach
 Text.ClearPrints()
 Camera.RestoreJumpcut()
 Hud.SwitchWidescreen(False)
-Player.SetCoordinates($player, 1207.98, -325.48, 26.07)
+Player.SetCoordinates($player, 1207.98, -325.48, 25.03)
 Player.SetHeading($player, 269.0)
 if not Luigi == 0
 then
-    Char.SetCoordinates(Luigi, 1219.74, -325.69, 26.07)
+    Char.SetCoordinates(Luigi, 1219.74, -325.69, 25.07)
     Char.SetObjNoObj(Luigi)
     Char.SetHeading(Luigi, 89.0)
     wait 0
@@ -214,7 +214,7 @@ if Deadbeat == 0
 then
     World.ClearArea(1202.93, -426.60, 25.07, 6.0, True)
     World.ClearArea(1199.00, -440.00, 24.20, 6.0, True)
-    Deadbeat = Char.Create(PedType.CivMale, #B_MAN1, 1202.93, -426.60, 25.07)
+    Deadbeat = Char.Create(PedType.CivMale, #B_MAN1, 1202.93, -426.60, 23.88)
     Char.SetObjWaitOnFoot(Deadbeat)
     DeadbeatCar = Car.Create(#KURUMA, 1199.00, -440.00, 24.20)
     Car.SetHeading(DeadbeatCar, 180.0)
@@ -820,9 +820,9 @@ while true
         end
         Hud.SwitchWidescreen(True)
         World.ClearArea(1219.74, -325.69, 26.07, 4.0, True)
-        Player.SetCoordinates($player, 1207.98, -325.48, 26.07)
+        Player.SetCoordinates($player, 1207.98, -325.48, 25.03)
         Player.SetHeading($player, 269.0)
-        Char.SetCoordinates(Luigi, 1219.74, -325.69, 26.07)
+        Char.SetCoordinates(Luigi, 1219.74, -325.69, 25.07)
         Char.SetObjNoObj(Luigi)
         Char.SetHeading(Luigi, 89.0)
         wait 0
@@ -915,7 +915,7 @@ end
 
 :Protection_Success
 // Move the player a few units away after the fade out so Smuggle does not trigger immediately
-Player.SetCoordinates($player, 1207.98, -325.48, 26.07)
+Player.SetCoordinates($player, 1207.98, -325.48, 25.03)
 Player.SetHeading($player, 89.0)
 Camera.RestoreJumpcut()
 Hud.SwitchWidescreen(False)

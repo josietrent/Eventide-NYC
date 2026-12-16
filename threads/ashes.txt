@@ -148,7 +148,7 @@ end
 Streaming.UnloadSpecialCharacter(1)
 
 World.ClearArea(978.25, -51.00, 7.35, 8.0, True)
-Player.SetCoordinates($player, 976.50, -51.00, 7.35)
+Player.SetCoordinates($player, 976.50, -51.00, 6.28)
 Player.SetHeading($player, 270.0)
 Camera.RestoreJumpcut()
 Hud.SwitchWidescreen(False)
@@ -337,7 +337,7 @@ wait 600
 
 // Stage 2: Corner Reinhardt at Portland Harbor Warehouse Yard (industSE.ipl: warehouse1z / turnr5x50 / fire_hydrant at Z=14.86)
 World.ClearArea(1198.00, -972.00, 14.85, 18.0, True)
-Reinhardt = Char.Create(PedType.Gang3, #GANG05, 1198.00, -966.00, 14.85)
+Reinhardt = Char.Create(PedType.Gang3, #GANG05, 1198.00, -966.00, 14.07)
 Char.SetHeading(Reinhardt, 180.0)
 Char.SetHealth(Reinhardt, 100)
 Char.SetOnlyDamagedByPlayer(Reinhardt, True)
@@ -345,13 +345,13 @@ Char.GiveWeapon(Reinhardt, WeaponType.BaseballBat, 1)
 Char.SetCurrentWeapon(Reinhardt, WeaponType.BaseballBat)
 Char.SetObjWaitOnFoot(Reinhardt)
 
-Thug1 = Char.Create(PedType.Gang3, #GANG06, 1192.00, -972.00, 14.85)
+Thug1 = Char.Create(PedType.Gang3, #GANG06, 1192.00, -972.00, 13.93)
 Char.SetHeading(Thug1, 180.0)
 Char.GiveWeapon(Thug1, WeaponType.Pistol, 100)
 Char.SetCurrentWeapon(Thug1, WeaponType.Pistol)
 Char.SetObjWaitOnFoot(Thug1)
 
-Thug2 = Char.Create(PedType.Gang3, #GANG06, 1204.00, -972.00, 14.85)
+Thug2 = Char.Create(PedType.Gang3, #GANG06, 1204.00, -972.00, 14.04)
 Char.SetHeading(Thug2, 180.0)
 Char.GiveWeapon(Thug2, WeaponType.BaseballBat, 1)
 Char.SetCurrentWeapon(Thug2, WeaponType.BaseballBat)
@@ -442,13 +442,13 @@ end
 
 if Player.IsInAnyCar($player)
 then
-    Player.WarpFromCarToCoord($player, 1198.00, -973.00, 14.85)
+    Player.WarpFromCarToCoord($player, 1198.00, -973.00, 13.98)
 else
-    Player.SetCoordinates($player, 1198.00, -973.00, 14.85)
+    Player.SetCoordinates($player, 1198.00, -973.00, 13.98)
 end
 Player.SetHeading($player, 0.0)
 
-Char.SetCoordinates(Reinhardt, 1198.00, -970.50, 14.85)
+Char.SetCoordinates(Reinhardt, 1198.00, -970.50, 14.04)
 Char.SetObjNoObj(Reinhardt)
 Char.SetHeading(Reinhardt, 180.0)
 wait 0

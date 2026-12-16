@@ -289,9 +289,9 @@ wait 500
 
 if Player.IsInAnyCar($player)
 then
-    Player.WarpFromCarToCoord($player, 178.76, -300.27, 16.46)
+    Player.WarpFromCarToCoord($player, 178.76, -300.27, 15.43)
 else
-    Player.SetCoordinates($player, 178.76, -300.27, 16.46)
+    Player.SetCoordinates($player, 178.76, -300.27, 15.43)
 end
 
 wait 500

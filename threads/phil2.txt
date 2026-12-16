@@ -130,22 +130,22 @@ end
 
 // Spawn 4 patrolling #ARMY sentries inside Phil's yard (using crates/sandbags/warehouse as cover)
 World.ClearArea(135.00, 210.00, 11.50, 45.0, True)
-Guard1 = Char.Create(PedType.CivMale, #ARMY, 134.00, 180.00, 11.50)
+Guard1 = Char.Create(PedType.CivMale, #ARMY, 134.00, 180.00, 10.49)
 Char.SetHeading(Guard1, 90.0)
 Char.GiveWeapon(Guard1, WeaponType.M16, 200)
 0211: actor Guard1 walk_to 124.00 180.00
 
-Guard2 = Char.Create(PedType.CivMale, #ARMY, 124.00, 212.00, 11.50)
+Guard2 = Char.Create(PedType.CivMale, #ARMY, 124.00, 212.00, 10.49)
 Char.SetHeading(Guard2, 0.0)
 Char.GiveWeapon(Guard2, WeaponType.M16, 200)
 0211: actor Guard2 walk_to 124.00 234.00
 
-Guard3 = Char.Create(PedType.CivMale, #ARMY, 152.00, 202.00, 11.50)
+Guard3 = Char.Create(PedType.CivMale, #ARMY, 152.00, 202.00, 10.49)
 Char.SetHeading(Guard3, 270.0)
 Char.GiveWeapon(Guard3, WeaponType.Pistol, 120)
 0211: actor Guard3 walk_to 152.00 226.00
 
-Guard4 = Char.Create(PedType.CivMale, #ARMY, 146.00, 245.00, 11.50)
+Guard4 = Char.Create(PedType.CivMale, #ARMY, 146.00, 245.00, 10.49)
 Char.SetHeading(Guard4, 180.0)
 Char.GiveWeapon(Guard4, WeaponType.M16, 200)
 0211: actor Guard4 walk_to 128.00 245.00

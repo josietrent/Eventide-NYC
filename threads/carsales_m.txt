@@ -106,7 +106,7 @@ function RunSingleStageDeal(Model: int, CarX: float, CarY: float, CarZ: float, H
 
     if Mode == 2
     then
-        Stage = Char.Create(PedType.Gang1, #GANG01, 1333.50, -253.00, 49.63)
+        Stage = Char.Create(PedType.Gang1, #GANG01, 1333.50, -253.00, 48.63)
         Char.GiveWeapon(Stage, WeaponType.BaseballBat, 1)
         Char.SetObjWaitOnFoot(Stage)
         Streaming.MarkModelAsNoLongerNeeded(#GANG01)

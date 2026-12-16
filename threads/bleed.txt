@@ -166,7 +166,7 @@ end
 Streaming.UnloadSpecialCharacter(1)
 
 World.ClearArea(978.25, -51.00, 7.35, 8.0, True)
-Player.SetCoordinates($player, 976.50, -51.00, 7.35)
+Player.SetCoordinates($player, 976.50, -51.00, 6.28)
 Player.SetHeading($player, 270.0)
 Camera.RestoreJumpcut()
 Hud.SwitchWidescreen(False)

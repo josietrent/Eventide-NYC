@@ -84,7 +84,7 @@ wait 0
 Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(500, Fade.In)
 wait 500
-Marie = Char.Create(PedType.CivFemale, #SPECIAL01, 1119.10, -437.00, 19.97)
+Marie = Char.Create(PedType.CivFemale, #SPECIAL01, 1119.10, -437.00, 18.93)
 Char.SetObjWaitOnFoot(Marie)
 wait 250
 
@@ -301,7 +301,7 @@ while not Player.LocateAnyMeans3D($player, 933.66, -252.64, 4.50, 1.0, 1.0, 1.0,
         if
             not Char.LocateAnyMeans3D(Marie, 933.66, -255.65, 4.50, 10.0, 10.0, 10.0, False)
         then
-            Char.SetCoordinates(Marie, 933.66, -255.65, 4.50)
+            Char.SetCoordinates(Marie, 933.66, -255.65, 3.91)
         end
         wait 500
         Camera.DoFade(1000, Fade.In)
@@ -1036,7 +1036,7 @@ while true
             if
                 not Char.LocateAnyMeansCar3D(Marie, MyCar, 8.0, 8.0, 4.0, False)
             then
-                Char.SetCoordinates(Marie, 933.66, -255.65, 4.50)
+                Char.SetCoordinates(Marie, 933.66, -255.65, 3.91)
             end
             if
                 Car.IsStillAlive(MyCar)

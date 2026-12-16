@@ -50,14 +50,14 @@ while $BarrierIND == 1
 
         Text.Print('ASHE', 4500, 1)
 
-        MafiaThug = Char.Create(PedType.Gang1, #GANG01, 756.00, 171.50, -20.30)
+        MafiaThug = Char.Create(PedType.Gang1, #GANG01, 756.00, 171.50, -21.08)
         Char.SetHeading(MafiaThug, 270.0)
         Char.SetAccuracy(MafiaThug, 85)
         Char.GiveWeapon(MafiaThug, WeaponType.Chaingun, 999)
         Char.SetCurrentWeapon(MafiaThug, WeaponType.Chaingun)
         Char.SetObjKillCharAnyMeans(MafiaThug, $scplayer)
 
-        TriadThug = Char.Create(PedType.Gang2, #GANG03, 756.00, 178.50, -20.30)
+        TriadThug = Char.Create(PedType.Gang2, #GANG03, 756.00, 178.50, -21.08)
         Char.SetHeading(TriadThug, 270.0)
         Char.SetAccuracy(TriadThug, 85)
         Char.GiveWeapon(TriadThug, WeaponType.Chaingun, 999)
