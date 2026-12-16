@@ -248,9 +248,116 @@ function renderKingFrostiesSign(name: string): TxdTextureInput {
     if (y < 24 || y > 104) return [28, 128, 128]; // retro teal band
     return [246, 238, 218]; // warm cream marquee
   });
-  drawText(rgba, W, H, "KING OF", 64, 42, 2, 188, 34, 34);
-  drawText(rgba, W, H, "FROSTIES", 64, 64, 2, 26, 46, 58);
-  drawText(rgba, W, H, "BURGERS", 64, 88, 2, 28, 128, 128);
+  drawText(rgba, W, H, "KING OF", 64, 35, 2, 188, 34, 34);
+  drawText(rgba, W, H, "THE", 64, 50, 1, 188, 34, 34);
+  drawText(rgba, W, H, "FROSTIES", 64, 65, 2, 26, 46, 58);
+  drawText(rgba, W, H, "BURGERS", 64, 86, 2, 28, 128, 128);
+  return { name, width: W, height: H, rgba, opaque: true };
+}
+
+function renderTatteredUsaFlag(name: string): TxdTextureInput {
+  const W = 128;
+  const H = 128;
+  const rgba = new Uint8Array(W * H * 4);
+  // Irregular ragged holes + frayed fly-edge notches
+  const holes = [
+    { x: 34, y: 78, rx: 11, ry: 8 },
+    { x: 88, y: 42, rx: 14, ry: 10 },
+    { x: 64, y: 96, rx: 9, ry: 12 },
+    { x: 106, y: 84, rx: 10, ry: 9 },
+    { x: 24, y: 30, rx: 7, ry: 6 },
+  ];
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const idx = (y * W + x) * 4;
+      const stripe = Math.floor((y / H) * 13);
+      const inCanton = x < 54 && y < 70;
+      let r = 216, g = 210, b = 196; // weathered off-white
+      if (inCanton) {
+        r = 28; g = 46; b = 92;
+        const gx = (x - 6) % 9;
+        const gy = (y - 6) % 10;
+        if (x >= 6 && x < 50 && y >= 6 && y < 64 && Math.abs(gx - 4) + Math.abs(gy - 5) <= 2) {
+          r = 224; g = 220; b = 210;
+        }
+      } else if (stripe % 2 === 0) {
+        r = 164; g = 34; b = 36;
+      }
+
+      // Fabric weave + soot weathering
+      const wave = 0.88 + 0.12 * Math.sin(x * 0.18 + y * 0.08);
+      const grime = 0.82 + 0.18 * Math.sin(x * 0.37) * Math.cos(y * 0.29);
+      r = Math.round(r * wave * grime);
+      g = Math.round(g * wave * grime);
+      b = Math.round(b * wave * grime);
+
+      let alpha = 255;
+      // Ragged right/bottom edge tears
+      const edgeTatter = 122 - Math.abs(Math.sin(y * 0.23) * 8 + Math.cos(y * 0.51) * 5);
+      if (x > edgeTatter) alpha = 0;
+
+      for (const h of holes) {
+        const nx = (x - h.x) / h.rx;
+        const ny = (y - h.y) / h.ry;
+        const wobble = 0.22 * Math.sin(Math.atan2(ny, nx) * 5 + h.x);
+        const d = Math.sqrt(nx * nx + ny * ny) + wobble;
+        if (d < 0.85) {
+          alpha = 0;
+        } else if (d < 1.15) {
+          // Scorched/frayed dark rim around each hole
+          r = Math.round(r * 0.42);
+          g = Math.round(g * 0.38);
+          b = Math.round(b * 0.36);
+        }
+      }
+
+      rgba[idx] = r;
+      rgba[idx + 1] = g;
+      rgba[idx + 2] = b;
+      rgba[idx + 3] = alpha;
+    }
+  }
+  return { name, width: W, height: H, rgba, opaque: false };
+}
+
+function renderEventideDinerWindow(name: string): TxdTextureInput {
+  const W = 128;
+  const H = 128;
+  const rgba = new Uint8Array(W * H * 4);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const idx = (y * W + x) * 4;
+      // Dark interior bathed in sickly flickering violet light + creeping purple mould
+      const vGlow = Math.max(0, 1 - Math.hypot((x - 64) / 60, (y - 54) / 48));
+      const mouldNoise = Math.sin(x * 0.19) * Math.cos(y * 0.21) + 0.5 * Math.sin((x + y) * 0.31);
+      const isMould = y > 82 - mouldNoise * 16 || (x < 18 + mouldNoise * 8 && y > 48);
+
+      let r = Math.round(18 + 68 * vGlow);
+      let g = Math.round(12 + 24 * vGlow);
+      let b = Math.round(28 + 104 * vGlow);
+      if (isMould) {
+        const fuzz = 0.75 + 0.25 * Math.sin(x * 0.7 + y * 0.5);
+        r = Math.round(88 * fuzz);
+        g = Math.round(32 * fuzz);
+        b = Math.round(112 * fuzz);
+      }
+
+      // Shattered glass crack lines radiating from two impact points
+      for (const [cx, cy] of [[42, 46], [92, 68]]) {
+        const dx = x - cx, dy = y - cy;
+        const dist = Math.hypot(dx, dy);
+        const ang = Math.atan2(dy, dx);
+        if (dist < 42 && (Math.abs(Math.sin(ang * 7)) < 0.08 || (dist > 14 && dist < 16))) {
+          r = 180; g = 172; b = 198;
+        }
+      }
+
+      rgba[idx] = r;
+      rgba[idx + 1] = g;
+      rgba[idx + 2] = b;
+      rgba[idx + 3] = 255;
+    }
+  }
   return { name, width: W, height: H, rgba, opaque: true };
 }
 
@@ -282,8 +389,19 @@ function renderKingFrostiesCup(name: string): TxdTextureInput {
       }
     }
   }
-  drawText(rgba, W, H, "KING OF", 64, 68, 1, 188, 34, 34);
+  drawText(rgba, W, H, "KING OF THE", 64, 68, 1, 188, 34, 34);
   drawText(rgba, W, H, "FROSTIES", 64, 82, 2, 26, 46, 58);
+  // Dark amber resin oozing down from the top of the cone sign (Book Two)
+  for (let x = 0; x < W; x++) {
+    const dripLen = 14 + Math.round(16 * Math.abs(Math.sin(x * 0.17) * Math.cos(x * 0.07)));
+    for (let y = 0; y < dripLen && y < H; y++) {
+      const idx = (y * W + x) * 4;
+      const edge = (y > dripLen - 3) ? 0.75 : 1.0;
+      rgba[idx] = Math.round(122 * edge);
+      rgba[idx + 1] = Math.round(62 * edge);
+      rgba[idx + 2] = Math.round(14 * edge);
+    }
+  }
   return { name, width: W, height: H, rgba, opaque: true };
 }
 
@@ -338,6 +456,8 @@ export async function buildBurgerAssets() {
     ["noodles_64", renderKingFrostiesSign("noodles_64")],
     ["noodle_128", renderKingFrostiesSign("noodle_128")],
     ["neonbarsign01_64", renderKingFrostiesSign("neonbarsign01_64")],
+    ["usaflag", renderTatteredUsaFlag("USAflag")],
+    ["diner_window", renderEventideDinerWindow("diner_window")],
     [
       "diner1",
       {
@@ -345,10 +465,14 @@ export async function buildBurgerAssets() {
         width: 128,
         height: 128,
         opaque: true,
-        rgba: makeSolid(128, 128, (_x, y) => {
-          if (y >= 54 && y <= 66) return [188, 34, 34]; // classic red stripe
-          const lap = (y % 12) < 2 ? 0.90 : 1.0;
-          return [Math.round(238 * lap), Math.round(234 * lap), Math.round(224 * lap)]; // white clapboard
+        rgba: makeSolid(128, 128, (x, y) => {
+          const lap = (y % 12) < 2 ? 0.88 : 1.0;
+          const grime = 0.84 + 0.16 * Math.sin(x * 0.13) * Math.cos(y * 0.19);
+          // Purple Eventide mould creeping near bottom & amber resin streaks
+          const mould = y > 106 + Math.sin(x * 0.25) * 6;
+          if (mould) return [84, 34, 102];
+          if (y >= 54 && y <= 66) return [Math.round(156 * grime), 28, 28]; // weathered red stripe
+          return [Math.round(204 * lap * grime), Math.round(198 * lap * grime), Math.round(186 * lap * grime)];
         }),
       },
     ],
@@ -360,10 +484,14 @@ export async function buildBurgerAssets() {
         height: 128,
         opaque: true,
         rgba: makeSolid(128, 128, (x, y) => {
+          const grime = 0.82 + 0.18 * Math.sin(x * 0.21 + y * 0.11);
           if (y < 64) {
-            return Math.floor(x / 16) % 2 === 0 ? [196, 36, 36] : [244, 240, 232]; // red/white awning
+            const isRed = Math.floor(x / 16) % 2 === 0;
+            return isRed
+              ? [Math.round(162 * grime), 30, 30]
+              : [Math.round(206 * grime), Math.round(200 * grime), Math.round(190 * grime)];
           }
-          return [232, 228, 218];
+          return [Math.round(196 * grime), Math.round(190 * grime), Math.round(180 * grime)];
         }),
       },
     ],
@@ -375,8 +503,9 @@ export async function buildBurgerAssets() {
         height: 64,
         opaque: true,
         rgba: makeSolid(64, 64, (x, y) => {
-          const shingle = ((y % 8) < 2 || ((x + (y >> 3) * 8) % 16) < 2) ? 0.84 : 1.0;
-          return [Math.round(138 * shingle), Math.round(38 * shingle), Math.round(36 * shingle)];
+          const shingle = ((y % 8) < 2 || ((x + (y >> 3) * 8) % 16) < 2) ? 0.80 : 1.0;
+          const grime = 0.84 + 0.16 * Math.sin(x * 0.27) * Math.cos(y * 0.23);
+          return [Math.round(118 * shingle * grime), Math.round(32 * shingle * grime), Math.round(30 * shingle * grime)];
         }),
       },
     ],
