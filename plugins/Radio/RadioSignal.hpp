@@ -367,21 +367,15 @@ inline void ApplyUndergroundFade(float px, float py, float pz,
   const float depth =
       ComputeUndergroundDepth(px, py, pz, useStauntonTunnelSpline);
   if (depth > 0.0f) {
-    if (depth < kTunnelKnee) {
-      const float u = depth / kTunnelKnee;
-      *outProgGain *= (1.0f - u) * (1.0f - 0.25f * u);
-      *outStaticGain += 0.85f * (1.0f - (1.0f - u) * (1.0f - u));
-      if (*outStaticGain > 1.0f) {
-        *outStaticGain = 1.0f;
-      }
-    } else {
-      const float u = (depth - kTunnelKnee) / (1.0f - kTunnelKnee);
-      float staticAtKnee = *outStaticGain + 0.85f;
-      if (staticAtKnee > 1.0f) {
-        staticAtKnee = 1.0f;
-      }
-      *outProgGain = 0.0f;
-      *outStaticGain = staticAtKnee * (1.0f - u);
+    const float inv = 1.0f - depth;
+    const float t = 1.0f - inv * inv;
+    *outProgGain *= (1.0f - 0.85f * t);
+    const float targetStatic = 0.70f * t;
+    if (*outStaticGain < targetStatic) {
+      *outStaticGain = targetStatic;
+    }
+    if (*outStaticGain > 1.0f) {
+      *outStaticGain = 1.0f;
     }
   }
 }
@@ -2124,12 +2118,33 @@ void UpdateCustomRadioStreams() {
     musicVol = 127;
   }
 
+  const float camFadeAlpha = *reinterpret_cast<const float *>(
+      ADDR_THE_CAMERA + OFF_CAM_FADE_ALPHA);
+  const float camFadeScale = Clamp01(1.0f - camFadeAlpha / 255.0f);
+
   const bool wideScreen = (*reinterpret_cast<const uint8_t *>(
                                ADDR_THE_CAMERA + OFF_CAM_WIDESCREEN) != 0) &&
                           !IsPlayerWastedOrBusted();
+  static float s_wideScreenScale = 1.0f;
+  {
+    const float targetWs = wideScreen ? 0.0f : 1.0f;
+    const float wsStep = static_cast<float>(dt) / 300.0f;
+    if (s_wideScreenScale > targetWs) {
+      s_wideScreenScale -= wsStep;
+      if (s_wideScreenScale < targetWs) {
+        s_wideScreenScale = targetWs;
+      }
+    } else if (s_wideScreenScale < targetWs) {
+      s_wideScreenScale += wsStep;
+      if (s_wideScreenScale > targetWs) {
+        s_wideScreenScale = targetWs;
+      }
+    }
+  }
+
   float envScale = 1.0f;
   if (!frontendHeadPreview) {
-    envScale = wideScreen ? 0.0f : 1.0f;
+    envScale = camFadeScale * s_wideScreenScale;
     if (!inCar) {
       envScale *= (static_cast<float>(g_onFootRadioFade) / 100.0f);
     }
@@ -2170,7 +2185,9 @@ void UpdateCustomRadioStreams() {
   if (inGame && !inSoundSettings && !inBus && !paused && nativeSignalSelected &&
       nativeSignalPlaying && g_origSetStreamedVolume != nullptr) {
     int32_t scaled = static_cast<int32_t>(
-        static_cast<float>(g_lastNativeCh0Vol) * g_nativeProgGain + 0.5f);
+        static_cast<float>(g_lastNativeCh0Vol) * g_nativeProgGain *
+            camFadeScale +
+        0.5f);
     if (scaled < 0) {
       scaled = 0;
     }

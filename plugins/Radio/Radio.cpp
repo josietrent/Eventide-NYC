@@ -133,6 +133,7 @@ constexpr size_t OFF_MUSIC_PLAYER_IN_CAR = 0x0A;
 constexpr size_t OFF_MUSIC_RADIO_SET_BY_SCRIPT = 0x94F;
 
 constexpr size_t OFF_CAM_WIDESCREEN = 0x70;
+constexpr size_t OFF_CAM_FADE_ALPHA = 0xE998; // float m_fFadeAlpha (0..255)
 constexpr size_t OFF_PAD_DISABLE_CONTROLS = 0xDF;
 
 constexpr size_t OFF_ENTITY_POS = 0x34; // float[3] m_matrix.pos

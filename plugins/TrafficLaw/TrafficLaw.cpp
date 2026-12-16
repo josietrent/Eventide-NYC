@@ -1501,45 +1501,31 @@ void ApplyAIDriverTaming(void *veh, uint32_t nowMs) {
       float logPFwdSpd = 0.0f;
 
       if (oppositeLane) {
-        // Oncoming traffic near the player: gently ease speed without touching
-        // lane indices or temp actions (which can trigger road-node snapping).
-        if (along > 3.0f && along < 12.0f && std::fabs(lat) < 2.6f) {
-          maxSpeed = 0.0f;
-          cruise = 0;
-          avoidTriggered = true;
-        } else if (along > 4.0f && along < 20.0f && std::fabs(lat) < 4.5f) {
-          if (maxSpeed > 14.0f) {
-            maxSpeed = 14.0f;
+        // Oncoming traffic in the player's own lane: ease maxSpeed only,
+        // without touching lane indices, cruiseSpeed, or temp actions.
+        if (along > 3.0f && along < 18.0f && std::fabs(lat) < 2.6f) {
+          if (maxSpeed > 6.0f) {
+            maxSpeed = 6.0f;
           }
           avoidTriggered = true;
         }
       } else {
-        // Same-direction traffic: prevent lane-changing into the player when
-        // alongside/closing, and brake or match speed if the player is ahead.
-        if (along > -10.0f && along < 12.0f && std::fabs(lat) < 6.0f) {
-          const int8_t curLane =
-              FieldAt<int8_t>(veh, OFF_VEH_AUTOPILOT_CURRENT_LANE);
-          FieldAt<int8_t>(veh, OFF_VEH_AUTOPILOT_NEXT_LANE) = curLane;
-          avoidTriggered = true;
-        }
-        if (along > 2.0f && along < 24.0f && std::fabs(lat) < 3.0f) {
+        // Same-direction traffic: cap m_fMaxTrafficSpeed only when the player
+        // is ahead in the same lane. Never touch NEXT_LANE or cruiseSpeed, as
+        // modifying those mid-path causes CAutoPilot 180-degree flips/snaps.
+        if (along > 1.5f && along < 24.0f && std::fabs(lat) < 2.8f) {
           const float *pVel =
               &FieldAt<float>(playerEntity, OFF_PHYSICAL_MOVE_SPEED);
           const float pFwdSpd = pVel[0] * fwd.x + pVel[1] * fwd.y;
           logPFwdSpd = pFwdSpd;
           float pAutoSpd = std::max(0.0f, pFwdSpd * 50.0f);
-          if (along < 6.0f || (along < 8.5f && pFwdSpd < 0.06f)) {
+          if (along < 7.0f || (along < 10.0f && pFwdSpd < 0.06f)) {
             pAutoSpd = 0.0f;
-          } else if (along < 10.0f) {
-            pAutoSpd *= 0.65f;
+          } else if (along < 12.0f) {
+            pAutoSpd *= 0.7f;
           }
           if (maxSpeed > pAutoSpd) {
             maxSpeed = pAutoSpd;
-          }
-          const uint8_t capCruise = static_cast<uint8_t>(
-              std::min<float>(255.0f, std::max(0.0f, pAutoSpd)));
-          if (cruise > capCruise) {
-            cruise = capCruise;
           }
           avoidTriggered = true;
         }
