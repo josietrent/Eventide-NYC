@@ -391,10 +391,7 @@ objs
 3199, fishstall3_chr, fishm_chr, 2, 46, 46, 0
 3200, fishstall4_chr, fishm_chr, 2, 46, 46, 0
 3201, fishstall4_des, fishm_chr, 2, 46, 46, 0
-3209, chn_awning_chr, china2chr, 1, 95, 0
-3210, fishstall3_chr, fishm_chr, 1, 46, 0
-3211, fishstall4_chr, fishm_chr, 1, 46, 0
-3212, fishstall4_des, fishm_chr, 1, 46, 0
+3198, chn_awning_chr, china2chr, 1, 95, 0
 end
 tobj
 end
