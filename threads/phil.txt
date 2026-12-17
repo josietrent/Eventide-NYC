@@ -66,7 +66,7 @@ while true
     // Green Army Man contact blip (radar_ray patched in hud.txd)
     if $PhilBlip == 0
     then
-        $PhilBlip = Blip.AddSpriteForContactPoint(106.50, 154.50, 11.50, RadarSprite.Ray)
+        $PhilBlip = Blip.AddSpriteForContactPoint(137.14, 171.83, 11.53, RadarSprite.Ray)
     end
 
     // Persistent mission sphere only while Staunton collision is loaded
@@ -74,7 +74,7 @@ while true
     then
         if $PhilSphere == 0
         then
-            $PhilSphere = Sphere.Create(106.50, 154.50, 11.50, 1.5)
+            $PhilSphere = Sphere.Create(137.14, 171.83, 11.53, 1.5)
         end
     else
         if not $PhilSphere == 0
@@ -98,7 +98,7 @@ while true
 
     // Wanted heat check near Phil's Surplus gate
     if and
-        Player.LocateAnyMeans3D($player, 106.50, 154.50, 11.50, 4.0, 4.0, 3.0, False)
+        Player.LocateAnyMeans3D($player, 137.14, 171.83, 11.53, 4.0, 4.0, 3.0, False)
         Player.IsWantedLevelGreater($player, 0)
     then
         if SprayActive == 0
@@ -126,7 +126,7 @@ while true
         Player.CanStartMission($player)
         $onmission == 0
         not Player.IsWantedLevelGreater($player, 0)
-        Player.LocateOnFoot3D($player, 106.50, 154.50, 11.50, 1.5, 1.5, 2.0, False)
+        Player.LocateOnFoot3D($player, 137.14, 171.83, 11.53, 1.5, 1.5, 2.0, False)
     then
         if not $PhilBlip == 0
         then
