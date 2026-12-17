@@ -2889,7 +2889,8 @@ void __cdecl Hook_ScriptsProcess() {
   PruneTrackedState(nowMs);
   UpdateToggleHotkey(nowMs);
   UpdateTrafficLaw(nowMs);
-  UpdateChinatownArsonSwap();
+  // FIXME: Game crashes while loading due to problem with model load process
+  // UpdateChinatownArsonSwap();
 }
 
 void InstallDeferredHooks() {
