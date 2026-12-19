@@ -105,6 +105,7 @@ constexpr uintptr_t ADDR_LOAD_CULL_ZONE_DATA = 0x524EC0;
 constexpr uintptr_t ADDR_CLEAR_BLD_CULL_FLAG = 0x525680;
 constexpr uintptr_t ADDR_SET_BLD_CULL_FLAG = 0x5258A0;
 constexpr uintptr_t ADDR_AUTOMOBILE_PROCESS_CONTROL = 0x531470;
+constexpr uintptr_t ADDR_TRANSMISSION_CALC_DRIVE_ACCEL = 0x5506B0;
 constexpr uintptr_t ADDR_MUSIC_INITIALISE = 0x57CF70;
 
 // CPool layout & pool strides (verified at 0x43EAB0..0x43EB60,
@@ -321,6 +322,12 @@ using ApplyCollisionFn = bool(__thiscall *)(void *self, void *entityB,
                                             void *colPoint, float *impulseA,
                                             float *impulseB);
 using AutomobileProcessControlFn = void(__thiscall *)(void *self);
+using TransmissionCalcDriveAccelFn = float(__thiscall *)(void *self,
+                                                         const float &gasPedal,
+                                                         uint8_t &gear,
+                                                         float &changeTime,
+                                                         const float &velocity,
+                                                         bool cheat);
 using FindPlayerVehicleFn = void *(__cdecl *)();
 using FindPlayerPedFn = void *(__cdecl *)();
 using LightStateFn = uint8_t(__cdecl *)();
@@ -431,6 +438,9 @@ HudDrawFn g_origHudDraw = nullptr;
 ScriptsProcessFn g_origScriptsProcess = nullptr;
 ApplyCollisionFn g_origApplyCollision = nullptr;
 AutomobileProcessControlFn g_origAutomobileProcessControl = nullptr;
+TransmissionCalcDriveAccelFn g_origTransmissionCalcDriveAccel = nullptr;
+bool g_playerVehicleInProcessControl = false;
+bool g_playerReverseCapPatchActive = false;
 
 // Stock ms_pBuildingPool index -> actual runtime ms_pBuildingPool index
 // (compensates for Streetlamp1/Streetlamp2/lampost_coast/fencesmallb/
@@ -1564,6 +1574,71 @@ void ApplyAIDriverTaming(void *veh, uint32_t nowMs) {
   }
 }
 
+// GTA III 1.0 cTransmission layout (from re3/Transmission.h): Gears[6] of 3 floats
+// at 0x00 (maxVel, shiftUpVel, shiftDownVel), then nDriveType/nEngineType/
+// nNumberOfGears/Flags at 0x48..0x4B, fEngineAcceleration 0x4C, fMaxVelocity 0x50,
+// fMaxCruiseVelocity 0x54, fMaxReverseVelocity 0x58, fCurVelocity 0x5C.
+constexpr size_t OFF_TRANSMISSION_GEARS = 0x00;
+constexpr size_t OFF_GEAR_MAX_VELOCITY = 0x00;
+constexpr size_t OFF_GEAR_SHIFT_DOWN = 0x08;
+constexpr size_t GEAR_STRIDE = 0x0C;
+constexpr size_t OFF_TRANSMISSION_MAX_FORWARD_VEL = 0x50;
+constexpr size_t OFF_TRANSMISSION_MAX_REVERSE_VEL = 0x58;
+
+float __fastcall Hook_TransmissionCalcDriveAccel(void *self, uintptr_t,
+                                                 const float &gasPedal,
+                                                 uint8_t &gear,
+                                                 float &changeTime,
+                                                 const float &velocity,
+                                                 bool cheat) {
+  // Player-only: let the player's car reverse as fast as it can drive forward.
+  // Gate is set around the player's CAutomobile::ProcessControl call below, so
+  // AI vehicles (and all other transmission users) keep stock reverse limits.
+  // Note: handling/transmission data is shared per vehicle model, so we only
+  // patch for the duration of this call (single-threaded game) and restore.
+  const bool patched =
+      g_playerVehicleInProcessControl && !g_playerReverseCapPatchActive &&
+      self != nullptr;
+  float savedMaxReverse = 0.0f;
+  float savedGear0Max = 0.0f;
+  float savedGear0ShiftDown = 0.0f;
+  if (patched) {
+    float &maxReverse =
+        FieldAt<float>(self, OFF_TRANSMISSION_MAX_REVERSE_VEL);
+    float &maxForward =
+        FieldAt<float>(self, OFF_TRANSMISSION_MAX_FORWARD_VEL);
+    float &gear0Max =
+        FieldAt<float>(self, OFF_TRANSMISSION_GEARS + 0 * GEAR_STRIDE +
+                               OFF_GEAR_MAX_VELOCITY);
+    float &gear0ShiftDown =
+        FieldAt<float>(self, OFF_TRANSMISSION_GEARS + 0 * GEAR_STRIDE +
+                               OFF_GEAR_SHIFT_DOWN);
+    savedMaxReverse = maxReverse;
+    savedGear0Max = gear0Max;
+    savedGear0ShiftDown = gear0ShiftDown;
+    const float boostedReverse =
+        (maxForward >= 0.0f) ? -maxForward : maxForward;
+    maxReverse = boostedReverse;
+    gear0Max = boostedReverse;
+    gear0ShiftDown = boostedReverse;
+    g_playerReverseCapPatchActive = true;
+  }
+
+  const float accel = g_origTransmissionCalcDriveAccel(
+      self, gasPedal, gear, changeTime, velocity, cheat);
+
+  if (patched) {
+    FieldAt<float>(self, OFF_TRANSMISSION_MAX_REVERSE_VEL) = savedMaxReverse;
+    FieldAt<float>(self, OFF_TRANSMISSION_GEARS + 0 * GEAR_STRIDE +
+                            OFF_GEAR_MAX_VELOCITY) = savedGear0Max;
+    FieldAt<float>(self, OFF_TRANSMISSION_GEARS + 0 * GEAR_STRIDE +
+                            OFF_GEAR_SHIFT_DOWN) = savedGear0ShiftDown;
+    g_playerReverseCapPatchActive = false;
+  }
+
+  return accel;
+}
+
 void __fastcall Hook_AutomobileProcessControl(void *self, uintptr_t) {
   auto findPlayerPed = reinterpret_cast<FindPlayerPedFn>(ADDR_FIND_PLAYER_PED);
   void *playerPed = findPlayerPed();
@@ -1574,7 +1649,13 @@ void __fastcall Hook_AutomobileProcessControl(void *self, uintptr_t) {
     ApplyAIDriverTaming(self, nowMs);
   }
 
+  auto findPlayerVeh =
+      reinterpret_cast<FindPlayerVehicleFn>(ADDR_FIND_PLAYER_VEHICLE);
+  void *playerVeh = findPlayerVeh();
+  const bool isPlayerVehicle = (playerVeh != nullptr && playerVeh == self);
+  g_playerVehicleInProcessControl = isPlayerVehicle;
   g_origAutomobileProcessControl(self);
+  g_playerVehicleInProcessControl = false;
 
   if (tame && ShouldTameVehicle(self, playerPed)) {
     ApplyAIDriverTaming(self, nowMs);
@@ -2922,6 +3003,9 @@ void InstallDeferredHooks() {
   const bool okCar = InstallDetour(ADDR_AUTOMOBILE_PROCESS_CONTROL,
                                    &Hook_AutomobileProcessControl,
                                    &g_origAutomobileProcessControl);
+  const bool okTrans = InstallDetour(ADDR_TRANSMISSION_CALC_DRIVE_ACCEL,
+                                     &Hook_TransmissionCalcDriveAccel,
+                                     &g_origTransmissionCalcDriveAccel);
   const bool okPedVel =
       InstallDetour(0x4C7A00, &Hook_PedCalculateNewVelocity,
                     &g_origPedCalcNewVel);
@@ -2947,6 +3031,10 @@ void InstallDeferredHooks() {
                  : "ScriptsProcess hook (0x439040) FAILED");
   WriteLog(okCar ? "AutomobileProcessControl hook (0x531470) OK"
                  : "AutomobileProcessControl hook (0x531470) FAILED");
+  WriteLog(
+      okTrans
+          ? "Transmission::CalculateDriveAcceleration hook (0x5506B0) OK"
+          : "Transmission::CalculateDriveAcceleration hook (0x5506B0) FAILED");
 }
 
 bool __fastcall Hook_Initialise(void *self, uintptr_t) {
