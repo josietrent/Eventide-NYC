@@ -90,12 +90,23 @@ while true
             wait 250
             if $ZoeyActive == 0
             then
+                Camera.DoFade(500, Fade.Out)
+                while Camera.GetFadingStatus()
+                    wait 0
+                end
+
                 $ZoeyActive = 1
                 Char.Undress($scplayer, 'MARIA')
                 wait 0
                 Streaming.LoadAllModelsNow()
                 wait 0
                 Char.Dress($scplayer)
+                wait 0
+
+                Camera.DoFade(500, Fade.In)
+                while Camera.GetFadingStatus()
+                    wait 0
+                end
             end
             Player.SetControl($player, True)
         else
