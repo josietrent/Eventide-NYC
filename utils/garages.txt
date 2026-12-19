@@ -13,11 +13,13 @@ Garage.SetRotatingDoor(5@)
 $garage_yd3 = Garage.Create(257.0, -803.0, 26.75, 263.0, -795.5, 31.75, GarageType.Mission)
 // Staunton Island Newport Pay 'n' Spray (door4_garage @ 376.02, -494.61, 27.06); vertical roll-up door, activated once $BarrierIND == 0
 $SprayGarageCOM = Garage.Create(376.25, -496.5, 24.8, 385.6, -490.8, 29.0, GarageType.Respray)
+Garage.Close($SprayGarageCOM)
 Garage.Deactivate($SprayGarageCOM)
 $SprayGarageCOMCreated = 1
 $SprayCOMActive = 0
 // Shoreside Vale Pike Creek Pay 'n' Spray (Sub_sprayshopdoor @ -1138.69, 34.70, 59.77); activated once $BarrierCOM == 0
 $SprayGarageRES = Garage.Create(-1147.5, 32.5, 57.4, -1138.4, 37.0, 62.0, GarageType.Respray)
+Garage.Close($SprayGarageRES)
 Garage.Deactivate($SprayGarageRES)
 $SprayRESActive = 0
 // Portland Harwood 8-Ball Bomb Shop (mak_bomb01 @ 1282.63, -101.70, 15.45; open bay); activated once $SmuggleMissionDone == 1
