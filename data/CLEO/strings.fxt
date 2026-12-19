@@ -24,6 +24,7 @@ INCAR	Get back in the car!
 INSTAL	Get in the car.
 JUNKYRD	Drive to the Junkyard.
 FEA_FM0	WKWS 94.8
+FEA_FM4 Liberty Soul FM
 FEA_FM5	KPSA 109.1
 FINHIDE	Find somewhere solid to hole up until this blows over.
 SPRYCOP	Lose the cops! Respray your car at the ~p~Pay 'n' Spray~w~ to clear your wanted level.
@@ -202,6 +203,7 @@ CS_M10  Repo the ~b~Infernus~w~ from Francis Intl and bring it back to Harwood!
 CS_GO   CAPITAL AUTOS BROKERAGE
 CS_DLV  Deliver the ~b~Stallion~w~ to Greasy Joe's Diner in Trenton with minimal damage.
 CS_FIX  The buyer won't accept a wreck! Get it fixed at a ~p~Pay 'n' Spray~w~.
+CS_GAT  Bridge is still out - drop the ~b~Sentinel~w~ off
 CS_REP  Repo the ~b~Kuruma~w~ from Saint Mark's and bring it back to the showroom intake stall.
 CS_TST  Take the buyer in the ~b~Banshee~w~ through Chinatown and Red Light, then return to the showroom.
 CS_DMG  Keep the vehicle in clean condition for the full commission bonus.
@@ -536,7 +538,8 @@ BK_GO	~y~Bakery Delivery:~w~ Hop in the ~b~Bakery Van~w~ out front to start a br
 BK_DROP	Deliver the fresh bread to the ~y~marked drop-off~w~.
 BK_STOP	Stop inside the marker to unload the bread crate.
 BK_DONE	Route complete! Fresh loaves delivered.
-
+TAGLOCK Tag locked!
+TAGGED  Spot Tagged!
 PH1NAM	AWOL Recon
 PH2NAM	Silent Surplus
 PH3NAM	Iron Breakout
