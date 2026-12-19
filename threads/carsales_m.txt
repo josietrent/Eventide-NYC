@@ -12,8 +12,6 @@ int IsGateReplay = 0
 if $onmission == 0
 then
     $onmission = 1
-    Text.PrintBig('CS_GO', 3000, 1)
-
     if and
         $CarSalesDone == 4
         $BarrierIND == 1

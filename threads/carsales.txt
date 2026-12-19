@@ -133,11 +133,11 @@ while true
             then
                 if DeskSphere == 0
                 then
-                    DeskSphere = Sphere.Create(1233.78, -129.02, 13.94, 1.5)
+                    DeskSphere = Sphere.Create(1218.72, -121.96, 15.06, 1.5)
                 end
-    
+
                 if and
-                    Player.LocateOnFoot3D($player, 1233.78, -129.02, 13.94, 1.5, 1.5, 2.0, False)
+                    Player.LocateOnFoot3D($player, 1218.72, -121.96, 15.06, 1.5, 1.5, 2.0, False)
                     Player.CanStartMission($player)
                 then
                     // Gate Act 2+ contracts behind Staunton unlock ($BarrierIND == 0)
@@ -170,54 +170,64 @@ while true
                                 IntakeSphere = 0
                             end
                             $OnCarSales = 1
+
+                            Player.SetControl($player, False)
+                            Text.PrintBig('CS_GO', 5000, TextStyle.BottomRight)
+                            Camera.SetFadingColor(40, 0, 70)
+                            Camera.DoFade(1500, Fade.Out)
+                            wait 1500
+
                             stream_custom_script "carsales_m.cm"
+
+                            Camera.DoFade(1000, Fade.In)
+                            Player.SetControl($player, True)
                         end
                     end
                 else
-                    if not Player.LocateOnFoot3D($player, 1233.78, -129.02, 13.94, 2.5, 2.5, 2.5, False)
+                    if not Player.LocateOnFoot3D($player, 1218.72, -121.96, 15.06, 2.5, 2.5, 2.5, False)
                     then
                         WaitMsgCool = 0
                     end
                 end
-    
+
                 // Freeroam Intake Appraisal Bay (active only when current act isn't bridge-locked)
-                                if and
-                                    $CarSalesDone >= 3
-                                    $BarrierIND == 0
-                                then
-                                    if and
-                                        $CarSalesDone >= 8
-                                        $BarrierCOM == 1
-                                    then
-                                        if not IntakeSphere == 0
-                                        then
-                                            Sphere.Remove(IntakeSphere)
-                                            IntakeSphere = 0
-                                        end
-                                    else
-                                        if IntakeSphere == 0
-                                        then
-                                            IntakeSphere = Sphere.Create(1233.00, -112.00, 13.94, 3.0)
-                                        end
-                                        if Player.LocateOnFoot3D($player, 1233.00, -112.00, 13.94, 3.2, 3.2, 2.5, False)
-                                        then
-                                            if IntakeMsgCool == 0
-                                            then
-                                                Text.PrintHelp('CS_BAY')
-                                                Text.Print('CS_LIST', 6000, 1)
-                                                IntakeMsgCool = 1
-                                            end
-                                        else
-                                            if Player.LocateInCar3D($player, 1233.00, -112.00, 13.94, 3.2, 3.2, 2.5, False)
-                                            then
-                                                Player.StoreCarIsInNoSave($player, PlayerCar)
-                                                gosub @CheckIntakeSale
-                                            else
-                                                IntakeMsgCool = 0
-                                            end
-                                        end
-                                    end
-                                end
+                if and
+                    $CarSalesDone >= 3
+                    $BarrierIND == 0
+                then
+                    if and
+                        $CarSalesDone >= 8
+                        $BarrierCOM == 1
+                    then
+                        if not IntakeSphere == 0
+                        then
+                            Sphere.Remove(IntakeSphere)
+                            IntakeSphere = 0
+                        end
+                    else
+                        if IntakeSphere == 0
+                        then
+                            IntakeSphere = Sphere.Create(1233.00, -112.00, 13.94, 3.0)
+                        end
+                        if Player.LocateOnFoot3D($player, 1233.00, -112.00, 13.94, 3.2, 3.2, 2.5, False)
+                        then
+                            if IntakeMsgCool == 0
+                            then
+                                Text.PrintHelp('CS_BAY')
+                                Text.Print('CS_LIST', 6000, 1)
+                                IntakeMsgCool = 1
+                            end
+                        else
+                            if Player.LocateInCar3D($player, 1233.00, -112.00, 13.94, 3.2, 3.2, 2.5, False)
+                            then
+                                Player.StoreCarIsInNoSave($player, PlayerCar)
+                                gosub @CheckIntakeSale
+                            else
+                                IntakeMsgCool = 0
+                            end
+                        end
+                    end
+                end
             else
                 if not DeskSphere == 0
                 then
@@ -314,17 +324,6 @@ then
     return
 end
 
-// Uncomment if you want each wanted model accepted once like Lighthaus.txt (CARDEL):
-// if $CarSalesListMask & BitFlag
-// then
-//     if IntakeMsgCool == 0
-//     then
-//         Text.PrintHelp('CS_DUP')
-//         IntakeMsgCool = 1
-//     end
-//     return
-// end
-
 if not Car.IsStopped(PlayerCar)
 then
     if IntakeMsgCool == 0
@@ -349,13 +348,13 @@ then
     IntakeMsgCool = 0
 
     // Safely remove player from car and delete it
-    Camera.DoFade(300, Fade.Out)
+    Camera.DoFade(1000, Fade.Out)
     while Camera.GetFadingStatus()
         wait 0
     end
     Char.WarpFromCarToCoord($player, 1233.78, -124.00, 13.94)
     Car.Delete(PlayerCar)
-    Camera.DoFade(300, Fade.In)
+    Camera.DoFade(1000, Fade.In)
     while Camera.GetFadingStatus()
         wait 0
     end
