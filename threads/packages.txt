@@ -368,7 +368,7 @@ while true
         if $Packages < PACKAGE_COUNT
         then
             if and
-                $PackIndex >= 29
+                $PackIndex >= 30
                 $BarrierIND == 1
             then
                 if not 2@ == 1
@@ -1006,5 +1006,11 @@ then
     $PackCoordX = -370.20
     $PackCoordY = -1778.82
     $PackCoordZ = 15.01
+end
+if $PackIndex == 94
+then
+    $PackCoordX = 1275.05
+    $PackCoordY = -1107.37
+    $PackCoordZ = 12.14
 end
 return
