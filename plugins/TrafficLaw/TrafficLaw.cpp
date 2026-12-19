@@ -2793,10 +2793,10 @@ void UpdateChinatownArsonSwap() {
   constexpr int16_t MI_AWNING_ORIG = 735;
   constexpr int16_t MI_STALL4_ORIG = 1401;
   constexpr int16_t MI_STALL3_ORIG = 1407;
-  constexpr int16_t MI_AWNING_CHAR = 3198;
-  constexpr int16_t MI_STALL3_CHAR = 3199;
-  constexpr int16_t MI_STALL4_CHAR = 3200;
-  constexpr int16_t MI_STALL4_DEST = 3201;
+  constexpr int16_t MI_STALL3_CHAR = 3250;
+  constexpr int16_t MI_STALL4_CHAR = 3251;
+  constexpr int16_t MI_STALL4_DEST = 3252;
+  constexpr int16_t MI_AWNING_CHAR = 3253;
 
   if (ashesDone == 1) {
     using RequestModelFn = void(__cdecl *)(int32_t, int32_t);
@@ -2852,7 +2852,7 @@ void UpdateChinatownArsonSwap() {
       if (FieldAt<uintptr_t>(ent, OFF_ENTITY_RW_OBJECT) != 0) {
         // Defer swap while entity is actively streamed in view so RW clump
         // never mismatches its model index.
-        return;
+        continue;
       }
       int16_t &mi = FieldAt<int16_t>(ent, OFF_ENTITY_MODEL_INDEX);
       if (ashesDone == 1) {
@@ -2889,7 +2889,6 @@ void __cdecl Hook_ScriptsProcess() {
   PruneTrackedState(nowMs);
   UpdateToggleHotkey(nowMs);
   UpdateTrafficLaw(nowMs);
-  // FIXME: Game crashes while loading due to problem with model load process
   // UpdateChinatownArsonSwap();
 }
 
