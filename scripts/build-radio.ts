@@ -58,6 +58,7 @@ interface CliOptions {
   drySearch: boolean;
   skipDownload: boolean;
   force: boolean;
+  forceMp3: boolean;
   downloadOnly: boolean;
   searchTimeoutMs: number;
   searchDelayMs: number;
@@ -192,6 +193,7 @@ function parseCliArgs(args: string[]): CliOptions {
   let drySearch = false;
   let skipDownload = false;
   let force = false;
+  let forceMp3 = false;
   let downloadOnly = false;
   let searchTimeoutMs = 5000;
   let searchDelayMs = 3500;
@@ -211,6 +213,8 @@ function parseCliArgs(args: string[]): CliOptions {
       skipDownload = true;
     } else if (arg === "--force") {
       force = true;
+    } else if (arg === "--force-mp3") {
+      forceMp3 = true;
     } else if (arg === "--download-only") {
       downloadOnly = true;
     } else if (arg === "--no-trim-silence") {
@@ -311,6 +315,7 @@ function parseCliArgs(args: string[]): CliOptions {
     drySearch,
     skipDownload,
     force,
+    forceMp3,
     downloadOnly,
     searchTimeoutMs,
     searchDelayMs,
@@ -494,13 +499,41 @@ function extractTrackFromItem(item: any, index: number): PlaylistTrack | null {
       flexCols[idx]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs,
     );
 
-  const title = colText(0);
+  let title = colText(0);
   if (!title) return null;
 
   let artist = colText(1);
   if (artist.includes(" • ")) {
     artist = artist.split(" • ")[0].trim();
   }
+  // Strip common YouTube upload suffixes before splitting
+  const cleanedTitle = title
+    .replace(
+      /\s*[\(\[](?:hd|hq|official(?:\s+(?:video|audio|music\s+video))?|lyrics?|audio|full\s+song|hd\s+quality|high\s+quality)[\)\]]\s*/gi,
+      " ",
+    )
+    .replace(/\s+/g, " ")
+    .trim();
+
+  // If the title is formatted as "Real Artist - Real Title",
+  // use the left side as artist and the right side as title
+  const splitMatch = cleanedTitle.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+  if (splitMatch) {
+    const left = splitMatch[1].trim();
+    const right = splitMatch[2].trim();
+    // Guard against titles that already have the real artist in col 1
+    if (
+      left &&
+      right &&
+      !normalizeForMatch(title).includes(" - " + normalizeForMatch(artist))
+    ) {
+      artist = left;
+      title = right;
+    }
+  } else {
+    title = cleanedTitle;
+  }
+
   const album = colText(2);
 
   const fixedCols = Array.isArray(r.fixedColumns) ? r.fixedColumns : [];
@@ -724,10 +757,15 @@ interface ScoredCandidate {
 function scoreCandidate(
   result: SearchResult,
   track: PlaylistTrack,
+  forceMp3 = false,
 ): ScoredCandidate | null {
   const filePath = result.file ?? "";
   const ext = extname(filePath).toLowerCase();
-  if (!AUDIO_EXTENSIONS.has(ext)) return null;
+  if (forceMp3) {
+    if (ext !== ".mp3") return null;
+  } else if (!AUDIO_EXTENSIONS.has(ext)) {
+    return null;
+  }
   if (result.size < 200_000) return null;
 
   const normalizedPath = normalizeForMatch(filePath);
@@ -899,6 +937,7 @@ async function searchBestCandidates(
   track: PlaylistTrack,
   searchTimeoutMs: number,
   limiter: SearchRateLimiter,
+  forceMp3 = false,
 ): Promise<ScoredCandidate[]> {
   const queries = buildSearchQueries(track);
   const seenKey = new Set<string>();
@@ -927,7 +966,7 @@ async function searchBestCandidates(
       if (seenKey.has(key)) continue;
       seenKey.add(key);
 
-      const scored = scoreCandidate(r, track);
+      const scored = scoreCandidate(r, track, forceMp3);
       if (scored) candidates.push(scored);
     }
 
@@ -1672,6 +1711,7 @@ async function main(): Promise<void> {
               track,
               opts.searchTimeoutMs,
               limiter,
+              opts.forceMp3,
             );
 
             if (candidates.length === 0) {
