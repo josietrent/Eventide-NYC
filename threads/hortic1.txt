@@ -229,8 +229,8 @@ $HorticSuspicBar = 0
 $HorticWarnedFar = 0
 
 // Spawn Limo in SB right-hand lane outside City Hall heading South (180.0)
-World.ClearArea(118.00, -752.00, 25.10, 10.0, True)
-Limo = Car.Create(#STRETCH, 118.00, -752.00, 25.10)
+World.ClearArea(116.01, -823.01, 25.96, 10.0, True)
+Limo = Car.Create(#STRETCH, 116.01, -823.01, 25.96)
 Car.SetHeading(Limo, 180.0)
 Car.LockDoors(Limo, CarLock.Unlocked)
 
@@ -241,7 +241,7 @@ Char.SetAccuracy(Auditor, 50)
 
 Car.SetChangeLane(Limo, True)
 Car.SetDrivingStyle(Limo, DrivingMode.AvoidCars)
-Car.SetCruiseSpeed(Limo, 15.0)
+Car.SetCruiseSpeed(Limo, 40.0)
 Car.GotoCoordinates(Limo, 118.00, -944.00, 25.05)
 
 $HorticEnemyBlip1 = Blip.AddForCar(Limo)
@@ -269,7 +269,7 @@ while true
     Car.GetHealth(Limo, $HorticTmpHP)
     if or
         not Char.IsInCar(Auditor, Limo)
-        $HorticTmpHP < 940
+        $HorticTmpHP < 500
     then
         jump @Hortic1_Fail_Spooked
     end
