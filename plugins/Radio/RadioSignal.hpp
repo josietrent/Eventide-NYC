@@ -392,39 +392,44 @@ inline float ComputeTropoDuctingFactor() {
                           static_cast<float>(minute) / 60.0f +
                           static_cast<float>(second) / 3600.0f;
 
-  // Sunset -> overnight -> dawn temperature inversion window:
-  // Ramps up from 15:30, peaks 17:00-19:00 (sunset), holds an overnight
-  // coastal inversion (0.65-0.80) through 07:00 dawn, and fades out by 09:00.
-  float diurnal = 0.0f;
-  if (timeHours >= 15.5f && timeHours < 17.0f) {
-    diurnal = (timeHours - 15.5f) / 1.5f;
-  } else if (timeHours >= 17.0f && timeHours <= 19.0f) {
-    diurnal = 1.0f;
-  } else if (timeHours > 19.0f && timeHours <= 22.0f) {
-    diurnal = 1.0f - 0.35f * ((timeHours - 19.0f) / 3.0f);
-  } else if (timeHours > 22.0f || timeHours < 5.0f) {
-    diurnal = 0.65f;
-  } else if (timeHours >= 5.0f && timeHours <= 7.0f) {
-    const float dawnT = 1.0f - std::fabs(timeHours - 6.0f) / 1.0f;
-    diurnal = 0.65f + 0.15f * Clamp01(dawnT);
-  } else if (timeHours > 7.0f && timeHours <= 9.0f) {
-    diurnal = 0.65f * (1.0f - (timeHours - 7.0f) / 2.0f);
+  // Baseline 0.20 = normal tropospheric refraction ("4/3 Earth", always present).
+  // 1.00 = strong nocturnal/marine inversion duct (over-horizon boost).
+  // Real ducts form around sunset, strengthen overnight, peak near dawn over
+  // coastal/marine layers, then break as morning mixing erodes the inversion.
+  float diurnal = 0.20f;
+  if (timeHours >= 15.0f && timeHours < 17.5f) {
+    diurnal = 0.20f + 0.45f * ((timeHours - 15.0f) / 2.5f); // inversion forming
+  } else if (timeHours >= 17.5f && timeHours < 20.5f) {
+    diurnal = 0.65f + 0.35f * ((timeHours - 17.5f) / 3.0f); // sunset strengthening
+  } else if (timeHours >= 20.5f || timeHours < 4.5f) {
+    diurnal = 0.90f; // stable nocturnal duct
+  } else if (timeHours >= 4.5f && timeHours < 7.5f) {
+    const float dawn = 1.0f - std::fabs(timeHours - 6.0f) / 1.5f;
+    diurnal = 0.90f + 0.10f * Clamp01(dawn); // dawn marine-layer peak
+  } else if (timeHours >= 7.5f && timeHours < 10.5f) {
+    diurnal = 0.20f + 0.70f * (1.0f - (timeHours - 7.5f) / 3.0f); // morning mixing
   }
 
-  // Clear / calm skies favor strong temperature inversions; rain mixes the
-  // boundary layer and suppresses ducting.
+  // Clear / calm skies favor strong inversions; fog/marine layer helps coastal
+  // ducting; rain and turbulent mixing break ducts.
   const int16_t oldW =
       *reinterpret_cast<const int16_t *>(ADDR_OLD_WEATHER_TYPE);
   const int16_t newW =
       *reinterpret_cast<const int16_t *>(ADDR_NEW_WEATHER_TYPE);
-  float weatherScale = 0.70f; // Cloudy / default
-  if (oldW == 0 || newW == 0) {
-    weatherScale =
-        1.0f; // Clear sunny afternoon -> strong sunset cooling inversion
-  } else if (oldW == 2 || newW == 2) {
-    weatherScale = 0.15f; // Rain breaks up the inversion layer
-  } else if (oldW == 3 || newW == 3) {
-    weatherScale = 0.85f; // Coastal fog / marine layer helps over water
+  const bool clear = (oldW == 0 || newW == 0);
+  const bool fog = (oldW == 3 || newW == 3);
+  const bool rain = (oldW == 2 || newW == 2);
+
+  float weatherScale = 0.55f; // Cloudy / default: weak inversion
+  if (oldW == 0 && newW == 0) {
+    weatherScale = 1.00f; // Clear: strong radiative cooling
+  } else if (clear) {
+    weatherScale = 0.78f; // Partly clear
+  } else if (fog) {
+    weatherScale = 0.95f; // Coastal fog / marine layer
+  }
+  if (rain) {
+    weatherScale = 0.08f; // Rain breaks the inversion layer
   }
 
   return Clamp01(diurnal * weatherScale);
@@ -541,9 +546,14 @@ inline void ApplyTerrainLineOfSightShadow(float txX, float txY, float txZ,
   }
 
   if (peakShadow > 0.0f) {
-    *outProgGain *= (1.0f - peakProgAtten * peakShadow);
-    *outStaticGain = *outStaticGain +
-                     (peakStaticTarget - *outStaticGain) * (0.82f * peakShadow);
+    // Tropospheric super-refraction/ducting bends rays over ridges during
+    // inversions (mostly at night/dawn and in calm coastal weather), easing
+    // terrain masking without erasing close-range local blockage.
+    const float tropo = ComputeTropoDuctingFactor();
+    const float ductEase = 1.0f - 0.35f * tropo;
+    *outProgGain *= (1.0f - peakProgAtten * peakShadow * ductEase);
+    *outStaticGain = *outStaticGain + (peakStaticTarget - *outStaticGain) *
+                                          (0.82f * peakShadow * ductEase);
   }
 }
 
@@ -685,7 +695,7 @@ inline void ComputeHeadRadioSignalMix(float *outProgGain,
   const float elev = Clamp01((pz - 16.0f) / 65.0f);
   const float seaFactor = inBoat ? 0.08f : 0.0f;
   const float effDist =
-      dist * (1.03f - 0.15f * elev - 0.20f * tropo - seaFactor);
+      dist * (1.06f - 0.12f * elev - 0.42f * tropo - seaFactor);
 
   if (effDist <= 620.0f) {
     *outProgGain = 1.0f;
@@ -878,7 +888,7 @@ inline void ComputeWtokRadialMix(float px, float py, float *outProgGain,
   const float dist = std::sqrt(dx * dx + dy * dy);
   const float tropo = ComputeTropoDuctingFactor();
   const float seaFactor = IsPlayerInRadioBoat() ? 0.08f : 0.0f;
-  const float effDist = dist * (1.0f - 0.22f * tropo - seaFactor);
+  const float effDist = dist * (1.02f - 0.40f * tropo - seaFactor);
 
   if (effDist <= 720.0f) {
     *outProgGain = 1.0f;
@@ -917,7 +927,7 @@ inline void ComputeWlsuPortlandMix(float px, float py, float pz,
   const float elev = Clamp01((pz - 5.0f) / 65.0f);
   const float seaFactor = inBoat ? 0.10f : 0.0f;
   const float effDist =
-      dist * (1.14f - 0.22f * elev - 0.28f * tropo - seaFactor);
+      dist * (1.16f - 0.18f * elev - 0.48f * tropo - seaFactor);
 
   if (effDist <= 150.0f) {
     *outProgGain = 1.0f;
@@ -1030,9 +1040,9 @@ inline void ComputeWlsuSignalMix(float *outProgGain, float *outStaticGain) {
     const float distNorm = Clamp01((dist - 620.0f) / 1080.0f);
     const float elevNorm =
         IsPlayerInRadioBoat() ? 0.35f : Clamp01((pz - 2.0f) / 88.0f);
-    *outProgGain = 0.38f - 0.07f * distNorm + 0.11f * elevNorm + 0.30f * tropo;
+    *outProgGain = 0.38f - 0.07f * distNorm + 0.11f * elevNorm + 0.45f * tropo;
     *outStaticGain =
-        0.71f + 0.06f * distNorm - 0.10f * elevNorm - 0.32f * tropo;
+        0.71f + 0.06f * distNorm - 0.10f * elevNorm - 0.48f * tropo;
 
     // Seamless transition across the Shoreside Lift Bridge deck into Staunton.
     float bridgeW = 0.0f;
@@ -1168,7 +1178,7 @@ inline void ComputeWpsaSignalMix(float *outProgGain, float *outStaticGain) {
   const float elev = Clamp01((pz - 15.0f) / 75.0f);
   const float seaFactor = inBoat ? 0.08f : 0.0f;
   const float effDist =
-      dist * (1.08f - 0.18f * elev - 0.18f * tropo - seaFactor);
+      dist * (1.10f - 0.15f * elev - 0.38f * tropo - seaFactor);
 
   if (effDist <= 1200.0f) {
     *outProgGain = 1.0f;
@@ -1271,7 +1281,7 @@ inline void ComputeObservatorySignalMix(float *outProgGain,
   const float elev = Clamp01((pz - 15.0f) / 75.0f);
   const float seaFactor = inBoat ? 0.08f : 0.0f;
   const float effDist =
-      dist * (1.08f - 0.18f * elev - 0.18f * tropo - seaFactor);
+      dist * (1.10f - 0.15f * elev - 0.38f * tropo - seaFactor);
 
   // Calibrated slightly tighter than WPSA since (-578.87, 546.74) is
   // centrally located
