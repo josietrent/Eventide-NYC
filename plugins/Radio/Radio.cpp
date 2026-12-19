@@ -550,6 +550,7 @@ void *g_lastPlayerVeh = nullptr;
 uint8_t g_currentStation = RADIO_OFF;
 bool g_wasWastedOrBusted = false;
 bool g_clearScriptRadioPending = false;
+bool g_emergencyRadioShown = false;
 bool g_wtokLiftBridge = false;
 int32_t g_onFootRadioFade = 100;
 DWORD g_lastFadeTick = 0;
@@ -1992,13 +1993,16 @@ void __fastcall Hook_ServiceGameMode(void *self, uintptr_t) {
       const int16_t model = GetEntityModelIndex(veh);
       const bool radioSetByScript =
           MusicU8(self, OFF_MUSIC_RADIO_SET_BY_SCRIPT) != 0;
+      const int32_t emergFlag = *ScriptGlobalPtr(SLOT_EMERGENCY_RADIO_SHOWN);
 
-      if (*ScriptGlobalPtr(SLOT_EMERGENCY_RADIO_SHOWN) == 0 &&
+      if (!g_emergencyRadioShown && emergFlag == 0 &&
           (model == MI_POLICE || model == MI_AMBULAN || model == MI_FIRETRUK ||
            model == MI_FBICAR || model == MI_ENFORCER || model == MI_BARRACKS ||
            model == MI_PREDATOR) &&
           !radioSetByScript) {
+        g_emergencyRadioShown = true;
         *ScriptGlobalPtr(SLOT_EMERGENCY_RADIO_SHOWN) = 1;
+        WriteLog("Emergency radio triggered (slot 5154 was 0)");
         auto setRadioByScript = reinterpret_cast<MusicSetRadioByScriptFn>(
             ADDR_MUSIC_SET_RADIO_BY_SCRIPT);
         setRadioByScript(self, GAME_FM, EMERGENCY_GAME_FM_POS_MS);
@@ -2247,6 +2251,7 @@ void __fastcall Hook_ResetMusicAfterReload(void *self, uintptr_t) {
   g_ssMergeMatchSource = 0;
   g_loggedSsMatchSource = 0;
   g_loggedActiveSlotOnce = false;
+  g_emergencyRadioShown = false;
   g_dspMissDiagCount = 0;
   g_lastDspDiagTick = 0;
   *reinterpret_cast<const wchar_t **>(ADDR_CURRENT_STATION_PTR) = nullptr;
