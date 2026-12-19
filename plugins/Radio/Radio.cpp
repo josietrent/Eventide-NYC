@@ -430,8 +430,10 @@ enum DspSlotIndex {
   DSP_WTOK_STATIC = 3,
   DSP_HEAD_PROG = 4,
   DSP_HEAD_STATIC = 5,
-  DSP_NATIVE_CH0 = 6,
-  DSP_SLOT_COUNT = 7,
+  DSP_LIPS_PROG = 6,
+  DSP_LIPS_STATIC = 7,
+  DSP_NATIVE_CH0 = 8,
+  DSP_SLOT_COUNT = 9,
 };
 
 struct DspTargetParams {
@@ -581,11 +583,13 @@ int32_t g_lastAppliedHeadVol = -1;
 CustomStationState g_wlsuState = {"WLSU"};
 CustomStationState g_wtokState = {"WTOK"};
 CustomStationState g_headState = {"HEAD"};
+CustomStationState g_lipsState = {"LIPS"};
 CustomStationState g_nativeStaticState = {"NATIVE"};
 DspChannelSlot g_dspSlots[DSP_SLOT_COUNT] = {};
 
 const wchar_t kWkwsLabel[] = L"WKWS 94.8";
 const wchar_t kKpsaLabel[] = L"WPSA 109.1";
+const wchar_t kLipsLabel[] = L"Liberty Soul FM";
 const wchar_t kPoliceScannerLabel[] = L"Police Scanner";
 const wchar_t kRadioOffLabel[] = L"Radio Off";
 const wchar_t kWlsuLabel[] = L"WLSU 88.5";
@@ -597,9 +601,12 @@ inline bool IsCustomRadioStation(uint8_t station) {
 
 inline bool IsCustomHeadActive() { return !g_headState.progPath.empty(); }
 
+inline bool IsCustomLipsActive() { return !g_lipsState.progPath.empty(); }
+
 inline bool UsesCustomStream(uint8_t station) {
   return IsCustomRadioStation(station) ||
-         (station == HEAD_RADIO && IsCustomHeadActive());
+         (station == HEAD_RADIO && IsCustomHeadActive()) ||
+         (station == LIPS_106 && IsCustomLipsActive());
 }
 
 inline float Clamp01(float v) {
@@ -731,7 +738,9 @@ void EnsureAudioPathsResolved(DWORD now) {
       !g_wtokState.progPath.empty() && !g_wtokState.staticPath.empty();
   const bool headReady =
       !g_headState.progPath.empty() && !g_headState.staticPath.empty();
-  if (wlsuReady && wtokReady && headReady) {
+  const bool lipsReady =
+      !g_lipsState.progPath.empty() && !g_lipsState.staticPath.empty();
+  if (wlsuReady && wtokReady && headReady && lipsReady) {
     return;
   }
   if (now < g_radioResolveRetryTick) {
@@ -794,6 +803,23 @@ void EnsureAudioPathsResolved(DWORD now) {
     if (!g_nativeStaticState.staticPath.empty()) {
       std::string msg =
           "Resolved NATIVE static: " + g_nativeStaticState.staticPath;
+      WriteLog(msg.c_str());
+    }
+  }
+  if (g_lipsState.progPath.empty()) {
+    g_lipsState.progPath = ResolveAudioAsset("LibertySoul.mp3");
+    if (g_lipsState.progPath.empty()) {
+      g_lipsState.progPath = ResolveAudioAsset("LIPS.mp3");
+    }
+    if (!g_lipsState.progPath.empty()) {
+      std::string msg = "Resolved LIPS program: " + g_lipsState.progPath;
+      WriteLog(msg.c_str());
+    }
+  }
+  if (g_lipsState.staticPath.empty()) {
+    g_lipsState.staticPath = ResolveAudioAsset("static.wav");
+    if (!g_lipsState.staticPath.empty()) {
+      std::string msg = "Resolved LIPS static: " + g_lipsState.staticPath;
       WriteLog(msg.c_str());
     }
   }
@@ -1041,6 +1067,7 @@ void CloseAllCustomStreams(bool savePosition) {
   CloseStationStreams(g_wlsuState, savePosition);
   CloseStationStreams(g_wtokState, savePosition);
   CloseStationStreams(g_headState, savePosition ? IsCustomHeadActive() : false);
+  CloseStationStreams(g_lipsState, savePosition ? IsCustomLipsActive() : false);
   CloseStationStreams(g_nativeStaticState, false);
 }
 
@@ -1299,6 +1326,10 @@ const wchar_t *__fastcall Hook_TextGet(void *self, uintptr_t, const char *key) {
     }
     if (std::strcmp(key, "FEA_FM5") == 0 || std::strcmp(key, "GAM_FM") == 0) {
       return kKpsaLabel;
+    }
+    if (IsCustomLipsActive() &&
+        (std::strcmp(key, "FEA_FM4") == 0 || std::strcmp(key, "LIPS") == 0)) {
+      return kLipsLabel;
     }
   }
   return g_origTextGet ? g_origTextGet(self, key) : nullptr;
@@ -1719,7 +1750,8 @@ bool IsRadioPausedByGameState() {
 
 void __fastcall Hook_PlayFrontEndTrack(void *self, uintptr_t, uint8_t track,
                                        uint8_t normalFlag) {
-  if (track == HEAD_RADIO && IsCustomHeadActive()) {
+  if ((track == HEAD_RADIO && IsCustomHeadActive()) ||
+      (track == LIPS_106 && IsCustomLipsActive())) {
     if (g_origStopFrontEndTrack) {
       g_origStopFrontEndTrack(self);
     }
@@ -1755,7 +1787,8 @@ void __fastcall Hook_ServiceFrontEndMode(void *self, uintptr_t) {
       *reinterpret_cast<const int8_t *>(ADDR_PREFS_RADIO_STATION);
   const bool inSoundSettings =
       (menuActive != 0) && (menuScreen == MENUPAGE_SOUND_SETTINGS);
-  if (!inSoundSettings || prefsStation != HEAD_RADIO) {
+  if (!inSoundSettings ||
+      (prefsStation != HEAD_RADIO && prefsStation != LIPS_106)) {
     g_frontendCustomHeadActive = false;
   }
 
@@ -1771,21 +1804,34 @@ void __fastcall Hook_ServiceFrontEndMode(void *self, uintptr_t) {
     MusicU8(self, OFF_MUSIC_NEXT_TRACK) = MUSIC_NO_TRACK;
   }
 
+    if (IsCustomLipsActive() &&
+        MusicU8(self, OFF_MUSIC_NEXT_TRACK) == LIPS_106) {
+      if (inSoundSettings && prefsStation == LIPS_106) {
+        g_frontendCustomHeadActive = true;
+      }
+      if (g_origStopFrontEndTrack) {
+        g_origStopFrontEndTrack(self);
+      }
+      MusicU8(self, OFF_MUSIC_PLAYING_TRACK) = RADIO_OFF;
+      MusicU8(self, OFF_MUSIC_NEXT_TRACK) = MUSIC_NO_TRACK;
+    }
+
   if (g_origServiceFrontEndMode) {
     g_origServiceFrontEndMode(self);
   }
 }
 
 bool __fastcall Hook_ServiceTrack(void *self, uintptr_t) {
-  if (IsCustomHeadActive() &&
-      MusicU8(self, OFF_MUSIC_NEXT_TRACK) == HEAD_RADIO) {
+  const uint8_t nextTrack = MusicU8(self, OFF_MUSIC_NEXT_TRACK);
+  if ((IsCustomHeadActive() && nextTrack == HEAD_RADIO) ||
+      (IsCustomLipsActive() && nextTrack == LIPS_106)) {
     StopNativeStreamChannel0();
     const uint8_t musicMode = MusicU8(self, OFF_MUSIC_MODE);
     if (musicMode == 0) {
       MusicU8(self, OFF_MUSIC_PLAYING_TRACK) = RADIO_OFF;
       MusicU8(self, OFF_MUSIC_NEXT_TRACK) = MUSIC_NO_TRACK;
     } else {
-      MusicU8(self, OFF_MUSIC_PLAYING_TRACK) = HEAD_RADIO;
+      MusicU8(self, OFF_MUSIC_PLAYING_TRACK) = nextTrack;
     }
     return true;
   }
@@ -2094,7 +2140,8 @@ void __fastcall Hook_ServiceGameMode(void *self, uintptr_t) {
     g_clearScriptRadioPending = false;
   }
 
-  if (IsCustomHeadActive() && g_currentStation == HEAD_RADIO) {
+  if ((IsCustomHeadActive() && g_currentStation == HEAD_RADIO) ||
+      (IsCustomLipsActive() && g_currentStation == LIPS_106)) {
     MusicU8(self, OFF_MUSIC_NEXT_TRACK) = RADIO_OFF;
     MusicU8(self, OFF_MUSIC_PLAYING_TRACK) = RADIO_OFF;
     StopNativeStreamChannel0();

@@ -1990,6 +1990,7 @@ void UpdateCustomRadioStreams() {
     ResetStationStreamHandles(g_wlsuState, true);
     ResetStationStreamHandles(g_wtokState, true);
     ResetStationStreamHandles(g_headState, true);
+    ResetStationStreamHandles(g_lipsState, true);
     ResetAllDspSlots();
     LeaveCriticalSection(&g_radioLock);
     return;
@@ -2042,6 +2043,8 @@ void UpdateCustomRadioStreams() {
   const bool wpsaNativePlaying = (playingNative == GAME_FM);
   const bool obsSelected = IsObservatoryVanillaStation(g_currentStation);
   const bool obsNativePlaying = IsObservatoryVanillaStation(playingNative);
+  const bool lipsSelected = (g_currentStation == LIPS_106);
+  const bool lipsCustomActive = IsCustomLipsActive();
   const bool nativeSignalSelected = headSelected || wpsaSelected || obsSelected;
   const bool nativeSignalPlaying = (!headCustomActive && headNativePlaying) ||
                                    wpsaNativePlaying || obsNativePlaying;
@@ -2049,6 +2052,13 @@ void UpdateCustomRadioStreams() {
   const bool frontendHeadPreview =
       inSoundSettings && g_frontendCustomHeadActive &&
       (prefsRadio == HEAD_RADIO) && headCustomActive;
+
+  const bool frontendLipsPreview = inSoundSettings &&
+                                   g_frontendCustomHeadActive &&
+                                   (prefsRadio == LIPS_106) && lipsCustomActive;
+  const bool wantLipsCustom =
+      frontendLipsPreview || (inGame && !inSoundSettings && !inBus &&
+                              lipsSelected && lipsCustomActive);
 
   float nativeProgGain = 1.0f;
   float nativeStaticGain = 0.0f;
@@ -2081,7 +2091,8 @@ void UpdateCustomRadioStreams() {
       frontendHeadPreview || (inGame && !inSoundSettings && !inBus &&
                               headSelected && headCustomActive);
   const bool wantNativeStatic = inGame && !inSoundSettings && !inBus &&
-                                nativeSignalSelected && !wantHeadCustom;
+                                nativeSignalSelected && !wantHeadCustom &&
+                                !wantLipsCustom;
 
   static float s_smoothedNativeStaticGain = 0.0f;
   if (!wantNativeStatic) {
@@ -2108,6 +2119,9 @@ void UpdateCustomRadioStreams() {
   }
   if (!wantHeadCustom) {
     CloseStationStreams(g_headState, headCustomActive);
+  }
+  if (!wantLipsCustom) {
+    CloseStationStreams(g_lipsState, lipsCustomActive);
   }
   if (!wantNativeStatic) {
     CloseStationStreams(g_nativeStaticState, false);
@@ -2153,7 +2167,8 @@ void UpdateCustomRadioStreams() {
     }
   }
 
-  if (wantWlsu || wantWtok || wantHeadCustom || wantNativeStatic) {
+  if (wantWlsu || wantWtok || wantHeadCustom || wantLipsCustom ||
+      wantNativeStatic) {
     EnsureAudioPathsResolved(now);
   }
 
@@ -2175,6 +2190,10 @@ void UpdateCustomRadioStreams() {
 
   if (wantHeadCustom) {
     ServiceActiveStation(g_headState, now, 7u, paused, musicVol, envScale,
+                         nativeProgGain, nativeStaticGain * 0.92f);
+  }
+  if (wantLipsCustom) {
+    ServiceActiveStation(g_lipsState, now, 31u, paused, musicVol, envScale,
                          nativeProgGain, nativeStaticGain * 0.92f);
   }
   if (wantNativeStatic && !wantHeadCustom) {
@@ -2203,6 +2222,24 @@ void UpdateCustomRadioStreams() {
   }
 
   const uint32_t sampleRate = QueryDigitalSampleRate();
+
+  const bool lipsDspOnFoot = portableOnFoot && !frontendLipsPreview;
+  DspTargetParams lipsProgDsp{};
+  DspTargetParams lipsStatDsp{};
+  if (wantLipsCustom) {
+    if (g_lipsState.stream != 0) {
+      ComputeProgramDspParams(AilStreamSampleHandle(g_lipsState.stream),
+                              sampleRate, nativeProgGain, nativeStaticGain,
+                              lipsDspOnFoot, &lipsProgDsp);
+    }
+    if (g_lipsState.staticStream != 0) {
+      ComputeStaticDspParams(AilStreamSampleHandle(g_lipsState.staticStream),
+                             sampleRate, nativeProgGain, nativeStaticGain,
+                             lipsDspOnFoot, &lipsStatDsp);
+    }
+  }
+  PublishDspSlot(DSP_LIPS_PROG, lipsProgDsp);
+  PublishDspSlot(DSP_LIPS_STATIC, lipsStatDsp);
 
   DspTargetParams wlsuProgDsp{};
   DspTargetParams wlsuStatDsp{};
@@ -2296,8 +2333,8 @@ void UpdateCustomRadioStreams() {
   uint32_t activeSlotSample = 0;
   int activeSlotIdx = -1;
   const DspTargetParams *activeCandidates[DSP_SLOT_COUNT] = {
-      &wlsuProgDsp, &wlsuStatDsp, &wtokProgDsp, &wtokStatDsp,
-      &headProgDsp, &headStatDsp, &nativeDsp};
+      &wlsuProgDsp, &wlsuStatDsp, &wtokProgDsp, &wtokStatDsp, &headProgDsp,
+      &headStatDsp, &lipsProgDsp, &lipsStatDsp, &nativeDsp};
   for (int i = 0; i < DSP_SLOT_COUNT; ++i) {
     if (activeCandidates[i]->enabled != 0) {
       activeSlotIdx = i;
