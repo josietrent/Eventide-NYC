@@ -19,6 +19,9 @@ int CurMin = 0
 int CurDay = 0
 int WaitMsgCool = 0
 int $CarSalesLastPaidDay = 0
+int $YdImportMask = 0
+int YdSphere = 0
+int YdMsgCool = 0
 int IntakeMsgCool = 0
 
 while not Player.IsPlaying($player)
@@ -241,6 +244,43 @@ while true
                 end
             end
         end
+        // =================================================================
+        // STAUNTON IMPORT/EXPORT BAY ($garage_yd3) while $BarrierCOM == 1
+        // =================================================================
+        if and
+            $onmission == 0
+            $OnCarSales == 0
+            $BarrierCOM == 1
+            Streaming.IsCollisionInMemory(LevelName.Commercial)
+        then
+            if YdSphere == 0
+            then
+                YdSphere = Sphere.Create(260.00, -798.50, 27.95, 3.0)
+            end
+
+            if Player.LocateOnFoot3D($player, 260.00, -798.50, 27.95, 3.2, 3.2, 2.5, False)
+            then
+                if YdMsgCool == 0
+                then
+                    Text.PrintHelp('CS_BAY')
+                    YdMsgCool = 1
+                end
+            else
+                if Player.LocateInCar3D($player, 260.00, -798.50, 27.95, 3.2, 3.2, 2.5, False)
+                then
+                    Player.StoreCarIsInNoSave($player, PlayerCar)
+                    gosub @CheckYdImportSale
+                else
+                    YdMsgCool = 0
+                end
+            end
+        else
+            if not YdSphere == 0
+            then
+                Sphere.Remove(YdSphere)
+                YdSphere = 0
+            end
+        end
     end
 end
 
@@ -363,6 +403,148 @@ else
     then
         Text.PrintNow('CS_FIX', 3000, 1)
         IntakeMsgCool = 1
+    end
+end
+return
+
+// =========================================================================
+// STAUNTON LOT IMPORT/EXPORT ($garage_yd3 - all 14 models from lot_cars.txt)
+// =========================================================================
+:CheckYdImportSale
+Payout = 0
+BitFlag = 0
+
+if Car.IsModel(PlayerCar, #ESPERANT)
+then
+    Payout = 1000
+    BitFlag = 1
+end
+if Car.IsModel(PlayerCar, #LANDSTAL)
+then
+    Payout = 2000
+    BitFlag = 2
+end
+if Car.IsModel(PlayerCar, #KURUMA)
+then
+    Payout = 1000
+    BitFlag = 4
+end
+if Car.IsModel(PlayerCar, #PEREN)
+then
+    Payout = 900
+    BitFlag = 8
+end
+if Car.IsModel(PlayerCar, #STALLION)
+then
+    Payout = 1200
+    BitFlag = 16
+end
+if Car.IsModel(PlayerCar, #IDAHO)
+then
+    Payout = 900
+    BitFlag = 32
+end
+if Car.IsModel(PlayerCar, #SENTINEL)
+then
+    Payout = 1800
+    BitFlag = 64
+end
+if Car.IsModel(PlayerCar, #MANANA)
+then
+    Payout = 800
+    BitFlag = 128
+end
+if Car.IsModel(PlayerCar, #BLISTA)
+then
+    Payout = 1300
+    BitFlag = 256
+end
+if Car.IsModel(PlayerCar, #MOONBEAM)
+then
+    Payout = 1100
+    BitFlag = 512
+end
+if Car.IsModel(PlayerCar, #TAXI)
+then
+    Payout = 950
+    BitFlag = 1024
+end
+if Car.IsModel(PlayerCar, #STINGER)
+then
+    Payout = 2500
+    BitFlag = 2048
+end
+if Car.IsModel(PlayerCar, #CHEETAH)
+then
+    Payout = 3200
+    BitFlag = 4096
+end
+if Car.IsModel(PlayerCar, #BANSHEE)
+then
+    Payout = 3000
+    BitFlag = 8192
+end
+
+if Payout == 0
+then
+    if YdMsgCool == 0
+    then
+        Text.PrintHelp('CS_NO')
+        YdMsgCool = 1
+    end
+    return
+end
+
+// Duplicate check via bitwise AND
+CurDay = $YdImportMask
+CurDay &= BitFlag
+if not CurDay == 0
+then
+    if YdMsgCool == 0
+    then
+        Text.PrintHelp('CS_DUP')
+        YdMsgCool = 1
+    end
+    return
+end
+
+if not Car.IsStopped(PlayerCar)
+then
+    if YdMsgCool == 0
+    then
+        Text.PrintHelp('CS_STOP')
+        YdMsgCool = 1
+    end
+    return
+end
+
+Car.GetHealth(PlayerCar, CarHP)
+if CarHP >= 500
+then
+    Payout *= CarHP
+    Payout /= 1000
+    $YdImportMask |= BitFlag
+    Player.AddScore($player, Payout)
+    Sound.AddOneOffSound(260.00, -798.50, 27.95, ScriptSound.SoundPartMissionComplete)
+    Text.PrintHelp('CS_ACQ')
+    Text.PrintWithNumberBig('MISPASS', Payout, 3000, 1)
+    YdMsgCool = 0
+
+    Camera.DoFade(1000, Fade.Out)
+    while Camera.GetFadingStatus()
+        wait 0
+    end
+    Char.WarpFromCarToCoord($player, 260.78, -791.25, 27.95)
+    Car.Delete(PlayerCar)
+    Camera.DoFade(1000, Fade.In)
+    while Camera.GetFadingStatus()
+        wait 0
+    end
+else
+    if YdMsgCool == 0
+    then
+        Text.PrintNow('CS_FIX', 3000, 1)
+        YdMsgCool = 1
     end
 end
 return
