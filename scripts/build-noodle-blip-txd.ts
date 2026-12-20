@@ -1,9 +1,8 @@
 /**
  * build-noodle-blip-txd.ts
  *
- * Generates a crisp 64x64 noodle bowl with chopsticks radar icon PNG
- * (matching Dong's Noodle Shop) and packs it into a RenderWare 3.3 (0x0C02FFFF)
- * .txd (eventide_noodleblip.txd).
+ * Generates a crisp 64x64 King of the Frosties milkshake cup radar icon PNG
+ * and packs it into a RenderWare 3.3 (0x0C02FFFF) .txd (eventide_noodleblip.txd).
  */
 
 import { buildSingleTextureTxd, encodePngRgba } from "./build-menu-txd.ts";
@@ -77,217 +76,131 @@ function aaCov(dist: number, feather = 0.75): number {
   return clamp01(0.5 - dist / feather);
 }
 
-function sampleNoodleIcon(px: number, py: number): RGBA {
-  const cx = 28.5;
-  const rimCy = 29.0;
-  const rimRx = 20.5;
-  const rimRy = 7.4;
+function sampleFrostyIcon(px: number, py: number): RGBA {
+  const cx = 31.0;
+  const cupTopY = 26.5;
+  const cupBotY = 55.5;
 
-  const bowlBodyHalfW = (y: number): number => {
-    if (y < rimCy) return -1;
-    const t = clamp01((y - rimCy) / (50.5 - rimCy));
-    const curve = Math.sqrt(Math.max(0, 1 - Math.pow(t, 1.85)));
-    return 7.8 + (rimRx - 7.8) * curve;
+  const cupHalfW = (y: number): number => {
+    const t = clamp01((y - cupTopY) / (cupBotY - cupTopY));
+    return 14.5 - 4.5 * t;
   };
 
-  const sdBowlBody = (x: number, y: number): number => {
-    const dyTop = rimCy - y;
-    const dyBot = y - 50.5;
-    const clampedY = Math.max(rimCy, Math.min(50.5, y));
-    const hw = bowlBodyHalfW(clampedY);
+  const sdCupBody = (x: number, y: number): number => {
+    const clampedY = Math.max(cupTopY, Math.min(cupBotY, y));
+    const hw = cupHalfW(clampedY);
     const dx = Math.abs(x - cx) - hw;
-    if (y >= rimCy && y <= 50.5) {
-      return dx * 0.82;
+    if (y >= cupTopY && y <= cupBotY) {
+      return dx * 0.96;
     }
-    const vert = y < rimCy ? dyTop : dyBot;
+    const vert = y < cupTopY ? cupTopY - y : y - cupBotY;
     return Math.hypot(Math.max(dx, 0), vert);
   };
 
-  const sdFootBase = (x: number, y: number): number => {
-    const t = clamp01((y - 49.0) / 5.5);
-    const hw = 8.4 + 0.6 * t;
-    const dx = Math.abs(x - cx) - hw;
-    const bottomCurve =
-      54.4 + 1.0 * Math.cos(clamp01(Math.abs(x - cx) / 9.2) * (Math.PI * 0.5));
-    const dyTop = 48.8 - y;
-    const dyBot = y - bottomCurve;
-    const dy = Math.max(dyTop, dyBot);
-    if (dx > 0 && dy > 0) return Math.hypot(dx, dy);
-    return Math.max(dx, dy);
-  };
+  // Whipped cream / frosty dome layers
+  const creamBase = sdEllipse(px, py, cx, 24.5, 13.8, 6.2);
+  const creamMid = sdEllipse(px, py, cx - 0.5, 19.5, 10.6, 5.4);
+  const creamTop = sdEllipse(px, py, cx + 0.4, 15.2, 6.6, 4.4);
+  const sdCream = Math.min(creamBase, Math.min(creamMid, creamTop));
 
-  const stick1 = sdSegment(px, py, 27.5, 31.5, 49.5, 8.5);
-  const stick2 = sdSegment(px, py, 32.0, 32.5, 55.0, 14.0);
-  const w1 = 1.2 + 0.9 * stick1.t;
-  const w2 = 1.2 + 0.9 * stick2.t;
-  const dStick1Body = stick1.dist - w1;
-  const dStick2Body = stick2.dist - w2;
-  const dStick1Out = stick1.dist - (w1 + 1.3);
-  const dStick2Out = stick2.dist - (w2 + 1.3);
+  // Cherry on top
+  const sdCherry = Math.hypot(px - (cx - 0.5), py - 10.5) - 3.6;
 
-  const dRimOuter = sdEllipse(px, py, cx, rimCy, rimRx, rimRy);
-  const dRimInner = sdEllipse(
-    px,
-    py,
-    cx,
-    rimCy + 0.2,
-    rimRx - 2.6,
-    rimRy - 2.1,
-  );
+  // Angled striped straw sticking out upper-right
+  const straw = sdSegment(px, py, cx + 4.5, 22.0, cx + 15.5, 6.5);
+  const sdStraw = straw.dist - 2.3;
 
-  const dBowlSil = Math.min(dRimOuter, sdBowlBody(px, py), sdFootBase(px, py));
-  const dFullSil = Math.min(dBowlSil, dStick1Out, dStick2Out);
+  // Rim band at top of cup
+  const sdRim = sdEllipse(px, py, cx, cupTopY, 15.4, 3.2);
 
   let col: RGBA = { r: 0, g: 0, b: 0, a: 0 };
 
-  // Crisp 1px pale outer keyline so black bowl & chopsticks pop against dark roads
-  const haloCov = aaCov(dFullSil - 0.95, 0.65);
-  col = over(col, 238, 238, 242, haloCov * 0.85);
-
-  const inFrontLipClip =
-    py > rimCy + 0.6 &&
-    sdEllipse(px, py, cx, rimCy + 0.2, rimRx - 2.6, rimRy - 2.1) > 0;
-
-  if (!inFrontLipClip) {
-    const s1Out = aaCov(dStick1Out);
-    col = over(col, 14, 14, 18, s1Out);
-    const s1Fill = aaCov(dStick1Body);
-    const isBand1 =
-      (stick1.t > 0.72 && stick1.t < 0.79) ||
-      (stick1.t > 0.85 && stick1.t < 0.91);
-    col = over(
-      col,
-      isBand1 ? 24 : 166,
-      isBand1 ? 20 : 134,
-      isBand1 ? 18 : 92,
-      s1Fill,
-    );
-
-    const s2Out = aaCov(dStick2Out);
-    col = over(col, 14, 14, 18, s2Out);
-    const s2Fill = aaCov(dStick2Body);
-    const isBand2 =
-      (stick2.t > 0.72 && stick2.t < 0.79) ||
-      (stick2.t > 0.85 && stick2.t < 0.91);
-    col = over(
-      col,
-      isBand2 ? 24 : 148,
-      isBand2 ? 20 : 118,
-      isBand2 ? 18 : 80,
-      s2Fill,
-    );
-  }
-
-  // Bowl outer body + foot base
-  const bowlBodyCov = aaCov(Math.min(dRimOuter, sdBowlBody(px, py)));
-  col = over(col, 14, 14, 18, bowlBodyCov);
-
-  const footCov = aaCov(sdFootBase(px, py));
-  col = over(col, 14, 14, 18, footCov);
-
-  // Subtle light foot base accent lines (trimmed smoothly so they don't wash out the dark foot)
-  const footRimDist = Math.abs(sdFootBase(px, py) + 0.8);
-  if (py > 50.0) {
-    col = over(col, 215, 215, 224, aaCov(footRimDist - 0.35, 0.7) * 0.75);
-  }
-  const neckY =
-    49.6 + 1.1 * Math.cos(clamp01(Math.abs(px - cx) / 8.5) * (Math.PI * 0.5));
-  if (Math.abs(px - cx) < 8.2) {
-    const neckDist = Math.abs(py - neckY);
-    col = over(col, 215, 215, 224, aaCov(neckDist - 0.38, 0.7) * 0.78);
-  }
-
-  // Lower-left curved specular highlight arc along bowl belly
-  if (px > 13.0 && px < 25.0 && py > 37.5 && py < 48.0) {
-    const arcY =
-      38.2 + 8.6 * Math.sin(clamp01((px - 13.2) / 11.5) * (Math.PI * 0.48));
-    const arcDist = Math.abs(py - arcY);
-    const fadeEnds = clamp01((px - 13.0) / 1.5) * clamp01((24.8 - px) / 1.5);
-    col = over(
-      col,
-      228,
-      228,
-      236,
-      aaCov(arcDist - 0.42, 0.75) * 0.85 * fadeEnds,
-    );
-  }
-
-  // Bowl interior cavity + noodles
-  const innerCov = aaCov(dRimInner);
-  if (innerCov > 0.001) {
-    col = over(col, 18, 18, 22, innerCov);
-
-    const s1In = aaCov(dStick1Body) * innerCov;
-    const s2In = aaCov(dStick2Body) * innerCov;
-    col = over(col, 166, 134, 92, s1In);
-    col = over(col, 148, 118, 80, s2In);
-
-    // Olive-gold under-noodle wave
-    const wave2Y = rimCy + 2.3 - 2.4 * Math.sin((px - 14.0) * 0.22);
-    const dWave2 = Math.abs(py - wave2Y) - 1.75;
-    if (px > 12.5 && px < 42.5) {
-      col = over(col, 12, 12, 14, aaCov(dWave2 - 0.7) * innerCov);
-      col = over(col, 166, 178, 36, aaCov(dWave2) * innerCov);
-    }
-
-    // Bright golden-yellow main noodle wave
-    const wave1Y = rimCy + 0.7 - 2.6 * Math.sin((px - 11.5) * 0.21 + 0.55);
-    const dWave1 = Math.abs(py - wave1Y) - 1.65;
-    if (px > 11.5 && px < 43.0) {
-      col = over(col, 12, 12, 14, aaCov(dWave1 - 0.75) * innerCov);
-      col = over(col, 248, 228, 46, aaCov(dWave1) * innerCov);
-    }
-
-    // Garnish / noodle loop dots
-    for (const [gx, gy] of [
-      [21.2, rimCy + 2.6],
-      [37.2, rimCy + 2.5],
-    ]) {
-      const dg = Math.hypot(px - gx, py - gy);
-      col = over(col, 12, 12, 14, aaCov(dg - 2.15) * innerCov);
-      col = over(col, 250, 230, 52, aaCov(dg - 1.45) * innerCov);
-    }
-  }
-
-  // Crisp white/silver rim highlight ring
-  const rimRingDist = Math.abs(
-    sdEllipse(px, py, cx, rimCy, rimRx - 1.35, rimRy - 1.05),
+  // Soft drop shadow
+  const shadow = Math.min(
+    sdCupBody(px - 0.8, py - 1.4),
+    Math.min(sdCream + 0.5, sdRim + 0.5),
   );
-  col = over(col, 232, 232, 238, aaCov(rimRingDist - 0.42, 0.7) * 0.92);
+  const shadowAlpha = aaCov(shadow - 2.8, 2.2) * 0.42;
+  if (shadowAlpha > 0) {
+    col = over(col, 8, 10, 14, shadowAlpha);
+  }
 
-  // Inner lip accent
-  const innerLipDist = Math.abs(dRimInner);
-  col = over(col, 198, 198, 208, aaCov(innerLipDist - 0.32, 0.7) * 0.68);
+  // Dark radar outline around the whole silhouette
+  const outlineDist = Math.min(
+    Math.min(sdCupBody(px, py), sdRim),
+    Math.min(Math.min(sdCream, sdCherry), sdStraw),
+  ) - 2.0;
+  col = over(col, 22, 16, 18, aaCov(outlineDist, 0.85));
 
-  // Chopsticks cleanly overlap back rim edge
-  if (py <= rimCy + 0.4) {
-    const s1Out = aaCov(dStick1Out);
-    col = over(col, 14, 14, 18, s1Out);
-    const s1Fill = aaCov(dStick1Body);
-    const isBand1 =
-      (stick1.t > 0.72 && stick1.t < 0.79) ||
-      (stick1.t > 0.85 && stick1.t < 0.91);
-    col = over(
-      col,
-      isBand1 ? 24 : 166,
-      isBand1 ? 20 : 134,
-      isBand1 ? 18 : 92,
-      s1Fill,
-    );
+  // Straw (behind cream dome if lower, in front above)
+  const strawCov = aaCov(sdStraw, 0.7);
+  if (strawCov > 0) {
+    const stripe = Math.sin(straw.t * Math.PI * 7.0) > 0;
+    const sr = stripe ? 204 : 248;
+    const sg = stripe ? 38 : 244;
+    const sb = stripe ? 44 : 236;
+    const shade = 0.85 + 0.15 * Math.cos((px - (cx + 10)) * 0.2);
+    col = over(col, sr * shade, sg * shade, sb * shade, strawCov);
+  }
 
-    const s2Out = aaCov(dStick2Out);
-    col = over(col, 14, 14, 18, s2Out);
-    const s2Fill = aaCov(dStick2Body);
-    const isBand2 =
-      (stick2.t > 0.72 && stick2.t < 0.79) ||
-      (stick2.t > 0.85 && stick2.t < 0.91);
-    col = over(
-      col,
-      isBand2 ? 24 : 148,
-      isBand2 ? 20 : 118,
-      isBand2 ? 18 : 80,
-      s2Fill,
-    );
+  // Cup body (retro red-and-cream vertical stripes + teal band)
+  const cupCov = aaCov(sdCupBody(px, py), 0.75);
+  if (cupCov > 0) {
+    const tY = clamp01((py - cupTopY) / (cupBotY - cupTopY));
+    const hw = cupHalfW(py);
+    const nx = (px - cx) / Math.max(hw, 1.0);
+    const cylShade = 0.76 + 0.28 * Math.sqrt(Math.max(0, 1 - nx * nx * 0.72));
+
+    let cr = 244;
+    let cg = 238;
+    let cb = 222;
+    if (tY < 0.16) {
+      // Retro teal band below rim
+      cr = 28;
+      cg = 148;
+      cb = 148;
+    } else if (tY > 0.86) {
+      // Cherry red cup base
+      cr = 188;
+      cg = 34;
+      cb = 38;
+    } else {
+      // Vertical red & cream stripes
+      const stripeIdx = Math.floor((nx + 1.0) * 3.5);
+      if (stripeIdx % 2 === 0) {
+        cr = 198;
+        cg = 38;
+        cb = 40;
+      }
+    }
+    col = over(col, cr * cylShade, cg * cylShade, cb * cylShade, cupCov);
+  }
+
+  // Cup rim
+  const rimCov = aaCov(sdRim, 0.75);
+  if (rimCov > 0) {
+    const rimHi = clamp01(1 - Math.abs(px - cx) / 15.0) * 26;
+    col = over(col, 224 + rimHi, 52 + rimHi, 52 + rimHi, rimCov);
+  }
+
+  // Whipped cream swirl
+  const creamCov = aaCov(sdCream, 0.8);
+  if (creamCov > 0) {
+    const hi = clamp01(1 - Math.hypot((px - (cx - 4)) / 10, (py - 17) / 8));
+    const cr = 236 + 19 * hi;
+    const cg = 232 + 21 * hi;
+    const cb = 224 + 26 * hi;
+    col = over(col, cr, cg, cb, creamCov);
+  }
+
+  // Cherry on top
+  const cherryCov = aaCov(sdCherry, 0.7);
+  if (cherryCov > 0) {
+    const spec = Math.hypot(px - (cx - 1.7), py - 9.3) < 1.3 ? 1.0 : 0.0;
+    const cr = 216 + 39 * spec;
+    const cg = 28 + 160 * spec;
+    const cb = 44 + 160 * spec;
+    col = over(col, cr, cg, cb, cherryCov);
   }
 
   return col;
@@ -306,7 +219,7 @@ export async function buildNoodleBlipTxd(pngOut: string, txdOut: string) {
       let accA = 0;
       for (const sy of sub) {
         for (const sx of sub) {
-          const c = sampleNoodleIcon(x + sx, y + sy);
+          const c = sampleFrostyIcon(x + sx, y + sy);
           accR += c.r * c.a;
           accG += c.g * c.a;
           accB += c.b * c.a;
