@@ -2039,10 +2039,18 @@ void UpdateCustomRadioStreams() {
       Hook_PlayerInCar(reinterpret_cast<void *>(ADDR_MUSIC_MANAGER), 0);
   const bool portableOnFoot = inGame && !inBus && !inCar;
 
-  const bool wantWlsu = inGame && !inSoundSettings && !inBus &&
-                        (g_currentStation == WLSU_RADIO) && IsWlsuAvailable();
-  const bool wantWtok = inGame && !inSoundSettings && !inBus &&
-                        (g_currentStation == WTOK_RADIO) && IsWtokAvailable();
+  const bool frontendWlsuPreview =
+      inSoundSettings && g_frontendCustomHeadActive &&
+      (prefsRadio == WLSU_RADIO);
+  const bool frontendWtokPreview =
+      inSoundSettings && g_frontendCustomHeadActive &&
+      (prefsRadio == WTOK_RADIO);
+  const bool wantWlsu = frontendWlsuPreview ||
+                        (inGame && !inSoundSettings && !inBus &&
+                         (g_currentStation == WLSU_RADIO) && IsWlsuAvailable());
+  const bool wantWtok = frontendWtokPreview ||
+                        (inGame && !inSoundSettings && !inBus &&
+                         (g_currentStation == WTOK_RADIO) && IsWtokAvailable());
 
   const uint8_t playingNative = MusicU8(
       reinterpret_cast<void *>(ADDR_MUSIC_MANAGER), OFF_MUSIC_PLAYING_TRACK);
@@ -2167,7 +2175,8 @@ void UpdateCustomRadioStreams() {
   }
 
   float envScale = 1.0f;
-  if (!frontendHeadPreview) {
+  if (!frontendHeadPreview && !frontendLipsPreview && !frontendWlsuPreview &&
+      !frontendWtokPreview) {
     envScale = camFadeScale * s_wideScreenScale;
     if (!inCar) {
       envScale *= (static_cast<float>(g_onFootRadioFade) / 100.0f);
@@ -2185,7 +2194,9 @@ void UpdateCustomRadioStreams() {
   float wlsuProgGain = 1.0f;
   float wlsuStaticGain = 0.0f;
   if (wantWlsu) {
-    ComputeWlsuSignalMix(&wlsuProgGain, &wlsuStaticGain);
+    if (!frontendWlsuPreview) {
+      ComputeWlsuSignalMix(&wlsuProgGain, &wlsuStaticGain);
+    }
     ServiceActiveStation(g_wlsuState, now, 17u, paused, musicVol, envScale,
                          wlsuProgGain, wlsuStaticGain);
   }
@@ -2193,7 +2204,9 @@ void UpdateCustomRadioStreams() {
   float wtokProgGain = 1.0f;
   float wtokStaticGain = 0.0f;
   if (wantWtok) {
-    ComputeWtokSignalMix(&wtokProgGain, &wtokStaticGain);
+    if (!frontendWtokPreview) {
+      ComputeWtokSignalMix(&wtokProgGain, &wtokStaticGain);
+    }
     ServiceActiveStation(g_wtokState, now, 29u, paused, musicVol, envScale,
                          wtokProgGain, wtokStaticGain);
   }

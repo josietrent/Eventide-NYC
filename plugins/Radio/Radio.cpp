@@ -1722,7 +1722,8 @@ bool IsRadioPausedByGameState() {
 void __fastcall Hook_PlayFrontEndTrack(void *self, uintptr_t, uint8_t track,
                                        uint8_t normalFlag) {
   if ((track == HEAD_RADIO && IsCustomHeadActive()) ||
-      (track == LIPS_106 && IsCustomLipsActive())) {
+      (track == LIPS_106 && IsCustomLipsActive()) ||
+      track == WLSU_RADIO || track == WTOK_RADIO) {
     if (g_origStopFrontEndTrack) {
       g_origStopFrontEndTrack(self);
     }
@@ -1759,7 +1760,8 @@ void __fastcall Hook_ServiceFrontEndMode(void *self, uintptr_t) {
   const bool inSoundSettings =
       (menuActive != 0) && (menuScreen == MENUPAGE_SOUND_SETTINGS);
   if (!inSoundSettings ||
-      (prefsStation != HEAD_RADIO && prefsStation != LIPS_106)) {
+      (prefsStation != HEAD_RADIO && prefsStation != LIPS_106 &&
+       prefsStation != WLSU_RADIO && prefsStation != WTOK_RADIO)) {
     g_frontendCustomHeadActive = false;
   }
 
