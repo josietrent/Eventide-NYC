@@ -369,7 +369,7 @@ TLAW7	~y~Red Light Camera! ~w~Ticket - ~r~-$~1~
 TLAW8	~r~Reckless Driving! ~w~Hit & run - ~r~-$~1~
 TLAW9	~r~Federal Offense! ~w~Cop saw mailbox destroyed - ~r~-$~1~
 TLAW10	~r~Property Damage! ~w~Cop saw No Parking sign hit - ~r~-$~1~
-TLAW11	A cop witnessed you! You have been fined $1,000 for property damage.
+TLAW11	A cop witnessed you! You have been fined ~r~$1,000~w~ for property damage.
 TRAFF1	Traffic laws are enforced. If you break one, you will be ~r~fined~w~.
 TRAFF2  Break enough of them, and you will be arrested.
 TRAFF3	Traffic Laws can be turned off by pressing the ~y~T~w~ key.
