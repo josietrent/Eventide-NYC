@@ -70,25 +70,42 @@ while true
         continue
     end
 
-    // Activate traffic-law enforcement only after endgame ($ENDGAME == 1), intro is passed, and not on a mission
+    // Activate traffic-law enforcement once intro is passed and not on a mission
     if and
-        $ENDGAME == 1
         $Intro_Passed == 1
         $onmission == 0
     then
         $TrafficLawActive = 1
         if $TrafficHelpShown == 0
         then
-            $TrafficHelpShown = 1
+            $TrafficHelpShown = -1
             TIMERB = 0
-            Text.PrintHelp('TRAFF1')
         else
             if and
-                $TrafficHelpShown == 1
-                TIMERB >= 5500
+                $TrafficHelpShown == -1
+                TIMERB >= 2000
             then
-                $TrafficHelpShown = 2
-                Text.PrintHelp('TRAFF2')
+                $TrafficHelpShown = 1
+                TIMERB = 0
+                Text.PrintHelp('TRAFF1')
+            else
+                if and
+                    $TrafficHelpShown == 1
+                    TIMERB >= 6500
+                then
+                    $TrafficHelpShown = 2
+                    TIMERB = 0
+                    Text.PrintHelp('TRAFF2')
+                else
+                    if and
+                        $TrafficHelpShown == 2
+                        $BarrierCOM == 0
+                        TIMERB >= 6500
+                    then
+                        $TrafficHelpShown = 3
+                        Text.PrintHelp('TRAFF3')
+                    end
+                end
             end
         end
     else
