@@ -800,6 +800,24 @@ if (shouldRun(8, "galinda4") || shouldRun(8, "galinda")) {
   }
 }
 
+// Step 8l2: Galinda Mission 5 (Act 3 - Black Market Cargo)
+if (shouldRun(8, "galinda5") || shouldRun(8, "galinda")) {
+  const galinda5Input = join(cwd, "threads", "galinda5.txt");
+  const galinda5Output = join(cwd, "threads", "galinda5.cm");
+  if (await allExist([galinda5Input])) {
+    say.heading("Step 8l2 (galinda5): Compiling Galinda Mission 5...");
+    await compileIfChanged(galinda5Input, galinda5Output);
+
+    const cleoStagingDir = join(modStagingDir, "CLEO");
+    await ensureDir(cleoStagingDir);
+    await Deno.copyFile(
+      galinda5Output,
+      join(cleoStagingDir, basename(galinda5Output)),
+    );
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(galinda5Output)}`);
+  }
+}
+
 // Step 8m: Cathedral Cult Mission 1 (Cleansing the Steps)
 if (shouldRun(8, "cult1") || shouldRun(8, "cult")) {
   const cult1Input = join(cwd, "threads", "cult1.txt");
@@ -1285,20 +1303,23 @@ if (shouldRun(13, "menulogo")) {
   const txdStagingDir = join(modStagingDir, "txd");
   await ensureDir(txdStagingDir);
 
-  const splash1Png = join(cwd, "plugins", "MenuLogo", "splash1.png");
-  const splash1Txd = join(cwd, "plugins", "MenuLogo", "SPLASH1.txd");
-  if (await allExist([splash1Png])) {
-    const splashHash = await sha256(await Deno.readFile(splash1Png));
-    if (
-      forceArg ||
-      !(await allExist([splash1Txd])) ||
-      hashCache[splash1Txd] !== splashHash
-    ) {
-      await buildSingleTextureTxd("splash1", splash1Png, splash1Txd);
-      await saveHash(splash1Txd, splashHash);
+  for (const splashName of ["splash1", "splash2", "splash3"]) {
+    const splashPng = join(cwd, "plugins", "MenuLogo", `${splashName}.png`);
+    const splashTxdName = `${splashName.toUpperCase()}.txd`;
+    const splashTxd = join(cwd, "plugins", "MenuLogo", splashTxdName);
+    if (await allExist([splashPng])) {
+      const splashHash = await sha256(await Deno.readFile(splashPng));
+      if (
+        forceArg ||
+        !(await allExist([splashTxd])) ||
+        hashCache[splashTxd] !== splashHash
+      ) {
+        await buildSingleTextureTxd(splashName, splashPng, splashTxd);
+        await saveHash(splashTxd, splashHash);
+      }
+      await Deno.copyFile(splashTxd, join(txdStagingDir, splashTxdName));
+      say.done(`  Packaged modloader/${modName}/txd/${splashTxdName}`);
     }
-    await Deno.copyFile(splash1Txd, join(txdStagingDir, "SPLASH1.txd"));
-    say.done(`  Packaged modloader/${modName}/txd/SPLASH1.txd`);
   }
 
   const mainsc1Png = join(cwd, "plugins", "MenuLogo", "mainsc1.png");
