@@ -249,19 +249,6 @@ while not Player.LocateAnyMeans3D($player, 1041.73, -653.05, 14.82, 15.0, 15.0, 
     then
         LiftHelpShown = 1
         Text.PrintHelp('NOLIFT')
-        if TunnelBlip == 0
-        then
-            TunnelBlip = Blip.AddForCoord(-694.53, -554.49, 16.33)
-            Blip.ChangeColor(TunnelBlip, BlipColor.LightBlue)
-        end
-    end
-
-    if and
-        not TunnelBlip == 0
-        Player.LocateAnyMeans3D($player, -694.53, -554.49, 16.33, 25.0, 25.0, 10.0, False)
-    then
-        Blip.Remove(TunnelBlip)
-        TunnelBlip = 0
     end
 end
 
@@ -737,7 +724,9 @@ $CarDealerBlip = Blip.AddSpriteForContactPoint(1233.78, -129.02, 15.05, RadarSpr
 Text.Print('TOMMY', 5000, 1)
 wait 4000
 Text.PrintHelp('POLEH')
-wait 5000
+wait 6000
+Text.PrintHelp('GRAFFH')
+wait 6500
 
 Stat.RegisterMissionPassed('MIS0NAM')
 Game.SetFreeResprays(False)
