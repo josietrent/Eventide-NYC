@@ -1,4 +1,4 @@
-{$CLEO .cm}
+{$CLEO .cs}
 
 {$USE CLEO, AUDIO}
 
@@ -7,270 +7,247 @@
 :Graffiti
 script_name 'GRAFFIN'
 
-Alloc($TagSpot0, 4900)
-Alloc($TagSpot1, 4901)
-Alloc($TagSpot2, 4902)
-Alloc($TagSpot3, 4903)
-Alloc($TagTotal, 4904)
-Alloc($TagCombo, 4905)
-Alloc($TagLastMs, 4906)
-Alloc($TagComboExpires, 4907)
+Alloc($TagTotal, 5210)
+Alloc($TagCombo, 5211)
+Alloc($TagLastMs, 5212)
+Alloc($TagReqPending, 5213)
+Alloc($TagHitX, 5214)
+Alloc($TagHitY, 5215)
+Alloc($TagHitZ, 5216)
+Alloc($TagHitHeading, 5217)
+Alloc($GraffitiState, 5218)
 
 var
-    $TagLastMs : int
-    $TagComboExpires : int
-    $TagCombo : int
     $TagTotal : int
-    $TagSpot0 : int
-    $TagSpot1 : int
-    $TagSpot2 : int
-    $TagSpot3 : int
+    $TagCombo : int
+    $TagLastMs : int
+    $TagReqPending : int
+    $TagHitX : float
+    $TagHitY : float
+    $TagHitZ : float
+    $TagHitHeading : float
+    $GraffitiState : int
 end
 
 const
-    TAG_RADIUS_SQ   = 10.24
-    TAG_ANGLE_TOL   = 55.0
+    TAG_MODEL_ZOEY  = 3260
+    TAG_MODEL_TONI  = 3261
+    TAG_MODEL_MARIE = 3262
     TAG_COOLDOWN_MS = 250
     COMBO_WINDOW_MS = 5000
 
-    SPOT0_X = 1036.79, SPOT0_Y = -799.13, SPOT0_Z = 14.97, SPOT0_HEADING = 0.0,   SPOT0_MODEL = 3260
-    SPOT1_X = 975.0,   SPOT1_Y = -682.0,  SPOT1_Z = 15.0,  SPOT1_HEADING = 90.0,  SPOT1_MODEL = 3261
-    SPOT2_X = 105.0,   SPOT2_Y = -286.0,  SPOT2_Z = 15.0,  SPOT2_HEADING = 180.0, SPOT2_MODEL = 3262
-    SPOT3_X = -380.0,  SPOT3_Y = -60.0,   SPOT3_Z = 18.0,  SPOT3_HEADING = 270.0, SPOT3_MODEL = 3263
+    // Mission marker & 3 target spots (Chinatown, St. Mark's Bistro upper deck, St. Mark's range)
+    START_X = 1080.62, START_Y = -395.80, START_Z = 13.84
+    SPOT1_X = 1064.18, SPOT1_Y = -568.07, SPOT1_Z = 15.67
+    SPOT2_X = 1320.00, SPOT2_Y = -458.90, SPOT2_Z = 53.50
+    SPOT3_X = 1080.62, SPOT3_Y = -395.80, SPOT3_Z = 13.84
 end
 
-int WasGDown = 0
-int TaggedThisTap = 0
-int SyncedForSave = 0
+int DecalH = 0
+int ActiveTagModel = 3261
+int Payout = 0
+int MissionState = 0
+int SpotCount = 0
+Sphere StartSphere = 0
+Blip Spot1Blip = 0
+Blip Spot2Blip = 0
+Blip Spot3Blip = 0
+int Spot1Done = 0
+int Spot2Done = 0
+int Spot3Done = 0
 
-Object Decal0 = 0
-Object Decal1 = 0
-Object Decal2 = 0
-Object Decal3 = 0
+$TagReqPending = 0
+$GraffitiState = 0
+TIMERA = 1000
 
 while true
     wait 0
 
     if Player.IsPlaying($player)
     then
-        if SyncedForSave == 0
-        then
-            SyncSavedTags()
-            SyncedForSave = 1
-        end
-
         if $TagCombo > 0
         then
-            if
-                TIMERA > COMBO_WINDOW_MS
+            if TIMERA > COMBO_WINDOW_MS
             then
                 $TagCombo = 0
             end
         end
 
-        if not Player.IsInAnyCar($player)
+        // Spawn mission marker once intro is passed (custom blip drawn by ShortRangeBlips.asi)
+        if and
+            MissionState == 0
+            $Intro_Passed == 1
+            $onmission == 0
         then
-            if Pad.IsKeyPressed(KeyCode.G)
+            if StartSphere == 0
             then
-                if WasGDown == 0
+                StartSphere = Sphere.Create(START_X, START_Y, START_Z, 1.5)
+            end
+
+            if Player.LocateOnFoot3D($player, START_X, START_Y, START_Z, 1.5, 1.5, 2.0, False)
+            then
+                if not StartSphere == 0
                 then
-                    WasGDown = 1
-                    TaggedThisTap = 0
+                    Sphere.Remove(StartSphere)
+                    StartSphere = 0
+                end
 
-                    // Spot 0: Portland (freeroam)
-                    if $TagSpot0 == 0
+                MissionState = 1
+                $GraffitiState = 1
+                $onmission = 1
+                Spot1Done = 0
+                Spot2Done = 0
+                Spot3Done = 0
+                SpotCount = 0
+
+                Spot1Blip = Blip.AddForCoord(SPOT1_X, SPOT1_Y, SPOT1_Z)
+                Blip.ChangeColor(Spot1Blip, BlipColor.Yellow)
+                Spot2Blip = Blip.AddForCoord(SPOT2_X, SPOT2_Y, SPOT2_Z)
+                Blip.ChangeColor(Spot2Blip, BlipColor.Yellow)
+                Spot3Blip = Blip.AddForCoord(SPOT3_X, SPOT3_Y, SPOT3_Z)
+                Blip.ChangeColor(Spot3Blip, BlipColor.Yellow)
+
+                Text.Print('GRAFF0', 5500, 1)
+            end
+        else
+            if not StartSphere == 0
+            then
+                Sphere.Remove(StartSphere)
+                StartSphere = 0
+            end
+        end
+
+        // Handle J-key wall tag request from Graffiti.asi
+        if $TagReqPending == 1
+        then
+            $TagReqPending = 0
+            $TagLastMs = 1
+            if and
+                not Player.IsInAnyCar($player)
+                TIMERA >= TAG_COOLDOWN_MS
+            then
+                $TagLastMs = 2
+                ActiveTagModel = TAG_MODEL_TONI
+                if $BarrierIND == 0
+                then
+                    ActiveTagModel = TAG_MODEL_ZOEY
+                end
+                if $BarrierCOM == 0
+                then
+                    ActiveTagModel = TAG_MODEL_MARIE
+                end
+                Streaming.RequestModel(ActiveTagModel)
+                while not Streaming.HasModelLoaded(ActiveTagModel)
+                    wait 0
+                end
+                $TagLastMs = 3
+                DecalH = Object.CreateNoOffset(ActiveTagModel, $TagHitX, $TagHitY, $TagHitZ)
+                $TagLastMs = 4
+                Object.SetHeading(DecalH, $TagHitHeading)
+                $TagLastMs = 5
+
+                Sound.AddOneOffSound($TagHitX, $TagHitY, $TagHitZ, ScriptSound.SoundPartMissionComplete)
+                Text.PrintBig('TAGGED', 1000, 1)
+
+                if $TagCombo > 0
+                then
+                    if TIMERA <= COMBO_WINDOW_MS
                     then
-                        TaggedThisTap = TrySpraySpot(0, SPOT0_X, SPOT0_Y, SPOT0_Z, SPOT0_HEADING, SPOT0_MODEL, 1)
+                        $TagCombo += 1
+                    else
+                        $TagCombo = 1
                     end
+                else
+                    $TagCombo = 1
+                end
+                TIMERA = 0
+                $TagTotal += 1
+                Player.AddScore($player, 100)
 
-                    // Spot 1: Chinatown (story-gated by $Intro_Passed)
-                    if and
-                        TaggedThisTap == 0
-                        $TagSpot1 == 0
+                // Check if this tag completes one of the 3 mission spots
+                if MissionState == 1
+                then
+                    if Spot1Done == 0
                     then
-                        if $Intro_Passed == 1
+                        if Player.LocateOnFoot3D($player, SPOT1_X, SPOT1_Y, SPOT1_Z, 6.0, 6.0, 4.0, False)
                         then
-                            TaggedThisTap = TrySpraySpot(1, SPOT1_X, SPOT1_Y, SPOT1_Z, SPOT1_HEADING, SPOT1_MODEL, 1)
-                        else
-                            Text.PrintBig('TAGLOCK', 1000, 1)
-                            TaggedThisTap = 1
+                            Spot1Done = 1
+                            SpotCount += 1
+                            if not Spot1Blip == 0
+                            then
+                                Blip.Remove(Spot1Blip)
+                                Spot1Blip = 0
+                            end
+                            Text.PrintWithNumberNow('GRAFF1', SpotCount, 3000, 1)
                         end
                     end
 
-                    // Spot 2: Staunton (freeroam)
-                    if and
-                        TaggedThisTap == 0
-                        $TagSpot2 == 0
+                    if Spot2Done == 0
                     then
-                        TaggedThisTap = TrySpraySpot(2, SPOT2_X, SPOT2_Y, SPOT2_Z, SPOT2_HEADING, SPOT2_MODEL, 1)
+                        if Player.LocateOnFoot3D($player, SPOT2_X, SPOT2_Y, SPOT2_Z, 6.0, 6.0, 4.0, False)
+                        then
+                            Spot2Done = 1
+                            SpotCount += 1
+                            if not Spot2Blip == 0
+                            then
+                                Blip.Remove(Spot2Blip)
+                                Spot2Blip = 0
+                            end
+                            Text.PrintWithNumberNow('GRAFF1', SpotCount, 3000, 1)
+                        end
                     end
 
-                    // Spot 3: Shoreside (freeroam)
-                    if and
-                        TaggedThisTap == 0
-                        $TagSpot3 == 0
+                    if Spot3Done == 0
                     then
-                        TaggedThisTap = TrySpraySpot(3, SPOT3_X, SPOT3_Y, SPOT3_Z, SPOT3_MODEL, 1, 1)
+                        if Player.LocateOnFoot3D($player, SPOT3_X, SPOT3_Y, SPOT3_Z, 13.0, 13.0, 4.0, False)
+                        then
+                            Spot3Done = 1
+                            SpotCount += 1
+                            if not Spot3Blip == 0
+                            then
+                                Blip.Remove(Spot3Blip)
+                                Spot3Blip = 0
+                            end
+                            Text.PrintWithNumberNow('GRAFF1', SpotCount, 3000, 1)
+                        end
+                    end
+
+                    if SpotCount >= 3
+                    then
+                        MissionState = 2
+                        $GraffitiState = 2
+                        $onmission = 0
+                        Text.PrintWithNumberBig('MISPASS', 5000, 5000, TextStyle.Middle)
+                        Audio.PlayMissionPassedTune(1)
+                        Player.AddScore($player, 5000)
                     end
                 end
-            else
-                WasGDown = 0
             end
         end
     else
-        SyncedForSave = 0
+        $TagReqPending = 0
+        if MissionState == 1
+        then
+            if not Spot1Blip == 0
+            then
+                Blip.Remove(Spot1Blip)
+                Spot1Blip = 0
+            end
+            if not Spot2Blip == 0
+            then
+                Blip.Remove(Spot2Blip)
+                Spot2Blip = 0
+            end
+            if not Spot3Blip == 0
+            then
+                Blip.Remove(Spot3Blip)
+                Spot3Blip = 0
+            end
+            MissionState = 0
+            $GraffitiState = 0
+            $onmission = 0
+        end
     end
 end
 
 terminate_this_custom_script
-
-// =========================================================================
-// Re-spawn saved decals after a save load / respawn cycle
-// =========================================================================
-function SyncSavedTags()
-    if and
-        $TagSpot0 == 1
-        10@ == 0
-    then
-        10@ = SpawnTagDecal(SPOT0_X, SPOT0_Y, SPOT0_Z, SPOT0_MODEL)
-    end
-
-    if and
-        $TagSpot1 == 1
-        11@ == 0
-    then
-        11@ = SpawnTagDecal(SPOT1_X, SPOT1_Y, SPOT1_Z, SPOT1_MODEL)
-    end
-
-    if and
-        $TagSpot2 == 1
-        12@ == 0
-    then
-        12@ = SpawnTagDecal(SPOT2_X, SPOT2_Y, SPOT2_Z, SPOT2_MODEL)
-    end
-
-    if and
-        $TagSpot3 == 1
-        13@ == 0
-    then
-        13@ = SpawnTagDecal(SPOT3_X, SPOT3_Y, SPOT3_Z, SPOT3_MODEL)
-    end
-
-    cleo_return 1 0
-end
-
-function SpawnTagDecal(X: float, Y: float, Z: float, ModelId: int): int
-    int H = 0
-    Streaming.RequestModel(ModelId)
-    Streaming.LoadAllModelsNow()
-    H = Object.Create(ModelId, X, Y, Z)
-    Object.MarkAsNoLongerNeeded(H)
-    Streaming.MarkModelAsNoLongerNeeded(ModelId)
-    cleo_return 1 H
-end
-
-function IsFacingSpot(TargetHeading: float): int
-    float Heading = 0.0
-    float Diff = 0.0
-
-    Heading = Player.GetHeading($player)
-
-    if
-        Heading > 180.0
-    then
-        Diff = 360.0 - Diff
-    end
-
-    if
-        TAG_ANGLE_TOL >= Diff
-    then
-        cleo_return 1 1
-    end
-
-    cleo_return 1 0
-end
-
-// =========================================================================
-// Tap-to-tag spot check (no movement lock, saved-global state)
-// =========================================================================
-function TrySpraySpot(SpotId: int, X: float, Y: float, Z: float, TargetHeading: float, ModelId: int, Unlocked: int): int
-    float Px = 0.0, Py = 0.0, Pz = 0.0
-    float Dx = 0.0, Dy = 0.0, DistSq = 0.0
-    int Elapsed = 0
-    int Facing = 0
-    int DecalH = 0
-
-    Elapsed = TIMERA - $TagLastMs
-    if TAG_COOLDOWN_MS >= Elapsed
-    then
-        cleo_return 1 0
-    end
-
-    Px, Py, Pz = Player.GetCoordinates($player)
-    Dx = Px - X
-    Dy = Py - Y
-    Dx *= Dx
-    Dy *= Dy
-    DistSq = Dx + Dy
-
-    if TAG_RADIUS_SQ >= DistSq
-    then
-        Facing = IsFacingSpot(TargetHeading)
-        if Facing == 0
-        then
-            cleo_return 1 0
-        end
-
-        if Unlocked == 0
-        then
-            Text.PrintBig('TAGLOCK', 1000, 1)
-            cleo_return 1 1
-        end
-
-        DecalH = SpawnTagDecal(X, Y, Z, ModelId)
-
-        Sound.AddOneOffSound(X, Y, Z, ScriptSound.SoundPartMissionComplete)
-        Fx.AddParticleEffect(52, X, Y, Z, False)
-        Text.PrintBig('TAGGED', 1000, 1)
-
-        if
-            $TagCombo > 0
-        then
-            if
-                TIMERA <= COMBO_WINDOW_MS
-            then
-                $TagCombo += 1
-            else
-                $TagCombo = 1
-            end
-        else
-            $TagCombo = 1
-        end
-        TIMERA = 0
-        $TagTotal += 1
-
-        if SpotId == 0
-        then
-            $TagSpot0 = 1
-        end
-
-        if SpotId == 1
-        then
-            $TagSpot1 = 1
-        end
-
-        if SpotId == 2
-        then
-            $TagSpot2 = 1
-        end
-
-        if SpotId == 3
-        then
-            $TagSpot3 = 1
-        end
-
-        cleo_return 1 1
-    end
-
-    cleo_return 1 0
-end
