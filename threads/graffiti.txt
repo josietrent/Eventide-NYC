@@ -27,6 +27,7 @@ var
     $TagHitZ : float
     $TagHitHeading : float
     $GraffitiState : int
+    $LastTagObj : int
 end
 
 const
@@ -117,11 +118,15 @@ while true
             end
         end
 
-        // Handle J-key wall tag request from Graffiti.asi
+        // Handle G-key wall tag request from Graffiti.asi
         if $TagReqPending == 1
         then
             $TagReqPending = 0
             $TagLastMs = 1
+            if or
+                $GraffitiUnlocked == 1
+                $Intro_Passed == 1
+            then
             if and
                 not Player.IsInAnyCar($player)
                 TIMERA >= TAG_COOLDOWN_MS
@@ -142,6 +147,7 @@ while true
                 end
                 $TagLastMs = 3
                 DecalH = Object.CreateNoOffset(ActiveTagModel, $TagHitX, $TagHitY, $TagHitZ)
+                $LastTagObj = DecalH
                 $TagLastMs = 4
                 Object.SetHeading(DecalH, $TagHitHeading)
                 $TagLastMs = 5
@@ -222,6 +228,7 @@ while true
                         Player.AddScore($player, 5000)
                     end
                 end
+            end
             end
         end
     else

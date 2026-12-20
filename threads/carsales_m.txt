@@ -37,8 +37,8 @@ then
                 Passed = RunSingleStageDeal(#STALLION, 1222.00, -112.00, 13.94, 0.0, 881.80, -1011.60, 4.11, 1, 1500, 500, 0)
             case 1 // Deal 2: Kuruma Repo (1 guard w/ bat) -> Showroom
                 Passed = RunSingleStageDeal(#KURUMA, 1335.20, -254.84, 49.63, 90.0, 1233.00, -112.00, 13.94, 2, 2000, 500, 2)
-            case 2 // Deal 3: Banshee Test Drive -> Chinatown -> Red Light -> Showroom
-                Passed = RunTestDrive(#BANSHEE, 1024.46, -484.75, 13.93, 946.00, -481.25, 13.93, 3, 2500, 750)
+            case 2 // Deal 3: Infernus Test Drive -> Chinatown -> Red Light -> Showroom
+                Passed = RunTestDrive(#INFERNUS, 1024.46, -492.50, 13.80, 946.00, -490.50, 13.80, 3, 2500, 750)
             case 3 // Deal 4: Rolling Mafia Repo -> Showroom
                 Passed = RunRollingRepo(#MAFIA, 1274.50, -954.00, 13.93, 180.0, 4, 3500, 1000)
             case 4 // Deal 5: Stinger -> Newport Condo
@@ -301,8 +301,6 @@ function RunTestDrive(Model: int, Cp1X: float, Cp1Y: float, Cp1Z: float, Cp2X: f
         Text.PrintNow('CS_M7', 5000, 1)
     end
 
-    BlipH = Blip.AddForCar(CarH)
-
     while true
         wait 0
         if or
@@ -442,8 +440,6 @@ function RunRollingRepo(Model: int, CarX: float, CarY: float, CarZ: float, Headi
 
     BlipH = Blip.AddForCar(CarH)
     Text.PrintNow('CS_M4', 5000, 1)
-
-    BlipH = Blip.AddForCar(CarH)
 
     while true
         wait 0

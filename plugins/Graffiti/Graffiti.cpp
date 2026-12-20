@@ -36,13 +36,15 @@ constexpr size_t OFF_ENTITY_UP = 0x14;         // CMatrix.up (forward vector, fl
 constexpr size_t OFF_ENTITY_POS = 0x34;        // CMatrix.pos (float[3])
 constexpr size_t OFF_PED_IN_VEHICLE = 0x314;   // uint8_t
 
-// CLEO graffiti.cs shared globals (5212..5217 * 4 in ScriptSpace)
+// CLEO graffiti.cs shared globals (5005, 5212..5219 * 4 in ScriptSpace)
+constexpr int32_t VAR_INTRO_PASSED = 5005;
 constexpr int32_t VAR_TAG_STAGE = 5212;
 constexpr int32_t VAR_TAG_REQ_PENDING = 5213;
 constexpr int32_t VAR_TAG_HIT_X = 5214;
 constexpr int32_t VAR_TAG_HIT_Y = 5215;
 constexpr int32_t VAR_TAG_HIT_Z = 5216;
 constexpr int32_t VAR_TAG_HIT_HEADING = 5217;
+constexpr int32_t VAR_GRAFFITI_UNLOCKED = 5219;
 
 constexpr float MAX_TAG_DIST = 3.5f;
 constexpr float MIN_TAG_DIST = 0.15f;
@@ -216,12 +218,13 @@ void TickGraffiti() {
   const uint8_t menuActive = *reinterpret_cast<const uint8_t *>(ADDR_MENU_ACTIVE);
   const uint8_t userPause = *reinterpret_cast<const uint8_t *>(ADDR_USER_PAUSE);
   const uint8_t codePause = *reinterpret_cast<const uint8_t *>(ADDR_CODE_PAUSE);
-  if (menuActive != 0 || userPause != 0 || codePause != 0) {
+  if (menuActive != 0 || userPause != 0 || codePause != 0 ||
+      (scriptI[VAR_GRAFFITI_UNLOCKED] == 0 && scriptI[VAR_INTRO_PASSED] == 0)) {
     g_wasJDown = false;
     return;
   }
 
-  const bool jDown = (GetAsyncKeyState('J') & 0x8000) != 0;
+  const bool jDown = (GetAsyncKeyState('G') & 0x8000) != 0;
   if (!jDown) {
     g_wasJDown = false;
     return;
@@ -250,12 +253,12 @@ void TickGraffiti() {
     hit = RaycastWalls(pos[0], pos[1], pos[2] + 0.05f, dx, dy, hitX, hitY, hitZ, heading);
   }
   if (!hit) {
-    LogMsg("J pressed at (%.2f, %.2f, %.2f) dir=(%.2f, %.2f) -> NO WALL HIT",
+    LogMsg("G pressed at (%.2f, %.2f, %.2f) dir=(%.2f, %.2f) -> NO WALL HIT",
            pos[0], pos[1], pos[2], dx, dy);
     return;
   }
 
-  LogMsg("J pressed at (%.2f, %.2f, %.2f) dir=(%.2f, %.2f) -> HIT (%.2f, %.2f, %.2f) hdg=%.1f",
+  LogMsg("G pressed at (%.2f, %.2f, %.2f) dir=(%.2f, %.2f) -> HIT (%.2f, %.2f, %.2f) hdg=%.1f",
          pos[0], pos[1], pos[2], dx, dy, hitX, hitY, hitZ, heading);
 
   auto *scriptF = reinterpret_cast<float *>(ADDR_SCRIPT_SPACE);
