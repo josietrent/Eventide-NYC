@@ -193,8 +193,9 @@ while true
                     end
                 end
 
-                // Freeroam Intake Appraisal Bay (active only when current act isn't bridge-locked)
+                // Freeroam Intake Appraisal Bay (active only when in a car and current act isn't bridge-locked)
                 if and
+                    Player.IsInAnyCar($player)
                     $CarSalesDone >= 3
                     $BarrierIND == 0
                 then
@@ -212,24 +213,21 @@ while true
                         then
                             IntakeSphere = Sphere.Create(1233.00, -112.00, 13.94, 3.0)
                         end
-                        if Player.LocateOnFoot3D($player, 1233.00, -112.00, 13.94, 3.2, 3.2, 2.5, False)
+                        if Player.LocateInCar3D($player, 1233.00, -112.00, 13.94, 3.2, 3.2, 2.5, False)
                         then
-                            if IntakeMsgCool == 0
-                            then
-                                Text.PrintHelp('CS_BAY')
-                                Text.Print('CS_LIST', 6000, 1)
-                                IntakeMsgCool = 1
-                            end
+                            Player.StoreCarIsInNoSave($player, PlayerCar)
+                            gosub @CheckIntakeSale
                         else
-                            if Player.LocateInCar3D($player, 1233.00, -112.00, 13.94, 3.2, 3.2, 2.5, False)
-                            then
-                                Player.StoreCarIsInNoSave($player, PlayerCar)
-                                gosub @CheckIntakeSale
-                            else
-                                IntakeMsgCool = 0
-                            end
+                            IntakeMsgCool = 0
                         end
                     end
+                else
+                    if not IntakeSphere == 0
+                    then
+                        Sphere.Remove(IntakeSphere)
+                        IntakeSphere = 0
+                    end
+                    IntakeMsgCool = 0
                 end
             else
                 if not DeskSphere == 0
