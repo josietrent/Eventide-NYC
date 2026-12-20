@@ -50,7 +50,7 @@ GRASS   It looks like the tunnel has become ~g~overgrown~w~ with Eventide Flora~
 LANDSTA Canyonero
 LIFTDN	The Lift Bridge between Staunton and Shoreside is now operational.
 LIFTUP	The Lift Bridge is currently being repaired. Please come back later.
-NOLIFT	The bridge is out. Use the nearby Porter Tunnel network to get to Portland.
+NOLIFT	Starting tomorrow, the Lift Bridge will be closed indefinitely while the lift mechanism is being repaired.
 LI_SHOP	Go to the Shops in Little Italy.
 LIQUOR	It looks like she's been raiding her mother's liquor cabinet.
 LIQUOR2	She's taking her sweet-ass time walking to her apartment.
@@ -319,7 +319,10 @@ STAU4	First, find somewhere to lie low.
 NOODLEH	Go to ~y~King of the Frosties~w~. You can stop by on foot anytime to heal up.
 NOODLE2	You grab a hot burger and shake and feel much stronger.
 NOODLEV	Bought a burger and Frostie. Health restored!
-POLEH	If you need some extra cash, why not 'accidentally' knock down a couple of streetlights?
+POLEH	If you need some extra cash, why not 'accidentally' knock down a handful of streetlights?
+GRAFFH	You can tag any wall in the city with the ~y~J~w~ key. You will earn ~g~$100~w~ for each tag sprayed.
+GRAFF0	Tag the ~y~3 marked spots~w~ in Chinatown and Saint Mark's using the ~y~J~w~ key!
+GRAFF1	Spot tagged! (~1~/3)
 POLE1	Streetlamp down! ~g~+$~1~
 POLE2	Traffic signal down! ~g~+$~1~
 POLE3	Double streetlamp down! ~g~+$~1~
@@ -343,8 +346,9 @@ TLAW7	~y~Red Light Camera! ~w~Ticket - ~r~-$~1~
 TLAW8	~r~Reckless Driving! ~w~Hit & run - ~r~-$~1~
 TLAW9	~r~Federal Offense! ~w~Cop saw mailbox destroyed - ~r~-$~1~
 TLAW10	~r~Property Damage! ~w~Cop saw No Parking sign hit - ~r~-$~1~
-TRAFF1	Traffic laws are now enforced. If you break one, you will be ~r~fined~w~.
+TRAFF1	Traffic laws are enforced. If you break one, you will be ~r~fined~w~.
 TRAFF2  Break enough of them, and you will be arrested.
+TRAFF3	Traffic Laws can be turned off by pressing the ~y~T~w~ key.
 AS1_1	Toni's still out cold across town, Zoey, and LCPD is already tearing through AmCo.'s books.
 AS1_2	Two marked courier crews just pulled shipment manifests out of Portland -- including the logs from Marie's closed storefront.
 AS1_3	If those ledgers reach City Hall, they trace every Sap and Enbenite shipment straight back to this tower.
@@ -550,6 +554,7 @@ PH1_3	Take out both patrols and bring me the ~g~security keycard~w~ they're carr
 PH1OBJ	Intercept the ~r~two military patrols~w~ in North Staunton and recover the keycard.
 PH1KEY	~r~Both patrols~w~ are down! Grab the ~g~keycard~w~ they dropped.
 PH1RET	Bring the ~g~keycard~w~ back to ~y~Corporal Vance~w~ outside the surplus yard.
+CARBON	~g~Vehicle Destruction Bonus: +$~1~~w~
 PH2_1	That keycard opens the yard's supply grid, but my old squad doubled the night watch inside the fence.
 PH2_2	Slip into the compound ~g~unseen~w~, grab the ~g~two encrypted crates~w~ behind the warehouse and sandbags, and get back out.
 PH2_3	If a guard spots you, they'll scramble to ~r~block the exits~w~ -- keep low behind the crates and camo netting.
