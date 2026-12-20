@@ -273,6 +273,10 @@ constexpr size_t SLOT_TRAFFIC_LAW_ACTIVE = 5153;
 constexpr size_t SLOT_TRAFFIC_LAW_EVENT = 5154;
 constexpr size_t SLOT_TRAFFIC_LAW_FINE = 5155;
 constexpr size_t SLOT_TRAFFIC_LAW_VALUE = 5156;
+constexpr size_t SLOT_TAG_TOTAL = 5210;
+constexpr size_t SLOT_TAG_HIT_X = 5214;
+constexpr size_t SLOT_TAG_HIT_Y = 5215;
+constexpr size_t SLOT_TAG_HIT_Z = 5216;
 constexpr int32_t POLE_MODE_DISABLED = 2;
 
 // Event IDs passed to threads/poles.txt
@@ -286,6 +290,7 @@ constexpr int32_t TLAW_EVT_REDLIGHT_CAM = 7;
 constexpr int32_t TLAW_EVT_HIT_AND_RUN = 8;
 constexpr int32_t TLAW_EVT_MAILBOX = 9;
 constexpr int32_t TLAW_EVT_NOPARKING = 10;
+constexpr int32_t TLAW_EVT_GRAFFITI_COP = 11;
 
 // Tuning parameters
 // Speed-tier AI caps (GTA III autopilot speed units ~= m/s; 1 unit ~= 2.237 mph)
@@ -470,6 +475,7 @@ uint32_t g_lastSpeedPenaltyMs = 0;
 uint32_t g_lastRedLightPenaltyMs = 0;
 uint32_t g_lastPropertyPenaltyMs = 0;
 uint32_t g_lastCrashPenaltyMs = 0;
+int32_t g_lastObservedTagTotal = -1;
 
 void WriteLog(const char *line) {
   if (g_logPath.empty() || !line) {
@@ -2513,6 +2519,7 @@ void UpdateTrafficLaw(uint32_t nowMs) {
     g_cameraStrikeTimes.clear();
     g_hasLastZoneLimit = false;
     g_limitBannerUntilMs = 0;
+    g_lastObservedTagTotal = *ScriptGlobalPtr(SLOT_TAG_TOTAL);
     return;
   }
 
@@ -2521,6 +2528,24 @@ void UpdateTrafficLaw(uint32_t nowMs) {
       reinterpret_cast<FindPlayerVehicleFn>(ADDR_FIND_PLAYER_VEHICLE);
   void *playerPed = findPlayerPed();
   void *playerVeh = findPlayerVeh();
+
+  const int32_t curTagTotal = *ScriptGlobalPtr(SLOT_TAG_TOTAL);
+  if (g_lastObservedTagTotal < 0 || curTagTotal < g_lastObservedTagTotal) {
+    g_lastObservedTagTotal = curTagTotal;
+  } else if (curTagTotal > g_lastObservedTagTotal) {
+    g_lastObservedTagTotal = curTagTotal;
+    if (playerPed) {
+      const Vec3 tagPos{
+          *reinterpret_cast<const float *>(ScriptGlobalPtr(SLOT_TAG_HIT_X)),
+          *reinterpret_cast<const float *>(ScriptGlobalPtr(SLOT_TAG_HIT_Y)),
+          *reinterpret_cast<const float *>(ScriptGlobalPtr(SLOT_TAG_HIT_Z))};
+      if (IsCopNearby(tagPos, COP_WITNESS_RADIUS, COP_WITNESS_Z_TOL)) {
+        QueueTrafficLawBanner(TLAW_EVT_GRAFFITI_COP, 1000, 0);
+        GiveWantedStarAtLeast1(playerPed);
+        WriteLog("Wanted star + $1000 fine: cop witnessed wall graffiti tag");
+      }
+    }
+  }
 
   if (!playerPed || !playerVeh ||
       FieldAt<void *>(playerVeh, OFF_VEH_DRIVER) != playerPed ||
@@ -2948,9 +2973,32 @@ void __fastcall Hook_PedCalculateNewVelocity(void *self, uintptr_t) {
   g_origPedCalcNewVel(self);
 }
 
-void UpdateChinatownArsonSwap() {
+void UpdateChinatownArsonSwap(uint32_t nowMs) {
   static int32_t s_appliedState = -1;
+  static uint32_t s_lastTimeMs = 0;
+  if (nowMs < s_lastTimeMs) {
+    // Savegame reload or New Game reset CTimer; re-verify Chinatown entities.
+    s_appliedState = -1;
+  }
+  s_lastTimeMs = nowMs;
+
+  if (*reinterpret_cast<const uint8_t *>(ADDR_REPLAY_MODE) ==
+          REPLAY_MODE_PLAYBACK ||
+      *reinterpret_cast<const uint8_t *>(ADDR_USER_PAUSE) != 0 ||
+      *reinterpret_cast<const uint8_t *>(ADDR_CODE_PAUSE) != 0 ||
+      *reinterpret_cast<const uint8_t *>(ADDR_PLAYER_WB_STATE) !=
+          WBSTATE_PLAYING) {
+    return;
+  }
+  auto findPlayerPed = reinterpret_cast<FindPlayerPedFn>(ADDR_FIND_PLAYER_PED);
+  if (!findPlayerPed()) {
+    return;
+  }
+
   const int32_t ashesDone = (*ScriptGlobalPtr(SLOT_ASHES_DONE) != 0) ? 1 : 0;
+  if (s_appliedState == ashesDone) {
+    return;
+  }
 
   constexpr int16_t MI_AWNING_ORIG = 735;
   constexpr int16_t MI_STALL4_ORIG = 1401;
@@ -2973,7 +3021,7 @@ void UpdateChinatownArsonSwap() {
       const uint8_t state = *reinterpret_cast<const uint8_t *>(
           ADDR_STREAMING_INFO + static_cast<size_t>(id) * STREAMING_INFO_STRIDE);
       if (state != 1) {
-        requestModel(id, 0x16);
+        requestModel(id, 0x02);
         allLoaded = false;
       }
     }
@@ -2982,10 +3030,7 @@ void UpdateChinatownArsonSwap() {
     }
   }
 
-  if (s_appliedState == ashesDone) {
-    return;
-  }
-
+  bool anySkipped = false;
   auto swapPool = [&](uintptr_t poolPtrAddr, size_t stride, bool isBuilding) {
     const uintptr_t pool = *reinterpret_cast<const uintptr_t *>(poolPtrAddr);
     if (!pool) {
@@ -3011,12 +3056,25 @@ void UpdateChinatownArsonSwap() {
           pos.y > -672.0f) {
         continue;
       }
+      int16_t &mi = FieldAt<int16_t>(ent, OFF_ENTITY_MODEL_INDEX);
+      const bool needsSwap =
+          (ashesDone == 1)
+              ? ((isBuilding && mi == MI_AWNING_ORIG) ||
+                 (!isBuilding &&
+                  (mi == MI_STALL3_ORIG || mi == MI_STALL4_ORIG)))
+              : ((isBuilding && mi == MI_AWNING_CHAR) ||
+                 (!isBuilding &&
+                  (mi == MI_STALL3_CHAR || mi == MI_STALL4_CHAR ||
+                   mi == MI_STALL4_DEST)));
+      if (!needsSwap) {
+        continue;
+      }
       if (FieldAt<uintptr_t>(ent, OFF_ENTITY_RW_OBJECT) != 0) {
         // Defer swap while entity is actively streamed in view so RW clump
         // never mismatches its model index.
+        anySkipped = true;
         continue;
       }
-      int16_t &mi = FieldAt<int16_t>(ent, OFF_ENTITY_MODEL_INDEX);
       if (ashesDone == 1) {
         if (isBuilding && mi == MI_AWNING_ORIG) {
           mi = MI_AWNING_CHAR;
@@ -3042,7 +3100,9 @@ void UpdateChinatownArsonSwap() {
 
   swapPool(ADDR_BUILDING_POOL_PTR, BUILDING_POOL_STRIDE, true);
   swapPool(ADDR_DUMMY_POOL_PTR, DUMMY_POOL_STRIDE, false);
-  s_appliedState = ashesDone;
+  if (!anySkipped) {
+    s_appliedState = ashesDone;
+  }
 }
 
 void __cdecl Hook_BridgeUpdate() {
@@ -3093,7 +3153,7 @@ void __cdecl Hook_ScriptsProcess() {
   PruneTrackedState(nowMs);
   UpdateToggleHotkey(nowMs);
   UpdateTrafficLaw(nowMs);
-  // UpdateChinatownArsonSwap();
+  UpdateChinatownArsonSwap(nowMs);
 }
 
 void InstallDeferredHooks() {
