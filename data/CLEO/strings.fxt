@@ -101,7 +101,7 @@ MISPUR2	Wait here, I'll be right back.
 MISPUR3	Got it! Thanks, Toni!
 MISPN  Hey, Marie. How the hell are ya'?
 MISPN0 Toni, I don't have time for your bullshit right now. I'm late for work.
-MISPN1 Pentor just called. He said you need to see him about something 'of the utmost importance'
+MISPN1 Pentor just called. He said you need to see him about something 'of the utmost importance.'
 MISPN1B Pentor? What the hell is he doing here?
 MISPN2 Fuck if I know.
 MISPN3 Have you heard from Hortic at all?
@@ -238,8 +238,31 @@ PDRV8	No, Lady Toni. Apparently, one of his smuggling operations went awry, he n
 PDRV9	Here we are.
 PDRV10	Stuck on The Other Side with a human and her gun.
 PDRV11	It would seem so, mistress. It would seem so.
+PEN21	One of our guys has been holding out on his protection money.
+PEN22	Go find him and make sure he understands the cost of doing business.
+PEN23	Find the Deadbeat. He should be nearby.
+PEN24	He's dead! Louie wanted his money, not a bloddied corpse!
+PEN25	Louie's dead!
+PEN26	Look, tell Louie I don't have his cash this week!
+PEN27	He's running for it!
+PEN28	You killed him before getting Louie's money!
+PEN29	You wrecked his car before getting Louie's money!
+PEN210	He got away!
+PEN211	Stop him before he gets away!
+PEN212	Oh shit, he's dead! Now how is Louie supposed to get his money?
+PEN213	Oh shit, he's dead?!
+PEN214	You're too far away! Stay close to him!
+PEN215	You lost him!
+PEN216	You killed him before getting the money!
+PEN217	Rough him up until he pays, but don't kill him!
+PEN218	Alright! Alright! Here, take it!
+PEN219	Get the money back to Louie's!
+PEN220	Nicely done, Ton'. I'll take that dough off your hands.
+PEN221	You didn't have to put him in the ground though. - I only asked you to lean on him, not tenderize him.
+PEN222	Ah well, it saves me the headache of looking for some longpig this weekend. It's an Eventide delicacy, you see.
+PEN223	Here, take a little extra for the cleanup, and watch out for the authorites. Say hello to Marie for me too, while you're at it.
 SMUG1	The cops are crawling all over Saint Mark's, but business doesn't stop.
-SMUG2	I got a crate of high-grade contraband bound for Staunton Island.
+SMUG2	I have a crate of high-grade contraband bound for Staunton Island.
 SMUG3	The bridge is blocked, but Hortic's meeting us near Harwood to slip the load across.
 SMUG4	Grab the package from my stash around the corner.
 SMUG5	Pick up the ~b~contraband~w~.
@@ -568,3 +591,13 @@ PH3OBJ	Steal the ~b~military truck~w~ from inside the surplus yard.
 PH3BLK	Punch through the ~r~military roadblock~w~ on the Rockford highway and head for ~y~Cedar Grove~w~!
 PH3DEST	Deliver the ~b~military truck~w~ to the ~y~Cedar Grove Mansion~w~ driveway.
 PH3FTRK	The ~b~military truck~w~ was destroyed!
+G5_1	Marie, we have a problem. Reinhardt figured out he's stranded here on Earth with the rest of the Eventide's creatures.
+G5_2	Instead of lying low, he's selling off smuggled cargo on the black market at Portland Harbor.
+G5_3	There's a briefcase on the eastern pier. Whatever's inside could turn the tide in Meran's favor.
+G5_4	Fight through Reinhardt's crew, grab that briefcase, and bring it back here.
+G5_GO	Go to the ~y~Portland Harbor pier~w~ to recover the briefcase.
+G5_OBJ	Take out ~r~Reinhardt and his Redcaps~w~ and grab the ~g~briefcase~w~.
+G5_KILL	Finish off ~r~Reinhardt~w~ before leaving the pier!
+G5_CASE	Grab the ~g~briefcase~w~ on the pier!
+G5_RET	Bring the ~g~briefcase~w~ back to ~y~Galinda~w~ at the Liberty City Office in Pike Creek.
+G5NAM	Black Market Cargo
