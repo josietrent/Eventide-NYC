@@ -22,6 +22,7 @@ int Pat2Dead = 0
 float DropX = 0.0
 float DropY = 0.0
 float DropZ = 0.0
+int Payout = 20000
 
 $onmission = 1
 $OnPhilMission = 1
@@ -268,9 +269,23 @@ Hud.SwitchWidescreen(False)
 Camera.DoFade(600, Fade.In)
 wait 600
 
-Text.PrintWithNumberBig('MISPASS', 20000, 5000, TextStyle.Middle)
+Payout = 20000
+if Car.IsDead(Pat1)
+then
+    Payout += 10000
+end
+if Car.IsDead(Pat2)
+then
+    Payout += 10000
+end
+Text.PrintWithNumberBig('MISPASS', Payout, 5000, TextStyle.Middle)
 Audio.PlayMissionPassedTune(1)
-Player.AddScore($player, 20000)
+Player.AddScore($player, Payout)
+if Payout > 20000
+then
+    Payout -= 20000
+    Text.PrintWithNumberNow('CARBON', Payout, 4500, 1)
+end
 Stat.RegisterMissionPassed('PH1NAM')
 Mission.Finish()
 $PhilMissionDone = 1

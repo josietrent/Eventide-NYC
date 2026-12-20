@@ -694,9 +694,22 @@ Hud.SwitchWidescreen(False)
 Camera.DoFade(800, Fade.In)
 wait 800
 
-Text.PrintWithNumberBig('MISPASS', 12000, 5000, TextStyle.Middle)
+KillMask = 12000
+if not EscapeVan == 0
+then
+    if Car.IsDead(EscapeVan)
+    then
+        KillMask += 10000
+    end
+end
+Text.PrintWithNumberBig('MISPASS', KillMask, 5000, TextStyle.Middle)
 Audio.PlayMissionPassedTune(1)
-Player.AddScore($player, 12000)
+Player.AddScore($player, KillMask)
+if KillMask > 12000
+then
+    KillMask -= 12000
+    Text.PrintWithNumberNow('CARBON', KillMask, 4500, 1)
+end
 Stat.RegisterMissionPassed('MISFNAM')
 Mission.Finish()
 $CultMissionDone = 1

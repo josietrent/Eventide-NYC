@@ -9,6 +9,7 @@ var
     $GalindaHPBar: int
     $IgnatiusHPBar: int
     $HorticTmpHP: int
+    $HorticSuspicBar: int
     $Hortic3CurTarget: int
     $Hortic3MaxPass: int
     $Hortic3PassCnt: int
@@ -407,13 +408,22 @@ while true
     then
         if Player.LocateAnyMeans2D($player, -65.00, -560.00, 95.0, 95.0, False)
         then
+            $HorticSuspicBar = 0
             if not V1 == 0
             then
+                if Car.IsDead(V1)
+                then
+                    $HorticSuspicBar += 10000
+                end
                 Car.MarkAsNoLongerNeeded(V1)
                 V1 = 0
             end
             if not V2 == 0
             then
+                if Car.IsDead(V2)
+                then
+                    $HorticSuspicBar += 10000
+                end
                 Car.MarkAsNoLongerNeeded(V2)
                 V2 = 0
             end
@@ -1016,11 +1026,19 @@ then
 end
 if not V1 == 0
 then
+    if Car.IsDead(V1)
+    then
+        $HorticSuspicBar += 10000
+    end
     Car.MarkAsNoLongerNeeded(V1)
     V1 = 0
 end
 if not V2 == 0
 then
+    if Car.IsDead(V2)
+    then
+        $HorticSuspicBar += 10000
+    end
     Car.MarkAsNoLongerNeeded(V2)
     V2 = 0
 end
@@ -1112,9 +1130,15 @@ end
 
 Game.SetMaxWantedLevel(6)
 $BarrierCOM = 0
-Text.PrintWithNumberBig('MISPASS', 75000, 5000, TextStyle.Middle)
+$HorticTmpHP = 75000
+$HorticTmpHP += $HorticSuspicBar
+Text.PrintWithNumberBig('MISPASS', $HorticTmpHP, 5000, TextStyle.Middle)
 Audio.PlayMissionPassedTune(1)
-Player.AddScore($player, 75000)
+Player.AddScore($player, $HorticTmpHP)
+if $HorticSuspicBar > 0
+then
+    Text.PrintWithNumberNow('CARBON', $HorticSuspicBar, 4500, 1)
+end
 Stat.RegisterMissionPassed('MISJNAM')
 Mission.Finish()
 $HorticMissionDone = 3

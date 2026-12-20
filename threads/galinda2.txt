@@ -418,6 +418,12 @@ end
 $GalindaStage = 3
 Flags = 0
 AmbushState = 0
+KillMask = 0 // Reused in Stage 3/4 to accumulate car destruction bonus
+if not ChaseCar1 == 0
+then
+    Car.MarkAsNoLongerNeeded(ChaseCar1)
+    ChaseCar1 = 0
+end
 Car.LockDoors(Truck, CarLock.Unlocked)
 
 // Park SupportCar cleanup so dock exit stays clear
@@ -454,23 +460,41 @@ while true
         $GalindaTruckBar = 1
     end
 
+    // Hide Securicar blip while player is driving it; restore if they exit
+    if Char.IsInCar($scplayer, Truck)
+    then
+        if not $GalindaTargetBlip == 0
+        then
+            Blip.Remove($GalindaTargetBlip)
+            $GalindaTargetBlip = 0
+        end
+    else
+        if $GalindaTargetBlip == 0
+        then
+            $GalindaTargetBlip = Blip.AddForCar(Truck)
+            Blip.ChangeColor($GalindaTargetBlip, BlipColor.LightBlue)
+        end
+    end
+
     // Spawn Ambush 1 (Newport Avenue) as soon as Zoey leaves the docks gate with the Securicar
     if and
         AmbushState == 0
         Char.IsInCar($scplayer, Truck)
         not Player.LocateAnyMeans2D($player, 456.00, -708.00, 48.0, 48.0, False)
     then
-        World.ClearArea(426.81, -836.00, 25.00, 8.0, True)
-        ChaseCar1 = Car.Create(#BOBCAT, 426.81, -836.00, 25.00)
+        World.ClearArea(426.81, -736.00, 25.00, 8.0, True)
+        ChaseCar1 = Car.Create(#BOBCAT, 426.81, -736.00, 25.00)
         Car.SetHeading(ChaseCar1, 0.0)
         Chaser1 = Char.CreateInsideCar(ChaseCar1, PedType.Criminal, #CRIMINAL02)
         Char.GiveWeapon(Chaser1, WeaponType.Uzi, 250)
         Char.SetCurrentWeapon(Chaser1, WeaponType.Uzi)
         Char.SetAccuracy(Chaser1, 55)
-        Car.SetDrivingStyle(ChaseCar1, DrivingMode.AvoidCars)
+        Car.SetDrivingStyle(ChaseCar1, DrivingMode.PloughThrough)
         Car.SetCruiseSpeed(ChaseCar1, 25.0)
+        $GalindaBlip1 = Blip.AddForCar(ChaseCar1)
+        Blip.ChangeColor($GalindaBlip1, BlipColor.Red)
         AmbushState = 1
-        TIMERA = 900
+        TIMERA = 2500
         Text.Print('AS2AMB', 4500, 1)
     end
 
@@ -481,18 +505,44 @@ while true
     then
         World.ClearArea(306.60, -1041.43, 25.05, 8.0, True)
         ChaseCar2 = Car.Create(#BOBCAT, 306.60, -1041.43, 25.05)
-        Car.SetHeading(ChaseCar2, 180.0)
+        Car.SetHeading(ChaseCar2, 0.0)
         Chaser2 = Char.CreateInsideCar(ChaseCar2, PedType.Criminal, #GANG07)
         Char.GiveWeapon(Chaser2, WeaponType.Shotgun, 40)
         Char.SetCurrentWeapon(Chaser2, WeaponType.Shotgun)
         Char.SetAccuracy(Chaser2, 60)
-        Car.SetDrivingStyle(ChaseCar2, DrivingMode.AvoidCars)
+        Car.SetDrivingStyle(ChaseCar2, DrivingMode.PloughThrough)
         Car.SetCruiseSpeed(ChaseCar2, 26.0)
+        $GalindaBlip2 = Blip.AddForCar(ChaseCar2)
+        Blip.ChangeColor($GalindaBlip2, BlipColor.Red)
         AmbushState = 2
+        TIMERA = 2500
     end
 
-    // Guide living pursuit vehicles toward player every ~900ms, or bailout near player
-    if TIMERA >= 900
+    if not ChaseCar1 == 0
+    then
+        if not Car.IsStillAlive(ChaseCar1)
+        then
+            if not $GalindaBlip1 == 0
+            then
+                Blip.Remove($GalindaBlip1)
+                $GalindaBlip1 = 0
+            end
+        end
+    end
+    if not ChaseCar2 == 0
+    then
+        if not Car.IsStillAlive(ChaseCar2)
+        then
+            if not $GalindaBlip2 == 0
+            then
+                Blip.Remove($GalindaBlip2)
+                $GalindaBlip2 = 0
+            end
+        end
+    end
+
+    // Guide living pursuit vehicles toward player every ~2.5s, or bailout near player
+    if TIMERA >= 2500
     then
         TIMERA = 0
         if not ChaseCar1 == 0
@@ -575,6 +625,16 @@ while true
                 Flags = 1
             end
         else
+            if not $GalindaBlip1 == 0
+            then
+                Blip.Remove($GalindaBlip1)
+                $GalindaBlip1 = 0
+            end
+            if not $GalindaBlip2 == 0
+            then
+                Blip.Remove($GalindaBlip2)
+                $GalindaBlip2 = 0
+            end
             if not $GalindaTargetBlip == 0
             then
                 Blip.Remove($GalindaTargetBlip)
@@ -602,6 +662,22 @@ Player.SetControl($player, False)
 Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(1000, Fade.Out)
 wait 1000
+
+// Tally ambush car destruction bonuses before releasing chasers
+if not ChaseCar1 == 0
+then
+    if Car.IsDead(ChaseCar1)
+    then
+        KillMask += 10000
+    end
+end
+if not ChaseCar2 == 0
+then
+    if Car.IsDead(ChaseCar2)
+    then
+        KillMask += 10000
+    end
+end
 
 // Release chasers before outro
 gosub @Galinda2_ReleaseEnemies
@@ -717,9 +793,15 @@ Weather.Release()
 Camera.DoFade(800, Fade.In)
 wait 800
 
-Text.PrintWithNumberBig('MISPASS', 20000, 5000, TextStyle.Middle)
+Flags = 20000
+Flags += KillMask
+Text.PrintWithNumberBig('MISPASS', Flags, 5000, TextStyle.Middle)
 Audio.PlayMissionPassedTune(1)
-Player.AddScore($player, 20000)
+Player.AddScore($player, Flags)
+if KillMask > 0
+then
+    Text.PrintWithNumberNow('CARBON', KillMask, 4500, 1)
+end
 Stat.RegisterMissionPassed('MISCNAM')
 Mission.Finish()
 $GalindaMissionDone = 2

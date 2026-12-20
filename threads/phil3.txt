@@ -18,6 +18,7 @@ Char Guard3 = 0
 Char Guard4 = 0
 Sphere DestSphere = 0
 int Stage = 0
+int Payout = 40000
 
 $onmission = 1
 $OnPhilMission = 1
@@ -220,9 +221,29 @@ Hud.SwitchWidescreen(False)
 Camera.DoFade(600, Fade.In)
 wait 600
 
-Text.PrintWithNumberBig('MISPASS', 40000, 5000, TextStyle.Middle)
+Payout = 40000
+if not Block1 == 0
+then
+    if Car.IsDead(Block1)
+    then
+        Payout += 10000
+    end
+end
+if not Block2 == 0
+then
+    if Car.IsDead(Block2)
+    then
+        Payout += 10000
+    end
+end
+Text.PrintWithNumberBig('MISPASS', Payout, 5000, TextStyle.Middle)
 Audio.PlayMissionPassedTune(1)
-Player.AddScore($player, 40000)
+Player.AddScore($player, Payout)
+if Payout > 40000
+then
+    Payout -= 40000
+    Text.PrintWithNumberNow('CARBON', Payout, 4500, 1)
+end
 Stat.RegisterMissionPassed('PH3NAM')
 Mission.Finish()
 $PhilMissionDone = 3

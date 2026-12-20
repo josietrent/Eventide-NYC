@@ -5,6 +5,10 @@
 {$INCLUDE ../utils/globals.txt}
 {$INCLUDE ../utils/act2_globals.txt}
 
+var
+    $GalindaCount: int
+end
+
 //-------------Act 2 Mission A1 (triggered by galinda.cs): "Closed Storefront"---------------
 :Galinda1
 script_name 'Galind1'
@@ -30,6 +34,7 @@ $onmission = 1
 $OnGalindaMission = 1
 $GalindaMissionDone = 0
 $GalindaStage = 0
+$GalindaCount = 0
 $ZoeyActive = 1
 wait 100
 
@@ -445,6 +450,10 @@ then
 end
 if not Van == 0
 then
+    if Car.IsDead(Van)
+    then
+        $GalindaCount += 10000
+    end
     Car.MarkAsNoLongerNeeded(Van)
     Van = 0
 end
@@ -750,6 +759,10 @@ then
 end
 if not Van == 0
 then
+    if Car.IsDead(Van)
+    then
+        $GalindaCount += 10000
+    end
     Car.MarkAsNoLongerNeeded(Van)
     Van = 0
 end
@@ -937,9 +950,15 @@ Weather.Release()
 Camera.DoFade(800, Fade.In)
 wait 800
 
-Text.PrintWithNumberBig('MISPASS', 15000, 5000, TextStyle.Middle)
+VanHP = 15000
+VanHP += $GalindaCount
+Text.PrintWithNumberBig('MISPASS', VanHP, 5000, TextStyle.Middle)
 Audio.PlayMissionPassedTune(1)
-Player.AddScore($player, 15000)
+Player.AddScore($player, VanHP)
+if $GalindaCount > 0
+then
+    Text.PrintWithNumberNow('CARBON', $GalindaCount, 4500, 1)
+end
 Stat.RegisterMissionPassed('MIS9NAM')
 Mission.Finish()
 $GalindaMissionDone = 1

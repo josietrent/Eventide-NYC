@@ -22,6 +22,7 @@ float TmpA = 0.0
 float TmpB = 0.0
 float DX = 0.0
 float DY = 0.0
+int CarBonus = 0
 
 $onmission = 1
 $OnPhilMission = 1
@@ -344,14 +345,36 @@ Hud.SwitchWidescreen(False)
 Camera.DoFade(600, Fade.In)
 wait 600
 
+CarBonus = 0
+if not $PhilTargetCar == 0
+then
+    if Car.IsDead($PhilTargetCar)
+    then
+        CarBonus += 10000
+    end
+end
+if not $PhilGateBar == 0
+then
+    if Car.IsDead($PhilGateBar)
+    then
+        CarBonus += 10000
+    end
+end
 if $PhilAlerted == 0
 then
-    Text.PrintWithNumberBig('MISPASS', 35000, 5000, TextStyle.Middle)
-    Player.AddScore($player, 35000)
+    CarBonus += 35000
+    Text.PrintWithNumberBig('MISPASS', CarBonus, 5000, TextStyle.Middle)
+    Player.AddScore($player, CarBonus)
     Text.Print('PH2STLH', 4500, 1)
 else
-    Text.PrintWithNumberBig('MISPASS', 25000, 5000, TextStyle.Middle)
-    Player.AddScore($player, 25000)
+    CarBonus += 25000
+    Text.PrintWithNumberBig('MISPASS', CarBonus, 5000, TextStyle.Middle)
+    Player.AddScore($player, CarBonus)
+    CarBonus -= 25000
+    if CarBonus > 0
+    then
+        Text.PrintWithNumberNow('CARBON', CarBonus, 4500, 1)
+    end
 end
 Audio.PlayMissionPassedTune(1)
 Stat.RegisterMissionPassed('PH2NAM')

@@ -924,13 +924,26 @@ Camera.DoFade(1500, Fade.In)
 wait 1500
 if DeadbeatKilled == 1
 then
-    Text.PrintWithNumberBig('MISPASS', 11500, 5000, TextStyle.Middle)
-    Audio.PlayMissionPassedTune(1)
-    Player.AddScore($player, 11500)
+    RouteState = 11500
 else
-    Text.PrintWithNumberBig('MISPASS', 10000, 5000, TextStyle.Middle)
-    Audio.PlayMissionPassedTune(1)
-    Player.AddScore($player, 10000)
+    RouteState = 10000
+end
+if not DeadbeatCar == 0
+then
+    if Car.IsDead(DeadbeatCar)
+    then
+        RouteState += 10000
+    end
+end
+Text.PrintWithNumberBig('MISPASS', RouteState, 5000, TextStyle.Middle)
+Audio.PlayMissionPassedTune(1)
+Player.AddScore($player, RouteState)
+if not DeadbeatCar == 0
+then
+    if Car.IsDead(DeadbeatCar)
+    then
+        Text.PrintWithNumberNow('CARBON', 10000, 4500, 1)
+    end
 end
 Stat.RegisterMissionPassed('MIS3NAM')
 Mission.Finish()

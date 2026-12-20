@@ -790,13 +790,22 @@ then
     Char.MarkAsNoLongerNeeded(Escort)
     Escort = 0
 end
+KillMask = 0
 if not Ambu == 0
 then
+    if Car.IsDead(Ambu)
+    then
+        KillMask += 10000
+    end
     Car.MarkAsNoLongerNeeded(Ambu)
     Ambu = 0
 end
 if not Enforcer == 0
 then
+    if Car.IsDead(Enforcer)
+    then
+        KillMask += 10000
+    end
     Car.MarkAsNoLongerNeeded(Enforcer)
     Enforcer = 0
 end
@@ -1014,9 +1023,15 @@ Hud.SwitchWidescreen(False)
 Camera.DoFade(800, Fade.In)
 wait 800
 
-Text.PrintWithNumberBig('MISPASS', 25000, 5000, TextStyle.Middle)
+Flags = 25000
+Flags += KillMask
+Text.PrintWithNumberBig('MISPASS', Flags, 5000, TextStyle.Middle)
 Audio.PlayMissionPassedTune(1)
-Player.AddScore($player, 25000)
+Player.AddScore($player, Flags)
+if KillMask > 0
+then
+    Text.PrintWithNumberNow('CARBON', KillMask, 4500, 1)
+end
 Stat.RegisterMissionPassed('MISBNAM')
 Mission.Finish()
 $HorticMissionDone = 2

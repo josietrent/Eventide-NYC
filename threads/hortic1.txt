@@ -681,8 +681,13 @@ then
     Char.MarkAsNoLongerNeeded(Guard2)
     Guard2 = 0
 end
+Suspic = 0
 if not Limo == 0
 then
+    if Car.IsDead(Limo)
+    then
+        Suspic = 10000
+    end
     Car.MarkAsNoLongerNeeded(Limo)
     Limo = 0
 end
@@ -881,9 +886,15 @@ Hud.SwitchWidescreen(False)
 Camera.DoFade(800, Fade.In)
 wait 800
 
-Text.PrintWithNumberBig('MISPASS', 18000, 5000, TextStyle.Middle)
+Flags = 18000
+Flags += Suspic
+Text.PrintWithNumberBig('MISPASS', Flags, 5000, TextStyle.Middle)
 Audio.PlayMissionPassedTune(1)
-Player.AddScore($player, 18000)
+Player.AddScore($player, Flags)
+if Suspic > 0
+then
+    Text.PrintWithNumberNow('CARBON', Suspic, 4500, 1)
+end
 Stat.RegisterMissionPassed('MISANAM')
 Mission.Finish()
 $HorticMissionDone = 1

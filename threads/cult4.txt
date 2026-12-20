@@ -347,8 +347,13 @@ then
     Pickup.Remove(ArmorPick)
     ArmorPick = 0
 end
+KillMask = 0
 if not SiegeCar == 0
 then
+    if Car.IsDead(SiegeCar)
+    then
+        KillMask = 10000
+    end
     Car.MarkAsNoLongerNeeded(SiegeCar)
     SiegeCar = 0
 end
@@ -483,9 +488,15 @@ Hud.SwitchWidescreen(False)
 Camera.DoFade(800, Fade.In)
 wait 800
 
-Text.PrintWithNumberBig('MISPASS', 35000, 5000, TextStyle.Middle)
+TmpHP = 35000
+TmpHP += KillMask
+Text.PrintWithNumberBig('MISPASS', TmpHP, 5000, TextStyle.Middle)
 Audio.PlayMissionPassedTune(1)
-Player.AddScore($player, 35000)
+Player.AddScore($player, TmpHP)
+if KillMask > 0
+then
+    Text.PrintWithNumberNow('CARBON', KillMask, 4500, 1)
+end
 Stat.RegisterMissionPassed('MISINAM')
 Mission.Finish()
 $CultMissionDone = 4

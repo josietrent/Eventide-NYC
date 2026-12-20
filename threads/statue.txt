@@ -26,6 +26,7 @@ Sphere HomeSphere = 0
 int MarieHealth = 100
 int MissionStage = 0 // 0=race, 1=defend, 2=load, 3=deliver
 int InCarStatus = 0
+int Payout = 20000
 
 $onmission = 1
 $OnStatueMission = 1
@@ -509,9 +510,22 @@ Camera.DoFade(1000, Fade.In)
 wait 1000
 
 // Mission Success!
-Text.PrintBigString("Mission Passed! $20000", 5000, TextStyle.Middle)
+Payout = 20000
+if not ThugVan == 0
+then
+    if Car.IsDead(ThugVan)
+    then
+        Payout += 10000
+    end
+end
+Text.PrintWithNumberBig('MISPASS', Payout, 5000, TextStyle.Middle)
 Audio.PlayMissionPassedTune(1)
-Player.AddScore($player, 20000)
+Player.AddScore($player, Payout)
+if Payout > 20000
+then
+    Payout -= 20000
+    Text.PrintWithNumberNow('CARBON', Payout, 4500, 1)
+end
 Stat.RegisterMissionPassed('MIS5NAM')
 Mission.Finish()
 $StatueMissionDone = 1

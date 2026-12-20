@@ -619,8 +619,13 @@ while true
     end
 end
 
+Spooked = 0
 if not Limo == 0
 then
+    if Car.IsDead(Limo)
+    then
+        Spooked = 10000
+    end
     Car.MarkAsNoLongerNeeded(Limo)
     Limo = 0
 end
@@ -807,9 +812,15 @@ Weather.Release()
 Camera.DoFade(800, Fade.In)
 wait 800
 
-Text.PrintWithNumberBig('MISPASS', 22000, 5000, TextStyle.Middle)
+TmpHP = 22000
+TmpHP += Spooked
+Text.PrintWithNumberBig('MISPASS', TmpHP, 5000, TextStyle.Middle)
 Audio.PlayMissionPassedTune(1)
-Player.AddScore($player, 22000)
+Player.AddScore($player, TmpHP)
+if Spooked > 0
+then
+    Text.PrintWithNumberNow('CARBON', Spooked, 4500, 1)
+end
 Stat.RegisterMissionPassed('MISDNAM')
 Mission.Finish()
 $GalindaMissionDone = 3
