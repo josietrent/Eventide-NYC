@@ -20,6 +20,24 @@ constexpr uintptr_t ADDR_CALL_DRAW_STD_MENUS =
 constexpr uintptr_t ADDR_FN_REMOVE_TXD = 0x527870;
 constexpr uintptr_t ADDR_FN_DRAW_STD_MENUS = 0x47AE00;
 constexpr uintptr_t ADDR_FN_FADE_IN_ALPHA = 0x48AC60;
+constexpr uintptr_t ADDR_IS_MP3_AVAILABLE_AUDIO = 0x57C9F0;
+
+constexpr uintptr_t ADDR_SKIP_RADIO_ICONS_START = 0x47DA1E;
+constexpr uintptr_t ADDR_SKIP_RADIO_ICONS_END = 0x47E60F;
+constexpr uintptr_t ADDR_RADIO_LABEL_PATCH = 0x47B828;
+constexpr uintptr_t ADDR_RADIO_LABEL_RESUME = 0x47B82F;
+constexpr uintptr_t ADDR_RADIO_LABEL_SET = 0x47BD4C;
+constexpr uintptr_t ADDR_RADIO_NEXT_PATCH = 0x487BB1;
+constexpr uintptr_t ADDR_RADIO_NEXT_RESUME = 0x487C0D;
+constexpr uintptr_t ADDR_RADIO_PREV_PATCH = 0x48811F;
+constexpr uintptr_t ADDR_RADIO_PREV_RESUME = 0x4881AB;
+constexpr uintptr_t ADDR_MENU_UPDATE_AUDIO = 0x488CC0;
+constexpr uintptr_t ADDR_AUDIO_SET_RADIO = 0x57CE60;
+constexpr uintptr_t ADDR_AUDIO_PLAY_FRONTEND = 0x57CC80;
+constexpr uintptr_t ADDR_MENU_SCREEN = 0x8F5F20;
+constexpr uintptr_t ADDR_PREFS_RADIO_STATION = 0x95CDA4;
+constexpr uintptr_t ADDR_AUDIO_MANAGER = 0x95CDBE;
+constexpr int32_t MENUPAGE_SOUND_SETTINGS = 5;
 
 constexpr uintptr_t ADDR_RS_MAX_WIDTH = 0x8F436C;  // RsGlobal.maximumWidth
 constexpr uintptr_t ADDR_RS_MAX_HEIGHT = 0x8F4370; // RsGlobal.maximumHeight
@@ -88,6 +106,8 @@ using TxdPushPopFn = void(__cdecl *)();
 using TxdAddRefFn = void(__cdecl *)(int32_t slot);
 
 CSprite2d g_logoSprite;
+CSprite2d g_wtokLogoSprite;
+CSprite2d g_wlsuLogoSprite;
 int32_t g_evTxdSlot = -1;
 bool g_loadAttempted = false;
 
@@ -101,6 +121,96 @@ int32_t g_origMenuSetTexRel32 = 0;
 bool g_patchedDraw = false;
 bool g_patchedRemoveTxd = false;
 bool g_patchedMenuSetTex = false;
+bool g_patchedSkipRadioIcons = false;
+uint8_t g_origSkipRadioBytes[7] = {};
+bool g_patchedRadioLabel = false;
+uint8_t g_origRadioLabelBytes[7] = {};
+bool g_patchedRadioNext = false;
+uint8_t g_origRadioNextBytes[6] = {};
+bool g_patchedRadioPrev = false;
+uint8_t g_origRadioPrevBytes[6] = {};
+
+constexpr uint8_t kAudioStationOrder[12] = {
+    0, 1, 14, 2, 3, 4, 5, 6, 7, 8, 13, 9};
+const wchar_t kTextWtok[] = L"WTOK - Radio Tokyo";
+const wchar_t kTextWlsu[] = L"WLSU 88.5";
+
+void __cdecl StepAudioRadio(int32_t dir, void *menuMgr) {
+  using IsMp3AvailFn = bool(__thiscall *)(void *);
+  const bool mp3Avail = reinterpret_cast<IsMp3AvailFn>(
+      ADDR_IS_MP3_AVAILABLE_AUDIO)(reinterpret_cast<void *>(ADDR_AUDIO_MANAGER));
+  const int32_t count = mp3Avail ? 12 : 11;
+  auto *prefs = reinterpret_cast<uint8_t *>(ADDR_PREFS_RADIO_STATION);
+  const uint8_t cur = *prefs;
+  int32_t idx = 0;
+  for (int32_t i = 0; i < count; ++i) {
+    if (kAudioStationOrder[i] == cur) {
+      idx = i;
+      break;
+    }
+  }
+  idx = (idx + dir + count) % count;
+  const uint8_t nextStation = kAudioStationOrder[idx];
+  *prefs = nextStation;
+
+  using MenuUpdateFn = void(__thiscall *)(void *);
+  using AudioSetRadioFn = void(__thiscall *)(void *, int32_t);
+  using AudioPlayFrontendFn = void(__thiscall *)(void *, uint8_t, uint8_t);
+  reinterpret_cast<MenuUpdateFn>(ADDR_MENU_UPDATE_AUDIO)(menuMgr);
+  void *audioMgr = reinterpret_cast<void *>(ADDR_AUDIO_MANAGER);
+  const int32_t safeChannel = (nextStation <= 9) ? nextStation : 0;
+  reinterpret_cast<AudioSetRadioFn>(ADDR_AUDIO_SET_RADIO)(audioMgr, safeChannel);
+  reinterpret_cast<AudioPlayFrontendFn>(ADDR_AUDIO_PLAY_FRONTEND)(
+      audioMgr, nextStation, 1);
+}
+
+__declspec(naked) void Hook_RadioNext() {
+  __asm {
+    pushad
+    push ebp
+    push 1
+    call StepAudioRadio
+    add esp, 8
+    popad
+    push ADDR_RADIO_NEXT_RESUME
+    ret
+  }
+}
+
+__declspec(naked) void Hook_RadioPrev() {
+  __asm {
+    movsx eax, al
+    pushad
+    push ebp
+    push eax
+    call StepAudioRadio
+    add esp, 8
+    popad
+    add esp, 8
+    push ADDR_RADIO_PREV_RESUME
+    ret
+  }
+}
+
+__declspec(naked) void Hook_RadioLabel() {
+  __asm {
+    movsx eax, byte ptr ds:[0x95CDA4]
+    cmp eax, 13
+    je use_wlsu
+    cmp eax, 14
+    je use_wtok
+    push ADDR_RADIO_LABEL_RESUME
+    ret
+  use_wlsu:
+    lea eax, kTextWlsu
+    push ADDR_RADIO_LABEL_SET
+    ret
+  use_wtok:
+    lea eax, kTextWtok
+    push ADDR_RADIO_LABEL_SET
+    ret
+  }
+}
 
 DrawStdMenusFn g_origDrawStdMenus =
     reinterpret_cast<DrawStdMenusFn>(ADDR_FN_DRAW_STD_MENUS);
@@ -239,12 +349,38 @@ void EnsureLogoLoaded() {
   } else {
     WriteLog("eventidelogo128 texture not found");
   }
+
+  // Load WTOK and WLSU radio icons from eventide_menu.txd
+  const int32_t evSlot = EnsureEvTxdLoaded();
+  if (evSlot != -1) {
+    pushCurrent();
+    setCurrent(evSlot);
+    if (g_wtokLogoSprite.m_pTexture == nullptr) {
+      setTex(&g_wtokLogoSprite, "wtoklogo128");
+      if (g_wtokLogoSprite.m_pTexture != nullptr) {
+        setAddr(&g_wtokLogoSprite, 4);
+      }
+    }
+    if (g_wlsuLogoSprite.m_pTexture == nullptr) {
+      setTex(&g_wlsuLogoSprite, "wlsulogo128");
+      if (g_wlsuLogoSprite.m_pTexture != nullptr) {
+        setAddr(&g_wlsuLogoSprite, 4);
+      }
+    }
+    popCurrent();
+  }
 }
 
 void UnloadLogo() {
   auto spriteDelete = reinterpret_cast<SpriteDeleteFn>(ADDR_SPRITE_DELETE);
   if (g_logoSprite.m_pTexture != nullptr) {
     spriteDelete(&g_logoSprite);
+  }
+  if (g_wtokLogoSprite.m_pTexture != nullptr) {
+    spriteDelete(&g_wtokLogoSprite);
+  }
+  if (g_wlsuLogoSprite.m_pTexture != nullptr) {
+    spriteDelete(&g_wlsuLogoSprite);
   }
   if (g_evTxdSlot != -1) {
     g_origRemoveTxd(g_evTxdSlot);
@@ -335,8 +471,87 @@ void __fastcall Hook_MenuLoadSetTexMask(CSprite2d *self, void * /*edx*/,
   g_origMenuSetTexMask(self, name, mask);
 }
 
+void DrawAudioRadioIcons(void *menuMgr) {
+  EnsureLogoLoaded();
+
+  const int32_t screenW = *reinterpret_cast<const int32_t *>(ADDR_RS_MAX_WIDTH);
+  const int32_t screenH =
+      *reinterpret_cast<const int32_t *>(ADDR_RS_MAX_HEIGHT);
+  if (screenW <= 0 || screenH <= 0) {
+    return;
+  }
+
+  const float w = static_cast<float>(screenW);
+  const float h = static_cast<float>(screenH);
+  const float panelW = (w > h * (4.0f / 3.0f)) ? (h * (4.0f / 3.0f)) : w;
+  const float panelLeft = (w - panelW) * 0.5f;
+
+  auto fadeInAlpha = reinterpret_cast<FadeInAlphaFn>(ADDR_FN_FADE_IN_ALPHA);
+  uint32_t alpha = fadeInAlpha(menuMgr, 255);
+  if (alpha > 255) {
+    alpha = 255;
+  }
+  const uint8_t dimmedA = static_cast<uint8_t>((alpha * 180u) / 255u);
+  const uint8_t selectedStation =
+      *reinterpret_cast<const uint8_t *>(ADDR_PREFS_RADIO_STATION);
+
+  using IsMp3AvailFn = bool(__thiscall *)(void *);
+  const bool mp3Avail = reinterpret_cast<IsMp3AvailFn>(
+      ADDR_IS_MP3_AVAILABLE_AUDIO)(reinterpret_cast<void *>(ADDR_AUDIO_MANAGER));
+
+  auto *base = reinterpret_cast<uint8_t *>(menuMgr);
+  struct RadioIconEntry {
+    CSprite2d *sprite;
+    uint8_t station;
+  };
+  const RadioIconEntry entries[12] = {
+      {reinterpret_cast<CSprite2d *>(base + 0x4A4), 0},  // WKWS 94.8
+      {reinterpret_cast<CSprite2d *>(base + 0x4A8), 1},  // Double Cleff FM
+      {&g_wtokLogoSprite, 14},                           // WTOK - Radio Tokyo
+      {reinterpret_cast<CSprite2d *>(base + 0x4B4), 2},  // K-JAH
+      {reinterpret_cast<CSprite2d *>(base + 0x4BC), 3},  // Rise FM
+      {reinterpret_cast<CSprite2d *>(base + 0x4C0), 4},  // Liberty Soul FM
+      {reinterpret_cast<CSprite2d *>(base + 0x4AC), 5},  // MSX FM
+      {reinterpret_cast<CSprite2d *>(base + 0x4B0), 6},  // Flashback FM
+      {reinterpret_cast<CSprite2d *>(base + 0x4B8), 7},  // Game Radio
+      {reinterpret_cast<CSprite2d *>(base + 0x4C4), 8},  // Chatterbox
+      {&g_wlsuLogoSprite, 13},                           // WLSU 88.5
+      {reinterpret_cast<CSprite2d *>(base + 0x4FC), 9},  // MP3 Player
+  };
+  const int count = mp3Avail ? 12 : 11;
+
+  // Left-aligned with "Radio Station" text (~40 in 640p), scaled down ~5px
+  const float iconH = h * (41.0f / 448.0f);
+  const float iconW = iconH; // square aspect so circular badges stay round
+  const float startX = panelLeft + panelW * (40.0f / 640.0f);
+  const float stepX = panelW * (46.8f / 640.0f);
+  const float yTop = h * (202.0f / 448.0f);
+
+  auto spriteDraw = reinterpret_cast<SpriteDrawFn>(ADDR_SPRITE_DRAW);
+  for (int i = 0; i < count; ++i) {
+    CSprite2d *sp = entries[i].sprite;
+    if (!sp || sp->m_pTexture == nullptr) {
+      continue;
+    }
+    const bool isSel = (selectedStation == entries[i].station);
+    CRGBA color = isSel
+                      ? CRGBA{255, 255, 255, static_cast<uint8_t>(alpha)}
+                      : CRGBA{255, 0, 0, dimmedA};
+    CRect rect;
+    rect.left = startX + static_cast<float>(i) * stepX;
+    rect.right = rect.left + iconW;
+    rect.top = yTop;
+    rect.bottom = yTop + iconH;
+    spriteDraw(sp, &rect, &color);
+  }
+}
+
 void __fastcall Hook_DrawStdMenus(void *self, void * /*edx*/) {
   g_origDrawStdMenus(self);
+  if (*reinterpret_cast<const int32_t *>(ADDR_MENU_SCREEN) ==
+      MENUPAGE_SOUND_SETTINGS) {
+    DrawAudioRadioIcons(self);
+  }
   DrawBottomRightLogo(self);
 }
 
@@ -397,9 +612,63 @@ bool InstallHooks() {
         PatchCallRel32(ADDR_CALL_LOAD_MENU_SPRITE_TEX, setTexRel32);
   }
 
-  WriteLog((g_patchedDraw && g_patchedMenuSetTex)
-               ? "InstallHooks OK"
-               : "InstallHooks partial/failed");
+  if (*reinterpret_cast<const uint8_t *>(ADDR_SKIP_RADIO_ICONS_START) == 0x80) {
+    DWORD oldProtect = 0;
+    auto *target = reinterpret_cast<uint8_t *>(ADDR_SKIP_RADIO_ICONS_START);
+    if (VirtualProtect(target, 7, PAGE_EXECUTE_READWRITE, &oldProtect)) {
+      for (size_t i = 0; i < 7; ++i) {
+        g_origSkipRadioBytes[i] = target[i];
+      }
+      target[0] = 0xE9;
+      const int32_t skipRel = static_cast<int32_t>(
+          ADDR_SKIP_RADIO_ICONS_END - (ADDR_SKIP_RADIO_ICONS_START + 5));
+      *reinterpret_cast<int32_t *>(target + 1) = skipRel;
+      target[5] = 0x90;
+      target[6] = 0x90;
+      VirtualProtect(target, 7, oldProtect, &oldProtect);
+      FlushInstructionCache(GetCurrentProcess(), target, 7);
+      g_patchedSkipRadioIcons = true;
+    }
+  }
+
+  auto patchJmp = [](uintptr_t addr, void *dst, size_t len,
+                     uint8_t *origOut, uint8_t expectedFirst) -> bool {
+    if (*reinterpret_cast<const uint8_t *>(addr) != expectedFirst) {
+      return false;
+    }
+    DWORD oldProtect = 0;
+    auto *target = reinterpret_cast<uint8_t *>(addr);
+    if (!VirtualProtect(target, len, PAGE_EXECUTE_READWRITE, &oldProtect)) {
+      return false;
+    }
+    for (size_t i = 0; i < len; ++i) {
+      origOut[i] = target[i];
+    }
+    target[0] = 0xE9;
+    *reinterpret_cast<int32_t *>(target + 1) = static_cast<int32_t>(
+        reinterpret_cast<uintptr_t>(dst) - (addr + 5));
+    for (size_t i = 5; i < len; ++i) {
+      target[i] = 0x90;
+    }
+    VirtualProtect(target, len, oldProtect, &oldProtect);
+    FlushInstructionCache(GetCurrentProcess(), target, len);
+    return true;
+  };
+
+  g_patchedRadioLabel = patchJmp(ADDR_RADIO_LABEL_PATCH, &Hook_RadioLabel, 7,
+                                 g_origRadioLabelBytes, 0x0F);
+  g_patchedRadioNext = patchJmp(ADDR_RADIO_NEXT_PATCH, &Hook_RadioNext, 6,
+                                g_origRadioNextBytes, 0xFE);
+  g_patchedRadioPrev = patchJmp(ADDR_RADIO_PREV_PATCH, &Hook_RadioPrev, 6,
+                                g_origRadioPrevBytes, 0x00);
+
+  char hookMsg[128] = {};
+  std::snprintf(hookMsg, sizeof(hookMsg),
+                "InstallHooks %s (label=%d next=%d prev=%d)",
+                (g_patchedDraw && g_patchedMenuSetTex) ? "OK" : "partial/failed",
+                g_patchedRadioLabel ? 1 : 0, g_patchedRadioNext ? 1 : 0,
+                g_patchedRadioPrev ? 1 : 0);
+  WriteLog(hookMsg);
   return g_patchedDraw;
 }
 
@@ -415,6 +684,33 @@ void RemoveHooks() {
   if (g_patchedMenuSetTex) {
     PatchCallRel32(ADDR_CALL_LOAD_MENU_SPRITE_TEX, g_origMenuSetTexRel32);
     g_patchedMenuSetTex = false;
+  }
+  auto restoreBytes = [](uintptr_t addr, const uint8_t *orig, size_t len) {
+    DWORD oldProtect = 0;
+    auto *target = reinterpret_cast<uint8_t *>(addr);
+    if (VirtualProtect(target, len, PAGE_EXECUTE_READWRITE, &oldProtect)) {
+      for (size_t i = 0; i < len; ++i) {
+        target[i] = orig[i];
+      }
+      VirtualProtect(target, len, oldProtect, &oldProtect);
+      FlushInstructionCache(GetCurrentProcess(), target, len);
+    }
+  };
+  if (g_patchedSkipRadioIcons) {
+    restoreBytes(ADDR_SKIP_RADIO_ICONS_START, g_origSkipRadioBytes, 7);
+    g_patchedSkipRadioIcons = false;
+  }
+  if (g_patchedRadioLabel) {
+    restoreBytes(ADDR_RADIO_LABEL_PATCH, g_origRadioLabelBytes, 7);
+    g_patchedRadioLabel = false;
+  }
+  if (g_patchedRadioNext) {
+    restoreBytes(ADDR_RADIO_NEXT_PATCH, g_origRadioNextBytes, 6);
+    g_patchedRadioNext = false;
+  }
+  if (g_patchedRadioPrev) {
+    restoreBytes(ADDR_RADIO_PREV_PATCH, g_origRadioPrevBytes, 6);
+    g_patchedRadioPrev = false;
   }
 }
 
