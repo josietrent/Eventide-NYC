@@ -21,6 +21,7 @@ import { buildCyrillicFontAtlas } from "./build-cyrillic-font.ts";
 import { buildTxdFromPngDir } from "./build-ped-txds.ts";
 import { buildBusBlipTxd } from "./build-bus-blip-txd.ts";
 import { buildNoodleBlipTxd } from "./build-noodle-blip-txd.ts";
+import { buildGraffitiBlipTxd } from "./build-graffiti-blip-txd.ts";
 import { buildHorticSkin } from "./build-hortic-skin.ts";
 import { buildIgnatiusSkin } from "./build-ignatius-skin.ts";
 import { buildPentorSkin } from "./build-pentor-skin.ts";
@@ -39,6 +40,7 @@ import { buildBeretta92Fs } from "./build-beretta-92fs.ts";
 import { buildChinatownAntenna } from "./build-chinatown-antenna.ts";
 import { buildHepburnDirtRoad } from "./build-hepburn-dirt-road.ts";
 import { buildSeasonsTxd } from "./build-seasons-txd.ts";
+import { buildGraffitiAssets } from "./build-graffiti-assets.ts";
 
 // Bisection / filtering arguments
 const args = Deno.args;
@@ -1177,10 +1179,37 @@ if (shouldRun(10, "bakery")) {
   }
 }
 
-// Step 10n: Graffiti Tagging Thread
+// Step 10n: Graffiti Tagging Thread & Assets
 if (shouldRun(10, "graffiti")) {
+  const graffitiAssetScript = join(cwd, "scripts", "build-graffiti-assets.ts");
+  const graffitiWallsBin = join(cwd, "data", "CLEO", "graffiti_walls.bin");
+  const graffitiOutputs = [
+    join(cwd, "data", "models", "gta3.img", "graffiti_tag.txd"),
+    join(cwd, "data", "models", "gta3.img", "graffiti_tag.dff"),
+    graffitiWallsBin,
+  ];
+  const graffitiAssetHash = await sha256(await Deno.readFile(graffitiAssetScript));
+  let graffitiMissingInIde = false;
+  try {
+    const ideTxt = await Deno.readTextFile(join(cwd, "data", "maps", "generic.IDE"));
+    if (!ideTxt.includes("graffiti_tag")) graffitiMissingInIde = true;
+  } catch {
+    graffitiMissingInIde = true;
+  }
+  if (
+    forceArg ||
+    graffitiMissingInIde ||
+    !(await allExist(graffitiOutputs)) ||
+    hashCache[graffitiAssetScript] !== graffitiAssetHash
+  ) {
+    say.heading("Step 10n (graffiti): Building graffiti model & wall index...");
+    await buildGraffitiAssets(cwd);
+    await saveHash(graffitiAssetScript, graffitiAssetHash);
+    say.done("  Generated graffiti_tag.dff, graffiti_tag.txd & graffiti_walls.bin");
+  }
+
   const graffitiInput = join(cwd, "threads", "graffiti.txt");
-  const graffitiOutput = join(cwd, "threads", "graffiti.cm");
+  const graffitiOutput = join(cwd, "threads", "graffiti.cs");
   if (await allExist([graffitiInput])) {
     say.heading("Step 10n (graffiti): Compiling graffiti tagging thread...");
     await compileIfChanged(graffitiInput, graffitiOutput);
@@ -1191,7 +1220,12 @@ if (shouldRun(10, "graffiti")) {
       graffitiOutput,
       join(cleoStagingDir, basename(graffitiOutput)),
     );
+    await Deno.copyFile(
+      graffitiWallsBin,
+      join(cleoStagingDir, basename(graffitiWallsBin)),
+    );
     say.done(`  Packaged modloader/${modName}/CLEO/${basename(graffitiOutput)}`);
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(graffitiWallsBin)}`);
   }
 }
 
@@ -1374,10 +1408,6 @@ if (shouldRun(16, "radio")) {
 
   await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
   say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
-
-  const clockIni = join(cwd, "plugins", "Radio", "ClockSpeed.ini");
-  await Deno.copyFile(clockIni, join(modStagingDir, basename(clockIni)));
-  say.done(`  Packaged modloader/${modName}/${basename(clockIni)}`);
 
   const radioAudioFiles = [
     "WKWS.mp3",
@@ -2219,6 +2249,32 @@ if (shouldRun(23, "shortrangeblips")) {
     say.skip("  Up to date: eventide_noodleblip.txd");
   }
 
+  const graffitiGenScript = join(cwd, "scripts", "build-graffiti-blip-txd.ts");
+  const graffitiPngOutput = join(
+    cwd,
+    "plugins",
+    "ShortRangeBlips",
+    "graffitiblip64.png",
+  );
+  const graffitiTxdOutput = join(
+    cwd,
+    "plugins",
+    "ShortRangeBlips",
+    "eventide_graffitiblip.txd",
+  );
+  const graffitiHash = await sha256(await Deno.readFile(graffitiGenScript));
+  if (
+    forceArg ||
+    !(await allExist([graffitiPngOutput, graffitiTxdOutput])) ||
+    hashCache[graffitiTxdOutput] !== graffitiHash
+  ) {
+    await buildGraffitiBlipTxd(graffitiPngOutput, graffitiTxdOutput);
+    await saveHash(graffitiTxdOutput, graffitiHash);
+    say.pass("Generated graffitiblip64.png & eventide_graffitiblip.txd");
+  } else {
+    say.skip("  Up to date: eventide_graffitiblip.txd");
+  }
+
   await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
 
   await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
@@ -2231,10 +2287,15 @@ if (shouldRun(23, "shortrangeblips")) {
     noodleTxdOutput,
     join(modStagingDir, basename(noodleTxdOutput)),
   );
+  await Deno.copyFile(
+    graffitiTxdOutput,
+    join(modStagingDir, basename(graffitiTxdOutput)),
+  );
   say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
   say.done(`  Packaged modloader/${modName}/${basename(iniInput)}`);
   say.done(`  Packaged modloader/${modName}/${basename(busTxdOutput)}`);
   say.done(`  Packaged modloader/${modName}/${basename(noodleTxdOutput)}`);
+  say.done(`  Packaged modloader/${modName}/${basename(graffitiTxdOutput)}`);
 }
 
 // Step 24: BatMove ASI Plugin
@@ -2308,6 +2369,31 @@ if (shouldRun(29, "flyableheli")) {
 
   await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
   say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+}
+
+// Step 30: Graffiti ASI Plugin
+if (shouldRun(30, "graffiti_asi")) {
+  say.heading("Step 30 (graffiti_asi): Compiling Graffiti.asi...");
+  const asiInput = join(cwd, "plugins", "Graffiti", "Graffiti.cpp");
+  const asiOutput = join(cwd, "plugins", "Graffiti", "Graffiti.asi");
+  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+
+  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+}
+
+// Step 31: ClockSpeed ASI Plugin
+if (shouldRun(31, "clockspeed")) {
+  say.heading("Step 31 (clockspeed): Compiling ClockSpeed.asi...");
+  const asiInput = join(cwd, "plugins", "ClockSpeed", "ClockSpeed.cpp");
+  const asiOutput = join(cwd, "plugins", "ClockSpeed", "ClockSpeed.asi");
+  const iniInput = join(cwd, "plugins", "ClockSpeed", "ClockSpeed.ini");
+  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+
+  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  await Deno.copyFile(iniInput, join(modStagingDir, basename(iniInput)));
+  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+  say.done(`  Packaged modloader/${modName}/${basename(iniInput)}`);
 }
 
 // Clean compiler scratch directory before zipping
