@@ -145,7 +145,7 @@ while TIMERA < 250
         jump @Protection_Briefing_Skip
     end
 end
-Text.PrintString("One of our guys has been holding out on his protection money.", 5000)
+Text.Print('PEN21', 5000, 1)
 TIMERA = 0
 while TIMERA < 5000
     wait 0
@@ -157,7 +157,7 @@ while TIMERA < 5000
         jump @Protection_Briefing_Skip
     end
 end
-Text.PrintString("Go find him and make sure he understands the cost of doing business.", 6000)
+Text.Print('PEN22', 6000, 1)
 TIMERA = 0
 while TIMERA < 6000
     wait 0
@@ -187,7 +187,7 @@ Camera.DoFade(1500, Fade.In)
 wait 1500
 
 Player.SetControl($player, True)
-Text.PrintString("Find the Deadbeat. He should be nearby.", 5000)
+Text.Print('PEN23', 5000, 1)
 
 // Give the player a blip to find the target
 TargetBlip = Blip.AddForChar(Deadbeat)
@@ -224,7 +224,7 @@ Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(500, Fade.In)
 wait 500
 Player.SetControl($player, True)
-Text.PrintString("Find the Deadbeat. He should be nearby.", 5000)
+Text.Print('PEN23', 5000, 1)
 TargetBlip = Blip.AddForChar(Deadbeat)
 Blip.ChangeColor(TargetBlip, BlipColor.Green)
 
@@ -239,13 +239,13 @@ while true
     if
         Char.IsDead(Deadbeat)
     then
-        Text.PrintString("He's dead! Louie wanted his money, not a corpse!", 5000)
+        Text.Print('PEN24', 5000, 1)
         jump @Protection_Fail
     end
     if
         Char.IsDead(Luigi)
     then
-        Text.PrintString("Louie's dead!", 5000)
+        Text.Print('PEN25', 5000, 1)
         Char.RemoveElegantly(Luigi)
         jump @Protection_Fail
     end
@@ -280,7 +280,7 @@ while TIMERA < 1000
         SkipArmed = 1
     end
 end
-Text.PrintString("Look, tell Louie I don't have his cash this week!", 4000)
+Text.Print('PEN26', 4000, 1)
 TIMERA = 0
 while TIMERA < 4000
     wait 0
@@ -311,7 +311,7 @@ Char.SetRunning(Deadbeat, True)
 Hud.SwitchWidescreen(False)
 Camera.RestoreJumpcut()
 Player.SetControl($player, True)
-Text.PrintString("He's running for it!", 5000)
+Text.Print('PEN27', 5000, 1)
 
 while true
     wait 0
@@ -322,12 +322,12 @@ while true
     end
     if not Char.IsStillAlive(Deadbeat)
     then
-        Text.PrintString("You killed him before getting Louie's money!", 5000)
+        Text.Print('PEN28', 5000, 1)
         jump @Protection_Fail
     end
     if not Car.IsStillAlive(DeadbeatCar)
     then
-        Text.PrintString("You wrecked his car before getting Louie's money!", 5000)
+        Text.Print('PEN29', 5000, 1)
         jump @Protection_Fail
     end
     Car.GetHealth(DeadbeatCar, DeadbeatCarHealth)
@@ -343,13 +343,13 @@ while true
     if
         not Char.LocateAnyMeansChar3D(Deadbeat, $scplayer, 65.0, 65.0, 65.0, False)
     then
-        Text.PrintString("He got away!", 5000)
+        Text.Print('PEN210', 5000, 1)
         jump @Protection_Fail
     end
     if
         Char.IsDead(Luigi)
     then
-        Text.PrintString("Louie's dead!", 5000)
+        Text.Print('PEN25', 5000, 1)
         Char.RemoveElegantly(Luigi)
         jump @Protection_Fail
     end
@@ -369,12 +369,12 @@ while true
     end
     if not Char.IsStillAlive(Deadbeat)
     then
-        Text.PrintString("You killed him before getting Louie's money!", 5000)
+        Text.Print('PEN28', 5000, 1)
         jump @Protection_Fail
     end
     if not Car.IsStillAlive(DeadbeatCar)
     then
-        Text.PrintString("You wrecked his car before getting Louie's money!", 5000)
+        Text.Print('PEN29', 5000, 1)
         jump @Protection_Fail
     end
     Car.GetHealth(DeadbeatCar, DeadbeatCarHealth)
@@ -390,13 +390,13 @@ while true
     if
         not Char.LocateAnyMeansChar3D(Deadbeat, $scplayer, 65.0, 65.0, 65.0, False)
     then
-        Text.PrintString("He got away!", 5000)
+        Text.Print('PEN210', 5000, 1)
         jump @Protection_Fail
     end
     if
         Char.IsDead(Luigi)
     then
-        Text.PrintString("Louie's dead!", 5000)
+        Text.Print('PEN25', 5000, 1)
         Char.RemoveElegantly(Luigi)
         jump @Protection_Fail
     end
@@ -411,7 +411,7 @@ Car.SetChangeLane(DeadbeatCar, True)
 Car.SetDrivingStyle(DeadbeatCar, DrivingMode.PloughThrough)
 Car.SetCruiseSpeed(DeadbeatCar, 95.0)
 Car.GotoCoordinates(DeadbeatCar, 1193.61, -491.55, 24.41)
-Text.PrintString("Stop him before he gets away!", 4000)
+Text.Print('PEN211', 4000, 1)
 RouteState = 1
 PursuitReady = 0
 FarWarningActive = 0
@@ -435,9 +435,9 @@ while true
     then
         if FarWarningActive == 1
         then
-            Text.PrintString("Oh shit, he's dead! Now how is Louie supposed to get his money?", 5000)
+            Text.Print('PEN212', 5000, 1)
         else
-            Text.PrintString("Oh shit, he's dead?!", 5000)
+            Text.Print('PEN213', 5000, 1)
         end
         jump @Protection_Fail
     end
@@ -445,7 +445,7 @@ while true
     if
         Char.IsDead(Luigi)
     then
-        Text.PrintString("Louie's dead!", 5000)
+        Text.Print('PEN25', 5000, 1)
         Char.RemoveElegantly(Luigi)
         jump @Protection_Fail
     end
@@ -476,11 +476,11 @@ while true
             FarWarningActive = 1
             PursuitReady = 1
             TIMERB = 0
-            Text.PrintString("You're too far away! Stay close to him!", 5000)
+            Text.Print('PEN214', 5000, 1)
         else
             if TIMERB >= 5000
             then
-                Text.PrintString("You lost him!", 5000)
+                Text.Print('PEN215', 5000, 1)
                 jump @Protection_Fail
             end
         end
@@ -661,7 +661,7 @@ then
                 end
                 if not Char.IsStillAlive(Deadbeat)
                 then
-                    Text.PrintString("Oh shit, he's dead?!", 5000)
+                    Text.Print('PEN213', 5000, 1)
                     jump @Protection_Fail
                 end
                 if not Car.IsStillAlive(DeadbeatCar)
@@ -690,7 +690,7 @@ then
 end
 if not Char.IsStillAlive(Deadbeat)
 then
-    Text.PrintString("Oh shit, he's dead?!", 5000)
+    Text.Print('PEN213', 5000, 1)
     jump @Protection_Fail
 end
 if BailoutProofActive == 1
@@ -705,13 +705,13 @@ Char.SetRunning(Deadbeat, True)
 wait 0
 if not Char.IsStillAlive(Deadbeat)
 then
-    Text.PrintString("You killed him before getting the money!", 5000)
+    Text.Print('PEN216', 5000, 1)
     jump @Protection_Fail
 end
 Blip.Remove(TargetBlip)
 TargetBlip = Blip.AddForChar(Deadbeat)
 Blip.ChangeColor(TargetBlip, BlipColor.Green)
-Text.PrintString("Rough him up until he pays, but don't kill him!", 5000)
+Text.Print('PEN217', 5000, 1)
 Char.GetHealth(Deadbeat, $DeadbeatHealthBar)
 Hud.DisplayCounterWithString($DeadbeatHealthBar, CounterDisplay.Bar, 'DEBHEAL')
 
@@ -742,12 +742,12 @@ while not Char.IsDead(Deadbeat)
             wait 250
             if not Char.IsStillAlive(Deadbeat)
             then
-                Text.PrintString("You killed him before getting the money!", 5000)
+                Text.Print('PEN216', 5000, 1)
                 jump @Protection_Fail
             end
             Char.SetObjWaitOnFoot(Deadbeat)
             Char.TurnToFacePlayer(Deadbeat, $player)
-            Text.PrintString("Alright! Alright! Here, take it!", 4000)
+            Text.Print('PEN218', 4000, 1)
             Player.AddScore($player, 50000)
             wait 4000
             if
@@ -756,25 +756,25 @@ while not Char.IsDead(Deadbeat)
                 DeadbeatKilled = 1
             end
             Player.SetControl($player, True)
-            Text.PrintString("Get the money back to Louie's!", 5000)
+            Text.Print('PEN219', 5000, 1)
             LuigiBlip = Blip.AddForChar(Luigi)
             Blip.ChangeColor(LuigiBlip, BlipColor.Yellow)
             jump @Protection_Finish
         end
     else
-        Text.PrintString("You killed him before getting the money!", 5000)
+        Text.Print('PEN216', 5000, 1)
         jump @Protection_Fail
     end
     if
         Char.IsDead(Luigi)
     then
-        Text.PrintString("Louie's dead!", 5000)
+        Text.Print('PEN25', 5000, 1)
         Char.RemoveElegantly(Luigi)
         jump @Protection_Fail
     end
 end
 
-Text.PrintString("You killed him before getting the money!", 5000)
+Text.Print('PEN216', 5000, 1)
 jump @Protection_Fail
 
 :Protection_Finish
@@ -788,7 +788,7 @@ while true
     if
         Char.IsDead(Luigi)
     then
-        Text.PrintString("Louie's dead!", 5000)
+        Text.Print('PEN25', 5000, 1)
         Char.RemoveElegantly(Luigi)
         jump @Protection_Fail
     end
@@ -844,7 +844,7 @@ while true
                 jump @Protection_Finish_Skip
             end
         end
-        Text.PrintString("Nicely done, kid. I'll take that dough off your hands. ", 5000)
+        Text.Print('PEN220', 5000, 1)
         Player.AddScore($player, -50000)
         RouteState = 1
         TIMERA = 0
@@ -860,7 +860,7 @@ while true
         end
         if DeadbeatKilled == 1
         then
-            Text.PrintString("You didn't have to put him in the ground, kid - I only asked you to lean on him, not tenderize him.", 5500)
+            Text.Print('PEN221', 5500, 1)
             TIMERA = 0
             while TIMERA < 5500
                 wait 0
@@ -872,7 +872,7 @@ while true
                     jump @Protection_Finish_Skip
                 end
             end
-            Text.PrintString("Ah well, saves me the headache next week. Take a little extra for the cleanup, and watch out for the cops. Capiche?", 5500)
+            Text.Print('PEN222', 5500, 1)
             TIMERA = 0
             while TIMERA < 5500
                 wait 0
@@ -885,7 +885,7 @@ while true
                 end
             end
         else
-            Text.PrintString("Now, make yourself scarce. The cops will be looking for you, so watch yourself. Capiche?", 4000)
+            Text.Print('PEN223', 4000, 1)
             TIMERA = 0
             while TIMERA < 4000
                 wait 0
@@ -981,7 +981,7 @@ terminate_this_custom_script
 $onmission = 0
 $ProtectionDone = 0
 Text.ClearPrints()
-Text.PrintBigString("Mission Failed!", 3000, TextStyle.Middle)
+Text.PrintBig('M_FAIL', 3000, TextStyle.Middle)
 wait 3000
 Camera.SetFadingColor(40, 0, 70)
 Camera.DoFade(1500, Fade.Out)
