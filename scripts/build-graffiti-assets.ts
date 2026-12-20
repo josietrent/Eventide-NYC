@@ -17,7 +17,7 @@ const RW_VER = 0x0800ffff;
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
-export const GRAFFITI_TAG_ID = 3260;       // Zoey (Act 2: EV3 crown)
+export const GRAFFITI_TAG_ID = 3260;       // Zoey (Act 2: Ouroboros - Ch. 9 forest green / sky blue / black)
 export const GRAFFITI_TAG_TONI_ID = 3261;  // Toni (Act 1: thorns + mandala + moth)
 export const GRAFFITI_TAG_MARIE_ID = 3262; // Marie (Act 3: architect's compass & arch)
 
@@ -58,155 +58,151 @@ function rwChunk(type: number, payload: Uint8Array, ver = RW_VER): Uint8Array {
 }
 
 // ============================================================================
-// 1. Procedural 256x256 Spray-Paint Graffiti Texture (RGBA)
+// 1. Procedural 256x256 Spray-Paint Graffiti Texture (RGBA) - Zoey Ouroboros
+//    Color scheme from Book One, Ch. 9: forest green blouse, sky blue pants,
+//    black camisole/lace/heels, jade bird pendant accent.
 // ============================================================================
 function createGraffitiRgba(): Uint8Array {
-  const W = 256;
-  const H = 256;
-  const rgba = new Uint8Array(W * H * 4);
+  const { rgba, rand, blendPixel, drawStroke, fillDisc } =
+    createCanvasPainter(0x517cc1b7);
+  const cx = 128;
+  const cy = 126;
+  const R = 74;
 
-  // Deterministic PRNG for spray mist & drips
-  let seed = 0x517cc1b7;
-  const rand = () => {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    return seed / 0xffffffff;
-  };
-
-  const blendPixel = (
-    x: number,
-    y: number,
-    r: number,
-    g: number,
-    b: number,
-    a: number,
-  ) => {
-    if (x < 0 || x >= W || y < 0 || y >= H || a <= 0) return;
-    const idx = (y * W + x) * 4;
-    const sa = a / 255;
-    const da = rgba[idx + 3] / 255;
-    const outA = sa + da * (1 - sa);
-    if (outA <= 0) return;
-    rgba[idx + 0] = Math.round(
-      (r * sa + rgba[idx + 0] * da * (1 - sa)) / outA,
-    );
-    rgba[idx + 1] = Math.round(
-      (g * sa + rgba[idx + 1] * da * (1 - sa)) / outA,
-    );
-    rgba[idx + 2] = Math.round(
-      (b * sa + rgba[idx + 2] * da * (1 - sa)) / outA,
-    );
-    rgba[idx + 3] = Math.min(255, Math.round(outA * 255));
-  };
-
-  const sprayCircle = (
-    cx: number,
-    cy: number,
-    radius: number,
-    r: number,
-    g: number,
-    b: number,
-    maxAlpha: number,
-  ) => {
-    const x0 = Math.floor(cx - radius - 2);
-    const x1 = Math.ceil(cx + radius + 2);
-    const y0 = Math.floor(cy - radius - 2);
-    const y1 = Math.ceil(cy + radius + 2);
-    for (let y = y0; y <= y1; y++) {
-      for (let x = x0; x <= x1; x++) {
-        const d = Math.hypot(x - cx, y - cy);
-        if (d > radius) continue;
-        const falloff = 1 - (d / radius) ** 2;
-        const noise = 0.78 + 0.22 * rand();
-        blendPixel(x, y, r, g, b, Math.round(maxAlpha * falloff * noise));
-      }
-    }
-  };
-
-  const drawStroke = (
-    x0: number,
-    y0: number,
-    x1: number,
-    y1: number,
-    radius: number,
-    r: number,
-    g: number,
-    b: number,
-    alpha: number,
-  ) => {
-    const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2));
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      sprayCircle(
-        x0 + (x1 - x0) * t,
-        y0 + (y1 - y0) * t,
-        radius,
-        r,
-        g,
-        b,
-        alpha,
+  // Sky-blue spray halo behind the ouroboros ring
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    const hx = cx + Math.cos(a) * R + (rand() - 0.5) * 14;
+    const hy = cy + Math.sin(a) * R + (rand() - 0.5) * 14;
+    for (let s = 0; s < 3; s++) {
+      fillDisc(
+        hx + (rand() - 0.5) * 16,
+        hy + (rand() - 0.5) * 16,
+        14 + rand() * 14,
+        118,
+        196,
+        242,
+        28,
       );
     }
-  };
-
-  // Purple/magenta spray halo behind tag
-  for (let i = 0; i < 18; i++) {
-    const cx = 42 + (i / 17) * 172 + (rand() - 0.5) * 12;
-    const cy = 128 + Math.sin(i * 0.7) * 26 + (rand() - 0.5) * 14;
-    sprayCircle(cx, cy, 26 + rand() * 14, 150, 24, 210, 95);
   }
 
-  // Cyan/electric-teal wildstyle strokes ("EV3" / crown tag)
-  const strokes: [number, number, number, number, number][] = [
-    // Stylized 'E'
-    [34, 92, 34, 166, 9],
-    [34, 92, 74, 86, 8],
-    [34, 128, 66, 124, 8],
-    [34, 166, 78, 160, 9],
-    // Stylized 'V'
-    [88, 86, 114, 164, 9],
-    [114, 164, 140, 84, 9],
-    // Stylized '3' / 'T'
-    [152, 86, 206, 82, 9],
-    [206, 82, 168, 122, 8],
-    [168, 122, 210, 142, 9],
-    [210, 142, 154, 168, 9],
-    // Crown above
-    [94, 68, 102, 42, 6],
-    [102, 42, 122, 58, 6],
-    [122, 58, 134, 34, 6],
-    [134, 34, 146, 58, 6],
-    [146, 58, 166, 42, 6],
-    [166, 42, 174, 68, 6],
-    [94, 68, 174, 68, 7],
-    // Underline swoosh
-    [28, 186, 224, 172, 7],
-  ];
-
-  // Dark outline pass
-  for (const [x0, y0, x1, y1, r] of strokes) {
-    drawStroke(x0, y0, x1, y1, r + 4, 18, 10, 26, 230);
-  }
-  // Bright neon cyan-green fill pass
-  for (const [x0, y0, x1, y1, r] of strokes) {
-    drawStroke(x0, y0, x1, y1, r, 45, 245, 215, 240);
-  }
-  // Hot-pink highlight pass
-  for (const [x0, y0, x1, y1, r] of strokes) {
-    drawStroke(x0 - 2, y0 - 2, x1 - 2, y1 - 2, Math.max(2, r * 0.45), 255, 85, 210, 190);
+  // Serpent body ring: starts just past the jaws (angle 0.08 rad) and coils
+  // almost full circle into the mouth at angle -0.08 rad (right side, 3 o'clock).
+  const SEGS = 120;
+  const startA = 0.08;
+  const endA = Math.PI * 2 - 0.08;
+  const pts: { x: number; y: number; r: number; t: number }[] = [];
+  for (let i = 0; i <= SEGS; i++) {
+    const t = i / SEGS;
+    const a = startA + (endA - startA) * t;
+    const wave = Math.sin(t * Math.PI * 10) * 3.5 * (1 - t * 0.4);
+    const rad = R + wave;
+    const thick = t < 0.1 ? 12 + t * 20 : 14 * (1 - t * 0.65) + 3.5;
+    pts.push({
+      x: cx + Math.cos(a) * rad,
+      y: cy + Math.sin(a) * rad,
+      r: thick,
+      t,
+    });
   }
 
-  // Paint drips
-  const drips = [36, 76, 114, 162, 208];
+  // Pass 1: Bold black spray outline
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i];
+    const p1 = pts[i + 1];
+    drawStroke(p0.x, p0.y, p1.x, p1.y, p0.r + 4.5, 14, 16, 20, 240);
+  }
+
+  // Pass 2: Forest-green main body
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i];
+    const p1 = pts[i + 1];
+    drawStroke(p0.x, p0.y, p1.x, p1.y, p0.r, 28, 122, 68, 245);
+  }
+
+  // Pass 3: Sky-blue inner belly / dorsal highlight stripe
+  for (let i = 2; i < pts.length - 6; i++) {
+    const p0 = pts[i];
+    const p1 = pts[i + 1];
+    const a0 = startA + (endA - startA) * p0.t;
+    const a1 = startA + (endA - startA) * p1.t;
+    const off = p0.r * 0.25;
+    drawStroke(
+      p0.x - Math.cos(a0) * off,
+      p0.y - Math.sin(a0) * off,
+      p1.x - Math.cos(a1) * off,
+      p1.y - Math.sin(a1) * off,
+      Math.max(2.2, p0.r * 0.42),
+      125,
+      206,
+      248,
+      225,
+    );
+  }
+
+  // Pass 4: Black scale bands / cross-ribs along the coils
+  for (let i = 6; i < pts.length - 8; i += 5) {
+    const p = pts[i];
+    const a = startA + (endA - startA) * p.t;
+    const nx = Math.cos(a);
+    const ny = Math.sin(a);
+    const span = p.r * 0.85;
+    drawStroke(
+      p.x - nx * span,
+      p.y - ny * span,
+      p.x + nx * span,
+      p.y + ny * span,
+      1.6,
+      14,
+      16,
+      20,
+      195,
+    );
+  }
+
+  // Serpent head at 3 o'clock biting its own tail
+  const hx = cx + R + 2;
+  const hy = cy - 4;
+  fillDisc(hx, hy - 8, 20, 14, 16, 20, 245);
+  drawStroke(hx - 8, hy - 14, hx + 6, hy - 30, 9, 14, 16, 20, 245);
+  drawStroke(hx - 14, hy + 2, hx - 2, hy + 16, 7, 14, 16, 20, 245);
+  fillDisc(hx, hy - 8, 15, 28, 122, 68, 248);
+  drawStroke(hx - 7, hy - 13, hx + 5, hy - 27, 5.5, 28, 122, 68, 248);
+  drawStroke(hx - 13, hy + 2, hx - 2, hy + 14, 4.5, 34, 142, 82, 248);
+  drawStroke(hx - 4, hy - 18, hx + 4, hy - 26, 2.5, 130, 210, 250, 235);
+  drawStroke(hx + 4, hy - 20, hx + 1, hy - 11, 1.8, 225, 244, 255, 245);
+  drawStroke(hx - 5, hy - 17, hx - 5, hy - 9, 1.6, 225, 244, 255, 240);
+  fillDisc(hx + 6, hy - 12, 4.5, 14, 16, 20, 250);
+  fillDisc(hx + 6, hy - 12, 2.8, 72, 228, 160, 255);
+
+  // Paint drips from the bottom of the ring
+  const drips = [82, 108, 136, 164, 194];
   for (const dx of drips) {
-    const len = 24 + Math.floor(rand() * 34);
-    drawStroke(dx, 166, dx + (rand() - 0.5) * 3, 166 + len, 2.5, 45, 245, 215, 210);
+    const dyBase = cy + Math.sqrt(Math.max(0, R * R - (dx - cx) * (dx - cx))) + 8;
+    const len = 18 + Math.floor(rand() * 28);
+    drawStroke(
+      dx,
+      dyBase,
+      dx + (rand() - 0.5) * 2,
+      dyBase + len,
+      2.2,
+      28,
+      122,
+      68,
+      210,
+    );
   }
 
-  // Fine overspray speckles
-  for (let i = 0; i < 450; i++) {
-    const sx = Math.floor(20 + rand() * 216);
-    const sy = Math.floor(30 + rand() * 196);
-    blendPixel(sx, sy, 235, 90, 245, 110 + Math.floor(rand() * 110));
+  // Fine overspray speckles in forest green & sky blue
+  for (let i = 0; i < 420; i++) {
+    const sx = Math.floor(24 + rand() * 208);
+    const sy = Math.floor(24 + rand() * 208);
+    if (rand() < 0.5) {
+      blendPixel(sx, sy, 125, 206, 248, 95 + Math.floor(rand() * 115));
+    } else {
+      blendPixel(sx, sy, 34, 140, 78, 95 + Math.floor(rand() * 115));
+    }
   }
 
   return rgba;
