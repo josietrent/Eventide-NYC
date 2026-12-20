@@ -392,6 +392,9 @@ objs
 3251, fishstall4_chr, fishm_chr, 2, 46, 46, 0
 3252, fishstall4_des, fishm_chr, 2, 46, 46, 0
 3253, chn_awning_chr, china2chr, 1, 95, 0
+3260, graffiti_tag, graffiti_tag, 1, 160, 4
+3261, graffiti_tag_toni, graffiti_tag_toni, 1, 160, 4
+3262, graffiti_tag_marie, graffiti_tag_marie, 1, 160, 4
 end
 tobj
 end
