@@ -86,7 +86,9 @@ constexpr uintptr_t ADDR_LOAD_OBJECT_INSTANCE = 0x4786B0;
 constexpr uintptr_t ADDR_PHYSICAL_APPLY_COLLISION = 0x4973A0;
 constexpr uintptr_t ADDR_FIND_PLAYER_VEHICLE = 0x4A10C0;
 constexpr uintptr_t ADDR_FIND_PLAYER_PED = 0x4A1150;
+constexpr uintptr_t ADDR_WANTED_UPDATE_LEVEL = 0x4AD900;
 constexpr uintptr_t ADDR_WANTED_SET_NO_DROP = 0x4ADAC0;
+constexpr uintptr_t ADDR_WANTED_MAX_LEVEL = 0x5F7718;
 constexpr uintptr_t ADDR_FONT_PRINT_STRING = 0x500F50;
 constexpr uintptr_t ADDR_FONT_DRAW_FONTS = 0x501B50;
 constexpr uintptr_t ADDR_FONT_SET_SCALE = 0x501B80;
@@ -258,6 +260,11 @@ constexpr int16_t MI_MAILBOX1 = 2359;
 constexpr size_t SLOT_ENDGAME = 4990;
 constexpr size_t SLOT_ON_MISSION = 5002;
 constexpr size_t SLOT_INTRO_PASSED = 5005;
+constexpr size_t SLOT_ON_CAR_MISSION = 5009;
+constexpr uintptr_t ADDR_BRIDGE_UPDATE = 0x00413AC0;
+constexpr uintptr_t ADDR_BRIDGE_UPDATE_CALL = 0x0048C9CD;
+constexpr uintptr_t ADDR_BRIDGE_UP_TIME = 0x008F2BC0;
+constexpr uintptr_t ADDR_COMMERCIAL_PASSED = 0x008F4334;
 constexpr size_t SLOT_ASHES_DONE = 5114;
 constexpr size_t SLOT_POLE_TOTAL = 5146;
 constexpr size_t SLOT_POLE_LAST_MODEL = 5147;
@@ -334,6 +341,7 @@ using LightStateFn = uint8_t(__cdecl *)();
 using FindTrafficLightTypeFn = int32_t(__cdecl *)(void *entity);
 using ShouldCarStopForLightFn = bool(__cdecl *)(void *veh);
 using WantedSetLevelNoDropFn = void(__thiscall *)(void *wanted, int32_t level);
+using WantedUpdateLevelFn = void(__thiscall *)(void *wanted);
 using FontVoidFn = void(__cdecl *)();
 using FontScaleFn = void(__cdecl *)(float w, float h);
 using FontColorFn = void(__cdecl *)(const CRGBA *color);
@@ -1166,13 +1174,11 @@ bool IsIntactCityProperty(const void *entity, int16_t *outModel,
 }
 
 inline bool IsPostStoryTrafficLawActive() {
-  // Post-story gate: active once endgame is reached ($ENDGAME == 1) unless
-  // BypassStoryGate=1 in TrafficLaw.ini, intro is passed, freeroam, and enabled.
+  // Active once intro is passed, freeroam, and enabled (unless BypassStoryGate=1).
   return g_enabled && g_userToggleEnabled &&
          *ScriptGlobalPtr(SLOT_INTRO_PASSED) != 0 &&
          *ScriptGlobalPtr(SLOT_ON_MISSION) == 0 &&
-         (g_bypassStoryGate || (*ScriptGlobalPtr(SLOT_ENDGAME) != 0 &&
-                                *ScriptGlobalPtr(SLOT_TRAFFIC_LAW_ACTIVE) != 0));
+         (g_bypassStoryGate || *ScriptGlobalPtr(SLOT_TRAFFIC_LAW_ACTIVE) != 0);
 }
 
 inline int32_t GetPlayerWantedLevel(const void *playerPed) {
@@ -1186,22 +1192,92 @@ inline int32_t GetPlayerWantedLevel(const void *playerPed) {
   return FieldAt<int32_t>(wanted, OFF_WANTED_LEVEL);
 }
 
-void GiveWantedStarAtLeast1(void *playerPed) {
-  if (!playerPed) {
+WantedSetLevelNoDropFn g_unusedWantedSetNoDrop = nullptr;
+WantedUpdateLevelFn g_origWantedUpdateLevel = nullptr;
+int32_t g_trafficOffenseCount = 0;
+uint32_t g_lastOffenseMs = 0;
+int32_t g_prevWantedLevelInUpdate = 0;
+
+inline int32_t GetEscalatedStarsForOffenses(int32_t count) {
+  int32_t stars = 0;
+  if (count >= 12) {
+    stars = 5;
+  } else if (count >= 9) {
+    stars = 4;
+  } else if (count >= 6) {
+    stars = 3;
+  } else if (count >= 3) {
+    stars = 2;
+  } else if (count >= 1) {
+    stars = 1;
+  }
+  const int32_t maxLevel =
+      *reinterpret_cast<const int32_t *>(ADDR_WANTED_MAX_LEVEL);
+  if (maxLevel > 0 && stars > maxLevel) {
+    stars = maxLevel;
+  }
+  return stars;
+}
+
+void GiveWantedStarsAtLeast(void *playerPed, int32_t minStars) {
+  if (!playerPed || minStars <= 0) {
     return;
   }
   void *wanted = FieldAt<void *>(playerPed, OFF_PLAYER_WANTED);
   if (!wanted) {
     return;
   }
-  if (FieldAt<int32_t>(wanted, OFF_WANTED_LEVEL) < 1) {
+  if (FieldAt<int32_t>(wanted, OFF_WANTED_LEVEL) < minStars) {
     auto setNoDrop =
         reinterpret_cast<WantedSetLevelNoDropFn>(ADDR_WANTED_SET_NO_DROP);
-    setNoDrop(wanted, 1);
+    setNoDrop(wanted, minStars);
   }
 }
 
+void GiveWantedStarAtLeast1(void *playerPed) {
+  const int32_t target = std::max(1, GetEscalatedStarsForOffenses(g_trafficOffenseCount));
+  GiveWantedStarsAtLeast(playerPed, target);
+}
+
+void __fastcall Hook_WantedUpdateLevel(void *self, uintptr_t) {
+  if (g_origWantedUpdateLevel) {
+    g_origWantedUpdateLevel(self);
+  }
+  auto findPlayerPed = reinterpret_cast<FindPlayerPedFn>(ADDR_FIND_PLAYER_PED);
+  void *playerPed = findPlayerPed();
+  if (!playerPed) {
+    return;
+  }
+  void *playerWanted = FieldAt<void *>(playerPed, OFF_PLAYER_WANTED);
+  if (self != playerWanted) {
+    return;
+  }
+
+  const int32_t curLevel = FieldAt<int32_t>(self, OFF_WANTED_LEVEL);
+  if (curLevel == 0 && g_prevWantedLevelInUpdate > 0) {
+    g_trafficOffenseCount = 0;
+  } else if (!IsPostStoryTrafficLawActive()) {
+    g_trafficOffenseCount = 0;
+  } else if (g_trafficOffenseCount > 0) {
+    const uint32_t nowMs = *reinterpret_cast<const uint32_t *>(ADDR_TIME_MS);
+    if (nowMs - g_lastOffenseMs >= 60000u) {
+      g_lastOffenseMs = nowMs;
+      g_trafficOffenseCount -= 1;
+    }
+  }
+  g_prevWantedLevelInUpdate = curLevel;
+}
+
 void QueueTrafficLawBanner(int32_t eventId, int32_t fine, int32_t value) {
+  g_trafficOffenseCount += 1;
+  g_lastOffenseMs = *reinterpret_cast<const uint32_t *>(ADDR_TIME_MS);
+
+  const int32_t escalated = GetEscalatedStarsForOffenses(g_trafficOffenseCount);
+  if (escalated >= 2) {
+    auto findPlayerPed = reinterpret_cast<FindPlayerPedFn>(ADDR_FIND_PLAYER_PED);
+    GiveWantedStarsAtLeast(findPlayerPed(), escalated);
+  }
+
   if (*ScriptGlobalPtr(SLOT_TRAFFIC_LAW_EVENT) == 0) {
     *ScriptGlobalPtr(SLOT_TRAFFIC_LAW_EVENT) = eventId;
     *ScriptGlobalPtr(SLOT_TRAFFIC_LAW_FINE) = fine;
@@ -2147,6 +2223,11 @@ inline bool IsDirtPath(float x, float y, float z) {
 
 RoadQuery QueryRoadAt(const Vec3 &pos) {
   RoadQuery rq{};
+  // No speed limit / traffic enforcement east of Saint Mark's (Portland Beach
+  // / Salvatore's Mansion dirt road, X > 1384.0).
+  if (pos.x > 1384.0f) {
+    return rq;
+  }
   if (IsHighwayOrTunnel(pos.x, pos.y, pos.z)) {
     rq.onRoad = true;
     rq.isMultiLane = true;
@@ -2198,12 +2279,12 @@ inline void ResolveSpeedLimit(const Vec3 &pos, const RoadQuery &rq,
     } else if (IsDirtPath(pos.x, pos.y, pos.z)) {
       posted = 55;
       limit = SPEED_LIMIT_DIRT_MPH;
-    } else if (IsSuburbZone(pos.x, pos.y, pos.z)) {
-      posted = 25;
-      limit = SPEED_LIMIT_SUBURB_MPH;
     } else if (IsPorterTunnelOrRamp(pos.x, pos.y, pos.z) || rq.isMultiLane) {
       posted = 50;
       limit = SPEED_LIMIT_ARTERIAL_MPH;
+    } else if (IsSuburbZone(pos.x, pos.y, pos.z)) {
+      posted = 25;
+      limit = SPEED_LIMIT_SUBURB_MPH;
     }
   }
   if (outPostedMph) {
@@ -2964,6 +3045,48 @@ void UpdateChinatownArsonSwap() {
   s_appliedState = ashesDone;
 }
 
+void __cdecl Hook_BridgeUpdate() {
+  const auto *scriptSpace =
+      reinterpret_cast<const int32_t *>(ADDR_SCRIPT_SPACE);
+  if (scriptSpace[SLOT_INTRO_PASSED] == 0 &&
+      scriptSpace[SLOT_ON_CAR_MISSION] != 0 &&
+      scriptSpace[SLOT_ON_MISSION] != 0) {
+    auto &commPassed = *reinterpret_cast<uint32_t *>(ADDR_COMMERCIAL_PASSED);
+    const uint32_t savedComm = commPassed;
+    commPassed = 1;
+    // Pin CBridge::TimeOfBridgeBecomingUp into the DOWN window (10s..40s -> 15s)
+    // so the Shoreside Lift Bridge stays down during INIT.txt.
+    *reinterpret_cast<uint32_t *>(ADDR_BRIDGE_UP_TIME) = TimeMs() - 15000u;
+    reinterpret_cast<void(__cdecl *)()>(ADDR_BRIDGE_UPDATE)();
+    commPassed = savedComm;
+    return;
+  }
+  reinterpret_cast<void(__cdecl *)()>(ADDR_BRIDGE_UPDATE)();
+}
+
+bool PatchBridgeUpdateCall() {
+  auto *const site = reinterpret_cast<uint8_t *>(ADDR_BRIDGE_UPDATE_CALL);
+  if (site[0] != 0xE8) {
+    return false;
+  }
+  const int32_t curRel = *reinterpret_cast<const int32_t *>(site + 1);
+  if (ADDR_BRIDGE_UPDATE_CALL + 5 + static_cast<uintptr_t>(curRel) !=
+      ADDR_BRIDGE_UPDATE) {
+    return false;
+  }
+  DWORD oldProtect = 0;
+  if (!VirtualProtect(site, 5, PAGE_EXECUTE_READWRITE, &oldProtect)) {
+    return false;
+  }
+  const int32_t newRel = static_cast<int32_t>(
+      reinterpret_cast<uintptr_t>(&Hook_BridgeUpdate) -
+      (ADDR_BRIDGE_UPDATE_CALL + 5));
+  *reinterpret_cast<int32_t *>(site + 1) = newRel;
+  VirtualProtect(site, 5, oldProtect, &oldProtect);
+  FlushInstructionCache(GetCurrentProcess(), site, 5);
+  return true;
+}
+
 void __cdecl Hook_ScriptsProcess() {
   g_origScriptsProcess();
   const uint32_t nowMs = TimeMs();
@@ -3009,6 +3132,16 @@ void InstallDeferredHooks() {
   const bool okPedVel =
       InstallDetour(0x4C7A00, &Hook_PedCalculateNewVelocity,
                     &g_origPedCalcNewVel);
+  const bool okWanted =
+      InstallDetour(ADDR_WANTED_UPDATE_LEVEL, &Hook_WantedUpdateLevel,
+                    &g_origWantedUpdateLevel);
+  const bool okBridge = PatchBridgeUpdateCall();
+
+  WriteLog(okBridge ? "CBridge::Update call hook (0x48C9CD) OK"
+                    : "CBridge::Update call hook (0x48C9CD) FAILED");
+
+  WriteLog(okWanted ? "WantedUpdateLevel hook (0x4AD900) OK"
+                    : "WantedUpdateLevel hook (0x4AD900) FAILED");
 
   WriteLog(okPedVel ? "PedCalculateNewVelocity hook (0x4C7A00) OK"
                     : "PedCalculateNewVelocity hook (0x4C7A00) FAILED");
