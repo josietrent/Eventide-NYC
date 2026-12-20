@@ -232,6 +232,7 @@ Confirmed GTA III 1.0 addresses/globals/offset anchors used by this project's pl
 - `ADDR_WORLD_PROCESS_LINE_OF_SIGHT` (`0x4AF970`) — `CWorld::ProcessLineOfSight(...)`. Used in `plugins/Graffiti/Graffiti.cpp`.
 - `ADDR_BRIDGE_UPDATE` (`0x413AC0`), `ADDR_BRIDGE_UPDATE_CALL` (`0x48C9CD`), `ADDR_BRIDGE_UP_TIME` (`0x8F2BC0`), `ADDR_COMMERCIAL_PASSED` (`0x8F4334`) — `CBridge::Update()` and `CStats::CommercialPassed` in `gta3.exe` 1.0 (verified via `bridge_lift`/`subbridge` xrefs and `0x5EC68C`/`0x5EC694` height constants). Hooked in `plugins/TrafficLaw/TrafficLaw.cpp`.
 - `ADDR_CLOCK_UPDATE` (`0x473460`), `ADDR_CLOCK_UPDATE_CALL` (`0x48C8EB`) — `CClock::Update()` and its `CGame::Process()` call site in `gta3.exe` 1.0 (verified via `0x8F2C64` `CClock::ms_nMillisecondsPerGameMinute` xrefs). Hooked in `plugins/ClockSpeed/ClockSpeed.cpp`.
+- `ADDR_PED_GANG_CAR_CHASE_JZ` (`0x4E3934`) — `jz 0x4E3A7C` (`0F 84 42 01 00 00`) in `CPed::ReactToAttack` (`0x4E3870`) before the `CWorld::FindObjectsInRange` loop that sets nearby same-gang drivers' `m_nCarMission = 2`. Patched to `jmp 0x4E3A7C` in `plugins/FleeOnShot/FleeOnShot.cpp`.
 
 ## Wanted / Not Yet Confirmed (TODO)
 Addresses below are **not confirmed** for this GTA3 1.0 exe in this repo yet; confirm before use.
