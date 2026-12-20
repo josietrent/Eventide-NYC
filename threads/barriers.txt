@@ -46,7 +46,9 @@ Object.SetHeading(8@, 90.0)
 9@ = Object.CreateNoOffset(#HELIX_BARRIER, 200.0, -941.5, 26.125)
 Object.SetHeading(9@, 90.0)
 // Portland Chinatown subway gate (blocks stairs while $BarrierIND == 1)
-10@ = Object.CreateNoOffset(1280, 1001.0, -475.5, 11.5)
+// isubntrnce_b stairwell walls span Y = -474.38 .. -468.53 (center Y = -471.45); floor descends to Z ~4.09 at X = 1006.69.
+// Heading 90: subwaygate spans Y = originY +/-5.43, covering both walls symmetrically.
+10@ = Object.CreateNoOffset(1280, 995.2, -471.45, 7.50)
 Object.SetHeading(10@, 90.0)
 
 :BarrierSniffer
