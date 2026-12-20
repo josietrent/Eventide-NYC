@@ -1,0 +1,524 @@
+{$CLEO .cm}
+
+{$USE CLEO, AUDIO}
+
+{$INCLUDE ../utils/globals.txt}
+{$INCLUDE ../utils/act2_globals.txt}
+
+//-------------Act 3 Mission A5 (triggered by galinda.cs at Liberty City Office): "Black Market Cargo"---------------
+:Galinda5
+script_name 'Galind5'
+
+// Strict <= 15 locals (0@..14@) so TIMERA (16@) / TIMERB (17@) never collide
+Char Galinda = 0
+Char Reinhardt = 0
+Char Bandit1 = 0
+Char Bandit2 = 0
+Char Bandit3 = 0
+Char Bandit4 = 0
+Char Bandit5 = 0
+Char Bandit6 = 0
+Char Bandit7 = 0
+Char Bandit8 = 0
+Pickup Briefcase = 0
+Sphere MissionSphere = 0
+Blip CaseBlip = 0
+Blip ReinBlip = 0
+int Stage = 0
+
+$onmission = 1
+$OnGalindaMission = 1
+$GalindaMissionDone = 4
+$GalindaStage = 0   // 1 = Reinhardt eliminated
+$GalindaCount = 0   // 1 = Briefcase collected
+$GalindaTargetBlip = 0
+$GalindaDestBlip = 0
+$GalindaBlip1 = 0
+$GalindaBlip2 = 0
+$GalindaBlip3 = 0
+$GalindaBlip4 = 0
+wait 100
+
+if Char.IsInAnyCar($scplayer)
+then
+    Char.WarpFromCarToCoord($scplayer, -1065.80, -106.13, 42.64)
+end
+Streaming.RequestModel(#GANG05)
+Streaming.RequestModel(#GANG06)
+Streaming.RequestModel(#CRIMINAL01)
+Streaming.RequestModel(#M16)
+Streaming.RequestModel(#AK47)
+Streaming.RequestModel(#UZI)
+Streaming.RequestModel(#SHOTGUN)
+Streaming.LoadSpecialCharacter(1, 'ASUKA')
+wait 300
+Streaming.LoadAllModelsNow()
+wait 300
+
+while true
+    wait 0
+    if and
+        Streaming.HasModelLoaded(#GANG05)
+        Streaming.HasModelLoaded(#GANG06)
+        Streaming.HasModelLoaded(#CRIMINAL01)
+        Streaming.HasModelLoaded(#M16)
+        Streaming.HasModelLoaded(#AK47)
+        Streaming.HasModelLoaded(#UZI)
+        Streaming.HasModelLoaded(#SHOTGUN)
+        Streaming.HasSpecialCharacterLoaded(1)
+    then
+        break
+    end
+end
+
+// =========================================================================
+// OPENING CUTSCENE: Galinda outside Liberty City Office (Pike Creek)
+// =========================================================================
+Hud.SwitchWidescreen(True)
+Player.SetControl($player, False)
+World.ClearArea(-1067.50, -106.13, 42.64, 8.0, True)
+
+Galinda = Char.Create(PedType.Special, #SPECIAL01, -1069.20, -106.13, 42.64)
+Player.SetCoordinates($player, -1065.80, -106.13, 42.64)
+Char.SetObjNoObj(Galinda)
+Char.SetObjNoObj($scplayer)
+Char.SetHeading(Galinda, 270.0)
+Player.SetHeading($player, 90.0)
+wait 0
+Char.SetObjWaitOnFoot(Galinda)
+Char.TurnToFacePlayer(Galinda, $player)
+
+Camera.SetFixedPosition(-1063.80, -109.50, 44.30, 0.0, 0.0, 0.0)
+Camera.PointAtChar(Galinda, CameraMode.FollowPed, SwitchType.JumpCut)
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(1000, Fade.In)
+wait 1000
+
+Text.Print('G5_1', 5000, 1)
+TIMERA = 0
+while TIMERA < 4800
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+    then
+        jump @G5_SkipCutscene
+    end
+end
+
+Text.Print('G5_2', 5000, 1)
+TIMERA = 0
+while TIMERA < 4800
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+    then
+        jump @G5_SkipCutscene
+    end
+end
+
+Text.Print('G5_3', 5000, 1)
+TIMERA = 0
+while TIMERA < 4800
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+    then
+        jump @G5_SkipCutscene
+    end
+end
+
+Text.Print('G5_4', 5000, 1)
+TIMERA = 0
+while TIMERA < 4500
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.F)
+    then
+        jump @G5_SkipCutscene
+    end
+end
+
+:G5_SkipCutscene
+Text.ClearPrints()
+if not Galinda == 0
+then
+    Char.Delete(Galinda)
+    Galinda = 0
+end
+Streaming.UnloadSpecialCharacter(1)
+
+Player.SetCoordinates($player, -1065.50, -106.13, 42.64)
+Player.SetHeading($player, 270.0)
+Camera.RestoreJumpcut()
+Hud.SwitchWidescreen(False)
+Player.SetControl($player, True)
+
+// =========================================================================
+// STAGE 0: Travel to Portland Harbor Eastern Pier (1497.21, -1155.77)
+// =========================================================================
+Stage = 0
+$GalindaTargetBlip = Blip.AddForCoord(1497.21, -1155.77, 10.82)
+Blip.ChangeColor($GalindaTargetBlip, BlipColor.Yellow)
+MissionSphere = Sphere.Create(1497.21, -1155.77, 10.82, 3.0)
+Text.Print('G5_GO', 6000, 1)
+
+while true
+    wait 0
+    if not Player.IsPlaying($player)
+    then
+        jump @G5_Fail
+    end
+
+    if Player.LocateAnyMeans3D($player, 1497.21, -1155.77, 10.82, 75.0, 75.0, 20.0, False)
+    then
+        break
+    end
+end
+
+if not $GalindaTargetBlip == 0
+then
+    Blip.Remove($GalindaTargetBlip)
+    $GalindaTargetBlip = 0
+end
+if not MissionSphere == 0
+then
+    Sphere.Remove(MissionSphere)
+    MissionSphere = 0
+end
+
+// =========================================================================
+// STAGE 1: Massive Shootout on the Pier + Briefcase Recovery
+// =========================================================================
+Stage = 1
+World.ClearArea(1497.21, -1165.00, 10.82, 45.0, True)
+
+Briefcase = Pickup.Create(#BRIEFCASE, PickupType.Once, 1497.21, -1155.77, 11.86)
+CaseBlip = Blip.AddForPickup(Briefcase)
+Blip.ChangeColor(CaseBlip, BlipColor.Green)
+
+// Reinhardt leading his Redcap bandits from the container line
+Reinhardt = Char.Create(PedType.Gang3, #GANG05, 1497.21, -1178.00, 10.82)
+Char.SetHeading(Reinhardt, 0.0)
+Char.SetHealth(Reinhardt, 450)
+Char.SetAccuracy(Reinhardt, 75)
+Char.GiveWeapon(Reinhardt, WeaponType.M16, 400)
+Char.SetCurrentWeapon(Reinhardt, WeaponType.M16)
+Char.SetObjKillCharAnyMeans(Reinhardt, $scplayer)
+ReinBlip = Blip.AddForChar(Reinhardt)
+
+Bandit1 = Char.Create(PedType.Gang3, #GANG06, 1491.50, -1164.00, 10.82)
+Char.SetHeading(Bandit1, 0.0)
+Char.SetHealth(Bandit1, 150)
+Char.SetAccuracy(Bandit1, 65)
+Char.GiveWeapon(Bandit1, WeaponType.Chaingun, 300)
+Char.SetCurrentWeapon(Bandit1, WeaponType.Chaingun)
+Char.SetObjKillCharAnyMeans(Bandit1, $scplayer)
+$GalindaBlip1 = Blip.AddForChar(Bandit1)
+
+Bandit2 = Char.Create(PedType.Gang3, #GANG06, 1502.50, -1164.00, 10.82)
+Char.SetHeading(Bandit2, 0.0)
+Char.SetHealth(Bandit2, 150)
+Char.SetAccuracy(Bandit2, 65)
+Char.GiveWeapon(Bandit2, WeaponType.Shotgun, 60)
+Char.SetCurrentWeapon(Bandit2, WeaponType.Shotgun)
+Char.SetObjKillCharAnyMeans(Bandit2, $scplayer)
+$GalindaBlip2 = Blip.AddForChar(Bandit2)
+
+Bandit3 = Char.Create(PedType.Gang3, #GANG05, 1492.00, -1174.00, 10.82)
+Char.SetHeading(Bandit3, 0.0)
+Char.SetHealth(Bandit3, 150)
+Char.SetAccuracy(Bandit3, 65)
+Char.GiveWeapon(Bandit3, WeaponType.Uzi, 300)
+Char.SetCurrentWeapon(Bandit3, WeaponType.Uzi)
+Char.SetObjKillCharAnyMeans(Bandit3, $scplayer)
+$GalindaBlip3 = Blip.AddForChar(Bandit3)
+
+Bandit4 = Char.Create(PedType.Gang3, #GANG06, 1502.00, -1174.00, 10.82)
+Char.SetHeading(Bandit4, 0.0)
+Char.SetHealth(Bandit4, 150)
+Char.SetAccuracy(Bandit4, 65)
+Char.GiveWeapon(Bandit4, WeaponType.M16, 300)
+Char.SetCurrentWeapon(Bandit4, WeaponType.M16)
+Char.SetObjKillCharAnyMeans(Bandit4, $scplayer)
+$GalindaBlip4 = Blip.AddForChar(Bandit4)
+
+Bandit5 = Char.Create(PedType.Gang3, #CRIMINAL01, 1491.50, -1188.00, 10.82)
+Char.SetHeading(Bandit5, 0.0)
+Char.SetHealth(Bandit5, 140)
+Char.SetAccuracy(Bandit5, 65)
+Char.GiveWeapon(Bandit5, WeaponType.Chaingun, 300)
+Char.SetCurrentWeapon(Bandit5, WeaponType.Chaingun)
+Char.SetObjKillCharAnyMeans(Bandit5, $scplayer)
+
+Bandit6 = Char.Create(PedType.Gang3, #GANG05, 1502.50, -1188.00, 10.82)
+Char.SetHeading(Bandit6, 0.0)
+Char.SetHealth(Bandit6, 140)
+Char.SetAccuracy(Bandit6, 65)
+Char.GiveWeapon(Bandit6, WeaponType.Uzi, 300)
+Char.SetCurrentWeapon(Bandit6, WeaponType.Uzi)
+Char.SetObjKillCharAnyMeans(Bandit6, $scplayer)
+
+Bandit7 = Char.Create(PedType.Gang3, #GANG06, 1494.00, -1198.00, 10.82)
+Char.SetHeading(Bandit7, 0.0)
+Char.SetHealth(Bandit7, 140)
+Char.SetAccuracy(Bandit7, 65)
+Char.GiveWeapon(Bandit7, WeaponType.Shotgun, 60)
+Char.SetCurrentWeapon(Bandit7, WeaponType.Shotgun)
+Char.SetObjKillCharAnyMeans(Bandit7, $scplayer)
+
+Bandit8 = Char.Create(PedType.Gang3, #CRIMINAL01, 1500.50, -1198.00, 10.82)
+Char.SetHeading(Bandit8, 0.0)
+Char.SetHealth(Bandit8, 140)
+Char.SetAccuracy(Bandit8, 65)
+Char.GiveWeapon(Bandit8, WeaponType.M16, 300)
+Char.SetCurrentWeapon(Bandit8, WeaponType.M16)
+Char.SetObjKillCharAnyMeans(Bandit8, $scplayer)
+
+Text.Print('G5_OBJ', 6000, 1)
+
+while true
+    wait 0
+    if not Player.IsPlaying($player)
+    then
+        jump @G5_Fail
+    end
+
+    if and
+        $GalindaCount == 0
+        not Briefcase == 0
+    then
+        if Pickup.HasBeenCollected(Briefcase)
+        then
+            $GalindaCount = 1
+            Briefcase = 0
+            if not CaseBlip == 0
+            then
+                Blip.Remove(CaseBlip)
+                CaseBlip = 0
+            end
+            Sound.AddOneOffSound(1497.21, -1155.77, 11.86, ScriptSound.SoundPartMissionComplete)
+            if $GalindaStage == 0
+            then
+                Text.Print('G5_KILL', 4500, 1)
+            end
+        end
+    end
+
+    if $GalindaStage == 0
+    then
+        if or
+            Reinhardt == 0
+            not Char.IsStillAlive(Reinhardt)
+        then
+            $GalindaStage = 1
+            if not ReinBlip == 0
+            then
+                Blip.Remove(ReinBlip)
+                ReinBlip = 0
+            end
+            if $GalindaCount == 0
+            then
+                Text.Print('G5_CASE', 4500, 1)
+            end
+        end
+    end
+
+    if and
+        not $GalindaBlip1 == 0
+        not Char.IsStillAlive(Bandit1)
+    then
+        Blip.Remove($GalindaBlip1)
+        $GalindaBlip1 = 0
+    end
+    if and
+        not $GalindaBlip2 == 0
+        not Char.IsStillAlive(Bandit2)
+    then
+        Blip.Remove($GalindaBlip2)
+        $GalindaBlip2 = 0
+    end
+    if and
+        not $GalindaBlip3 == 0
+        not Char.IsStillAlive(Bandit3)
+    then
+        Blip.Remove($GalindaBlip3)
+        $GalindaBlip3 = 0
+    end
+    if and
+        not $GalindaBlip4 == 0
+        not Char.IsStillAlive(Bandit4)
+    then
+        Blip.Remove($GalindaBlip4)
+        $GalindaBlip4 = 0
+    end
+
+    if and
+        $GalindaCount == 1
+        $GalindaStage == 1
+    then
+        break
+    end
+end
+
+// =========================================================================
+// STAGE 2: Return the Briefcase to Galinda at Liberty City Office
+// =========================================================================
+Stage = 2
+$GalindaDestBlip = Blip.AddForCoord(-1069.20, -106.13, 42.64)
+Blip.ChangeColor($GalindaDestBlip, BlipColor.Yellow)
+MissionSphere = Sphere.Create(-1069.20, -106.13, 42.64, 2.0)
+Text.Print('G5_RET', 6000, 1)
+
+while true
+    wait 0
+    if not Player.IsPlaying($player)
+    then
+        jump @G5_Fail
+    end
+
+    if Player.LocateAnyMeans3D($player, -1069.20, -106.13, 42.64, 2.2, 2.2, 2.5, False)
+    then
+        break
+    end
+end
+
+// =========================================================================
+// PASS
+// =========================================================================
+if not MissionSphere == 0
+then
+    Sphere.Remove(MissionSphere)
+    MissionSphere = 0
+end
+if not $GalindaDestBlip == 0
+then
+    Blip.Remove($GalindaDestBlip)
+    $GalindaDestBlip = 0
+end
+
+$GalindaMissionDone = 5
+Stat.RegisterMissionPassed('G5NAM')
+Player.AddScore($player, 35000)
+Text.PrintWithNumberBig('MISPASS', 35000, 5000, TextStyle.Middle)
+Audio.PlayMissionPassedTune(1)
+wait 3500
+jump @G5_Cleanup
+
+:G5_Fail
+Text.PrintBig('M_FAIL', 4000, TextStyle.Middle)
+
+:G5_Cleanup
+Hud.SwitchWidescreen(False)
+Player.SetControl($player, True)
+if not Galinda == 0
+then
+    Char.Delete(Galinda)
+    Galinda = 0
+end
+if not Reinhardt == 0
+then
+    Char.MarkAsNoLongerNeeded(Reinhardt)
+    Reinhardt = 0
+end
+if not Bandit1 == 0
+then
+    Char.MarkAsNoLongerNeeded(Bandit1)
+    Bandit1 = 0
+end
+if not Bandit2 == 0
+then
+    Char.MarkAsNoLongerNeeded(Bandit2)
+    Bandit2 = 0
+end
+if not Bandit3 == 0
+then
+    Char.MarkAsNoLongerNeeded(Bandit3)
+    Bandit3 = 0
+end
+if not Bandit4 == 0
+then
+    Char.MarkAsNoLongerNeeded(Bandit4)
+    Bandit4 = 0
+end
+if not Bandit5 == 0
+then
+    Char.MarkAsNoLongerNeeded(Bandit5)
+    Bandit5 = 0
+end
+if not Bandit6 == 0
+then
+    Char.MarkAsNoLongerNeeded(Bandit6)
+    Bandit6 = 0
+end
+if not Bandit7 == 0
+then
+    Char.MarkAsNoLongerNeeded(Bandit7)
+    Bandit7 = 0
+end
+if not Bandit8 == 0
+then
+    Char.MarkAsNoLongerNeeded(Bandit8)
+    Bandit8 = 0
+end
+if not Briefcase == 0
+then
+    Pickup.Remove(Briefcase)
+    Briefcase = 0
+end
+if not MissionSphere == 0
+then
+    Sphere.Remove(MissionSphere)
+    MissionSphere = 0
+end
+if not CaseBlip == 0
+then
+    Blip.Remove(CaseBlip)
+    CaseBlip = 0
+end
+if not ReinBlip == 0
+then
+    Blip.Remove(ReinBlip)
+    ReinBlip = 0
+end
+if not $GalindaTargetBlip == 0
+then
+    Blip.Remove($GalindaTargetBlip)
+    $GalindaTargetBlip = 0
+end
+if not $GalindaDestBlip == 0
+then
+    Blip.Remove($GalindaDestBlip)
+    $GalindaDestBlip = 0
+end
+if not $GalindaBlip1 == 0
+then
+    Blip.Remove($GalindaBlip1)
+    $GalindaBlip1 = 0
+end
+if not $GalindaBlip2 == 0
+then
+    Blip.Remove($GalindaBlip2)
+    $GalindaBlip2 = 0
+end
+if not $GalindaBlip3 == 0
+then
+    Blip.Remove($GalindaBlip3)
+    $GalindaBlip3 = 0
+end
+if not $GalindaBlip4 == 0
+then
+    Blip.Remove($GalindaBlip4)
+    $GalindaBlip4 = 0
+end
+Streaming.UnloadSpecialCharacter(1)
+$onmission = 0
+$OnGalindaMission = 0
+terminate_this_custom_script
