@@ -10,6 +10,10 @@ script_name 'GALINDA'
 int SkinApplied = 0
 int SprayActive = 0
 Blip SprayBlip = 0
+float ContactX = 245.59
+float ContactY = -1207.57
+float ContactZ = 26.67
+int ActiveContactAct = 0
 
 while not Player.IsPlaying($player)
     wait 250
@@ -60,12 +64,60 @@ while true
         SkinApplied = 1
     end
 
-    // Skip mission trigger logic once A4 is complete, while an Galinda mission is running, or before Staunton opens
-    if or
-        $BarrierIND == 1
-        $StauntonContactsCreated < 2
-        $GalindaMissionDone >= 4
-        $OnGalindaMission == 1
+    // Determine active contact point: Act 2 Staunton HQ (A1..A4) or Act 3 Pike Creek Office (A5)
+    if and
+        $BarrierCOM == 0
+        $GalindaMissionDone == 4
+    then
+        if not ActiveContactAct == 3
+        then
+            if not $GalindaBlip == 0
+            then
+                Blip.Remove($GalindaBlip)
+                $GalindaBlip = 0
+            end
+            if not $GalindaSphere == 0
+            then
+                Sphere.Remove($GalindaSphere)
+                $GalindaSphere = 0
+            end
+            ActiveContactAct = 3
+        end
+        ContactX = -1069.20
+        ContactY = -106.13
+        ContactZ = 42.64
+    else
+        if or
+            $BarrierIND == 1
+            $StauntonContactsCreated < 2
+            $GalindaMissionDone >= 4
+            $OnGalindaMission == 1
+        then
+            if not SprayBlip == 0
+            then
+                Blip.Remove(SprayBlip)
+                SprayBlip = 0
+                SprayActive = 0
+            end
+            if not $GalindaBlip == 0
+            then
+                Blip.Remove($GalindaBlip)
+                $GalindaBlip = 0
+            end
+            if not $GalindaSphere == 0
+            then
+                Sphere.Remove($GalindaSphere)
+                $GalindaSphere = 0
+            end
+            continue
+        end
+        ActiveContactAct = 2
+        ContactX = 245.59
+        ContactY = -1207.57
+        ContactZ = 26.67
+    end
+
+    if $OnGalindaMission == 1
     then
         if not SprayBlip == 0
         then
@@ -79,11 +131,11 @@ while true
     // Restore Galinda contact point if coming back from a completed mission or failed mission attempt
     if $GalindaBlip == 0
     then
-        $GalindaBlip = Blip.AddSpriteForContactPoint(245.59, -1207.57, 26.67, RadarSprite.Asuka)
+        $GalindaBlip = Blip.AddSpriteForContactPoint(ContactX, ContactY, ContactZ, RadarSprite.Asuka)
     end
     if $GalindaSphere == 0
     then
-        $GalindaSphere = Sphere.Create(245.59, -1207.57, 26.67, 1.5)
+        $GalindaSphere = Sphere.Create(ContactX, ContactY, ContactZ, 1.5)
     end
 
     if Camera.GetFadingStatus()
@@ -91,15 +143,20 @@ while true
         continue
     end
 
-    // Wanted heat check at AMCo. HQ entrance (Newport Pay 'n' Spray sprite)
+    // Wanted heat check at active Galinda entrance
     if and
-        Player.LocateAnyMeans3D($player, 245.59, -1207.57, 26.67, 4.0, 4.0, 3.0, False)
+        Player.LocateAnyMeans3D($player, ContactX, ContactY, ContactZ, 4.0, 4.0, 3.0, False)
         Player.IsWantedLevelGreater($player, 0)
     then
         if SprayActive == 0
         then
             Text.Print('HEAT', 4000, 1)
-            SprayBlip = Blip.AddSpriteForCoord(381.0, -493.5, 25.5, RadarSprite.Spray)
+            if ActiveContactAct == 3
+            then
+                SprayBlip = Blip.AddSpriteForCoord(-1138.7, 34.7, 58.5, RadarSprite.Spray)
+            else
+                SprayBlip = Blip.AddSpriteForCoord(381.0, -493.5, 25.5, RadarSprite.Spray)
+            end
             SprayActive = 1
         end
     else
@@ -116,12 +173,12 @@ while true
         end
     end
 
-    // Mission A1..A4 Trigger at AMCo. HQ Entrance
+    // Mission A1..A5 Trigger
     if and
         Player.CanStartMission($player)
         $onmission == 0
         not Player.IsWantedLevelGreater($player, 0)
-        Player.LocateOnFoot3D($player, 245.59, -1207.57, 26.67, 1.5, 1.5, 2.0, False)
+        Player.LocateOnFoot3D($player, ContactX, ContactY, ContactZ, 1.5, 1.5, 2.0, False)
     then
         if not $GalindaBlip == 0
         then
@@ -153,7 +210,12 @@ while true
                 then
                     Text.PrintBigString("Executive Privilege", 5000, TextStyle.BottomRight)
                 else
-                    Text.PrintBigString("Hostile Merger", 5000, TextStyle.BottomRight)
+                    if $GalindaMissionDone == 3
+                    then
+                        Text.PrintBigString("Hostile Merger", 5000, TextStyle.BottomRight)
+                    else
+                        Text.PrintBigString("Black Market Cargo", 5000, TextStyle.BottomRight)
+                    end
                 end
             end
         end
@@ -174,7 +236,12 @@ while true
                 then
                     stream_custom_script "galinda3.cm"
                 else
-                    stream_custom_script "galinda4.cm"
+                    if $GalindaMissionDone == 3
+                    then
+                        stream_custom_script "galinda4.cm"
+                    else
+                        stream_custom_script "galinda5.cm"
+                    end
                 end
             end
         end
@@ -199,7 +266,7 @@ while true
     else
         if and
             $onmission == 1
-            Player.LocateOnFoot3D($player, 245.59, -1207.57, 26.67, 1.5, 1.5, 2.0, False)
+            Player.LocateOnFoot3D($player, ContactX, ContactY, ContactZ, 1.5, 1.5, 2.0, False)
         then
             Text.Print('FUCKOFF', 4000, 1)
             wait 4000
