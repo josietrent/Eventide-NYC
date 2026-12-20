@@ -42,7 +42,6 @@ while true
     // Tutorial check on first package
     if and
         $Packages >= 1
-        $Intro_Passed == 0
         $PackTutShown == 0
     then
         $PackTutShown = 1
