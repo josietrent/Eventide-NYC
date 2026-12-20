@@ -395,6 +395,8 @@ objs
 3260, graffiti_tag, graffiti_tag, 1, 160, 4
 3261, graffiti_tag_toni, graffiti_tag_toni, 1, 160, 4
 3262, graffiti_tag_marie, graffiti_tag_marie, 1, 160, 4
+3263, forsalesign_ind, forsalesign_ind, 1, 200, 0
+3264, savecd, savecd, 1, 100, 0
 end
 tobj
 end
