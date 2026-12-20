@@ -468,3 +468,80 @@ export async function buildMenuTxd(
   const txdBytes = buildRw33Txd(textures);
   await Deno.writeFile(txdPath, txdBytes);
 }
+
+/**
+ * Patches vanilla `$GTA3/models/menu.txd` in-place, replacing the 512x512 32-bit BGRA
+ * pixel payloads for `mainmenu24`, `singleplayer24`, and `Playersetup24` while preserving
+ * all other textures (fonts, buttons, Rockstar/DMA logos, etc.) untouched.
+ */
+export async function patchVanillaMenuTxd(
+  srcMenuTxdPath: string,
+  outMenuTxdPath: string,
+  replacements: Record<string, string>,
+) {
+  const buf = new Uint8Array(await Deno.readFile(srcMenuTxdPath));
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const rootType = dv.getUint32(0, true);
+  const rootSize = dv.getUint32(4, true);
+  if (rootType !== 0x16 || 12 + rootSize > buf.length) {
+    throw new Error(`Invalid RW TexDictionary header in ${srcMenuTxdPath}`);
+  }
+
+  const decoded = new Map<string, { width: number; height: number; rgba: Uint8Array }>();
+  for (const [texName, pngPath] of Object.entries(replacements)) {
+    const img = await decodePngRgba(await Deno.readFile(pngPath));
+    decoded.set(texName.toLowerCase(), img);
+  }
+
+  const dec = new TextDecoder();
+  let pos = 12;
+  const end = 12 + rootSize;
+  let patchedCount = 0;
+
+  while (pos + 12 <= end) {
+    const cType = dv.getUint32(pos, true);
+    const cSize = dv.getUint32(pos + 4, true);
+    const total = 12 + cSize;
+    if (cType === 0x15 && pos + 24 <= end) {
+      const sOff = pos + 24;
+      const rawName = buf.subarray(sOff + 8, sOff + 40);
+      const z = rawName.indexOf(0);
+      const name = dec.decode(z >= 0 ? rawName.subarray(0, z) : rawName).toLowerCase();
+      const repl = decoded.get(name);
+      if (repl) {
+        const w = dv.getUint16(sOff + 80, true);
+        const h = dv.getUint16(sOff + 82, true);
+        const bpp = buf[sOff + 84];
+        if (w !== repl.width || h !== repl.height || bpp !== 32) {
+          throw new Error(
+            `Texture ${name} in ${srcMenuTxdPath} is ${w}x${h} ${bpp}bpp, expected ${repl.width}x${repl.height} 32bpp`,
+          );
+        }
+        const pixOff = sOff + 92;
+        for (let i = 0; i < w * h * 4; i += 4) {
+          buf[pixOff + i + 0] = repl.rgba[i + 2]; // B
+          buf[pixOff + i + 1] = repl.rgba[i + 1]; // G
+          buf[pixOff + i + 2] = repl.rgba[i + 0]; // R
+          buf[pixOff + i + 3] = repl.rgba[i + 3]; // A
+        }
+        patchedCount++;
+      }
+    }
+    pos += total;
+  }
+
+  if (patchedCount !== decoded.size) {
+    throw new Error(
+      `Only patched ${patchedCount}/${decoded.size} menu textures in ${srcMenuTxdPath}`,
+    );
+  }
+
+  const tmpPath = `${outMenuTxdPath}.${Date.now()}.tmp`;
+  await Deno.writeFile(tmpPath, buf);
+  try {
+    await Deno.remove(outMenuTxdPath);
+  } catch {
+    // Ignore if target does not exist
+  }
+  await Deno.rename(tmpPath, outMenuTxdPath);
+}
