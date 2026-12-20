@@ -206,7 +206,7 @@ CS_DLV  Deliver the ~b~Stallion~w~ to Greasy Joe's Diner in Trenton with minimal
 CS_FIX  The buyer won't accept a wreck! Get it fixed at a ~p~Pay 'n' Spray~w~.
 CS_GAT  Bridge is still out - drop the ~b~Sentinel~w~ off
 CS_REP  Repo the ~b~Kuruma~w~ from Saint Mark's and bring it back to the showroom intake stall.
-CS_TST  Take the buyer in the ~b~Banshee~w~ through Chinatown and Red Light, then return to the showroom.
+CS_TST  Take the buyer in the ~b~Infernus~w~ through Chinatown and Red Light, then return to the showroom.
 CS_DMG  Keep the vehicle in clean condition for the full commission bonus.
 CS_PAS  Deal complete! Commission wired to your account.
 CAR_ST	Cross-island contracts are on hold until ~y~Staunton Island~w~ is unlocked.
@@ -343,8 +343,8 @@ NOODLEH	Go to ~y~King of the Frosties~w~. You can stop by on foot anytime to hea
 NOODLE2	You grab a hot burger and shake and feel much stronger.
 NOODLEV	Bought a burger and Frostie. Health restored!
 POLEH	If you need some extra cash, why not 'accidentally' knock down a handful of streetlights?
-GRAFFH	You can tag any wall in the city with the ~y~J~w~ key. You will earn ~g~$100~w~ for each tag sprayed.
-GRAFF0	Tag the ~y~3 marked spots~w~ in Chinatown and Saint Mark's using the ~y~J~w~ key!
+GRAFFH	You can tag any wall in the city with the ~y~G~w~ key. You will earn ~g~$100~w~ for each tag sprayed.
+GRAFF0	Tag the ~y~3 marked spots~w~ in Chinatown and Saint Mark's using the ~y~G~w~ key!
 GRAFF1	Spot tagged! (~1~/3)
 POLE1	Streetlamp down! ~g~+$~1~
 POLE2	Traffic signal down! ~g~+$~1~
@@ -369,6 +369,7 @@ TLAW7	~y~Red Light Camera! ~w~Ticket - ~r~-$~1~
 TLAW8	~r~Reckless Driving! ~w~Hit & run - ~r~-$~1~
 TLAW9	~r~Federal Offense! ~w~Cop saw mailbox destroyed - ~r~-$~1~
 TLAW10	~r~Property Damage! ~w~Cop saw No Parking sign hit - ~r~-$~1~
+TLAW11	A cop witnessed you! You have been fined $1,000 for property damage.
 TRAFF1	Traffic laws are enforced. If you break one, you will be ~r~fined~w~.
 TRAFF2  Break enough of them, and you will be arrested.
 TRAFF3	Traffic Laws can be turned off by pressing the ~y~T~w~ key.
@@ -601,3 +602,9 @@ G5_KILL	Finish off ~r~Reinhardt~w~ before leaving the pier!
 G5_CASE	Grab the ~g~briefcase~w~ on the pier!
 G5_RET	Bring the ~g~briefcase~w~ back to ~y~Galinda~w~ at the Liberty City Office in Pike Creek.
 G5NAM	Black Market Cargo
+FEA_WTK	WTOK - Radio Tokyo
+FEA_WLS	WLSU 88.5
+REDPROP	1102 Quarterman Street, $60,000
+BUYPROP	To buy this Property, press the ~y~Tab~w~ Key
+PROPBUY	Property Purchased! -$~1~
+PROPNOM	You need ~g~$60,000~w~ to buy this property.
