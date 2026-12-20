@@ -15,6 +15,16 @@ constexpr uintptr_t ADDR_SCRIPT_SPACE = 0x0074B248;  // CTheScripts::ScriptSpace
 
 constexpr uintptr_t ADDR_CMATRIX_UPDATE_RW = 0x004B8EC0;
 constexpr uintptr_t ADDR_CENTITY_UPDATE_RWFRAME = 0x00474330;
+constexpr uintptr_t ADDR_FIND_PLAYER_VEHICLE = 0x004A10C0;
+constexpr uintptr_t ADDR_VEH_POOL_PTR = 0x009430DC;
+
+constexpr size_t OFF_POOL_OBJECTS = 0x00;
+constexpr size_t OFF_POOL_BYTEMAP = 0x04;
+constexpr size_t OFF_POOL_SIZE = 0x08;
+constexpr size_t VEH_POOL_STRIDE = 0x5A8;
+constexpr size_t OFF_ENTITY_POS_X = 0x34;
+constexpr size_t OFF_ENTITY_POS_Y = 0x38;
+constexpr size_t OFF_ENTITY_POS_Z = 0x3C;
 
 constexpr uint8_t EXPECTED_CALL_BYTES[5] = {0xE8, 0x82, 0x63, 0x00, 0x00};
 
@@ -26,14 +36,23 @@ constexpr size_t OFF_GARAGE_STATE = 0x01;
 constexpr size_t OFF_GARAGE_DOOR1_PTR = 0x0C;
 constexpr size_t OFF_GARAGE_ROTATED_DOOR = 0x19;
 constexpr size_t OFF_GARAGE_X1 = 0x1C;
+constexpr size_t OFF_GARAGE_X2 = 0x20;
 constexpr size_t OFF_GARAGE_Y1 = 0x24;
+constexpr size_t OFF_GARAGE_Y2 = 0x28;
+constexpr size_t OFF_GARAGE_Z1 = 0x2C;
+constexpr size_t OFF_GARAGE_Z2 = 0x30;
 constexpr size_t OFF_GARAGE_DOOR_POS = 0x34;
 constexpr size_t OFF_GARAGE_DOOR_HEIGHT = 0x38;
 constexpr size_t OFF_GARAGE_DOOR1_Z = 0x4C;
 
 constexpr uint8_t GARAGE_TYPE_RESPRAY = 5;
+constexpr uint8_t GARAGE_TYPE_HIDEOUT_ONE = 16;
 constexpr uint8_t GARAGE_STATE_CLOSED = 0;
 constexpr uint8_t GARAGE_STATE_OPEN = 1;
+constexpr uint8_t GARAGE_STATE_OPENING = 3;
+
+constexpr float MANSION_GARAGE_X1 = 1428.75f;
+constexpr float MANSION_GARAGE_Y1 = -187.0f;
 
 // Script globals pinned in utils/globals.txt
 constexpr size_t VAR_IDX_SPRAY_GARAGE_COM = 5134; // $SprayGarageCOM
@@ -154,9 +173,82 @@ void FixStauntonPayNSpray() {
   }
 }
 
+bool IsOtherCarInsideBox(float x1, float x2, float y1, float y2, float z1,
+                           float z2, const void *excludeVeh) {
+  const uintptr_t pool = *reinterpret_cast<const uintptr_t *>(ADDR_VEH_POOL_PTR);
+  if (!pool)
+    return false;
+  const uintptr_t objectsBase =
+      *reinterpret_cast<const uintptr_t *>(pool + OFF_POOL_OBJECTS);
+  const uint8_t *byteMap =
+      *reinterpret_cast<const uint8_t *const *>(pool + OFF_POOL_BYTEMAP);
+  const int32_t poolSize =
+      *reinterpret_cast<const int32_t *>(pool + OFF_POOL_SIZE);
+  if (!objectsBase || !byteMap || poolSize <= 0)
+    return false;
+
+  for (int32_t i = 0; i < poolSize; ++i) {
+    if ((byteMap[i] & 0x80) != 0)
+      continue;
+    const void *veh =
+        reinterpret_cast<const void *>(objectsBase + i * VEH_POOL_STRIDE);
+    if (veh == excludeVeh)
+      continue;
+    const float vx =
+        *reinterpret_cast<const float *>(reinterpret_cast<uintptr_t>(veh) +
+                                         OFF_ENTITY_POS_X);
+    const float vy =
+        *reinterpret_cast<const float *>(reinterpret_cast<uintptr_t>(veh) +
+                                         OFF_ENTITY_POS_Y);
+    const float vz =
+        *reinterpret_cast<const float *>(reinterpret_cast<uintptr_t>(veh) +
+                                         OFF_ENTITY_POS_Z);
+    if (vx >= x1 && vx <= x2 && vy >= y1 && vy <= y2 && vz >= z1 && vz <= z2) {
+      return true;
+    }
+  }
+  return false;
+}
+
+uint8_t *FindMansionGarage() {
+  auto *const garages = reinterpret_cast<uint8_t *>(ADDR_GARAGES_ARRAY);
+  for (size_t idx = 0; idx < NUM_GARAGES; ++idx) {
+    uint8_t *const garage = garages + idx * GARAGE_STRIDE;
+    if (FieldU8(garage, OFF_GARAGE_TYPE) == GARAGE_TYPE_HIDEOUT_ONE &&
+        FieldF32(garage, OFF_GARAGE_X1) == MANSION_GARAGE_X1 &&
+        FieldF32(garage, OFF_GARAGE_Y1) == MANSION_GARAGE_Y1) {
+      return garage;
+    }
+  }
+  return nullptr;
+}
+
 void __cdecl HookedGaragesUpdate() {
   FixStauntonPayNSpray();
+  uint8_t *const mansionGarage = FindMansionGarage();
+  const bool wasMansionClosed =
+      mansionGarage != nullptr &&
+      FieldU8(mansionGarage, OFF_GARAGE_STATE) == GARAGE_STATE_CLOSED;
+
   reinterpret_cast<void(__cdecl *)()>(ADDR_GARAGES_UPDATE)();
+
+  if (wasMansionClosed &&
+      FieldU8(mansionGarage, OFF_GARAGE_STATE) == GARAGE_STATE_OPENING) {
+    using FindPlayerVehFn = void *(__cdecl *)();
+    const void *playerVeh =
+        reinterpret_cast<FindPlayerVehFn>(ADDR_FIND_PLAYER_VEHICLE)();
+    if (playerVeh != nullptr &&
+        IsOtherCarInsideBox(FieldF32(mansionGarage, OFF_GARAGE_X1),
+                            FieldF32(mansionGarage, OFF_GARAGE_X2),
+                            FieldF32(mansionGarage, OFF_GARAGE_Y1),
+                            FieldF32(mansionGarage, OFF_GARAGE_Y2),
+                            FieldF32(mansionGarage, OFF_GARAGE_Z1),
+                            FieldF32(mansionGarage, OFF_GARAGE_Z2),
+                            playerVeh)) {
+      FieldU8(mansionGarage, OFF_GARAGE_STATE) = GARAGE_STATE_CLOSED;
+      FieldF32(mansionGarage, OFF_GARAGE_DOOR_POS) = 0.0f;
+    }
+  }
 }
 
 bool InstallHook() {
