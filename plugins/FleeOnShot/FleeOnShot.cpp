@@ -23,6 +23,7 @@ constexpr uintptr_t ADDR_PED_SAY = 0x4E5A10;
 constexpr uintptr_t ADDR_AUTOMOBILE_PROCESS_CONTROL = 0x531470;
 constexpr uintptr_t ADDR_VEHICLE_INFLICT_DAMAGE = 0x551950;
 constexpr uintptr_t ADDR_MUSIC_INITIALISE = 0x57CF70;
+constexpr uintptr_t ADDR_PED_GANG_CAR_CHASE_JZ = 0x4E3934; // jz 0x4E3A7C in CPed::ReactToAttack (0F 84 42 01 00 00)
 
 // CPool layout & CPed pool stride (sizeof(CPlayerPed) = 0x5F0)
 constexpr size_t OFF_POOL_OBJECTS = 0x00;
@@ -863,6 +864,24 @@ void *__fastcall Hook_PedCheckForGunShots(void *self, uintptr_t) {
   return shooter;
 }
 
+bool PatchDisableGangCarChase() {
+  auto *const site = reinterpret_cast<uint8_t *>(ADDR_PED_GANG_CAR_CHASE_JZ);
+  static constexpr uint8_t kExpected[6] = {0x0F, 0x84, 0x42, 0x01, 0x00, 0x00};
+  if (std::memcmp(site, kExpected, sizeof(kExpected)) != 0) {
+    return false;
+  }
+  DWORD oldProtect = 0;
+  if (!VirtualProtect(site, 6, PAGE_EXECUTE_READWRITE, &oldProtect)) {
+    return false;
+  }
+  // jmp 0x4E3A7C + nop (skips nearby gang-car CWorld::FindObjectsInRange chase)
+  static constexpr uint8_t kPatch[6] = {0xE9, 0x43, 0x01, 0x00, 0x00, 0x90};
+  std::memcpy(site, kPatch, sizeof(kPatch));
+  VirtualProtect(site, 6, oldProtect, &oldProtect);
+  FlushInstructionCache(GetCurrentProcess(), site, 6);
+  return true;
+}
+
 void InstallDeferredHooks() {
   if (g_deferredInstalled) {
     return;
@@ -877,6 +896,7 @@ void InstallDeferredHooks() {
                       &g_origAutomobileProcessControl);
   ok &= InstallDetour(ADDR_PED_CHECK_FOR_GUNSHOTS, &Hook_PedCheckForGunShots,
                       &g_origPedCheckForGunShots);
+  ok &= PatchDisableGangCarChase();
 
   WriteLog(ok ? "FleeOnShot hooks installed OK"
               : "FleeOnShot hooks partial/failed");
