@@ -116,32 +116,6 @@ while true
                     wait 0
                 end
             end
-            if Pad.IsKeyPressed(KeyCode.G)
-            then
-                if TunnelPlugDisabled == 0
-                then
-                    TunnelPlugDisabled = 1
-                    if not TunnelPlugObj == 0
-                    then
-                        if Object.DoesExist(TunnelPlugObj)
-                        then
-                            Object.Delete(TunnelPlugObj)
-                        end
-                        World.ClearArea(-286.0, 650.9, 163.0, 15.0, True)
-                        TunnelPlugObj = 0
-                    end
-                    TunnelPlugHelpShown = 0
-                    TIMERA = 1000
-                    Text.PrintHelp('GRASSOF')
-                else
-                    TunnelPlugDisabled = 0
-                    TIMERA = 1000
-                    Text.PrintHelp('GRASSON')
-                end
-                while Pad.IsKeyPressed(KeyCode.G)
-                    wait 0
-                end
-            end
         end
 
     if TIMERA < 1000
