@@ -1,0 +1,205 @@
+{$CLEO .cs}
+{$USE CLEO}
+{$INCLUDE ../utils/globals.txt}
+
+nop
+
+script_name 'PROPS'
+
+const
+    SAVECD_MODEL = 3264
+
+    // 1102 Quarterman Street (Red Light District, Portland)
+    RED_SIGN_X = 1035.29
+    RED_SIGN_Y = -367.17
+    RED_SIGN_Z = 14.97
+    RED_SAVE_X = 1033.04
+    RED_SAVE_Y = -363.98
+    RED_SAVE_Z = 14.97
+    RED_PRICE  = 60000
+end
+
+var
+    $RedPropOwned : int
+end
+
+int HelpStage = 0
+int SavePickup = 0
+Blip SaveBlip = 0
+int Cash = 0
+int WaitStepAway = 0
+
+while not Player.IsPlaying($player)
+    wait 250
+end
+
+while true
+    wait 100
+    if and
+        not Camera.GetFadingStatus()
+        Game.HasSaveGameFinished()
+    then
+        break
+    end
+end
+
+while true
+    wait 0
+
+    if or
+        not Player.IsPlaying($player)
+        Camera.GetFadingStatus()
+        not Game.HasSaveGameFinished()
+    then
+        continue
+    end
+
+    // Keep save blip & CD pickup active only while Portland (Industrial) is loaded
+    if and
+        $RedPropOwned == 1
+        Streaming.IsCollisionInMemory(LevelName.Industrial)
+        not Streaming.IsCollisionInMemory(LevelName.Commercial)
+    then
+        if SaveBlip == 0
+        then
+            SaveBlip = Blip.AddSpriteForContactPoint(RED_SAVE_X, RED_SAVE_Y, RED_SAVE_Z, RadarSprite.Savehouse)
+        end
+
+        if SavePickup == 0
+        then
+            Streaming.RequestModel(SAVECD_MODEL)
+            if Streaming.HasModelLoaded(SAVECD_MODEL)
+            then
+                SavePickup = Pickup.Create(SAVECD_MODEL, PickupType.OnStreet, RED_SAVE_X, RED_SAVE_Y, RED_SAVE_Z)
+                Streaming.MarkModelAsNoLongerNeeded(SAVECD_MODEL)
+            end
+        else
+            if WaitStepAway == 1
+            then
+                if not Player.LocateOnFoot3D($player, RED_SAVE_X, RED_SAVE_Y, RED_SAVE_Z, 2.0, 2.0, 2.0, False)
+                then
+                    WaitStepAway = 0
+                end
+            else
+                if and
+                    $onmission == 0
+                    Pickup.HasBeenCollected(SavePickup)
+                then
+                    Pickup.Remove(SavePickup)
+                    SavePickup = 0
+                    WaitStepAway = 1
+                    Game.ActivateSaveMenu()
+                    while not Game.HasSaveGameFinished()
+                        wait 0
+                    end
+                end
+            end
+        end
+    else
+        if not SaveBlip == 0
+        then
+            Blip.Remove(SaveBlip)
+            SaveBlip = 0
+        end
+        if not SavePickup == 0
+        then
+            Pickup.Remove(SavePickup)
+            SavePickup = 0
+        end
+    end
+
+    // Unpurchased property interaction at forsalesign_ind
+    if and
+        $RedPropOwned == 0
+        $Intro_Passed == 1
+        $onmission == 0
+        Streaming.IsCollisionInMemory(LevelName.Industrial)
+    then
+        if Player.LocateOnFoot3D($player, RED_SIGN_X, RED_SIGN_Y, RED_SIGN_Z, 3.0, 3.0, 3.0, False)
+        then
+            if HelpStage == 0
+            then
+                Text.PrintHelp('REDPROP')
+                TIMERA = 0
+                HelpStage = 1
+            else
+                if and
+                    HelpStage >= 1
+                    TIMERA >= 4000
+                then
+                    Text.PrintHelp('BUYPROP')
+                    TIMERA = 0
+                    HelpStage = 2
+                end
+            end
+
+            if Pad.IsKeyPressed(KeyCode.Tab)
+            then
+                Player.StoreScore($player, Cash)
+                if Cash >= RED_PRICE
+                then
+                    Text.ClearHelp()
+                    HelpStage = 0
+
+                    Player.SetControl($player, False)
+                    Player.AddScore($player, -RED_PRICE)
+                    $RedPropOwned = 1
+
+                    Camera.SetFadingColor(0, 0, 0)
+                    Camera.DoFade(500, Fade.Out)
+                    while Camera.GetFadingStatus()
+                        wait 0
+                    end
+
+                    Camera.SetFixedPosition(1056.0, -350.0, 22.0, 0.0, 0.0, 0.0)
+                    Camera.PointAtPoint(RED_SAVE_X, RED_SAVE_Y, 17.5, SwitchType.JumpCut)
+                    Camera.DoFade(500, Fade.In)
+                    while Camera.GetFadingStatus()
+                        wait 0
+                    end
+
+                    Audio.PlayMissionPassedTune(1)
+                    Text.PrintWithNumberBig('PROPBUY', RED_PRICE, 5000, TextStyle.MiddleSmaller)
+
+                    Streaming.RequestModel(SAVECD_MODEL)
+                    while not Streaming.HasModelLoaded(SAVECD_MODEL)
+                        wait 0
+                    end
+                    SavePickup = Pickup.Create(SAVECD_MODEL, PickupType.OnStreet, RED_SAVE_X, RED_SAVE_Y, RED_SAVE_Z)
+                    Streaming.MarkModelAsNoLongerNeeded(SAVECD_MODEL)
+
+                    wait 4000
+
+                    Camera.DoFade(500, Fade.Out)
+                    while Camera.GetFadingStatus()
+                        wait 0
+                    end
+                    Camera.RestoreJumpcut()
+                    Camera.DoFade(500, Fade.In)
+                    while Camera.GetFadingStatus()
+                        wait 0
+                    end
+                    Player.SetControl($player, True)
+                else
+                    Text.PrintHelp('PROPNOM')
+                    HelpStage = 2
+                    while Pad.IsKeyPressed(KeyCode.Tab)
+                        wait 0
+                    end
+                end
+            end
+        else
+            if HelpStage > 0
+            then
+                Text.ClearHelp()
+                HelpStage = 0
+            end
+        end
+    else
+        if HelpStage > 0
+        then
+            Text.ClearHelp()
+            HelpStage = 0
+        end
+    end
+end
