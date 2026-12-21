@@ -431,7 +431,6 @@ return
 // Include external thread files here
 {$INCLUDE_ONCE threads/packages.txt}
 {$INCLUDE_ONCE threads/carHealth.txt}
-{$INCLUDE_ONCE threads/savep.txt}
 {$INCLUDE_ONCE threads/barriers.txt}
 
 // Trigger mission 0 (merged with Car): "Nowhere Like Home..."
@@ -504,7 +503,6 @@ end
 if
     $CarMissionDone == 1
 then
-    start_new_script @SaveP
     start_new_script @Marie
     terminate_this_script
 else

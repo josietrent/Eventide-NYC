@@ -7,6 +7,7 @@ nop
 script_name 'SaveST'
 
 int SavePickupST = 0
+float SaveHeadingST = 0.0
 
 while not Player.IsPlaying($player)
     wait 250
@@ -32,7 +33,7 @@ while true
     then
         if not SavePickupST == 0
         then
-            Pickup.Remove(SavePickupST)
+            Object.Delete(SavePickupST)
             SavePickupST = 0
         end
         continue
@@ -74,7 +75,7 @@ while true
         end
         if not SavePickupST == 0
         then
-            Pickup.Remove(SavePickupST)
+            Object.Delete(SavePickupST)
             SavePickupST = 0
         end
         continue
@@ -84,7 +85,7 @@ while true
     then
         if not SavePickupST == 0
         then
-            Pickup.Remove(SavePickupST)
+            Object.Delete(SavePickupST)
             SavePickupST = 0
         end
         continue
@@ -95,15 +96,22 @@ while true
         Streaming.RequestModel(3264)
         if Streaming.HasModelLoaded(3264)
         then
-            SavePickupST = Pickup.Create(3264, PickupType.OnStreet, 513.55, -627.24, 16.66)
+            SavePickupST = Object.CreateNoOffset(3264, 513.55, -627.24, 16.66)
+            Object.SetCollision(SavePickupST, False)
             Streaming.MarkModelAsNoLongerNeeded(3264)
         end
     else
+        SaveHeadingST += 2.5
+        if SaveHeadingST >= 360.0
+        then
+            SaveHeadingST -= 360.0
+        end
+        Object.SetHeading(SavePickupST, SaveHeadingST)
         if and
-            Pickup.HasBeenCollected(SavePickupST)
+            Player.LocateOnFoot3D($player, 513.55, -627.24, 16.66, 1.2, 1.2, 1.5, False)
             Game.HasSaveGameFinished()
         then
-            Pickup.Remove(SavePickupST)
+            Object.Delete(SavePickupST)
             SavePickupST = 0
             if not Player.IsWantedLevelGreater($player, 2)
             then
