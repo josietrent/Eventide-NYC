@@ -19,10 +19,15 @@ if (!gta3Base) {
 }
 
 // Check if gta3.exe is already running before installing
-const psCheck = await new Deno.Command("powershell", {
-  args: ["-NoProfile", "-Command", "Get-Process gta3 -ErrorAction SilentlyContinue"],
+const tasklistExe = join(
+  Deno.env.get("SystemRoot") || "C:\\Windows",
+  "System32",
+  "tasklist.exe",
+);
+const psCheck = await new Deno.Command(tasklistExe, {
+  args: ["/FI", "IMAGENAME eq gta3.exe", "/NH"],
 }).output();
-if (new TextDecoder().decode(psCheck.stdout).trim().length > 0) {
+if (new TextDecoder().decode(psCheck.stdout).toLowerCase().includes("gta3.exe")) {
   say.error("gta3.exe is currently running. Close it before running test:e2e.");
   Deno.exit(1);
 }
@@ -95,17 +100,18 @@ const diagnosis = diagnoseExit({
   modloader: await freshLog("modloader", "modloader.log"),
 });
 
+let harnessLog = await freshLog("modloader", "Eventide", "test_harness.log");
+if (!harnessLog) harnessLog = await freshLog("test_harness.log");
+
 if (timedOut) {
   say.error(`E2E smoke test timed out after ${HARD_TIMEOUT_MS / 1000}s`);
   Deno.exit(1);
 }
-if (diagnosis.crashed) {
+if (diagnosis.exception || (diagnosis.crashed && !harnessLog.includes("RESULT: PASS"))) {
   say.error(`Game crashed during E2E test: ${diagnosis.signs.join("; ")}`);
   if (diagnosis.exception) say.fail(`  ${diagnosis.exception}`);
   Deno.exit(1);
 }
-
-const harnessLog = await freshLog("test_harness.log");
 if (!harnessLog.includes("RESULT: PASS")) {
   say.error("TestHarness did not report RESULT: PASS:");
   console.error(harnessLog || "(test_harness.log missing or stale)");

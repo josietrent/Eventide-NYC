@@ -50,6 +50,7 @@ const isBisect = args.includes("--bisect") || args.includes("-b");
 const forceArg = args.includes("--force");
 const skipChecks = args.includes("--skip-checks");
 const allowMainScmChange = args.includes("--allow-main-scm-change");
+const testHarnessArg = args.includes("--test-harness");
 const onlyArg = args
   .find((a) => a.startsWith("--only="))
   ?.slice(7)
@@ -1021,6 +1022,24 @@ if (shouldRun(10, "savest")) {
       join(cleoStagingDir, basename(saveStOutput)),
     );
     say.done(`  Packaged modloader/${modName}/CLEO/${basename(saveStOutput)}`);
+  }
+}
+
+// Step 10d2: Portland Mansion Safehouse Thread
+if (shouldRun(10, "savep")) {
+  const savePInput = join(cwd, "threads", "savep.txt");
+  const savePOutput = join(cwd, "threads", "savep.cs");
+  if (await allExist([savePInput])) {
+    say.heading("Step 10d2 (savep): Compiling Portland safehouse thread...");
+    await compileIfChanged(savePInput, savePOutput);
+
+    const cleoStagingDir = join(modStagingDir, "CLEO");
+    await ensureDir(cleoStagingDir);
+    await Deno.copyFile(
+      savePOutput,
+      join(cleoStagingDir, basename(savePOutput)),
+    );
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(savePOutput)}`);
   }
 }
 
@@ -2509,6 +2528,28 @@ if (shouldRun(31, "clockspeed")) {
   await Deno.copyFile(iniInput, join(modStagingDir, basename(iniInput)));
   say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
   say.done(`  Packaged modloader/${modName}/${basename(iniInput)}`);
+}
+
+// Step 32: Optional In-Game TestHarness ASI Plugin (--test-harness only)
+if (testHarnessArg) {
+  say.heading("Step 32 (testharness): Compiling TestHarness.asi...");
+  const asiInput = join(cwd, "plugins", "TestHarness", "TestHarness.cpp");
+  const asiOutput = join(cwd, "plugins", "TestHarness", "TestHarness.asi");
+  const iniInput = join(cwd, "plugins", "TestHarness", "TestHarness.ini");
+  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  await Deno.copyFile(iniInput, join(modStagingDir, basename(iniInput)));
+  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
+  say.done(`  Packaged modloader/${modName}/${basename(iniInput)}`);
+} else {
+  // Ensure normal builds never carry over TestHarness from a previous zip
+  for (const stale of ["TestHarness.asi", "TestHarness.ini"]) {
+    try {
+      await Deno.remove(join(modStagingDir, stale));
+    } catch {
+      // Not present
+    }
+  }
 }
 
 // Clean compiler scratch directory before zipping
