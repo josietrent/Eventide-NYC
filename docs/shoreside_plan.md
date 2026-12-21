@@ -4,9 +4,9 @@ Design plan for Act 3 following the Act 2 Staunton finale ([`threads/hortic3.txt
 
 ---
 
-## 1. Hidden Package Ceiling (`PACKAGE_COUNT = 100`)
+## 1. Hidden Package Ceiling (`PACKAGE_COUNT = 120`)
 
-- **Target Ceiling:** **`100` Hidden Packages** (currently **`94`** placed in [`utils/packages.txt`](../utils/packages.txt) [`0..93` in [`threads/packages.txt`](../threads/packages.txt)]; **`6` remaining** before hitting the `100` ceiling).
+- **Target Ceiling:** **`120` Hidden Packages** (`Game.SetCollectableTotal(120)` applied at runtime in [`threads/world.txt`](../threads/world.txt) while `main.scm` remains frozen; currently **`101`** placed across [`utils/packages.txt`](../utils/packages.txt) (`96`) and [`threads/world.txt`](../threads/world.txt) (`5`), **`19` remaining**).
 - **Current Build Status:** [`main.txt`](../main.txt) sets `const PACKAGE_COUNT = 94` alongside `utils/packages.txt` (`0..93` in [`threads/packages.txt`](../threads/packages.txt)). Safehouse reward tiers in `threads/packages.txt` and [`data/CLEO/strings.fxt`](../data/CLEO/strings.fxt) are already scaled to the `100`-package curve (`6: Bat`, `12: Pistol`, `18: Shotgun`, `24: Uzi`, `30: AK-47`, `42: Sniper Rifle`, `54: Flamethrower`, `66: Grenades`, `80: M16`, `90: Rocket Launcher`, `PACKAGE_COUNT: Completion Bonus`).
 - **Engine Ceiling Reference:** GTA III's `CPickups::aPickUps` array caps total simultaneous pickups (packages + street weapons/health/armour/bribes + reward spawns + ped drops) at **`336`**. With `94` packages and `84` street/reward/help pickups currently defined (`178` total), bumping packages to `100` stays well within the `336` engine pool.
 
