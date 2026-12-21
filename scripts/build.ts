@@ -40,6 +40,7 @@ import { buildWkwsAssets, WKWS_BILLBOARD_TXDS } from "./build-wkws-assets.ts";
 import { buildBeretta92Fs } from "./build-beretta-92fs.ts";
 import { buildChinatownAntenna } from "./build-chinatown-antenna.ts";
 import { buildHepburnDirtRoad } from "./build-hepburn-dirt-road.ts";
+import { buildLighthousePath } from "./build-lighthouse-path.ts";
 import { buildSeasonsTxd } from "./build-seasons-txd.ts";
 import { buildGraffitiAssets } from "./build-graffiti-assets.ts";
 import { buildSaveCdAssets } from "./build-savecd-assets.ts";
@@ -1855,6 +1856,30 @@ if (shouldRun(18, "map") || shouldRun(20, "models")) {
     await saveHash(hepburnRoadScript, hepburnRoadHash);
     say.pass(
       `Generated Hepburn Heights dirt road (${roadLength.toFixed(1)}m, ${northTris + southTris} road/bank tris, 7 DFFs, industNW.col & indroads.col)`,
+    );
+  }
+
+  const lighthousePathScript = join(cwd, "scripts", "build-lighthouse-path.ts");
+  const lighthousePathOutputs = [
+    join(cwd, "data", "models", "gta3.img", "ind_land131.dff"),
+    join(cwd, "data", "models", "gta3.img", "LOD_land131.dff"),
+    join(cwd, "data", "maps", "INDUSTNE", "INDUSTNE.col"),
+  ];
+  const lighthousePathHash = await sha256(
+    await Deno.readFile(lighthousePathScript),
+  );
+  if (
+    forceArg ||
+    !(await allExist(lighthousePathOutputs)) ||
+    hashCache[lighthousePathScript] !== lighthousePathHash
+  ) {
+    say.heading(
+      "Generating Portland Lighthouse island path & collision assets...",
+    );
+    const { hiTris, lodTris, colTris } = await buildLighthousePath(cwd);
+    await saveHash(lighthousePathScript, lighthousePathHash);
+    say.pass(
+      `Generated lighthouse path (+${hiTris} hiTris, +${lodTris} lodTris, +${colTris} COL faces in ind_land131.dff, LOD_land131.dff & INDUSTNE.col)`,
     );
   }
 }
