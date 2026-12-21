@@ -182,6 +182,7 @@ Confirmed GTA III 1.0 addresses/globals/offset anchors used by this project's pl
 | `ADDR_SAMPLE_STOP_STREAMED_FILE` | `0x5680E0` | Radio.cpp |
 | `ADDR_SAMPLE_TERMINATE` | `0x566DC0` | Radio.cpp |
 | `ADDR_SCRIPT_SPACE` | `0x74B248` | BusTransit.cpp, GarageDoorFix.cpp, Radio.cpp, SeasonalWeather.cpp, ShortRangeBlips.cpp, TrafficLaw.cpp |
+| `ADDR_SCRIPTS_INIT` | `0x438790` | TrafficLaw.cpp |
 | `ADDR_SCRIPTS_PROCESS` | `0x439040` | BusTransit.cpp, TrafficLaw.cpp |
 | `ADDR_SET_BLD_CULL_FLAG` | `0x5258A0` | TrafficLaw.cpp |
 | `ADDR_SHOULD_CAR_STOP_FOR_LIGHT` | `0x456460` | TrafficLaw.cpp |
@@ -196,8 +197,9 @@ Confirmed GTA III 1.0 addresses/globals/offset anchors used by this project's pl
 | `ADDR_STREAMING_LOAD_ALL` | `0x40A440` | BusTransit.cpp |
 | `ADDR_STREAMING_LOAD_SCENE` | `0x40A6D0` | BusTransit.cpp |
 | `ADDR_STREAMING_REQUEST_MODEL` | `0x407EA0` | BusTransit.cpp, TrafficLaw.cpp |
-| `ADDR_STREAMING_SET_DELETABLE` | `0x40A820` | BusTransit.cpp |
+| `ADDR_STREAMING_SET_DELETABLE` | `0x40A820` | BusTransit.cpp, TrafficLaw.cpp |
 | `ADDR_TEXT_GET` | `0x52C5A0` | Radio.cpp |
+| `ADDR_TREADABLE_POOL_PTR` | `0x8F2568` | TrafficLaw.cpp |
 | `ADDR_THE_CAMERA` | `0x6FACF8` | BusTransit.cpp, Radio.cpp, TrafficLaw.cpp |
 | `ADDR_THE_PATHS` | `0x8F6754` | TrafficLaw.cpp |
 | `ADDR_THE_TEXT` | `0x941520` | Radio.cpp |
@@ -246,6 +248,7 @@ Addresses below are **not confirmed** for this GTA3 1.0 exe in this repo yet; co
 - `CPlayerPed` / `CPed` general function catalog (beyond addresses already listed)
 - `CVehicle` / `CAutomobile` general function catalog (beyond addresses already listed)
 - `CWanted` helpers for wanted-level/cop-spawn behavior
+- Ticker Tapes (scrolling news signs, `CScrollBar`?) — figure out how to hook
 
 ## By Class / System (confirmed names)
 

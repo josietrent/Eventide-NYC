@@ -27,8 +27,11 @@ constexpr uintptr_t ADDR_BIG_BLD_FOR_TREAD =
     0x8F1B8C; // aPointersToBigBuildingsForTreadables
 constexpr uintptr_t ADDR_BUILDING_POOL_PTR =
     0x8F2C04;                                      // CPools::ms_pBuildingPool
+constexpr uintptr_t ADDR_TREADABLE_POOL_PTR =
+    0x8F2568;                                      // CPools::ms_pTreadablePool
 constexpr uintptr_t ADDR_DUMMY_POOL_PTR = 0x8F2C18; // CPools::ms_pDummyPool
 constexpr uintptr_t ADDR_STREAMING_REQUEST_MODEL = 0x407EA0;
+constexpr uintptr_t ADDR_STREAMING_SET_DELETABLE = 0x40A820;
 constexpr uintptr_t ADDR_STREAMING_INFO = 0x6C7090;
 constexpr size_t STREAMING_INFO_STRIDE = 20;
 constexpr size_t DUMMY_POOL_STRIDE = 0x70;
@@ -77,6 +80,7 @@ constexpr uint32_t TARGET_DUMMY_POOL_LIMIT = 8192;
 
 // GTA III v1.0 functions (verified against gta3.exe)
 constexpr uintptr_t ADDR_BUILDING_NEW = 0x405820;
+constexpr uintptr_t ADDR_SCRIPTS_INIT = 0x438790;
 constexpr uintptr_t ADDR_SCRIPTS_PROCESS = 0x439040;
 constexpr uintptr_t ADDR_LIGHT_FOR_CARS1 = 0x455760;
 constexpr uintptr_t ADDR_LIGHT_FOR_CARS2 = 0x455790;
@@ -116,6 +120,7 @@ constexpr size_t OFF_POOL_OBJECTS = 0x00;
 constexpr size_t OFF_POOL_BYTEMAP = 0x04;
 constexpr size_t OFF_POOL_SIZE = 0x08;
 constexpr size_t BUILDING_POOL_STRIDE = 0x64;
+constexpr size_t TREADABLE_POOL_STRIDE = 0x94;
 constexpr size_t OBJECT_POOL_STRIDE = 0x19C;
 constexpr size_t VEHICLE_POOL_STRIDE = 0x5A8;
 constexpr size_t PED_POOL_STRIDE = 0x5F0;
@@ -448,6 +453,7 @@ LoadCullZoneDataFn g_origLoadCullZoneData = nullptr;
 BuildingCullFlagFn g_origClearBldCullFlag = nullptr;
 BuildingCullFlagFn g_origSetBldCullFlag = nullptr;
 HudDrawFn g_origHudDraw = nullptr;
+ScriptsProcessFn g_origScriptsInit = nullptr;
 ScriptsProcessFn g_origScriptsProcess = nullptr;
 ApplyCollisionFn g_origApplyCollision = nullptr;
 AutomobileProcessControlFn g_origAutomobileProcessControl = nullptr;
@@ -2973,64 +2979,77 @@ void __fastcall Hook_PedCalculateNewVelocity(void *self, uintptr_t) {
   g_origPedCalcNewVel(self);
 }
 
-void UpdateChinatownArsonSwap(uint32_t nowMs) {
-  static int32_t s_appliedState = -1;
-  static uint32_t s_lastTimeMs = 0;
-  if (nowMs < s_lastTimeMs) {
-    // Savegame reload or New Game reset CTimer; re-verify Chinatown entities.
-    s_appliedState = -1;
-  }
-  s_lastTimeMs = nowMs;
+constexpr int16_t MI_CHINATOWN_AWNING_ORIG = 735;
+constexpr int16_t MI_CHINATOWN_STALL4_ORIG = 1401;
+constexpr int16_t MI_CHINATOWN_STALL3_ORIG = 1407;
+constexpr int16_t MI_CHINATOWN_STALL3_CHAR = 3250;
+constexpr int16_t MI_CHINATOWN_STALL4_CHAR = 3251;
+constexpr int16_t MI_CHINATOWN_STALL4_DEST = 3252;
+constexpr int16_t MI_CHINATOWN_AWNING_CHAR = 3253;
 
-  if (*reinterpret_cast<const uint8_t *>(ADDR_REPLAY_MODE) ==
-          REPLAY_MODE_PLAYBACK ||
-      *reinterpret_cast<const uint8_t *>(ADDR_USER_PAUSE) != 0 ||
-      *reinterpret_cast<const uint8_t *>(ADDR_CODE_PAUSE) != 0 ||
-      *reinterpret_cast<const uint8_t *>(ADDR_PLAYER_WB_STATE) !=
-          WBSTATE_PLAYING) {
-    return;
-  }
-  auto findPlayerPed = reinterpret_cast<FindPlayerPedFn>(ADDR_FIND_PLAYER_PED);
-  if (!findPlayerPed()) {
-    return;
-  }
+int32_t g_chinatownArsonAppliedState = -1;
 
-  const int32_t ashesDone = (*ScriptGlobalPtr(SLOT_ASHES_DONE) != 0) ? 1 : 0;
-  if (s_appliedState == ashesDone) {
-    return;
-  }
-
-  constexpr int16_t MI_AWNING_ORIG = 735;
-  constexpr int16_t MI_STALL4_ORIG = 1401;
-  constexpr int16_t MI_STALL3_ORIG = 1407;
-  constexpr int16_t MI_STALL3_CHAR = 3250;
-  constexpr int16_t MI_STALL4_CHAR = 3251;
-  constexpr int16_t MI_STALL4_DEST = 3252;
-  constexpr int16_t MI_AWNING_CHAR = 3253;
-
-  if (ashesDone == 1) {
-    using RequestModelFn = void(__cdecl *)(int32_t, int32_t);
-    auto requestModel =
-        reinterpret_cast<RequestModelFn>(ADDR_STREAMING_REQUEST_MODEL);
-    bool allLoaded = true;
-    for (int32_t id :
-         {static_cast<int32_t>(MI_AWNING_CHAR),
-          static_cast<int32_t>(MI_STALL3_CHAR),
-          static_cast<int32_t>(MI_STALL4_CHAR),
-          static_cast<int32_t>(MI_STALL4_DEST)}) {
-      const uint8_t state = *reinterpret_cast<const uint8_t *>(
-          ADDR_STREAMING_INFO + static_cast<size_t>(id) * STREAMING_INFO_STRIDE);
-      if (state != 1) {
-        requestModel(id, 0x02);
-        allLoaded = false;
-      }
-    }
-    if (!allLoaded) {
-      return;
+void SetChinatownArsonModelsDeletable() {
+  using SetDeletableFn = void(__cdecl *)(int32_t);
+  auto setDeletable =
+      reinterpret_cast<SetDeletableFn>(ADDR_STREAMING_SET_DELETABLE);
+  const uintptr_t streamingInfoBase =
+      *reinterpret_cast<const uintptr_t *>(0x407EB9);
+  for (int32_t id :
+       {static_cast<int32_t>(MI_CHINATOWN_AWNING_CHAR),
+        static_cast<int32_t>(MI_CHINATOWN_STALL3_CHAR),
+        static_cast<int32_t>(MI_CHINATOWN_STALL4_CHAR),
+        static_cast<int32_t>(MI_CHINATOWN_STALL4_DEST)}) {
+    const uint8_t state = *reinterpret_cast<const uint8_t *>(
+        streamingInfoBase + static_cast<size_t>(id) * STREAMING_INFO_STRIDE);
+    if (state == 1) {
+      setDeletable(id);
     }
   }
+}
 
+bool HasActiveChinatownStallObjects() {
+  const uintptr_t pool =
+      *reinterpret_cast<const uintptr_t *>(ADDR_OBJECT_POOL_PTR);
+  if (!pool) {
+    return false;
+  }
+  const uintptr_t objectsBase = FieldAt<uintptr_t>(
+      reinterpret_cast<const void *>(pool), OFF_POOL_OBJECTS);
+  const uint8_t *byteMap = FieldAt<const uint8_t *>(
+      reinterpret_cast<const void *>(pool), OFF_POOL_BYTEMAP);
+  const int32_t poolSize =
+      FieldAt<int32_t>(reinterpret_cast<const void *>(pool), OFF_POOL_SIZE);
+  if (!objectsBase || !byteMap || poolSize <= 0) {
+    return false;
+  }
+  for (int32_t i = 0; i < poolSize; ++i) {
+    if ((byteMap[i] & 0x80) != 0) {
+      continue;
+    }
+    void *ent = reinterpret_cast<void *>(objectsBase +
+                                         static_cast<size_t>(i) *
+                                             OBJECT_POOL_STRIDE);
+    const Vec3 pos = GetEntityPos(ent);
+    if (pos.x < 968.0f || pos.x > 988.0f || pos.y < -690.0f ||
+        pos.y > -672.0f) {
+      continue;
+    }
+    const int16_t mi = FieldAt<int16_t>(ent, OFF_ENTITY_MODEL_INDEX);
+    if (mi == MI_CHINATOWN_STALL3_ORIG || mi == MI_CHINATOWN_STALL4_ORIG ||
+        mi == MI_CHINATOWN_STALL3_CHAR || mi == MI_CHINATOWN_STALL4_CHAR ||
+        mi == MI_CHINATOWN_STALL4_DEST) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool ApplyChinatownArsonSwap(int32_t targetState, bool checkActiveObjects) {
   bool anySkipped = false;
+  const bool stallObjectsActive =
+      checkActiveObjects && HasActiveChinatownStallObjects();
+
   auto swapPool = [&](uintptr_t poolPtrAddr, size_t stride, bool isBuilding) {
     const uintptr_t pool = *reinterpret_cast<const uintptr_t *>(poolPtrAddr);
     if (!pool) {
@@ -3058,51 +3077,116 @@ void UpdateChinatownArsonSwap(uint32_t nowMs) {
       }
       int16_t &mi = FieldAt<int16_t>(ent, OFF_ENTITY_MODEL_INDEX);
       const bool needsSwap =
-          (ashesDone == 1)
-              ? ((isBuilding && mi == MI_AWNING_ORIG) ||
-                 (!isBuilding &&
-                  (mi == MI_STALL3_ORIG || mi == MI_STALL4_ORIG)))
-              : ((isBuilding && mi == MI_AWNING_CHAR) ||
-                 (!isBuilding &&
-                  (mi == MI_STALL3_CHAR || mi == MI_STALL4_CHAR ||
-                   mi == MI_STALL4_DEST)));
+          (targetState == 1)
+              ? ((isBuilding && mi == MI_CHINATOWN_AWNING_ORIG) ||
+                 (!isBuilding && (mi == MI_CHINATOWN_STALL3_ORIG ||
+                                  mi == MI_CHINATOWN_STALL4_ORIG)))
+              : ((isBuilding && mi == MI_CHINATOWN_AWNING_CHAR) ||
+                 (!isBuilding && (mi == MI_CHINATOWN_STALL3_CHAR ||
+                                  mi == MI_CHINATOWN_STALL4_CHAR ||
+                                  mi == MI_CHINATOWN_STALL4_DEST)));
       if (!needsSwap) {
         continue;
       }
-      if (FieldAt<uintptr_t>(ent, OFF_ENTITY_RW_OBJECT) != 0) {
-        // Defer swap while entity is actively streamed in view so RW clump
-        // never mismatches its model index.
+      if (FieldAt<uintptr_t>(ent, OFF_ENTITY_RW_OBJECT) != 0 ||
+          (!isBuilding && stallObjectsActive)) {
+        // Defer swap while entity or its spawned CObject is streamed in view.
         anySkipped = true;
         continue;
       }
-      if (ashesDone == 1) {
-        if (isBuilding && mi == MI_AWNING_ORIG) {
-          mi = MI_AWNING_CHAR;
-        } else if (!isBuilding && mi == MI_STALL3_ORIG) {
-          mi = MI_STALL3_CHAR;
-        } else if (!isBuilding && mi == MI_STALL4_ORIG) {
-          const float dx = pos.x - 980.1f;
-          const float dy = pos.y - (-683.814f);
-          mi = (dx * dx + dy * dy < 4.0f) ? MI_STALL4_DEST : MI_STALL4_CHAR;
+      if (targetState == 1) {
+        if (isBuilding && mi == MI_CHINATOWN_AWNING_ORIG) {
+          mi = MI_CHINATOWN_AWNING_CHAR;
+        } else if (!isBuilding && mi == MI_CHINATOWN_STALL3_ORIG) {
+          mi = MI_CHINATOWN_STALL3_CHAR;
+        } else if (!isBuilding && mi == MI_CHINATOWN_STALL4_ORIG) {
+          mi = MI_CHINATOWN_STALL3_CHAR;
         }
       } else {
-        if (isBuilding && mi == MI_AWNING_CHAR) {
-          mi = MI_AWNING_ORIG;
-        } else if (!isBuilding && mi == MI_STALL3_CHAR) {
-          mi = MI_STALL3_ORIG;
-        } else if (!isBuilding &&
-                   (mi == MI_STALL4_CHAR || mi == MI_STALL4_DEST)) {
-          mi = MI_STALL4_ORIG;
+        if (isBuilding && mi == MI_CHINATOWN_AWNING_CHAR) {
+          mi = MI_CHINATOWN_AWNING_ORIG;
+        } else if (!isBuilding && mi == MI_CHINATOWN_STALL3_CHAR) {
+          mi = MI_CHINATOWN_STALL3_ORIG;
+        } else if (!isBuilding && (mi == MI_CHINATOWN_STALL4_CHAR ||
+                                   mi == MI_CHINATOWN_STALL4_DEST)) {
+          mi = MI_CHINATOWN_STALL4_ORIG;
         }
       }
     }
   };
 
   swapPool(ADDR_BUILDING_POOL_PTR, BUILDING_POOL_STRIDE, true);
+  swapPool(ADDR_TREADABLE_POOL_PTR, TREADABLE_POOL_STRIDE, true);
   swapPool(ADDR_DUMMY_POOL_PTR, DUMMY_POOL_STRIDE, false);
-  if (!anySkipped) {
-    s_appliedState = ashesDone;
+  return !anySkipped;
+}
+
+void UpdateChinatownArsonSwap(uint32_t nowMs) {
+  static uint32_t s_lastTimeMs = 0;
+  if (nowMs < s_lastTimeMs) {
+    g_chinatownArsonAppliedState = -1;
   }
+  s_lastTimeMs = nowMs;
+
+  if (*reinterpret_cast<const uint8_t *>(ADDR_REPLAY_MODE) ==
+          REPLAY_MODE_PLAYBACK ||
+      *reinterpret_cast<const uint8_t *>(ADDR_USER_PAUSE) != 0 ||
+      *reinterpret_cast<const uint8_t *>(ADDR_CODE_PAUSE) != 0 ||
+      *reinterpret_cast<const uint8_t *>(ADDR_PLAYER_WB_STATE) !=
+          WBSTATE_PLAYING) {
+    return;
+  }
+  auto findPlayerPed = reinterpret_cast<FindPlayerPedFn>(ADDR_FIND_PLAYER_PED);
+  if (!findPlayerPed()) {
+    return;
+  }
+
+  const int32_t ashesDone = (*ScriptGlobalPtr(SLOT_ASHES_DONE) != 0) ? 1 : 0;
+  if (g_chinatownArsonAppliedState == ashesDone) {
+    return;
+  }
+
+  static int32_t s_loggedTarget = -1;
+  if (s_loggedTarget != ashesDone) {
+    char msg[96];
+    std::snprintf(msg, sizeof(msg), "ChinatownArsonSwap: target=%d", ashesDone);
+    WriteLog(msg);
+    s_loggedTarget = ashesDone;
+  }
+
+  const bool applied = ApplyChinatownArsonSwap(ashesDone, true);
+  {
+    static int32_t s_lastAppliedRes = -1;
+    const int32_t res = applied ? 1 : 0;
+    if (s_lastAppliedRes != res) {
+      char msg[96];
+      std::snprintf(msg, sizeof(msg), "ChinatownArsonSwap: Apply returned=%d",
+                    res);
+      WriteLog(msg);
+      s_lastAppliedRes = res;
+    }
+  }
+  if (applied) {
+    g_chinatownArsonAppliedState = ashesDone;
+    if (ashesDone == 0) {
+      SetChinatownArsonModelsDeletable();
+    }
+    char msg[96];
+    std::snprintf(msg, sizeof(msg), "ChinatownArsonSwap: applied=%d",
+                  ashesDone);
+    WriteLog(msg);
+  }
+}
+
+void __cdecl Hook_ScriptsInit() {
+  WriteLog("Hook_ScriptsInit: enter");
+  // Restore Chinatown entities and release streaming flags on New Game / Load
+  // Game before CGenericGameStorage::RestoreGame loads saved objects.
+  ApplyChinatownArsonSwap(0, false);
+  SetChinatownArsonModelsDeletable();
+  g_chinatownArsonAppliedState = -1;
+  g_origScriptsInit();
+  WriteLog("Hook_ScriptsInit: exit");
 }
 
 void __cdecl Hook_BridgeUpdate() {
@@ -3181,6 +3265,8 @@ void InstallDeferredHooks() {
       InstallDetour(ADDR_HUD_DRAW, &Hook_HudDraw, &g_origHudDraw);
   const bool okCol = InstallDetour(ADDR_PHYSICAL_APPLY_COLLISION,
                                    &Hook_ApplyCollision, &g_origApplyCollision);
+  const bool okScrInit = InstallDetour(ADDR_SCRIPTS_INIT, &Hook_ScriptsInit,
+                                       &g_origScriptsInit);
   const bool okScr = InstallDetour(ADDR_SCRIPTS_PROCESS, &Hook_ScriptsProcess,
                                    &g_origScriptsProcess);
   const bool okCar = InstallDetour(ADDR_AUTOMOBILE_PROCESS_CONTROL,
@@ -3218,6 +3304,8 @@ void InstallDeferredHooks() {
                      : "SetBuildingCullFlag hook (0x5258A0) FAILED");
   WriteLog(okHudDraw ? "HudDraw hook (0x5052A0) OK"
                      : "HudDraw hook (0x5052A0) FAILED");
+  WriteLog(okScrInit ? "ScriptsInit hook (0x438790) OK"
+                     : "ScriptsInit hook (0x438790) FAILED");
   WriteLog(okCol ? "ApplyCollision hook (0x4973A0) OK"
                  : "ApplyCollision hook (0x4973A0) FAILED");
   WriteLog(okScr ? "ScriptsProcess hook (0x439040) OK"

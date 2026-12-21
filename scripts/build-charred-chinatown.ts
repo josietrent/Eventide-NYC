@@ -149,7 +149,11 @@ function smoothNoise(x: number, y: number, seed: number): number {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 
-function charTexture(tex: DecodedTex, seed: number): TxdTextureInput {
+function charTexture(
+  tex: DecodedTex,
+  seed: number,
+  extraDarken = 1.0,
+): TxdTextureInput {
   const out = new Uint8Array(tex.rgba.length);
   for (let y = 0; y < tex.height; y++) {
     for (let x = 0; x < tex.width; x++) {
@@ -174,11 +178,11 @@ function charTexture(tex: DecodedTex, seed: number): TxdTextureInput {
       const baseR = r * 0.35 + lum * 0.65;
       const baseG = g * 0.30 + lum * 0.60;
       const baseB = b * 0.25 + lum * 0.55;
-      const mul = Math.max(0.10, 0.42 * (1 - 0.72 * soot));
+      const mul = Math.max(0.24, 0.58 * (1 - 0.58 * soot) * extraDarken);
 
-      out[idx] = Math.min(255, Math.round(baseR * mul + 10 * (1 - soot)));
-      out[idx + 1] = Math.min(255, Math.round(baseG * mul + 8 * (1 - soot)));
-      out[idx + 2] = Math.min(255, Math.round(baseB * mul + 7 * (1 - soot)));
+      out[idx] = Math.min(255, Math.round(baseR * mul + 18 * (1 - soot)));
+      out[idx + 1] = Math.min(255, Math.round(baseG * mul + 16 * (1 - soot)));
+      out[idx + 2] = Math.min(255, Math.round(baseB * mul + 14 * (1 - soot)));
       out[idx + 3] = a;
     }
   }
@@ -193,7 +197,12 @@ function charTexture(tex: DecodedTex, seed: number): TxdTextureInput {
 
 function transformDff(
   src: Uint8Array,
-  opts: { darkenPrelit: number; collapseStall?: boolean },
+  opts: {
+    darkenPrelit: number;
+    collapseStall?: boolean;
+    ravageStall?: boolean;
+    ravageAwning?: boolean;
+  },
 ): Uint8Array {
   const buf = src.slice();
   const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
@@ -214,15 +223,123 @@ function transformDff(
           const numTris = dv.getUint32(s + 4, true);
           const numVerts = dv.getUint32(s + 8, true);
 
-          const hasPos = (flags & 0x02) !== 0;
           const hasNormals = (flags & 0x10) !== 0;
           const hasPrelit = (flags & 0x08) !== 0;
           const numUv = ((flags >> 16) & 0xff) || ((flags & 0x04) ? 1 : 0);
           const structEnd = bodyStart + 12 + sSize;
-          const tailPosBytes = (hasPos ? numVerts * 12 : 0) + (hasNormals ? numVerts * 12 : 0);
-          const vertsStart = structEnd - tailPosBytes;
+          const vertsStart =
+            structEnd - numVerts * 12 - (hasNormals ? numVerts * 12 : 0);
+          const trisStart = vertsStart - 24 - numTris * 8;
+          const uvStart = trisStart - numUv * numVerts * 8;
+          const prelitStart = uvStart - (hasPrelit ? numVerts * 4 : 0);
 
-          if (hasPos && vertsStart >= s + 16 && vertsStart + numVerts * 12 <= structEnd) {
+          const shouldCullTri = (x: number, y: number, z: number): boolean => {
+            if (opts.ravageStall) {
+              return (
+                (x > 0.10 && y > -0.25 && z > 0.25) ||
+                (x < -0.30 && y < 0.20 && z > 0.50)
+              );
+            }
+            if (opts.ravageAwning) {
+              const missingLeg =
+                x > 1.2 && x < 4.0 && y < -1.2 && y > -4.0 && z < 0.0;
+              const hugeRoofChunk = x > -1.0 && y < 1.5 && z > -1.0;
+              return missingLeg || hugeRoofChunk;
+            }
+            return false;
+          };
+
+          if (trisStart >= s + 16 && vertsStart + numVerts * 12 <= structEnd) {
+            if (opts.ravageStall || opts.ravageAwning) {
+              for (let t = 0; t < numTris; t++) {
+                const to = trisStart + t * 8;
+                const v2 = dv.getUint16(to, true);
+                const v1 = dv.getUint16(to + 2, true);
+                const v3 = dv.getUint16(to + 6, true);
+                if (v1 < numVerts && v2 < numVerts && v3 < numVerts) {
+                  const x =
+                    (dv.getFloat32(vertsStart + v1 * 12, true) +
+                      dv.getFloat32(vertsStart + v2 * 12, true) +
+                      dv.getFloat32(vertsStart + v3 * 12, true)) /
+                    3;
+                  const y =
+                    (dv.getFloat32(vertsStart + v1 * 12 + 4, true) +
+                      dv.getFloat32(vertsStart + v2 * 12 + 4, true) +
+                      dv.getFloat32(vertsStart + v3 * 12 + 4, true)) /
+                    3;
+                  const z =
+                    (dv.getFloat32(vertsStart + v1 * 12 + 8, true) +
+                      dv.getFloat32(vertsStart + v2 * 12 + 8, true) +
+                      dv.getFloat32(vertsStart + v3 * 12 + 8, true)) /
+                    3;
+                  if (shouldCullTri(x, y, z)) {
+                    dv.setUint16(to + 2, v2, true);
+                    dv.setUint16(to + 6, v2, true);
+                  }
+                }
+              }
+
+              // Also degenerate matching triangles in Geometry Extension -> BinMeshPLG (0x050E),
+              // which is what RenderWare D3D8 actually renders from.
+              let gp = bodyStart + 12 + sSize;
+              while (gp + 12 <= bodyEnd) {
+                const gt = dv.getUint32(gp, true);
+                const gsz = dv.getUint32(gp + 4, true);
+                const gEnd = Math.min(bodyEnd, gp + 12 + gsz);
+                if (gt === 0x03) {
+                  let ep = gp + 12;
+                  while (ep + 12 <= gEnd) {
+                    const et = dv.getUint32(ep, true);
+                    const esz = dv.getUint32(ep + 4, true);
+                    const eEnd = Math.min(gEnd, ep + 12 + esz);
+                    if (et === 0x50e && ep + 24 <= eEnd) {
+                      const bmFlags = dv.getUint32(ep + 12, true);
+                      const numSplits = dv.getUint32(ep + 16, true);
+                      if (bmFlags === 0) {
+                        let sp = ep + 24;
+                        for (let si = 0; si < numSplits && sp + 8 <= eEnd; si++) {
+                          const numIdx = dv.getUint32(sp, true);
+                          sp += 8; // skip numIdx + matIdx
+                          for (
+                            let k = 0;
+                            k + 2 < numIdx && sp + (k + 3) * 4 <= eEnd;
+                            k += 3
+                          ) {
+                            const i0 = dv.getUint32(sp + k * 4, true);
+                            const i1 = dv.getUint32(sp + (k + 1) * 4, true);
+                            const i2 = dv.getUint32(sp + (k + 2) * 4, true);
+                            if (i0 < numVerts && i1 < numVerts && i2 < numVerts) {
+                              const x =
+                                (dv.getFloat32(vertsStart + i0 * 12, true) +
+                                  dv.getFloat32(vertsStart + i1 * 12, true) +
+                                  dv.getFloat32(vertsStart + i2 * 12, true)) /
+                                3;
+                              const y =
+                                (dv.getFloat32(vertsStart + i0 * 12 + 4, true) +
+                                  dv.getFloat32(vertsStart + i1 * 12 + 4, true) +
+                                  dv.getFloat32(vertsStart + i2 * 12 + 4, true)) /
+                                3;
+                              const z =
+                                (dv.getFloat32(vertsStart + i0 * 12 + 8, true) +
+                                  dv.getFloat32(vertsStart + i1 * 12 + 8, true) +
+                                  dv.getFloat32(vertsStart + i2 * 12 + 8, true)) /
+                                3;
+                              if (shouldCullTri(x, y, z)) {
+                                dv.setUint32(sp + (k + 1) * 4, i0, true);
+                                dv.setUint32(sp + (k + 2) * 4, i0, true);
+                              }
+                            }
+                          }
+                          sp += numIdx * 4;
+                        }
+                      }
+                    }
+                    ep = eEnd;
+                  }
+                }
+                gp = gEnd;
+              }
+            }
             if (opts.collapseStall) {
               for (let v = 0; v < numVerts; v++) {
                 const vo = vertsStart + v * 12;
@@ -241,19 +358,45 @@ function transformDff(
                 dv.setFloat32(vo + 8, z, true);
               }
             }
+            if (opts.ravageStall) {
+              for (let v = 0; v < numVerts; v++) {
+                const vo = vertsStart + v * 12;
+                const x = dv.getFloat32(vo, true);
+                let y = dv.getFloat32(vo + 4, true);
+                let z = dv.getFloat32(vo + 8, true);
+                if (z > 0.25) {
+                  z -= 0.09 * Math.max(0, x) + 0.05 * Math.sin(x * 3.0);
+                  y += 0.04 * (z - 0.25);
+                  dv.setFloat32(vo + 4, y, true);
+                  dv.setFloat32(vo + 8, z, true);
+                }
+              }
+            }
+            if (opts.ravageAwning) {
+              // Tilt/sag the remaining structure slightly toward the missing leg
+              for (let v = 0; v < numVerts; v++) {
+                const vo = vertsStart + v * 12;
+                const x = dv.getFloat32(vo, true);
+                const y = dv.getFloat32(vo + 4, true);
+                let z = dv.getFloat32(vo + 8, true);
+                if (z > -2.5) {
+                  const sag =
+                    0.55 *
+                    Math.max(0, (x + 2.5) / 8.4) *
+                    Math.max(0, (2.5 - y) / 8.4);
+                  z -= sag;
+                  dv.setFloat32(vo + 8, z, true);
+                }
+              }
+            }
           }
 
-          if (hasPrelit) {
-            const triBytes = numTris * 8;
-            const uvBytes = numUv * numVerts * 8;
-            const prelitStart = vertsStart - 16 - triBytes - uvBytes - numVerts * 4;
-            if (prelitStart >= s + 16 && prelitStart + numVerts * 4 <= structEnd) {
-              for (let v = 0; v < numVerts; v++) {
-                const po = prelitStart + v * 4;
-                buf[po] = Math.round(buf[po] * opts.darkenPrelit);
-                buf[po + 1] = Math.round(buf[po + 1] * opts.darkenPrelit * 0.94);
-                buf[po + 2] = Math.round(buf[po + 2] * opts.darkenPrelit * 0.88);
-              }
+          if (hasPrelit && prelitStart + numVerts * 4 <= structEnd) {
+            for (let v = 0; v < numVerts; v++) {
+              const po = prelitStart + v * 4;
+              buf[po] = Math.round(buf[po] * opts.darkenPrelit);
+              buf[po + 1] = Math.round(buf[po + 1] * opts.darkenPrelit * 0.94);
+              buf[po + 2] = Math.round(buf[po + 2] * opts.darkenPrelit * 0.88);
             }
           }
         }
@@ -277,6 +420,7 @@ function upsertColEntry(
   newModelName: string,
   newModelId: number,
   flattenZ?: number,
+  sourceColPath?: string,
 ) {
   const raw = Deno.readFileSync(
     (() => {
@@ -288,9 +432,26 @@ function upsertColEntry(
       }
     })(),
   );
+  const srcRaw = sourceColPath ? Deno.readFileSync(sourceColPath) : raw;
+  const srcDv = new DataView(srcRaw.buffer, srcRaw.byteOffset, srcRaw.byteLength);
   const dv = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
   const entries: Uint8Array[] = [];
   let sourceChunk: Uint8Array | null = null;
+  if (sourceColPath) {
+    let soff = 0;
+    while (soff + 8 <= srcRaw.length) {
+      const fourcc = dec.decode(srcRaw.subarray(soff, soff + 4));
+      if (fourcc !== "COLL") break;
+      const size = srcDv.getUint32(soff + 4, true);
+      const chunk = srcRaw.subarray(soff, soff + 8 + size);
+      const name = dec.decode(chunk.subarray(8, 30)).split("\0")[0].toLowerCase();
+      if (name === sourceModelName.toLowerCase()) {
+        sourceChunk = chunk.slice();
+        break;
+      }
+      soff += 8 + size;
+    }
+  }
   let off = 0;
   while (off + 8 <= raw.length) {
     const fourcc = dec.decode(raw.subarray(off, off + 4));
@@ -298,7 +459,7 @@ function upsertColEntry(
     const size = dv.getUint32(off + 4, true);
     const chunk = raw.subarray(off, off + 8 + size);
     const name = dec.decode(chunk.subarray(8, 30)).split("\0")[0].toLowerCase();
-    if (name === sourceModelName.toLowerCase()) {
+    if (!sourceChunk && name === sourceModelName.toLowerCase()) {
       sourceChunk = chunk.slice();
     }
     if (name !== newModelName.toLowerCase()) {
@@ -342,7 +503,9 @@ function upsertColEntry(
     out.set(e, pos);
     pos += e.length;
   }
-  Deno.writeFileSync(colPath, out);
+  const tmpPath = `${colPath}.tmp`;
+  Deno.writeFileSync(tmpPath, out);
+  Deno.renameSync(tmpPath, colPath);
 }
 
 function upsertIdeEntry(idePath: string, id: number, line: string) {
@@ -382,7 +545,7 @@ export async function buildCharredChinatown(repoDir = Deno.cwd()) {
   const awningTexs = decodeRw33Txd(
     china2big,
     new Set(["redroof_64", "cratetop128", "wood02"]),
-  ).map((t, i) => charTexture(t, 101 + i * 31));
+  ).map((t, i) => charTexture(t, 101 + i * 31, 1.0));
   await Deno.writeFile(
     join(outModelsDir, "china2chr.txd"),
     buildRw33Txd(awningTexs),
@@ -413,13 +576,13 @@ export async function buildCharredChinatown(repoDir = Deno.cwd()) {
   const awningDff = readImgEntry(img, dir, "new_chinaawning.dff");
   await Deno.writeFile(
     join(outModelsDir, "chn_awning_chr.dff"),
-    transformDff(awningDff, { darkenPrelit: 0.45 }),
+    transformDff(awningDff, { darkenPrelit: 0.65, ravageAwning: true }),
   );
 
   const stall3Dff = readImgEntry(img, dir, "fishstall03.dff");
   await Deno.writeFile(
     join(outModelsDir, "fishstall3_chr.dff"),
-    transformDff(stall3Dff, { darkenPrelit: 0.45 }),
+    transformDff(stall3Dff, { darkenPrelit: 0.65, ravageStall: true }),
   );
 
   const stall4Dff = readImgEntry(img, dir, "fishstall04.dff");
@@ -432,19 +595,22 @@ export async function buildCharredChinatown(repoDir = Deno.cwd()) {
     transformDff(stall4Dff, { darkenPrelit: 0.30, collapseStall: true }),
   );
 
-  // 3. COL entries (IDs 3209..3212 to avoid colliding with North Shoreside 3198..3208)
-  upsertColEntry(
-    join(outCollDir, "indust.col"),
-    join(gta3Dir, "models", "coll", "indust.col"),
-    "new_chinaawning",
-    "chn_awning_chr",
-    3209,
-  );
+  // 3. COL entries (IDs 3250..3253 in generic.col, which is loaded by GTA3.DAT)
   const baseGenericCol = join(gta3Dir, "models", "coll", "generic.col");
   const outGenericCol = join(outCollDir, "generic.col");
-  upsertColEntry(outGenericCol, baseGenericCol, "fishstall03", "fishstall3_chr", 3210);
-  upsertColEntry(outGenericCol, baseGenericCol, "fishstall04", "fishstall4_chr", 3211);
-  upsertColEntry(outGenericCol, baseGenericCol, "fishstall04", "fishstall4_des", 3212, 0.25);
+  const industSwCol = join(repoDir, "data", "maps", "industsw", "industSW.col");
+  upsertColEntry(
+    outGenericCol,
+    baseGenericCol,
+    "new_chinaawning",
+    "chn_awning_chr",
+    3253,
+    undefined,
+    industSwCol,
+  );
+  upsertColEntry(outGenericCol, baseGenericCol, "fishstall03", "fishstall3_chr", 3250);
+  upsertColEntry(outGenericCol, baseGenericCol, "fishstall04", "fishstall4_chr", 3251);
+  upsertColEntry(outGenericCol, baseGenericCol, "fishstall04", "fishstall4_des", 3252, 0.25);
 
   // 4. IDE entries (all four registered in generic.IDE)
     const industswIde = join(repoDir, "data", "maps", "industsw", "industsw.ide");
@@ -457,12 +623,12 @@ export async function buildCharredChinatown(repoDir = Deno.cwd()) {
     } catch { /* ignore if industsw.ide isn't in repo */ }
 
     const genericIde = join(repoDir, "data", "maps", "generic.IDE");
-    upsertIdeEntry(genericIde, 3209, "3209, chn_awning_chr, china2chr, 1, 95, 0");
-    upsertIdeEntry(genericIde, 3210, "3210, fishstall3_chr, fishm_chr, 1, 46, 0");
-    upsertIdeEntry(genericIde, 3211, "3211, fishstall4_chr, fishm_chr, 1, 46, 0");
-    upsertIdeEntry(genericIde, 3212, "3212, fishstall4_des, fishm_chr, 1, 46, 0");
+    upsertIdeEntry(genericIde, 3250, "3250, fishstall3_chr, fishm_chr, 2, 46, 46, 0");
+    upsertIdeEntry(genericIde, 3251, "3251, fishstall4_chr, fishm_chr, 2, 46, 46, 0");
+    upsertIdeEntry(genericIde, 3252, "3252, fishstall4_des, fishm_chr, 2, 46, 46, 0");
+    upsertIdeEntry(genericIde, 3253, "3253, chn_awning_chr, china2chr, 1, 95, 0");
 
-    console.log("✅ Built charred Chinatown assets (3209..3212) in generic.IDE");
+    console.log("✅ Built charred Chinatown assets (3250..3253) in generic.IDE");
 }
 
 if (import.meta.main) {
