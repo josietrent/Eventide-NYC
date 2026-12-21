@@ -28,7 +28,9 @@ export function diagnoseExit(logs: ExitLogs): ExitDiagnosis {
     return { known: false, crashed: false, signs: [] };
   }
   const signs: string[] = [];
-  if (logs.cleo && !/--Game Shutdown--/.test(logs.cleo)) {
+  const cleoClean = /--Game Shutdown--/.test(logs.cleo) ||
+    /^Unloaded plugin /m.test(logs.cleo);
+  if (logs.cleo && !cleoClean) {
     signs.push("cleo.log has no shutdown marker");
   }
   if (logs.scrlog && !/Logging finished/.test(logs.scrlog)) {
