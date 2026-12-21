@@ -441,6 +441,7 @@ export async function buildMenuTxd(
   badgePngPath: string,
   txdPath: string,
   titlePngPath?: string,
+  extraPngs?: Record<string, string>,
 ) {
   let badgePngBytes: Uint8Array;
   try {
@@ -462,6 +463,18 @@ export async function buildMenuTxd(
       textures.push({ name: "gtaLogo128", ...title });
     } catch {
       // Optional title override PNG not present
+    }
+  }
+
+  if (extraPngs) {
+    for (const [texName, pngPath] of Object.entries(extraPngs)) {
+      try {
+        const bytes = await Deno.readFile(pngPath);
+        const img = await decodePngRgba(bytes);
+        textures.push({ name: texName, ...img });
+      } catch {
+        // Optional extra PNG not present
+      }
     }
   }
 

@@ -16,7 +16,7 @@
 
 import { join } from "@std/path";
 import { ensureDir } from "@std/fs/ensure-dir";
-import { encodePngRgba, type TxdTextureInput } from "./build-menu-txd.ts";
+import { decodePngRgba, encodePngRgba, type TxdTextureInput } from "./build-menu-txd.ts";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -1153,23 +1153,37 @@ export async function buildWkwsAssets(
 
   const bytes: Record<string, number> = {};
 
-  // 1. frontend.txd (fe_radio1)
+  // 1. frontend.txd (fe_radio1 + fe_radio8 Liberty Soul FM)
   const srcFrontendPath = join(gta3Dir, "models", "frontend.txd");
   const outFrontendPath = join(repoDir, "data", "models", "frontend.txd");
+  const feRadio8Path = join(repoDir, "plugins", "MenuLogo", "fe_radio8.png");
+  const frontendReplacements = new Map<string, TxdTextureInput>([
+    [
+      "fe_radio1",
+      {
+        name: "fe_radio1",
+        width: 128,
+        height: 128,
+        rgba: feRadio1Rgba128,
+        opaque: false,
+      },
+    ],
+  ]);
+  try {
+    const fe8 = await decodePngRgba(await Deno.readFile(feRadio8Path));
+    frontendReplacements.set("fe_radio8", {
+      name: "fe_radio8",
+      width: fe8.width,
+      height: fe8.height,
+      rgba: fe8.rgba,
+      opaque: false,
+    });
+  } catch {
+    // Optional fe_radio8.png not present
+  }
   const patchedFrontend = patchTxdReplacingTextures(
     await Deno.readFile(srcFrontendPath),
-    new Map([
-      [
-        "fe_radio1",
-        {
-          name: "fe_radio1",
-          width: 128,
-          height: 128,
-          rgba: feRadio1Rgba128,
-          opaque: false,
-        },
-      ],
-    ]),
+    frontendReplacements,
   );
   await writeAtomic(outFrontendPath, patchedFrontend);
   bytes["frontend.txd"] = patchedFrontend.length;
