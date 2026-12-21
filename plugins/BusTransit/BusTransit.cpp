@@ -96,7 +96,7 @@ constexpr size_t STREAMING_INFO_STRIDE = 20;
 constexpr size_t OFF_CAM_WIDESCREEN = 0x70;
 constexpr uint8_t REPLAY_MODE_PLAYBACK = 1;
 constexpr uint8_t WBSTATE_PLAYING = 0;
-constexpr float STOP_SIGN_RADIUS = 3.0f;
+constexpr float STOP_SIGN_RADIUS = 5.5f;
 constexpr int16_t FONT_STANDARD = 0; // font2 (subtitles & HUD prompts)
 constexpr int16_t FONT_PAGER = 1;    // pager LCD (dark glyphs)
 constexpr int16_t FONT_HEADING = 2;  // font1 (Pricedown headings)
@@ -976,17 +976,8 @@ bool EnsureModelLoaded(int32_t model) {
     return true;
   auto reqModel =
       reinterpret_cast<StreamingReqModelFn>(ADDR_STREAMING_REQUEST_MODEL);
-  auto timerStop = reinterpret_cast<TimerVoidFn>(ADDR_TIMER_STOP);
-  auto loadAll = reinterpret_cast<StreamingLoadAllFn>(ADDR_STREAMING_LOAD_ALL);
-  auto timerUpd = reinterpret_cast<TimerVoidFn>(ADDR_TIMER_UPDATE);
-
-  reqModel(model, 0x16);
-  if (!IsModelLoaded(model)) {
-    timerStop();
-    loadAll(false);
-    timerUpd();
-  }
-  return IsModelLoaded(model);
+  reqModel(model, 0x06);
+  return false;
 }
 
 // ============================================================================
@@ -1147,6 +1138,10 @@ bool SpawnTransitBusForStop(size_t targetWpIdx, const Vec3 &playerPos,
       const void *other =
           reinterpret_cast<const void *>(objectsBase + i * VEHICLE_POOL_STRIDE);
       if (Dist2D(GetEntityPos(other), spawn) < 12.0f) {
+        if (nowMs - g_lastDiagLogMs >= 4000) {
+          g_lastDiagLogMs = nowMs;
+          WriteLog("[Spawn] Blocked by nearby vehicle at spawn point");
+        }
         return false;
       }
     }
@@ -1154,7 +1149,13 @@ bool SpawnTransitBusForStop(size_t targetWpIdx, const Vec3 &playerPos,
 
   const int32_t busModel =
       (g_useCoachAlt && (g_dispatchIndex % 2 == 1)) ? MI_COACH : MI_BUS;
-  if (!EnsureModelLoaded(busModel) || !EnsureModelLoaded(MI_MALE01)) {
+  const bool busReady = EnsureModelLoaded(busModel);
+  const bool pedReady = EnsureModelLoaded(MI_MALE01);
+  if (!busReady || !pedReady) {
+    if (nowMs - g_lastDiagLogMs >= 4000) {
+      g_lastDiagLogMs = nowMs;
+      WriteLog("[Spawn] Waiting for bus/driver model streaming");
+    }
     return false;
   }
 
