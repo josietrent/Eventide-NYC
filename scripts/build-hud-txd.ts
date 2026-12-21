@@ -7,6 +7,7 @@
  *  - `radar_kenji` 16x16 PAL8 sprite -> Eventide III's `H` emblem (Hortic),
  *    preserving the exact vanilla cyan badge / dark espresso outline / cream palette.
  *  - `radar_asuka` 16x16 PAL8 sprite -> Eventide III's `G` emblem (Galinda).
+ *  - `radar_cat` 16x16 PAL8 sprite -> Eventide III's `Y` emblem (Yuri).
  *  - `radar_ray` 16x16 PAL8 sprite -> Green toy Army Man emblem (Corporal).
  *  - `pistol` -> 128x128 32bpp BGRA Beretta 92FS Inox weapon HUD card inside
  *    GTA III's exact amber (`#FBB102`) rounded weapon card with transparent window.
@@ -78,6 +79,25 @@ const G_GRID: readonly string[] = [
   "~~#OOOOOOOOO##~~",
   "~~#OOOOOOOO##~~~",
   ".~##########~~~~",
+  "..~~~~~~~~~~~~..",
+];
+
+const Y_GRID: readonly string[] = [
+  "..~~~~~~~~~~~~..",
+  ".~#####~~#####~.",
+  "~~#OOO#~~#OOO#~~",
+  "~~#OOO#~~#OOO#~~",
+  "~~##OOO##OOO##~~",
+  "~~~#OOOOOOOO#~~~",
+  "~~~##OOOOOO##~~~",
+  "~~~~##OOOO##~~~~",
+  "~~~~~#OOOO#~~~~~",
+  "~~~~~#OOOO#~~~~~",
+  "~~~~~#OOOO#~~~~~",
+  "~~~~~#OOOO#~~~~~",
+  "~~~~~#OOOO#~~~~~",
+  "~~~~~#OOOO#~~~~~",
+  "~~~~~~####~~~~~~",
   "..~~~~~~~~~~~~..",
 ];
 
@@ -721,6 +741,7 @@ export async function buildHudTxd(
   let patchedLuigi = false;
   let patchedKenji = false;
   let patchedAsuka = false;
+  let patchedCat = false;
   let patchedRay = false;
   let patchedPistol = false;
   const children: Uint8Array[] = [];
@@ -752,6 +773,9 @@ export async function buildHudTxd(
       } else if (name === "radar_asuka") {
         patchRadarPal8Sprite(buf, dv, sOff, name, G_GRID);
         patchedAsuka = true;
+      } else if (name === "radar_cat") {
+        patchRadarPal8Sprite(buf, dv, sOff, name, Y_GRID);
+        patchedCat = true;
       } else if (name === "radar_ray") {
         patchRadarPal8Sprite(buf, dv, sOff, name, ARMY_MAN_GRID, ARMY_MAN_PALETTE);
         patchedRay = true;
@@ -778,6 +802,9 @@ export async function buildHudTxd(
   }
   if (!patchedAsuka) {
     throw new Error(`radar_asuka texture not found in ${srcHudPath}`);
+  }
+  if (!patchedCat) {
+    throw new Error(`radar_cat texture not found in ${srcHudPath}`);
   }
   if (!patchedRay) {
     throw new Error(`radar_ray texture not found in ${srcHudPath}`);
