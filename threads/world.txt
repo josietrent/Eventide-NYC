@@ -11,6 +11,7 @@ Alloc($PortlandRockPkgCreated, 5237)
 Alloc($PortlandRockPkg3Created, 5238)
 Alloc($PortlandRockPkg4Created, 5239)
 Alloc($PortlandRockPkg5Created, 5240)
+Alloc($PortlandBeachSpeederGen, 5241)
 Alloc($TrafficHelpShown, 4997)
 Alloc($SprayBlipIND, 4994)
 Alloc($SprayBlipCOM, 4995)
@@ -101,6 +102,11 @@ while true
         then
             Game.CreateCollectable(1274.12, 294.83, 18.20)
             $PortlandRockPkg5Created = 1
+        end
+        if $PortlandBeachSpeederGen == 0
+        then
+            $PortlandBeachSpeederGen = CarGenerator.Create(1528.14, -375.88, 0.35, 270.0, #REEFER, -1, -1, True, 0, 0, 0, 10000)
+            CarGenerator.Switch($PortlandBeachSpeederGen, 101)
         end
         if or
                 Pad.IsKeyPressed(KeyCode.Oem2)
@@ -218,8 +224,6 @@ while true
             then
                 $GalindaBlip = Blip.AddSpriteForContactPoint(245.59, -1207.57, 26.67, RadarSprite.Asuka)
                 $GalindaSphere = Sphere.Create(245.59, -1207.57, 26.67, 1.5)
-                $HorticBlip = Blip.AddSpriteForContactPoint(151.72, -757.56, 29.18, RadarSprite.Kenji)
-                $HorticSphere = Sphere.Create(151.72, -757.56, 29.18, 1.5)
                 $StauntonContactsCreated = 2
             else
                 if $StauntonContactsCreated == 1
@@ -237,14 +241,6 @@ while true
                     $GalindaBlip = Blip.AddSpriteForContactPoint(245.59, -1207.57, 26.67, RadarSprite.Asuka)
                     $GalindaSphere = Sphere.Create(245.59, -1207.57, 26.67, 1.5)
                     $StauntonContactsCreated = 2
-                    if $HorticBlip == 0
-                    then
-                        if $HorticMissionDone == 0
-                        then
-                            $HorticBlip = Blip.AddSpriteForContactPoint(151.72, -757.56, 29.18, RadarSprite.Kenji)
-                            $HorticSphere = Sphere.Create(151.72, -757.56, 29.18, 1.5)
-                        end
-                    end
                 end
             end
         else
