@@ -15,8 +15,9 @@
 import { basename, dirname, extname, join } from "@std/path";
 import { ensureDir } from "@std/fs/ensure-dir";
 import { includeTree } from "./includes.ts";
+import { checkIntegrityOrExit } from "./check-integrity.ts";
 import { say } from "./log.ts";
-import { buildMenuTxd, buildSingleTextureTxd } from "./build-menu-txd.ts";
+import { buildMenuTxd, buildSingleTextureTxd, patchVanillaMenuTxd } from "./build-menu-txd.ts";
 import { buildCyrillicFontAtlas } from "./build-cyrillic-font.ts";
 import { buildTxdFromPngDir } from "./build-ped-txds.ts";
 import { buildBusBlipTxd } from "./build-bus-blip-txd.ts";
@@ -41,11 +42,14 @@ import { buildChinatownAntenna } from "./build-chinatown-antenna.ts";
 import { buildHepburnDirtRoad } from "./build-hepburn-dirt-road.ts";
 import { buildSeasonsTxd } from "./build-seasons-txd.ts";
 import { buildGraffitiAssets } from "./build-graffiti-assets.ts";
+import { buildSaveCdAssets } from "./build-savecd-assets.ts";
 
 // Bisection / filtering arguments
 const args = Deno.args;
 const isBisect = args.includes("--bisect") || args.includes("-b");
 const forceArg = args.includes("--force");
+const skipChecks = args.includes("--skip-checks");
+const allowMainScmChange = args.includes("--allow-main-scm-change");
 const onlyArg = args
   .find((a) => a.startsWith("--only="))
   ?.slice(7)
@@ -483,6 +487,13 @@ try {
 }
 
 await ensureDir(modStagingDir);
+
+if (!skipChecks) {
+  say.heading("Pre-build: Running static & binary integrity checks...");
+  await checkIntegrityOrExit(cwd, { allowMainScmChange });
+} else {
+  say.skip("Pre-build: Skipped integrity checks (--skip-checks)");
+}
 
 // Step 1: Main Script
 if (shouldRun(1, "main")) {
@@ -1247,6 +1258,49 @@ if (shouldRun(10, "graffiti")) {
   }
 }
 
+// Step 10o: Purchasable Properties Thread & Save CD Model
+if (shouldRun(10, "properties")) {
+  const saveCdScript = join(cwd, "scripts", "build-savecd-assets.ts");
+  const saveCdOutputs = [
+    join(cwd, "data", "models", "gta3.img", "savecd.txd"),
+    join(cwd, "data", "models", "gta3.img", "savecd.dff"),
+  ];
+  const saveCdHash = await sha256(await Deno.readFile(saveCdScript));
+  let saveCdMissingInIde = false;
+  try {
+    const ideTxt = await Deno.readTextFile(join(cwd, "data", "maps", "generic.IDE"));
+    if (!ideTxt.includes("savecd")) saveCdMissingInIde = true;
+  } catch {
+    saveCdMissingInIde = true;
+  }
+  if (
+    forceArg ||
+    saveCdMissingInIde ||
+    !(await allExist(saveCdOutputs)) ||
+    hashCache[saveCdScript] !== saveCdHash
+  ) {
+    say.heading("Step 10o (properties): Building savecd model...");
+    await buildSaveCdAssets(cwd);
+    await saveHash(saveCdScript, saveCdHash);
+    say.done("  Generated savecd.dff, savecd.txd & generic.IDE entry");
+  }
+
+  const propsInput = join(cwd, "threads", "properties.txt");
+  const propsOutput = join(cwd, "threads", "properties.cs");
+  if (await allExist([propsInput])) {
+    say.heading("Step 10o (properties): Compiling properties thread...");
+    await compileIfChanged(propsInput, propsOutput);
+
+    const cleoStagingDir = join(modStagingDir, "CLEO");
+    await ensureDir(cleoStagingDir);
+    await Deno.copyFile(
+      propsOutput,
+      join(cleoStagingDir, basename(propsOutput)),
+    );
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(propsOutput)}`);
+  }
+}
+
 // Package CLEO custom strings into CLEO/cleo_text (CLEO reads .fxt from here, not modloader)
 const stringsSrc = join(cwd, "data", "CLEO", "strings.fxt");
 if (await allExist([stringsSrc])) {
@@ -1290,9 +1344,14 @@ if (shouldRun(13, "menulogo")) {
   const asiOutput = join(cwd, "plugins", "MenuLogo", "MenuLogo.asi");
   const pngInput = join(cwd, "plugins", "MenuLogo", "eventidelogo128.png");
   const titlePngInput = join(cwd, "plugins", "MenuLogo", "gtalogo128.png");
+  const wtokPngInput = join(cwd, "plugins", "MenuLogo", "wtoklogo128.png");
+  const wlsuPngInput = join(cwd, "plugins", "MenuLogo", "wlsulogo128.png");
   const txdOutput = join(cwd, "plugins", "MenuLogo", "eventide_menu.txd");
   await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
-  await buildMenuTxd(pngInput, txdOutput, titlePngInput);
+  await buildMenuTxd(pngInput, txdOutput, titlePngInput, {
+    wtoklogo128: wtokPngInput,
+    wlsulogo128: wlsuPngInput,
+  });
 
   await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
   await Deno.copyFile(txdOutput, join(modStagingDir, basename(txdOutput)));
@@ -1319,6 +1378,41 @@ if (shouldRun(13, "menulogo")) {
       }
       await Deno.copyFile(splashTxd, join(txdStagingDir, splashTxdName));
       say.done(`  Packaged modloader/${modName}/txd/${splashTxdName}`);
+    }
+  }
+
+  // Patch & package models/menu.txd (Main Menu, Start Game, Options backgrounds)
+  const gta3Path = Deno.env.get("GTA3");
+  if (gta3Path) {
+    const srcMenuTxd = join(gta3Path, "models", "menu.txd");
+    const menuMainPng = join(cwd, "plugins", "MenuLogo", "menu_mainmenu24.png");
+    const menuStartPng = join(cwd, "plugins", "MenuLogo", "menu_singleplayer24.png");
+    const menuOptPng = join(cwd, "plugins", "MenuLogo", "menu_Playersetup24.png");
+    const outMenuTxd = join(cwd, "plugins", "MenuLogo", "menu.txd");
+    if (await allExist([srcMenuTxd, menuMainPng, menuStartPng, menuOptPng])) {
+      const menuHash = await sha256(
+        new Uint8Array([
+          ...(await Deno.readFile(menuMainPng)),
+          ...(await Deno.readFile(menuStartPng)),
+          ...(await Deno.readFile(menuOptPng)),
+        ]),
+      );
+      if (
+        forceArg ||
+        !(await allExist([outMenuTxd])) ||
+        hashCache[outMenuTxd] !== menuHash
+      ) {
+        await patchVanillaMenuTxd(srcMenuTxd, outMenuTxd, {
+          mainmenu24: menuMainPng,
+          singleplayer24: menuStartPng,
+          Playersetup24: menuOptPng,
+        });
+        await saveHash(outMenuTxd, menuHash);
+      }
+      const modelsStagingDir = join(modStagingDir, "models");
+      await ensureDir(modelsStagingDir);
+      await Deno.copyFile(outMenuTxd, join(modelsStagingDir, "menu.txd"));
+      say.done(`  Packaged modloader/${modName}/models/menu.txd`);
     }
   }
 
@@ -2422,6 +2516,11 @@ try {
   await Deno.remove(join(stagingDir, "obj"), { recursive: true });
 } catch {
   // Ignored
+}
+
+if (!skipChecks) {
+  say.heading("Post-build: Verifying generated assets & main.scm freeze...");
+  await checkIntegrityOrExit(cwd, { allowMainScmChange });
 }
 
 // Packaging archive into dist/Drag-N-Drop.zip

@@ -61,6 +61,8 @@ Confirmed GTA III 1.0 addresses/globals/offset anchors used by this project's pl
 | `ADDR_FN_DRAW_STD_MENUS` | `0x47AE00` | MenuLogo.cpp |
 | `ADDR_FN_FADE_IN_ALPHA` | `0x48AC60` | MenuLogo.cpp |
 | `ADDR_FN_REMOVE_TXD` | `0x527870` | MenuLogo.cpp |
+| `ADDR_SKIP_RADIO_ICONS_START` | `0x47DA23` | MenuLogo.cpp |
+| `ADDR_SKIP_RADIO_ICONS_END` | `0x47E60F` | MenuLogo.cpp |
 | `ADDR_FN_SAMPLE_TERMINATE` | `0x566DC0` | PauseMusic.cpp |
 | `ADDR_FN_SCRIPTS_PROCESS` | `0x439040` | SeasonalWeather.cpp |
 | `ADDR_FONT_DETAILS` | `0x8F317C` | CyrillicText.cpp |
@@ -103,6 +105,8 @@ Confirmed GTA III 1.0 addresses/globals/offset anchors used by this project's pl
 | `ADDR_GET_DIST_COM_TO_BASE` | `0x4755C0` | BusTransit.cpp |
 | `ADDR_HOOK_COORD_SPRITE_JMP` | `0x4A4614` | ShortRangeBlips.cpp |
 | `ADDR_HUD_DRAW` | `0x5052A0` | BusTransit.cpp, TrafficLaw.cpp |
+| `ADDR_IS_MP3_AVAILABLE_AUDIO` | `0x57C9F0` | MenuLogo.cpp |
+| `ADDR_AUDIO_MANAGER` | `0x95CDBE` | MenuLogo.cpp |
 | `ADDR_HUD_HELP_COLOR_1` | `0x509427` | CyrillicText.cpp |
 | `ADDR_HUD_HELP_COLOR_2` | `0x5094DB` | CyrillicText.cpp |
 | `ADDR_HUD_SUBTITLE_COLOR` | `0x508891` | CyrillicText.cpp |

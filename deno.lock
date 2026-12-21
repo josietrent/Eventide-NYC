@@ -6,6 +6,7 @@
     "jsr:@hono/hono@^4.13.13": "4.13.13",
     "jsr:@hono/hono@^4.8.3": "4.13.13",
     "jsr:@hono/valibot-validator@~0.6.1": "0.6.1",
+    "jsr:@std/assert@1": "1.0.19",
     "jsr:@std/csv@*": "1.0.6",
     "jsr:@std/dotenv@*": "0.225.8",
     "jsr:@std/encoding@*": "1.0.11",
@@ -13,6 +14,7 @@
     "jsr:@std/fs@*": "1.0.24",
     "jsr:@std/fs@1": "1.0.24",
     "jsr:@std/fs@^1.0.23": "1.0.24",
+    "jsr:@std/internal@^1.0.12": "1.0.14",
     "jsr:@std/internal@^1.0.14": "1.0.14",
     "jsr:@std/path@*": "1.1.6",
     "jsr:@std/path@1": "1.1.6",
@@ -64,6 +66,12 @@
         "jsr:@valibot/valibot@^1.1.0"
       ]
     },
+    "@std/assert@1.0.19": {
+      "integrity": "eaada96ee120cb980bc47e040f82814d786fe8162ecc53c91d8df60b8755991e",
+      "dependencies": [
+        "jsr:@std/internal@^1.0.12"
+      ]
+    },
     "@std/csv@1.0.6": {
       "integrity": "52ef0e62799a0028d278fa04762f17f9bd263fad9a8e7f98c14fbd371d62d9fd",
       "dependencies": [
@@ -82,7 +90,7 @@
     "@std/fs@1.0.24": {
       "integrity": "f3061b45b81673a2bece689da041df32d174be064c89eb6397fb5718d3fb7877",
       "dependencies": [
-        "jsr:@std/internal",
+        "jsr:@std/internal@^1.0.14",
         "jsr:@std/path@^1.1.5"
       ]
     },
@@ -95,7 +103,7 @@
     "@std/path@1.1.6": {
       "integrity": "c68485c2a4dfbb5ae3cc74fae4e8c4e5d874cf8a8ed12927917235c758b46cbe",
       "dependencies": [
-        "jsr:@std/internal"
+        "jsr:@std/internal@^1.0.14"
       ]
     },
     "@std/streams@1.2.0": {
@@ -254,6 +262,9 @@
     "source-map-js@1.2.2": {
       "integrity": "sha512-KGj/8Y43x35aZVDtt+J4mK1hoLGHULMYfSkODJNQjNDC3oW1PqPoxMwo0pLUsWM/UEGzON/NxeHywEfNXNP3Vw=="
     }
+  },
+  "redirects": {
+    "https://deno.land/std/path/mod.ts": "https://deno.land/std@0.224.0/path/mod.ts"
   },
   "remote": {
     "https://deno.land/std@0.224.0/assert/assert.ts": "09d30564c09de846855b7b071e62b5974b001bb72a4b797958fe0660e7849834",

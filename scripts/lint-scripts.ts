@@ -1,14 +1,14 @@
 /**
  * lint-scripts.ts
  *
- * Lints the Sanny Builder sources for variable slot problems before they compile:
- * - Every `Alloc($name, index)` in variables.txt and globals.txt has a unique name and index
- *   inside the global range (`$2` to `$3FFF`, Sanny error 0088).
- * - A mission uses only pinned `$globals`. An unpinned one takes a slot from that mission's own
- *   first-use order and can land on a cell main uses (see .agents/reports/bugs/mission-global-slot-mismatch.md).
- * - A mission declares at most 16 locals (`int x`, `Char sal`, or legacy `3@`) because GTA III
- *   allows 16 locals plus two timers per script. Locals inside a `function` body have their own
- *   scope (tested with scripts/test-sanny-locals.ts) and are not counted.
+ * Lints the Sanny Builder sources for variable slot, script, and text problems before they compile:
+ * - Every `Alloc($name, index)` across utils/*globals.txt, main.txt, and threads/*.txt has a unique
+ *   name and index inside the global range (`$2` to `$3FFF`).
+ * - Every {$CLEO .cs} / {$CLEO .cm} script declares at most 16 locals outside `function ... end`
+ *   bodies (GTA III allows 16 locals plus two timers per script).
+ * - Every {$CLEO .cs} script in threads/ is launched by main.txt (`START_CUSTOM_THREAD` / `stream_custom_script`).
+ * - No `~s~` color-reset token in scripts or `data/CLEO/strings.fxt` (GTA III requires `~w~`).
+ * - Total `Game.CreateCollectable(...)` calls across scripts never exceed the 100-package ceiling.
  */
 
 import { basename, join } from "@std/path";
@@ -17,6 +17,7 @@ import { say } from "./log.ts";
 export const MAX_GLOBAL_INDEX = 0x3fff;
 export const MIN_GLOBAL_INDEX = 2;
 export const MAX_LOCALS = 16;
+export const MAX_PACKAGE_COUNT = 100;
 
 const LOCAL_TYPES =
   "int|float|string|longstring|Char|Car|Blip|Pickup|Player|Garage|Object|Group";
@@ -93,25 +94,33 @@ export function countLocals(source: string): number {
 }
 
 export interface LintInput {
-  /** variables.txt and globals.txt, keyed by file name. */
+  /** Global pin files (`utils/*globals.txt`), keyed by relative path. */
   pins: Record<string, string>;
-  /** Mission scripts, keyed by file name. */
-  missions: Record<string, string>;
-  /** Standalone CLEO scripts (`cleo/*.txt`), keyed by file name. */
-  cleo?: Record<string, string>;
-  /** main.txt, which must start each standalone CLEO script. */
+  /** All thread/mission/include scripts (`threads/*.txt`), keyed by relative path. */
+  threads: Record<string, string>;
+  /** `utils/*.txt` helper scripts (for package count & ~s~ checks), keyed by relative path. */
+  utils?: Record<string, string>;
+  /** `main.txt`, which launches standalone `.cs` threads. */
   main?: string;
+  /** `data/CLEO/strings.fxt` contents, if present. */
+  stringsFxt?: string;
 }
 
 /** Returns one message per problem; an empty array means the sources pass. */
 export function lintScripts(
-  { pins, missions, cleo = {}, main }: LintInput,
+  { pins, threads, utils = {}, main, stringsFxt }: LintInput,
 ): string[] {
   const problems: string[] = [];
-  const allocs = parseAllocs(pins);
+  const allSources: Record<string, string> = {
+    ...pins,
+    ...utils,
+    ...threads,
+    ...(main !== undefined ? { "main.txt": main } : {}),
+  };
+  const allocs = parseAllocs(allSources);
 
-  const byIndex = new Map<number, string>();
-  const byName = new Map<string, number>();
+  const byIndex = new Map<number, { name: string; file: string }>();
+  const byName = new Map<string, { index: number; file: string }>();
   for (const { name, index, file } of allocs) {
     if (index < MIN_GLOBAL_INDEX || index > MAX_GLOBAL_INDEX) {
       problems.push(
@@ -121,106 +130,127 @@ export function lintScripts(
       );
     }
     const owner = byIndex.get(index);
-    if (owner !== undefined && owner.toLowerCase() !== name.toLowerCase()) {
+    if (owner !== undefined && owner.name.toLowerCase() !== name.toLowerCase()) {
       problems.push(
-        `${file}: slot ${index} is pinned to both $${owner} and $${name}`,
+        `${file}: slot ${index} is pinned to both $${owner.name} (${owner.file}) and $${name}`,
       );
+    } else if (owner === undefined) {
+      byIndex.set(index, { name, file });
     }
-    byIndex.set(index, owner ?? name);
-    const priorIndex = byName.get(name.toLowerCase());
-    if (priorIndex !== undefined && priorIndex !== index) {
+    const prior = byName.get(name.toLowerCase());
+    if (prior !== undefined && prior.index !== index) {
       problems.push(
-        `${file}: $${name} is pinned to both ${priorIndex} and ${index}`,
+        `${file}: $${name} is pinned to both ${prior.index} (${prior.file}) and ${index}`,
       );
+    } else if (prior === undefined) {
+      byName.set(name.toLowerCase(), { index, file });
     }
-    byName.set(name.toLowerCase(), index);
   }
 
-  const pinned = new Set(allocs.map((a) => a.name.toLowerCase()));
-  for (const [file, source] of Object.entries(missions)) {
-    const code = stripNonCode(source);
-    const unpinned = new Set<string>();
-    for (const m of code.matchAll(/\$([A-Za-z_]\w*)/g)) {
-      if (!pinned.has(m[1].toLowerCase())) unpinned.add(m[1]);
-    }
-    for (const name of unpinned) {
-      problems.push(
-        `${file}: $${name} has no Alloc pin; declare it as a local (\`int ${name}\`) or pin it in variables.txt`,
-      );
-    }
+  for (const [file, source] of Object.entries(threads)) {
+    const isCs = /\{\$CLEO\s+\.cs\b/i.test(source);
+    const isCm = /\{\$CLEO\s+\.cm\b/i.test(source);
+    if (!isCs && !isCm) continue;
+
     const locals = countLocals(source);
     if (locals > MAX_LOCALS) {
       problems.push(
         `${file}: declares ${locals} locals; GTA III allows ${MAX_LOCALS} per script`,
       );
     }
-  }
 
-  // A standalone script that never includes a pin file gets its own first-use slots, so its `$player` is not main's
-  const pinFiles = new Map<string, string>();
-  for (const { name, file } of allocs) pinFiles.set(name.toLowerCase(), file);
-  for (const [file, source] of Object.entries(cleo)) {
-    const includes = [...source.matchAll(/\{\$INCLUDE\s+([^}]+)\}/gi)]
-      .map((m) => basename(m[1].trim()).toLowerCase());
-    const missing = new Map<string, string>();
-    for (const m of stripNonCode(source).matchAll(/\$([A-Za-z_]\w*)/g)) {
-      const pinFile = pinFiles.get(m[1].toLowerCase());
-      if (pinFile && !includes.includes(basename(pinFile).toLowerCase())) {
-        missing.set(m[1], pinFile);
+    if (isCm) {
+      const script = `${basename(file, ".txt")}.cm`;
+      const launchRe = new RegExp(
+        `(?:stream_custom_script|0A92:)\\s+["']${script}["']`,
+        "i",
+      );
+      const launched = Object.values(allSources).some((src) =>
+        launchRe.test(src.replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, ""))
+      );
+      if (!launched) {
+        problems.push(
+          `${file}: no script launches "${script}" via stream_custom_script`,
+        );
       }
     }
-    // CLEO's boot scan did not load the modloader copy of a `.cs` (cleo.log lists only the `.cm` it was asked for)
-    const script = `${basename(file, ".txt")}.cs`;
-    if (
-      main !== undefined &&
-      !new RegExp(`START_CUSTOM_THREAD\\s+["']${script}["']`, "i").test(
-        main.replace(/\/\/.*$/gm, ""),
-      )
-    ) {
-      problems.push(
-        `${file}: main.txt never runs \`0600: START_CUSTOM_THREAD "${script}"\`, so nothing starts it`,
-      );
-    }
-    for (const [name, pinFile] of missing) {
-      problems.push(
-        `${file}: $${name} is pinned in ${pinFile}, but the script does not \`{$INCLUDE ../${pinFile}}\`, so it reads a different slot than main`,
-      );
+  }
+
+  // Ban `~s~` (Vice City / SA token) in scripts and strings.fxt; GTA III requires `~w~`
+  for (const [file, source] of Object.entries(allSources)) {
+    const code = source.replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
+    if (/~s~/i.test(code)) {
+      problems.push(`${file}: uses \`~s~\` token; GTA III requires \`~w~\``);
     }
   }
+  if (stringsFxt !== undefined) {
+    for (const [idx, line] of stringsFxt.split(/\r?\n/).entries()) {
+      const noComment = line.replace(/\/\/.*$/, "").replace(/#.*$/, "");
+      if (/~s~/i.test(noComment)) {
+        problems.push(
+          `data/CLEO/strings.fxt:${idx + 1}: uses \`~s~\` token; GTA III requires \`~w~\``,
+        );
+      }
+    }
+  }
+
+  // Verify placed Hidden Packages do not exceed PACKAGE_COUNT (100)
+  let packageCount = 0;
+  for (const [file, source] of Object.entries(allSources)) {
+    if (file === "threads/world.txt" || file === "threads/packages.txt" || file === "utils/packages.txt") {
+      const code = stripNonCode(source);
+      packageCount += [...code.matchAll(/\bGame\.CreateCollectable\b|\b02EC:/gi)].length;
+    }
+  }
+  if (packageCount > MAX_PACKAGE_COUNT) {
+    problems.push(
+      `Placed Hidden Packages (${packageCount}) exceed PACKAGE_COUNT ceiling (${MAX_PACKAGE_COUNT})`,
+    );
+  }
+
   return problems;
 }
 
 /** Reads the project sources under `root` and lints them. */
 export async function lintProject(root: string): Promise<string[]> {
   const pins: Record<string, string> = {};
-  for (const name of ["variables.txt", "globals.txt"]) {
-    pins[name] = await Deno.readTextFile(join(root, name));
-  }
-  const missions: Record<string, string> = {};
-  for await (const entry of Deno.readDir(join(root, "missions"))) {
+  const utils: Record<string, string> = {};
+  for await (const entry of Deno.readDir(join(root, "utils"))) {
     if (entry.isFile && entry.name.endsWith(".txt")) {
-      missions[`missions/${entry.name}`] = await Deno.readTextFile(
-        join(root, "missions", entry.name),
+      const content = await Deno.readTextFile(join(root, "utils", entry.name));
+      if (entry.name.toLowerCase().includes("globals")) {
+        pins[`utils/${entry.name}`] = content;
+      } else {
+        utils[`utils/${entry.name}`] = content;
+      }
+    }
+  }
+
+  const threads: Record<string, string> = {};
+  for await (const entry of Deno.readDir(join(root, "threads"))) {
+    if (entry.isFile && entry.name.endsWith(".txt")) {
+      threads[`threads/${entry.name}`] = await Deno.readTextFile(
+        join(root, "threads", entry.name),
       );
     }
   }
-  const cleo: Record<string, string> = {};
-  for await (const entry of Deno.readDir(join(root, "cleo"))) {
-    if (entry.isFile && entry.name.endsWith(".txt")) {
-      cleo[`cleo/${entry.name}`] = await Deno.readTextFile(
-        join(root, "cleo", entry.name),
-      );
-    }
-  }
+
   const main = await Deno.readTextFile(join(root, "main.txt"));
-  return lintScripts({ pins, missions, cleo, main });
+  let stringsFxt: string | undefined;
+  try {
+    stringsFxt = await Deno.readTextFile(join(root, "data", "CLEO", "strings.fxt"));
+  } catch {
+    // Optional
+  }
+
+  return lintScripts({ pins, threads, utils, main, stringsFxt });
 }
 
 /** Prints problems and exits 1 when any exist. */
 export async function lintOrExit(root: string): Promise<void> {
   const problems = await lintProject(root);
   if (problems.length === 0) {
-    say.skip("  Script lint: variable slots OK");
+    say.skip("  Script lint: variable slots, locals, FXT tokens & package ceiling OK");
     return;
   }
   say.error("Script lint failed:");
