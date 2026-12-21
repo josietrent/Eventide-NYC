@@ -1,7 +1,7 @@
 {$CLEO .cs}
 {$USE CLEO, ini}
 {$INCLUDE ../utils/globals.txt}
-Alloc($TurretHelpPlayed, 4993) // CLEO-only slot (4900..4999) to keep main.scm varSpace frozen
+Alloc($TurretHelpPlayed, 5226) // CLEO-only slot to keep main.scm varSpace frozen
 nop
 
 Blip PorterTunnel = 0

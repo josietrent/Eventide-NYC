@@ -2,11 +2,11 @@
 {$USE CLEO}
 {$INCLUDE ../utils/globals.txt}
 
-// CLEO-only runtime globals (kept in unused 4900..4999 band)
-Alloc($DamBlipRES, 4985)
-Alloc($ShoresideTestUnlock, 4986)
+// CLEO-only runtime globals (kept in unused CLEO band so main.scm varSpace stays frozen)
+Alloc($DamBlipRES, 5223)
+Alloc($ShoresideTestUnlock, 5224)
 Alloc($ENDGAME, 4992)
-Alloc($ShorsesideOpen, 4993)
+Alloc($ShorsesideOpen, 5225)
 Alloc($TrafficHelpShown, 4997)
 Alloc($SprayBlipIND, 4994)
 Alloc($SprayBlipCOM, 4995)

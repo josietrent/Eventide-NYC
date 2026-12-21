@@ -4,16 +4,16 @@
 
 {$INCLUDE ../utils/globals.txt}
 
-Alloc($MarieHornPrompted, 4950)
-Alloc($MarieTmpH, 4951)
-Alloc($MarieTmpX, 4952)
-Alloc($MarieTmpY, 4953)
-Alloc($MarieTmpZ, 4954)
-Alloc($MarieTmpPX, 4955)
-Alloc($MarieTmpPY, 4956)
-Alloc($MarieTmpPZ, 4957)
-Alloc($MarieTmpSin, 4958)
-Alloc($MarieTmpCos, 4959)
+Alloc($MarieHornPrompted, 5227)
+Alloc($MarieTmpH, 5228)
+Alloc($MarieTmpX, 5229)
+Alloc($MarieTmpY, 5230)
+Alloc($MarieTmpZ, 5231)
+Alloc($MarieTmpPX, 5232)
+Alloc($MarieTmpPY, 5233)
+Alloc($MarieTmpPZ, 5234)
+Alloc($MarieTmpSin, 5235)
+Alloc($MarieTmpCos, 5236)
 
 var
     $MarieHornPrompted: int
