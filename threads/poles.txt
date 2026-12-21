@@ -184,6 +184,19 @@ while true
                                             if lawEvent == 10
                                             then
                                                 Text.PrintWithNumberNow('TLAW10', lawFine, 4000, 1)
+                                            else
+                                                if lawEvent == 11
+                                                then
+                                                    if not $LastTagObj == 0
+                                                    then
+                                                        if Object.DoesExist($LastTagObj)
+                                                        then
+                                                            Object.Delete($LastTagObj)
+                                                        end
+                                                        $LastTagObj = 0
+                                                    end
+                                                    Text.PrintHelp('TLAW11')
+                                                end
                                             end
                                         end
                                     end

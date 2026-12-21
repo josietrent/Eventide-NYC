@@ -29,6 +29,7 @@ $onmission = 1
 $APOC_LEVEL = 0
 $CarMissionDone = 0
 $Intro_Passed = 0
+$GraffitiUnlocked = 0
 $SprayShop_Active = 0
 Game.SetFreeResprays(True)
 TIMERA = 10000
@@ -604,6 +605,7 @@ jump @INIT_Fail
 IniFile.WriteString("Entered INIT_Fail block", "Trace.ini", "Enter", "Trace")
 $onmission = 0
 $Intro_Passed = 0
+$GraffitiUnlocked = 0
 $CarMissionDone = 0
 stop_audio_stream_1channel
 Text.ClearPrints()
@@ -725,6 +727,7 @@ Text.Print('TOMMY', 5000, 1)
 wait 4000
 Text.PrintHelp('POLEH')
 wait 6000
+$GraffitiUnlocked = 1
 Text.PrintHelp('GRAFFH')
 wait 6500
 
