@@ -27,4 +27,4 @@ Add the property info key + reuse the shared purchase strings in [`data/CLEO/str
    - Request `SAVECD_MODEL` (`3264`) and spawn `Pickup.Create(SAVECD_MODEL, PickupType.OnStreet, SAVE_X, SAVE_Y, SAVE_Z)` at the doorway.
    - Wait `4000` ms, fade out (`500` ms), `Camera.RestoreJumpcut()`, fade in (`500` ms), and restore `Player.SetControl($player, True)`.
 4. **Owned Save Pickup & Blip:**
-   - While the property's island collision is loaded, maintain a `RadarSprite.Savehouse` blip and the `3264` CD pickup at `(SAVE_X, SAVE_Y, SAVE_Z)`, triggering `Game.ActivateSaveMenu()` on collection and recreating the pickup once the player steps away (`2.0` units).
+   - While the property's island collision is loaded, maintain a `RadarSprite.Savehouse` blip and the `3264` CD pickup at `(SAVE_X, SAVE_Y, SAVE_Z)`, clearing wanted level `<= 2` and triggering `Game.ActivateSaveMenu()` on collection, then recreating the pickup once the player steps away (`2.0` units).
