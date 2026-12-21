@@ -102,8 +102,8 @@ function buildSaveCdTxd(texName = "savecd"): Uint8Array {
 
   const texStruct = new Uint8Array(88 + 4 + pixels.length);
   const dv = new DataView(texStruct.buffer);
-  dv.setUint32(0, 9, true); // D3D8
-  dv.setUint16(4, 0x1106, true);
+  dv.setUint32(0, 8, true); // platformId = D3D8
+  dv.setUint32(4, 0x1102, true); // filter=LINEAR, uAddressing=WRAP, vAddressing=WRAP
   texStruct.set(str32(texName), 8);
   texStruct.set(new Uint8Array(32), 40);
   dv.setUint32(72, 0x00000500, true); // RASTER_8888
@@ -133,13 +133,17 @@ function buildMaterialChunk(texName: string): Uint8Array {
   mdv.setFloat32(24, 1.0, true);
 
   const texHeader = new Uint8Array(4);
-  new DataView(texHeader.buffer).setUint32(0, 0x00000106, true);
+  new DataView(texHeader.buffer).setUint32(0, 0x00001102, true);
+  const nameRaw = new TextEncoder().encode(texName + "\0");
+  const padLen = (4 - (nameRaw.length % 4)) % 4;
+  const paddedName = concat([nameRaw, new Uint8Array(padLen)]);
+  const emptyStr = new Uint8Array([0, 0, 0, 0]);
   const texChunk = rwChunk(
     0x06,
     concat([
       rwChunk(0x01, texHeader),
-      rwChunk(0x02, new TextEncoder().encode(texName + "\0")),
-      rwChunk(0x02, new Uint8Array([0])),
+      rwChunk(0x02, paddedName),
+      rwChunk(0x02, emptyStr),
       rwChunk(0x03, new Uint8Array(0)),
     ]),
   );
@@ -207,12 +211,34 @@ function buildSaveCdDff(texName = "savecd"): Uint8Array {
     q += 12;
   }
 
+  const indices = [
+    tris[0].a, tris[0].b, tris[0].c,
+    tris[1].a, tris[1].b, tris[1].c,
+    tris[2].a, tris[2].b, tris[2].c,
+    tris[3].a, tris[3].b, tris[3].c,
+  ];
+  const binMeshBytes = new Uint8Array(12 + 8 + indices.length * 4);
+  const bdv = new DataView(binMeshBytes.buffer);
+  bdv.setUint32(0, 0, true); // flags: triList
+  bdv.setUint32(4, 1, true); // numMeshes
+  bdv.setUint32(8, indices.length, true); // totalIndices
+  bdv.setUint32(12, indices.length, true); // mesh[0].numIndices
+  bdv.setUint32(16, 0, true); // mesh[0].matIndex
+  for (let i = 0; i < indices.length; i++) {
+    bdv.setUint32(20 + i * 4, indices[i], true);
+  }
+  const u32Zero = new Uint8Array(4);
+  const geomExtChunk = rwChunk(
+    0x03,
+    concat([rwChunk(0x50e, binMeshBytes), rwChunk(0x105, u32Zero)]),
+  );
+
   const matListStruct = new Uint8Array(8);
   const mldv = new DataView(matListStruct.buffer);
   mldv.setUint32(0, 1, true);
   mldv.setInt32(4, -1, true);
   const matListChunk = rwChunk(0x08, concat([rwChunk(0x01, matListStruct), buildMaterialChunk(texName)]));
-  const geomChunk = rwChunk(0x0f, concat([rwChunk(0x01, geomStruct), matListChunk, rwChunk(0x03, new Uint8Array(0))]));
+  const geomChunk = rwChunk(0x0f, concat([rwChunk(0x01, geomStruct), matListChunk, geomExtChunk]));
   const geomListChunk = rwChunk(0x1a, concat([rwChunk(0x01, new Uint8Array(new Uint32Array([1]).buffer)), geomChunk]));
 
   const flStruct = new Uint8Array(4 + 56);
@@ -222,7 +248,10 @@ function buildSaveCdDff(texName = "savecd"): Uint8Array {
   fdv.setFloat32(20, 1.0, true);
   fdv.setFloat32(36, 1.0, true);
   fdv.setInt32(52, -1, true);
-  const frameListChunk = rwChunk(0x0e, concat([rwChunk(0x01, flStruct), rwChunk(0x03, new Uint8Array(0))]));
+  const frameNameRaw = new TextEncoder().encode("savecd\0");
+  const framePadLen = (4 - (frameNameRaw.length % 4)) % 4;
+  const frameExt = rwChunk(0x03, rwChunk(0x0253f2fe, concat([frameNameRaw, new Uint8Array(framePadLen)])));
+  const frameListChunk = rwChunk(0x0e, concat([rwChunk(0x01, flStruct), frameExt]));
 
   const atomicStruct = new Uint8Array(16);
   const adv = new DataView(atomicStruct.buffer);
@@ -230,11 +259,61 @@ function buildSaveCdDff(texName = "savecd"): Uint8Array {
   adv.setUint32(4, 0, true);
   adv.setUint32(8, 5, true);
   adv.setUint32(12, 0, true);
-  const atomicChunk = rwChunk(0x14, concat([rwChunk(0x01, atomicStruct), rwChunk(0x03, new Uint8Array(0))]));
+  const atomicExt = rwChunk(0x03, rwChunk(0x120, u32Zero));
+  const atomicChunk = rwChunk(0x14, concat([rwChunk(0x01, atomicStruct), atomicExt]));
 
   const clumpStruct = new Uint8Array(4);
   new DataView(clumpStruct.buffer).setUint32(0, 1, true);
   return rwChunk(0x10, concat([rwChunk(0x01, clumpStruct), frameListChunk, geomListChunk, atomicChunk, rwChunk(0x03, new Uint8Array(0))]));
+}
+
+function buildSaveCdColEntry(modelName = "savecd", modelId = SAVECD_MODEL_ID): Uint8Array {
+  const bodySize = 24 + 40 + 4 + 4 + 4 + 4 + 4; // 84 bytes (bounds only, no solid geometry)
+  const out = new Uint8Array(8 + bodySize);
+  const dv = new DataView(out.buffer);
+  const enc = new TextEncoder();
+  out.set(enc.encode("COLL"), 0);
+  dv.setUint32(4, bodySize, true);
+  out.set(enc.encode(modelName).subarray(0, 22), 8);
+  dv.setUint16(30, modelId, true);
+
+  // TBounds matching savecd.dff (0.85m x 0.85m vertical quad, r = 0.425m)
+  const r = 0.425;
+  dv.setFloat32(32, Math.hypot(r, r), true);
+  dv.setFloat32(36, 0.0, true);
+  dv.setFloat32(40, 0.0, true);
+  dv.setFloat32(44, 0.0, true);
+  dv.setFloat32(48, -r, true);
+  dv.setFloat32(52, -0.02, true);
+  dv.setFloat32(56, -r, true);
+  dv.setFloat32(60, r, true);
+  dv.setFloat32(64, 0.02, true);
+  dv.setFloat32(68, r, true);
+  return out;
+}
+
+async function ensureGenericColEntry(cwd: string) {
+  const colPath = join(cwd, "data", "models", "coll", "generic.col");
+  const raw = await Deno.readFile(colPath);
+  const dv = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+  const dec = new TextDecoder();
+  const kept: Uint8Array[] = [];
+  let off = 0;
+  while (off + 8 <= raw.length) {
+    const fourcc = dec.decode(raw.subarray(off, off + 4));
+    const size = dv.getUint32(off + 4, true);
+    const total = 8 + size;
+    if (fourcc !== "COLL" || off + total > raw.length) break;
+    const nameBytes = raw.subarray(off + 8, off + 30);
+    const nul = nameBytes.indexOf(0);
+    const name = dec.decode(nul >= 0 ? nameBytes.subarray(0, nul) : nameBytes).toLowerCase();
+    if (name !== "savecd") {
+      kept.push(raw.subarray(off, off + total));
+    }
+    off += total;
+  }
+  kept.push(buildSaveCdColEntry("savecd", SAVECD_MODEL_ID));
+  await Deno.writeFile(colPath, concat(kept));
 }
 
 export async function buildSaveCdAssets(cwd: string) {
@@ -242,6 +321,7 @@ export async function buildSaveCdAssets(cwd: string) {
   await Deno.mkdir(imgDir, { recursive: true });
   await Deno.writeFile(join(imgDir, "savecd.txd"), buildSaveCdTxd("savecd"));
   await Deno.writeFile(join(imgDir, "savecd.dff"), buildSaveCdDff("savecd"));
+  await ensureGenericColEntry(cwd);
 
   const idePath = join(cwd, "data", "maps", "generic.IDE");
   let ide = await Deno.readTextFile(idePath);
