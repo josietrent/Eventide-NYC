@@ -46,6 +46,16 @@ while true
         Game.HasSaveGameFinished()
         $Intro_Passed == 1
     then
+        // Unlock Deal 3 Infernus generator on east apron
+        if and
+            $CarSalesDone >= 3
+            $CarSalesInfernusSpawned == 0
+        then
+            $CarSalesInfernusGen = CarGenerator.Create(1243.00, -112.00, 13.94, 0.0, #INFERNUS, -1, -1, False, 0, 0, 0, 10000)
+            CarGenerator.Switch($CarSalesInfernusGen, 101)
+            $CarSalesInfernusSpawned = 1
+        end
+
         // Unlock Deal 6 Stinger generator on west apron
         if and
             $CarSalesDone >= 6
