@@ -88,6 +88,10 @@ while true
                     Pickup.Remove(SavePickup)
                     SavePickup = 0
                     WaitStepAway = 1
+                    if not Player.IsWantedLevelGreater($player, 2)
+                    then
+                        Player.AlterWantedLevel($player, 0)
+                    end
                     Game.ActivateSaveMenu()
                     while not Game.HasSaveGameFinished()
                         wait 0
