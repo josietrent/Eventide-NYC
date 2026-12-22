@@ -213,6 +213,9 @@ CAR_ST	Cross-island contracts are on hold until ~y~Staunton Island~w~ is unlocke
 CAR_SH	High-end brokerage contracts will open once ~y~Shoreside Vale~w~ is unlocked.
 CS_ACQ  Vehicle acquired for Capital Autos stock!
 CS_REV  Capital Autos brokerage profit is ready to collect at the showroom desk.
+CS_WANT Capital Autos is looking for one of these.
+CS_WNST Capital Autos in Staunton is looking for one of these.
+CS_SEC  Capital Autos is now looking for armored trucks. Deliver one to the Staunton Garage.
 MARHEAL Marie's Health:
 PENT	Of all the faces I expected to see haunting Saint Mark's at this hour...
 PENT1	Said the elf lurking around an Italian Bistro.
@@ -479,12 +482,12 @@ CL1RET	Steps purged! Return to ~y~Father Ignatius~w~ at the ~y~Cathedral~w~!
 CL1OT1	Peace returns to the stone, though their ash still stains my threshold.
 CL1OT2	Those rats were ferrying cursed reliquaries out of Shoreside. Ready yourself -- we cut off their supply lines next.
 CL1FESC	The cult runners escaped north up Broadway!
-CL2_1	They did not burn everything on my steps -- half the parish vestments were swapped for false reliquaries.
-CL2_2	Two vans are circling midtown as we speak, smuggling miasma-soaked crates out to street preachers before curfew.
-CL2_3	An armored pickup follows right behind them once their patrols thin out. Take this Uzi and shatter all three before dawn.
-CL2_4	Leave nothing standing on wheels that carries their rot!
+CL2_1	They did not burn everything on my steps, thank the Gods -- half the parish vestments were swapped for false reliquaries.
+CL2_2	More interlopers are circling midtown as we speak, smuggling sap-soaked crates out to street preachers.
+CL2_3	Foes follow in their stead. Take this boomstick and shatter all three before dawn.
+CL2_4	Let nothing that carries their rot survive!
 CL2CNT	Transports:
-CL2OBJ1	Destroy both patrolling ~r~cult vans~w~ before the timer expires!
+CL2OBJ1	Destroy both patrols before the timer expires!
 CL2OBJ2	Both vans down! Intercept their heavy ~r~lead pickup~w~ near Fort Staunton!
 CL2HEAT	Lose the ~r~cops~w~ before returning to ~y~Bedford Point Cathedral~w~!
 CL2RET	All transports destroyed! Return to ~y~Father Ignatius~w~ at the ~y~Cathedral~w~!
@@ -492,6 +495,7 @@ CL2OT1	The streets smell cleaner without those rolling censers fouling Staunton'
 CL2OT2	Hold your celebratory cheers, my child. Three altars still remain lit.
 CL2OT3  We must choke their congregation at the root. Return soon and we shall succeed where others have failed!
 CL2TIM	Time ran out before you stopped the relic transports!
+CL2PRE	Too many crates reached the street preachers!
 CL3_1	Hear the fog rolling down Broadway, Zoey? Interlopers are using three cursed relic shrines across Staunton in their misguided attempts to wake the miasma.
 CL3_2	One sits in Belleville Park, one inside Liberty Campus, and the third overlooks the Aspatria waterfront.
 CL3_3	Take this Flamethrower, wipe out each congregation, and burn every cursed altar to ash before the fog chokes the island.
