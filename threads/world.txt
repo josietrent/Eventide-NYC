@@ -12,10 +12,14 @@ Alloc($PortlandRockPkg3Created, 5238)
 Alloc($PortlandRockPkg4Created, 5239)
 Alloc($PortlandRockPkg5Created, 5240)
 Alloc($PortlandBeachSpeederGen, 5241)
+Alloc($StauntonSouthBribeCreated, 5242)
+Alloc($StauntonBedfordBribeCreated, 5243)
+Alloc($StauntonDockArmourCreated, 5244)
 Alloc($TrafficHelpShown, 4997)
 Alloc($SprayBlipIND, 4994)
 Alloc($SprayBlipCOM, 4995)
 Alloc($SprayBlipRES, 4996)
+Alloc($PortlandIdahoGen, 5245)
 
 nop
 
@@ -107,6 +111,26 @@ while true
         then
             $PortlandBeachSpeederGen = CarGenerator.Create(1528.14, -375.88, 0.35, 270.0, #REEFER, -1, -1, True, 0, 0, 0, 10000)
             CarGenerator.Switch($PortlandBeachSpeederGen, 101)
+        end
+        if $PortlandIdahoGen == 0
+        then
+            $PortlandIdahoGen = CarGenerator.Create(1266.94, -617.92, 11.20, 0.0, #IDAHO, -1, -1, False, 0, 0, 0, 10000)
+            CarGenerator.Switch($PortlandIdahoGen, 101)
+        end
+        if $StauntonSouthBribeCreated == 0
+        then
+            0@ = Pickup.Create(#BRIBE, PickupType.OnStreet, -101.57, -1284.77, 25.95)
+            $StauntonSouthBribeCreated = 1
+        end
+        if $StauntonBedfordBribeCreated == 0
+        then
+            0@ = Pickup.Create(#BRIBE, PickupType.OnStreet, 76.75, -1654.29, 25.75)
+            $StauntonBedfordBribeCreated = 1
+        end
+        if $StauntonDockArmourCreated == 0
+        then
+            0@ = Pickup.Create(#BODYARMOUR, PickupType.OnStreet, -335.63, -1475.30, 4.01)
+            $StauntonDockArmourCreated = 1
         end
         if or
                 Pad.IsKeyPressed(KeyCode.Oem2)
