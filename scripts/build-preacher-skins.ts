@@ -275,6 +275,7 @@ function luma(r: number, g: number, b: number): number {
 interface ParsedGeom {
   geomChunk: RwChunk;
   matListChunk: RwChunk;
+  hdr28: Uint8Array;
   flags: number;
   prelit: Uint8Array | null;
   uvs: [number, number][];
@@ -288,10 +289,11 @@ function parseGeom(geomChunk: RwChunk): ParsedGeom {
   const st = geomChunk.children![0];
   const matListChunk = geomChunk.children!.find((c) => c.type === 0x08)!;
   const dv = new DataView(st.data.buffer, st.data.byteOffset, st.data.byteLength);
+  const hdr28 = new Uint8Array(st.data.subarray(0, 28));
   const flags = dv.getUint32(0, true);
   const numTris = dv.getUint32(4, true);
   const numVerts = dv.getUint32(8, true);
-  let p = 12;
+  let p = 28;
 
   let prelit: Uint8Array | null = null;
   if (flags & 8) {
@@ -352,6 +354,7 @@ function parseGeom(geomChunk: RwChunk): ParsedGeom {
   return {
     geomChunk,
     matListChunk,
+    hdr28,
     flags,
     prelit,
     uvs,
@@ -402,7 +405,7 @@ function writeGeom(pg: ParsedGeom) {
   const hasUvs = (pg.flags & 4) !== 0;
   const hasNorms = pg.norms.length === numVerts;
   const totalBytes =
-    12 +
+    28 +
     (hasPrelit ? numVerts * 4 : 0) +
     (hasUvs ? numVerts * 8 : 0) +
     numTris * 8 +
@@ -411,11 +414,12 @@ function writeGeom(pg: ParsedGeom) {
     (hasNorms ? numVerts * 12 : 0);
 
   const out = new Uint8Array(totalBytes);
+  out.set(pg.hdr28, 0);
   const dv = new DataView(out.buffer);
   dv.setUint32(0, pg.flags, true);
   dv.setUint32(4, numTris, true);
   dv.setUint32(8, numVerts, true);
-  let p = 12;
+  let p = 28;
 
   if (hasPrelit) {
     out.set(pg.prelit!, p);

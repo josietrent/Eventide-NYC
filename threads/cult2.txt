@@ -70,14 +70,17 @@ while true
         Streaming.HasModelLoaded(#GANG04)
         Streaming.HasModelLoaded(#CRIMINAL01)
         Streaming.HasModelLoaded(#CRIMINAL02)
-        Streaming.HasModelLoaded(#UZI)
-        Streaming.HasModelLoaded(#SHOTGUN)
-        Streaming.HasModelLoaded(83)
-        Streaming.HasModelLoaded(84)
-        Streaming.HasModelLoaded(85)
-        Streaming.HasSpecialCharacterLoaded(1)
     then
-        break
+        if and
+            Streaming.HasModelLoaded(#UZI)
+            Streaming.HasModelLoaded(#SHOTGUN)
+            Streaming.HasModelLoaded(83)
+            Streaming.HasModelLoaded(84)
+            Streaming.HasModelLoaded(85)
+            Streaming.HasSpecialCharacterLoaded(1)
+        then
+            break
+        end
     end
 end
 
