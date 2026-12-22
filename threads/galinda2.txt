@@ -809,6 +809,7 @@ $onmission = 0
 
 gosub @Galinda2_ReleaseModels
 Player.SetControl($player, True)
+Text.PrintHelp('CS_SEC')
 $OnGalindaMission = 0
 terminate_this_custom_script
 
