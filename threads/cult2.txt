@@ -53,6 +53,9 @@ Streaming.RequestModel(#CRIMINAL01)
 Streaming.RequestModel(#CRIMINAL02)
 Streaming.RequestModel(#UZI)
 Streaming.RequestModel(#SHOTGUN)
+Streaming.RequestModel(83)
+Streaming.RequestModel(84)
+Streaming.RequestModel(85)
 Streaming.LoadSpecialCharacter(1, 'MIGUEL')
 wait 300
 Streaming.LoadAllModelsNow()
@@ -69,6 +72,9 @@ while true
         Streaming.HasModelLoaded(#CRIMINAL02)
         Streaming.HasModelLoaded(#UZI)
         Streaming.HasModelLoaded(#SHOTGUN)
+        Streaming.HasModelLoaded(83)
+        Streaming.HasModelLoaded(84)
+        Streaming.HasModelLoaded(85)
         Streaming.HasSpecialCharacterLoaded(1)
     then
         break
@@ -265,6 +271,34 @@ Car.GotoCoordinates(Van2, 306.60, -1041.43, 25.00)
 $CultBlip2 = Blip.AddForCar(Van2)
 Blip.ChangeColor($CultBlip2, BlipColor.Red)
 
+// Spawn 6 Street Preachers across Staunton Island along patrol routes
+$CultPState1 = 0
+$CultPState2 = 0
+$CultPState3 = 0
+$CultPState4 = 0
+$CultPState5 = 0
+$CultPState6 = 0
+$CultPVan1Busy = 0
+$CultPVan2Busy = 0
+$CultPreacher1 = Char.Create(PedType.CivMale, 83, 34.00, -960.00, 25.12)
+Char.SetHeading($CultPreacher1, 270.0)
+Char.SetObjWaitOnFoot($CultPreacher1)
+$CultPreacher2 = Char.Create(PedType.CivFemale, 84, 180.00, -948.00, 25.12)
+Char.SetHeading($CultPreacher2, 0.0)
+Char.SetObjWaitOnFoot($CultPreacher2)
+$CultPreacher3 = Char.Create(PedType.CivFemale, 85, 185.00, -1135.00, 25.12)
+Char.SetHeading($CultPreacher3, 90.0)
+Char.SetObjWaitOnFoot($CultPreacher3)
+$CultPreacher4 = Char.Create(PedType.CivMale, 83, 299.00, -1060.00, 25.12)
+Char.SetHeading($CultPreacher4, 270.0)
+Char.SetObjWaitOnFoot($CultPreacher4)
+$CultPreacher5 = Char.Create(PedType.CivFemale, 84, 299.00, -1230.00, 25.12)
+Char.SetHeading($CultPreacher5, 270.0)
+Char.SetObjWaitOnFoot($CultPreacher5)
+$CultPreacher6 = Char.Create(PedType.CivFemale, 85, 174.00, -1255.00, 25.12)
+Char.SetHeading($CultPreacher6, 270.0)
+Char.SetObjWaitOnFoot($CultPreacher6)
+
 Hud.DisplayTimer($TIMER)
 Hud.DisplayCounterWithString($CultCounter, CounterDisplay.Number, 'CL2CNT')
 Text.Print('CL2OBJ1', 5500, 1)
@@ -306,6 +340,19 @@ while true
             Car.MarkAsNoLongerNeeded(Van1)
             Van1 = 0
         else
+            if or
+                Flags == 0
+                Flags == 2
+            then
+                if or
+                    031E:   vehicle Van1 hit_by_weapon 18
+                    031E:   vehicle Van1 hit_by_weapon 14
+                then
+                    Car.SetDrivingStyle(Van1, DrivingMode.PloughThrough)
+                    Car.SetCruiseSpeed(Van1, 24.0)
+                    Flags += 1
+                end
+            end
             if and
                 Node1 == 1
                 Car.Locate3D(Van1, 41.81, -941.43, 25.00, 14.0, 14.0, 6.0, False)
@@ -390,6 +437,19 @@ while true
             Car.MarkAsNoLongerNeeded(Van2)
             Van2 = 0
         else
+            if or
+                Flags == 0
+                Flags == 1
+            then
+                if or
+                    031E:   vehicle Van2 hit_by_weapon 18
+                    031E:   vehicle Van2 hit_by_weapon 14
+                then
+                    Car.SetDrivingStyle(Van2, DrivingMode.PloughThrough)
+                    Car.SetCruiseSpeed(Van2, 24.0)
+                    Flags += 2
+                end
+            end
             if and
                 $CultTmpHP == 1
                 Car.Locate3D(Van2, 306.60, -1041.43, 25.00, 14.0, 14.0, 6.0, False)
@@ -441,10 +501,13 @@ while true
         end
     end
 
+    gosub @Cult2_UpdatePreachers
+
     if and
         V1Dead == 1
         V2Dead == 1
     then
+        gosub @Cult2_ReleasePreachers
         break
     end
 end
@@ -771,6 +834,11 @@ Text.ClearPrints()
 Text.Print('CL2TIM', 4500, 1)
 jump @Cult2_Fail_Body
 
+:Cult2_Fail_Preachers
+Text.ClearPrints()
+Text.Print('CL2PRE', 4500, 1)
+jump @Cult2_Fail_Body
+
 :Cult2_Fail
 Text.ClearPrints()
 
@@ -866,6 +934,7 @@ then
     Car.Delete(SupportCar)
     SupportCar = 0
 end
+gosub @Cult2_DeletePreachers
 Streaming.UnloadSpecialCharacter(1)
 gosub @Cult2_ReleaseModels
 
@@ -886,4 +955,261 @@ Streaming.MarkModelAsNoLongerNeeded(#CRIMINAL01)
 Streaming.MarkModelAsNoLongerNeeded(#CRIMINAL02)
 Streaming.MarkModelAsNoLongerNeeded(#UZI)
 Streaming.MarkModelAsNoLongerNeeded(#SHOTGUN)
+Streaming.MarkModelAsNoLongerNeeded(83)
+Streaming.MarkModelAsNoLongerNeeded(84)
+Streaming.MarkModelAsNoLongerNeeded(85)
+return
+
+//----------------Preacher Encounter Helpers----------------
+:Cult2_UpdatePreachers
+0084: $CultPTmpChar = $CultPreacher1
+0084: $CultPTmpState = $CultPState1
+gosub @Cult2_TickOnePreacher
+0084: $CultPState1 = $CultPTmpState
+
+0084: $CultPTmpChar = $CultPreacher2
+0084: $CultPTmpState = $CultPState2
+gosub @Cult2_TickOnePreacher
+0084: $CultPState2 = $CultPTmpState
+
+0084: $CultPTmpChar = $CultPreacher3
+0084: $CultPTmpState = $CultPState3
+gosub @Cult2_TickOnePreacher
+0084: $CultPState3 = $CultPTmpState
+
+0084: $CultPTmpChar = $CultPreacher4
+0084: $CultPTmpState = $CultPState4
+gosub @Cult2_TickOnePreacher
+0084: $CultPState4 = $CultPTmpState
+
+0084: $CultPTmpChar = $CultPreacher5
+0084: $CultPTmpState = $CultPState5
+gosub @Cult2_TickOnePreacher
+0084: $CultPState5 = $CultPTmpState
+
+0084: $CultPTmpChar = $CultPreacher6
+0084: $CultPTmpState = $CultPState6
+gosub @Cult2_TickOnePreacher
+0084: $CultPState6 = $CultPTmpState
+return
+
+:Cult2_TickOnePreacher
+if $CultPTmpChar == 0
+then
+    return
+end
+if not Char.IsStillAlive($CultPTmpChar)
+then
+    if or
+        $CultPTmpState == 1
+        $CultPTmpState == 2
+    then
+        if and
+            V1Dead == 0
+            not Van1 == 0
+        then
+            Car.SetCruiseSpeed(Van1, 18.0)
+        end
+        $CultPVan1Busy = 0
+    end
+    if or
+        $CultPTmpState == 11
+        $CultPTmpState == 12
+    then
+        if and
+            V2Dead == 0
+            not Van2 == 0
+        then
+            Car.SetCruiseSpeed(Van2, 18.0)
+        end
+        $CultPVan2Busy = 0
+    end
+    $CultPTmpState = 3
+    return
+end
+
+if $CultPTmpState == 0
+then
+    if and
+        V1Dead == 0
+        $CultPVan1Busy == 0
+        not Van1 == 0
+    then
+        if Char.LocateAnyMeansCar2D($CultPTmpChar, Van1, 18.0, 18.0, False)
+        then
+            Car.SetCruiseSpeed(Van1, 0.0)
+            Car.GetCoordinates(Van1, $CultX, $CultY, $CultZ)
+            Char.SetObjRunToCoord($CultPTmpChar, $CultX, $CultY)
+            $CultPTmpState = 1
+            $CultPVan1Busy = 1
+            return
+        end
+    end
+    if and
+        V2Dead == 0
+        $CultPVan2Busy == 0
+        not Van2 == 0
+    then
+        if Char.LocateAnyMeansCar2D($CultPTmpChar, Van2, 18.0, 18.0, False)
+        then
+            Car.SetCruiseSpeed(Van2, 0.0)
+            Car.GetCoordinates(Van2, $CultX, $CultY, $CultZ)
+            Char.SetObjRunToCoord($CultPTmpChar, $CultX, $CultY)
+            $CultPTmpState = 11
+            $CultPVan2Busy = 1
+            return
+        end
+    end
+    return
+end
+
+if $CultPTmpState == 1
+then
+    if or
+        V1Dead == 1
+        Van1 == 0
+    then
+        Char.SetObjWaitOnFoot($CultPTmpChar)
+        $CultPTmpState = 0
+        $CultPVan1Busy = 0
+        return
+    end
+    if Char.LocateAnyMeansCar2D($CultPTmpChar, Van1, 4.2, 4.2, False)
+    then
+        Char.SetObjWaitOnFoot($CultPTmpChar)
+        0673: play_animation on actor $CultPTmpChar animgroup 0 anim 57 blendfactor 4.0
+        TIMERB = 0
+        $CultPTmpState = 2
+    end
+    return
+end
+
+if $CultPTmpState == 11
+then
+    if or
+        V2Dead == 1
+        Van2 == 0
+    then
+        Char.SetObjWaitOnFoot($CultPTmpChar)
+        $CultPTmpState = 0
+        $CultPVan2Busy = 0
+        return
+    end
+    if Char.LocateAnyMeansCar2D($CultPTmpChar, Van2, 4.2, 4.2, False)
+    then
+        Char.SetObjWaitOnFoot($CultPTmpChar)
+        0673: play_animation on actor $CultPTmpChar animgroup 0 anim 57 blendfactor 4.0
+        TIMERB = 0
+        $CultPTmpState = 12
+    end
+    return
+end
+
+if $CultPTmpState == 2
+then
+    if TIMERB >= 1200
+    then
+        $CultCounter -= 1
+        $CultPTmpState = 3
+        $CultPVan1Busy = 0
+        if and
+            V1Dead == 0
+            not Van1 == 0
+        then
+            Car.SetCruiseSpeed(Van1, 18.0)
+        end
+        if $CultCounter <= 0
+        then
+            jump @Cult2_Fail_Preachers
+        end
+    end
+    return
+end
+
+if $CultPTmpState == 12
+then
+    if TIMERB >= 1200
+    then
+        $CultCounter -= 1
+        $CultPTmpState = 3
+        $CultPVan2Busy = 0
+        if and
+            V2Dead == 0
+            not Van2 == 0
+        then
+            Car.SetCruiseSpeed(Van2, 18.0)
+        end
+        if $CultCounter <= 0
+        then
+            jump @Cult2_Fail_Preachers
+        end
+    end
+    return
+end
+return
+
+:Cult2_ReleasePreachers
+if not $CultPreacher1 == 0
+then
+    Char.MarkAsNoLongerNeeded($CultPreacher1)
+    $CultPreacher1 = 0
+end
+if not $CultPreacher2 == 0
+then
+    Char.MarkAsNoLongerNeeded($CultPreacher2)
+    $CultPreacher2 = 0
+end
+if not $CultPreacher3 == 0
+then
+    Char.MarkAsNoLongerNeeded($CultPreacher3)
+    $CultPreacher3 = 0
+end
+if not $CultPreacher4 == 0
+then
+    Char.MarkAsNoLongerNeeded($CultPreacher4)
+    $CultPreacher4 = 0
+end
+if not $CultPreacher5 == 0
+then
+    Char.MarkAsNoLongerNeeded($CultPreacher5)
+    $CultPreacher5 = 0
+end
+if not $CultPreacher6 == 0
+then
+    Char.MarkAsNoLongerNeeded($CultPreacher6)
+    $CultPreacher6 = 0
+end
+return
+
+:Cult2_DeletePreachers
+if not $CultPreacher1 == 0
+then
+    Char.Delete($CultPreacher1)
+    $CultPreacher1 = 0
+end
+if not $CultPreacher2 == 0
+then
+    Char.Delete($CultPreacher2)
+    $CultPreacher2 = 0
+end
+if not $CultPreacher3 == 0
+then
+    Char.Delete($CultPreacher3)
+    $CultPreacher3 = 0
+end
+if not $CultPreacher4 == 0
+then
+    Char.Delete($CultPreacher4)
+    $CultPreacher4 = 0
+end
+if not $CultPreacher5 == 0
+then
+    Char.Delete($CultPreacher5)
+    $CultPreacher5 = 0
+end
+if not $CultPreacher6 == 0
+then
+    Char.Delete($CultPreacher6)
+    $CultPreacher6 = 0
+end
 return
