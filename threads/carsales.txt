@@ -3,6 +3,8 @@
 {$USE bitwise}
 {$INCLUDE ../utils/globals.txt}
 
+Alloc($GalindaMissionDone, 4908)
+
 nop
 
 script_name 'CARSALE'
@@ -14,15 +16,16 @@ int PlayerCar = 0
 int CarHP = 0
 int Payout = 0
 int BitFlag = 0
-int CurHour = 0
-int CurMin = 0
 int CurDay = 0
 int WaitMsgCool = 0
 int $CarSalesLastPaidDay = 0
 int $YdImportMask = 0
 int YdSphere = 0
+int YdBlip = 0
 int YdMsgCool = 0
 int IntakeMsgCool = 0
+int LastWantedCar = 0
+int SecPending = 0
 
 while not Player.IsPlaying($player)
     wait 0
@@ -34,6 +37,13 @@ while true
         not Camera.GetFadingStatus()
         Game.HasSaveGameFinished()
     then
+        if and
+            $CarSalesDone < 10
+            not $CarDealerBlip == 0
+        then
+            Blip.Remove($CarDealerBlip)
+            $CarDealerBlip = Blip.AddSpriteForCoord(1233.78, -129.02, 15.05, RadarSprite.Tony)
+        end
         break
     end
 end
@@ -96,13 +106,13 @@ while true
 
                 if Pickup.HasBeenCollected(AssetPickup)
                 then
-                    Clock.GetTimeOfDay(CurHour, CurMin)
+                    Clock.GetTimeOfDay(CarHP, BitFlag)
                     // Read current in-game day counter (0x8F2BB8 in GTA III v1.0)
                     Memory.Read(0x8F2BB8, 4, CurDay, False)
                     CurDay += 1 // 1-based so day 0 still pays on first 18:00 visit
 
                     if and
-                        CurHour == 18
+                        CarHP == 18
                         not $CarSalesLastPaidDay == CurDay
                     then
                         $CarSalesLastPaidDay = CurDay
@@ -253,33 +263,101 @@ while true
             end
         end
         // =================================================================
-        // STAUNTON IMPORT/EXPORT BAY ($garage_yd3) while $BarrierCOM == 1
+        // WANTED-CAR HELP PROMPT & STAUNTON GARAGE BLIP
         // =================================================================
         if and
             $onmission == 0
             $OnCarSales == 0
-            $BarrierCOM == 1
-            Streaming.IsCollisionInMemory(LevelName.Commercial)
+            Player.IsInAnyCar($player)
         then
-            if YdSphere == 0
+            Player.StoreCarIsInNoSave($player, PlayerCar)
+            Payout = 0
+            if Streaming.IsCollisionInMemory(LevelName.Commercial)
             then
-                YdSphere = Sphere.Create(260.00, -798.50, 27.95, 3.0)
+                gosub @CheckIfYdWanted
             end
-
-            if Player.LocateOnFoot3D($player, 260.00, -798.50, 27.95, 3.2, 3.2, 2.5, False)
+            if Payout > 0
             then
-                if YdMsgCool == 0
+                if YdBlip == 0
                 then
-                    Text.PrintHelp('CS_BAY')
-                    YdMsgCool = 1
+                    YdBlip = Blip.AddForCoord(260.00, -798.50, 27.95)
+                    Blip.ChangeColor(YdBlip, BlipColor.Yellow)
+                    Blip.ChangeDisplay(YdBlip, BlipDisplay.BlipOnly)
+                end
+                if not PlayerCar == LastWantedCar
+                then
+                    Text.PrintHelp('CS_WNST')
+                    LastWantedCar = PlayerCar
                 end
             else
-                if Player.LocateInCar3D($player, 260.00, -798.50, 27.95, 3.2, 3.2, 2.5, False)
+                if not YdBlip == 0
                 then
-                    Player.StoreCarIsInNoSave($player, PlayerCar)
-                    gosub @CheckYdImportSale
+                    Blip.Remove(YdBlip)
+                    YdBlip = 0
+                end
+                if not PlayerCar == LastWantedCar
+                then
+                    gosub @CheckIfWantedCar
+                end
+            end
+        else
+            LastWantedCar = 0
+            if not YdBlip == 0
+            then
+                Blip.Remove(YdBlip)
+                YdBlip = 0
+            end
+        end
+
+        // =================================================================
+        // STAUNTON IMPORT/EXPORT BAY ($garage_yd3) while $BarrierCOM == 1
+        // or while Securicar delivery is still pending after Galinda2
+        // =================================================================
+        SecPending = 0
+        if $GalindaMissionDone >= 2
+        then
+            CurDay = $YdImportMask
+            CurDay &= 16384
+            if CurDay == 0
+            then
+                SecPending = 1
+            end
+        end
+        if and
+            $onmission == 0
+            $OnCarSales == 0
+            Streaming.IsCollisionInMemory(LevelName.Commercial)
+        then
+            if or
+                $BarrierCOM == 1
+                SecPending == 1
+            then
+                if YdSphere == 0
+                then
+                    YdSphere = Sphere.Create(260.00, -798.50, 27.95, 3.0)
+                end
+
+                if Player.LocateOnFoot3D($player, 260.00, -798.50, 27.95, 3.2, 3.2, 2.5, False)
+                then
+                    if YdMsgCool == 0
+                    then
+                        Text.PrintHelp('CS_BAY')
+                        YdMsgCool = 1
+                    end
                 else
-                    YdMsgCool = 0
+                    if Player.LocateInCar3D($player, 260.00, -798.50, 27.95, 3.2, 3.2, 2.5, False)
+                    then
+                        Player.StoreCarIsInNoSave($player, PlayerCar)
+                        gosub @CheckYdImportSale
+                    else
+                        YdMsgCool = 0
+                    end
+                end
+            else
+                if not YdSphere == 0
+                then
+                    Sphere.Remove(YdSphere)
+                    YdSphere = 0
                 end
             end
         else
@@ -288,6 +366,12 @@ while true
                 Sphere.Remove(YdSphere)
                 YdSphere = 0
             end
+        end
+    else
+        if not YdBlip == 0
+        then
+            Blip.Remove(YdBlip)
+            YdBlip = 0
         end
     end
 end
@@ -400,7 +484,7 @@ then
     while Camera.GetFadingStatus()
         wait 0
     end
-    Char.WarpFromCarToCoord($player, 1233.78, -124.00, 13.94)
+    Char.WarpFromCarToCoord($scplayer, 1232.91, -120.97, 13.94)
     Car.Delete(PlayerCar)
     Camera.DoFade(1000, Fade.In)
     while Camera.GetFadingStatus()
@@ -492,6 +576,13 @@ then
     Payout = 3000
     BitFlag = 8192
 end
+if and
+    $GalindaMissionDone >= 2
+    Car.IsModel(PlayerCar, #SECURICA)
+then
+    Payout = 4500
+    BitFlag = 16384
+end
 
 if Payout == 0
 then
@@ -537,12 +628,17 @@ then
     Text.PrintHelp('CS_ACQ')
     Text.PrintWithNumberBig('MISPASS', Payout, 3000, 1)
     YdMsgCool = 0
+    if not YdBlip == 0
+    then
+        Blip.Remove(YdBlip)
+        YdBlip = 0
+    end
 
     Camera.DoFade(1000, Fade.Out)
     while Camera.GetFadingStatus()
         wait 0
     end
-    Char.WarpFromCarToCoord($player, 260.78, -791.25, 27.95)
+    Char.WarpFromCarToCoord($scplayer, 260.78, -791.25, 27.95)
     Car.Delete(PlayerCar)
     Camera.DoFade(1000, Fade.In)
     while Camera.GetFadingStatus()
@@ -554,5 +650,152 @@ else
         Text.PrintNow('CS_FIX', 3000, 1)
         YdMsgCool = 1
     end
+end
+return
+
+// =========================================================================
+// CHECK IF CURRENT PLAYER CAR IS WANTED BY STAUNTON IMPORT/EXPORT GARAGE
+// =========================================================================
+:CheckIfYdWanted
+Payout = 0
+BitFlag = 0
+SecPending = 0
+if $GalindaMissionDone >= 2
+then
+    CurDay = $YdImportMask
+    CurDay &= 16384
+    if CurDay == 0
+    then
+        SecPending = 1
+    end
+end
+if or
+    $BarrierCOM == 1
+    SecPending == 1
+then
+    if Car.IsModel(PlayerCar, #ESPERANT)
+    then
+        BitFlag = 1
+    end
+    if Car.IsModel(PlayerCar, #LANDSTAL)
+    then
+        BitFlag = 2
+    end
+    if Car.IsModel(PlayerCar, #KURUMA)
+    then
+        BitFlag = 4
+    end
+    if Car.IsModel(PlayerCar, #PEREN)
+    then
+        BitFlag = 8
+    end
+    if Car.IsModel(PlayerCar, #STALLION)
+    then
+        BitFlag = 16
+    end
+    if Car.IsModel(PlayerCar, #IDAHO)
+    then
+        BitFlag = 32
+    end
+    if Car.IsModel(PlayerCar, #SENTINEL)
+    then
+        BitFlag = 64
+    end
+    if Car.IsModel(PlayerCar, #MANANA)
+    then
+        BitFlag = 128
+    end
+    if Car.IsModel(PlayerCar, #BLISTA)
+    then
+        BitFlag = 256
+    end
+    if Car.IsModel(PlayerCar, #MOONBEAM)
+    then
+        BitFlag = 512
+    end
+    if Car.IsModel(PlayerCar, #TAXI)
+    then
+        BitFlag = 1024
+    end
+    if Car.IsModel(PlayerCar, #STINGER)
+    then
+        BitFlag = 2048
+    end
+    if Car.IsModel(PlayerCar, #CHEETAH)
+    then
+        BitFlag = 4096
+    end
+    if Car.IsModel(PlayerCar, #BANSHEE)
+    then
+        BitFlag = 8192
+    end
+    if and
+        $GalindaMissionDone >= 2
+        Car.IsModel(PlayerCar, #SECURICA)
+    then
+        BitFlag = 16384
+    end
+    if BitFlag > 0
+    then
+        CurDay = $YdImportMask
+        CurDay &= BitFlag
+        if CurDay == 0
+        then
+            Payout = 1
+        end
+    end
+end
+return
+
+// =========================================================================
+// CHECK IF CURRENT PLAYER CAR IS WANTED BY PORTLAND CAPITAL AUTOS
+// =========================================================================
+:CheckIfWantedCar
+Payout = 0
+BitFlag = 0
+
+// Portland Intake Bay (when active)
+if and
+    $CarSalesDone >= 3
+    $CarSalesDone < 10
+    $BarrierIND == 0
+then
+    SecPending = 0
+    if and
+        $CarSalesDone >= 8
+        $BarrierCOM == 1
+    then
+        SecPending = 1
+    end
+    if SecPending == 0
+    then
+        if or
+            Car.IsModel(PlayerCar, #STALLION)
+            Car.IsModel(PlayerCar, #KURUMA)
+            Car.IsModel(PlayerCar, #IDAHO)
+            Car.IsModel(PlayerCar, #BFINJECT)
+            Car.IsModel(PlayerCar, #YAKUZA)
+            Car.IsModel(PlayerCar, #STINGER)
+            Car.IsModel(PlayerCar, #CHEETAH)
+        then
+            Payout = 1
+        end
+        if $BarrierCOM == 0
+        then
+            if or
+                Car.IsModel(PlayerCar, #LANDSTAL)
+                Car.IsModel(PlayerCar, #YARDIE)
+                Car.IsModel(PlayerCar, #COLUMB)
+            then
+                Payout = 1
+            end
+        end
+    end
+end
+
+if Payout > 0
+then
+    Text.PrintHelp('CS_WANT')
+    LastWantedCar = PlayerCar
 end
 return
