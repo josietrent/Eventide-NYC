@@ -705,7 +705,7 @@ then
     Sphere.Remove(SafehouseSphere)
     SafehouseSphere = 0
 end
-$SafeBlip = Blip.AddSpriteForContactPoint(1454.08, -173.18, 55.77, RadarSprite.Savehouse)
+$SafeBlip = Blip.AddSpriteForCoord(1454.08, -173.18, 55.77, RadarSprite.Savehouse)
 Hud.SwitchWidescreen(False)
 wait 500
 Camera.RestoreJumpcut()
@@ -722,7 +722,7 @@ wait 3000
 Player.SetControl($player, True)
 Player.SetNeverGetsTired($player, True)
 wait 2000
-$CarDealerBlip = Blip.AddSpriteForContactPoint(1233.78, -129.02, 15.05, RadarSprite.Tony)
+$CarDealerBlip = Blip.AddSpriteForCoord(1233.78, -129.02, 15.05, RadarSprite.Tony)
 Text.Print('TOMMY', 5000, 1)
 wait 4000
 Text.PrintHelp('POLEH')
