@@ -28,6 +28,7 @@ import { buildIgnatiusSkin } from "./build-ignatius-skin.ts";
 import { buildPentorSkin } from "./build-pentor-skin.ts";
 import { buildReinhardtSkin } from "./build-reinhardt-skin.ts";
 import { buildMarieSkin } from "./build-marie-skin.ts";
+import { buildPreacherSkins } from "./build-preacher-skins.ts";
 import { buildSpeedSigns } from "./build-speed-signs.ts";
 import { buildCharredChinatown } from "./build-charred-chinatown.ts";
 import { buildIndustColFixes } from "./build-indust-col-fixes.ts";
@@ -2047,6 +2048,36 @@ if (shouldRun(20, "models")) {
     await saveHash(marieDffOut, marieHash);
     say.pass(
       `Built Marie (misty.dff ${dffBytes}B, h=${height.toFixed(2)}m, misty128.png, pros_xmisty.png)`,
+    );
+  }
+
+  const preacherGenScript = join(cwd, "scripts", "build-preacher-skins.ts");
+  const preacherOutputs = [
+    join(modelsImgDir, "priest.dff"),
+    join(modelsSrcRoot, "priest", "priest128.png"),
+    join(modelsSrcRoot, "priest", "priest256.png"),
+    join(modelsImgDir, "nun1.dff"),
+    join(modelsSrcRoot, "nun1", "nun1_128.png"),
+    join(modelsSrcRoot, "nun1", "nun1_256.png"),
+    join(modelsImgDir, "nun2.dff"),
+    join(modelsSrcRoot, "nun2", "nun2_128.png"),
+    join(modelsSrcRoot, "nun2", "nun2_256.png"),
+  ];
+  const preacherHash = await sha256(await Deno.readFile(preacherGenScript));
+  if (
+    forceArg ||
+    !(await allExist(preacherOutputs)) ||
+    hashCache[preacherOutputs[0]] !== preacherHash
+  ) {
+    if (!step20HeadingPrinted) {
+      say.heading("Step 20 (models): Building & packaging model overrides...");
+      step20HeadingPrinted = true;
+    }
+    const { priestDffBytes, nun1DffBytes, nun2DffBytes } =
+      await buildPreacherSkins(cwd);
+    await saveHash(preacherOutputs[0], preacherHash);
+    say.pass(
+      `Built Preachers (priest.dff ${priestDffBytes}B, nun1.dff ${nun1DffBytes}B, nun2.dff ${nun2DffBytes}B)`,
     );
   }
 
