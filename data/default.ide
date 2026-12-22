@@ -216,9 +216,9 @@ peds
 80, stud_wom, stud_wom, CIVFEMALE, STAT_GEEK_GIRL, woman, 7
 81, cas_man, cas_man, CIVMALE, STAT_SENSIBLE_GUY, man, 29
 82, cas_wom, cas_wom, CIVFEMALE, STAT_STREET_GIRL, woman, 3
-#83, busker1, busker1, CIVMALE, STAT_BUSKER, man, 0
-#84, busker2, busker2, CIVMALE, STAT_BUSKER, man, 0
-#85, busker3, busker3, CIVMALE, STAT_BUSKER, man, 0
+83, priest, priest, CIVMALE, STAT_SENSIBLE_GUY, man, 7f
+84, nun1, nun1, CIVFEMALE, STAT_SENSIBLE_GIRL, woman, 7
+85, nun2, nun2, CIVFEMALE, STAT_SENSIBLE_GIRL, woman, 7
 #86, busker4, busker4, CIVMALE, STAT_BUSKER, man, 0
 # all the way up to 89
 end
