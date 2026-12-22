@@ -62,7 +62,7 @@ while true
     then
         if SaveBlip == 0
         then
-            SaveBlip = Blip.AddSpriteForContactPoint(RED_SAVE_X, RED_SAVE_Y, RED_SAVE_Z, RadarSprite.Savehouse)
+            SaveBlip = Blip.AddSpriteForCoord(RED_SAVE_X, RED_SAVE_Y, RED_SAVE_Z, RadarSprite.Savehouse)
         end
 
         if SavePickup == 0

@@ -7,6 +7,7 @@ nop
 script_name 'SaveST'
 
 int SavePickupST = 0
+int OldSaveObjST = 0
 float SaveHeadingST = 0.0
 
 while not Player.IsPlaying($player)
@@ -47,7 +48,7 @@ while true
     then
         if $SafeBlip == 0
         then
-            $SafeBlip = Blip.AddSpriteForContactPoint(1454.08, -173.18, 55.77, RadarSprite.Savehouse)
+            $SafeBlip = Blip.AddSpriteForCoord(1454.08, -173.18, 55.77, RadarSprite.Savehouse)
         end
     else
         if not $SafeBlip == 0
@@ -65,7 +66,7 @@ while true
     then
         if $SafeBlipST == 0
         then
-            $SafeBlipST = Blip.AddSpriteForContactPoint(513.55, -627.24, 16.66, RadarSprite.Savehouse)
+            $SafeBlipST = Blip.AddSpriteForCoord(513.55, -627.24, 16.66, RadarSprite.Savehouse)
         end
     else
         if not $SafeBlipST == 0
@@ -93,6 +94,14 @@ while true
 
     if SavePickupST == 0
     then
+        while true
+            OldSaveObjST = World.GetClosestObjectOfType(513.55, -627.24, 16.66, 3.0, 3264)
+            if OldSaveObjST == -1
+            then
+                break
+            end
+            Object.Delete(OldSaveObjST)
+        end
         Streaming.RequestModel(3264)
         if Streaming.HasModelLoaded(3264)
         then
