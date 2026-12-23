@@ -1575,7 +1575,16 @@ void ApplyAIDriverTaming(void *veh, uint32_t nowMs) {
   }
 
   float &maxSpeed = FieldAt<float>(veh, OFF_VEH_AUTOPILOT_MAX_TRAFFIC_SPEED);
-  maxSpeed = static_cast<float>(targetCruise);
+  const float targetMax = static_cast<float>(targetCruise);
+  if (maxSpeed > targetMax) {
+    maxSpeed = targetMax;
+  }
+
+  auto shouldStop = reinterpret_cast<ShouldCarStopForLightFn>(
+      ADDR_SHOULD_CAR_STOP_FOR_LIGHT);
+  if (shouldStop(veh)) {
+    maxSpeed = 0.0f;
+  }
 
   // Prevent blind lane changes into the player and rear-end collisions on
   // multi-lane arterials/highways by checking the player's relative position.
@@ -1653,8 +1662,6 @@ void ApplyAIDriverTaming(void *veh, uint32_t nowMs) {
   // Stop drivers from snapping into reverse while waiting at red traffic lights
   uint8_t &tempAct = FieldAt<uint8_t>(veh, OFF_VEH_AUTOPILOT_TEMP_ACTION);
   if (tempAct == TEMPACT_REVERSE) {
-    auto shouldStop = reinterpret_cast<ShouldCarStopForLightFn>(
-        ADDR_SHOULD_CAR_STOP_FOR_LIGHT);
     if (shouldStop(veh)) {
       tempAct = TEMPACT_WAIT;
       FieldAt<uint32_t>(veh, OFF_VEH_AUTOPILOT_TIME_TEMP_ACTION) = nowMs + 250;
