@@ -36,6 +36,7 @@ int TunnelPlugObj = 0
 int TunnelPlugHelpShown = 0
 int TunnelPlugDisabled = 0
 int CallahanTestUnlock = 0
+int WeatherReleasedCOM = 0
 float PlayerX = 0.0
 float PlayerY = 0.0
 float PlayerZ = 0.0
@@ -86,6 +87,14 @@ while true
             not Camera.GetFadingStatus()
             Game.HasSaveGameFinished()
         then
+        if and
+            $BarrierIND == 0
+            $onmission == 0
+            WeatherReleasedCOM == 0
+        then
+            Weather.Release()
+            WeatherReleasedCOM = 1
+        end
         if $PortlandRockPkgCreated == 0
         then
             Game.CreateCollectable(925.19, -1252.31, 10.85)
