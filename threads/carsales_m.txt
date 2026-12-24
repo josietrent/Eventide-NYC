@@ -42,7 +42,7 @@ then
             case 3 // Deal 4: Rolling Mafia Repo -> Showroom
                 Passed = RunRollingRepo(#MAFIA, 1274.50, -954.00, 13.93, 180.0, 4, 3500, 1000)
             case 4 // Deal 5: Stinger -> Newport Condo
-                Passed = RunSingleStageDeal(#STINGER, 1222.00, -112.00, 13.94, 0.0, 513.55, -627.24, 15.60, 5, 4500, 1250, 0)
+                Passed = RunSingleStageDeal(#STINGER, 1222.00, -112.00, 13.94, 0.0, 481.91, -734.38, 15.00, 5, 4500, 1250, 0)
             case 5 // Deal 6: Yakuza Repo (2 guards) -> Showroom
                 Passed = RunSingleStageDeal(#YAKUZA, -100.00, -90.00, 15.13, 180.0, 1233.00, -112.00, 13.94, 6, 5500, 1500, 3)
             case 6 // Deal 7: Cheetah Staunton Test Drive -> Belleville -> Torrington -> Showroom
@@ -160,13 +160,15 @@ function RunSingleStageDeal(Model: int, CarX: float, CarY: float, CarZ: float, H
         case 10
             Text.PrintNow('CS_M10', 5000, 1)
     end
-    // Reuse Prompt (no longer needed after text print) to hold the Mode 2 guard handle
+    // Reuse Prompt (no longer needed after text print) to hold the Mode 2 guard handle,
+    // and Heading (0.0 = waiting, 1.0 = aggroed) to avoid re-issuing KillPlayerAnyMeans every frame.
     if Mode == 2
     then
         Prompt = Stage
     else
         Prompt = 0
     end
+    Heading = 0.0
     Stage = 0
 
     BlipH = Blip.AddForCar(CarH)
@@ -205,13 +207,31 @@ function RunSingleStageDeal(Model: int, CarX: float, CarY: float, CarZ: float, H
 
         if Stage == 0
         then
+            if and
+                not Prompt == 0
+                Heading == 0.0
+            then
+                if not Char.IsDead(Prompt)
+                then
+                    Char.GetHealth(Prompt, Stage)
+                    if Stage < 100
+                    then
+                        Char.SetObjKillPlayerAnyMeans(Prompt, $player)
+                        Heading = 1.0
+                    end
+                    Stage = 0
+                end
+            end
             if Player.IsInCar($player, CarH)
             then
-                if not Prompt == 0
+                if and
+                    not Prompt == 0
+                    Heading == 0.0
                 then
                     if not Char.IsDead(Prompt)
                     then
                         Char.SetObjKillPlayerAnyMeans(Prompt, $player)
+                        Heading = 1.0
                     end
                 end
                 if Mode == 4
@@ -297,6 +317,8 @@ function RunTestDrive(Model: int, Cp1X: float, Cp1Y: float, Cp1Z: float, Cp2X: f
     if Prompt == 3
     then
         Text.PrintNow('CS_TST', 5000, 1)
+        $TIMER = 60000
+        Hud.DisplayTimer($TIMER)
     else
         Text.PrintNow('CS_M7', 5000, 1)
     end
@@ -308,6 +330,10 @@ function RunTestDrive(Model: int, Cp1X: float, Cp1Y: float, Cp1Z: float, Cp2X: f
             Car.IsDead(CarH)
             Char.IsDead(Buyer)
         then
+            if Prompt == 3
+            then
+                Hud.ClearTimer($TIMER)
+            end
             Text.PrintBig('MISFAIL', 4000, 1)
             if not BlipH == 0
             then
@@ -342,8 +368,18 @@ function RunTestDrive(Model: int, Cp1X: float, Cp1Y: float, Cp1Z: float, Cp2X: f
         end
 
         Car.GetHealth(CarH, HP)
+        if and
+            Prompt == 3
+            $TIMER <= 0
+        then
+            HP = 0
+        end
         if HP < 400
         then
+            if Prompt == 3
+            then
+                Hud.ClearTimer($TIMER)
+            end
             if Char.IsInCar(Buyer, CarH)
             then
                 Char.SetObjLeaveCar(Buyer, CarH)
@@ -390,6 +426,43 @@ function RunTestDrive(Model: int, Cp1X: float, Cp1Y: float, Cp1Z: float, Cp2X: f
         then
             Sphere.Remove(SphereH)
             Blip.Remove(BlipH)
+            if Prompt == 3
+            then
+                BlipH = Blip.AddForCoord(975.41, -600.96, 14.48)
+                SphereH = Sphere.Create(975.41, -600.96, 14.48, 3.5)
+                Stage = 10
+            else
+                BlipH = Blip.AddForCoord(1233.00, -112.00, 13.94)
+                SphereH = Sphere.Create(1233.00, -112.00, 13.94, 3.0)
+                Stage = 3
+            end
+        end
+        if and
+            Stage == 10
+            Player.LocateInCar3D($player, 975.41, -600.96, 14.48, 4.0, 4.0, 3.0, False)
+        then
+            Sphere.Remove(SphereH)
+            Blip.Remove(BlipH)
+            BlipH = Blip.AddForCoord(1051.46, -837.90, 14.48)
+            SphereH = Sphere.Create(1051.46, -837.90, 14.48, 3.5)
+            Stage = 11
+        end
+        if and
+            Stage == 11
+            Player.LocateInCar3D($player, 1051.46, -837.90, 14.48, 4.0, 4.0, 3.0, False)
+        then
+            Sphere.Remove(SphereH)
+            Blip.Remove(BlipH)
+            BlipH = Blip.AddForCoord(1373.47, -415.32, 49.58)
+            SphereH = Sphere.Create(1373.47, -415.32, 49.58, 3.5)
+            Stage = 12
+        end
+        if and
+            Stage == 12
+            Player.LocateInCar3D($player, 1373.47, -415.32, 49.58, 4.0, 4.0, 3.0, False)
+        then
+            Sphere.Remove(SphereH)
+            Blip.Remove(BlipH)
             BlipH = Blip.AddForCoord(1233.00, -112.00, 13.94)
             SphereH = Sphere.Create(1233.00, -112.00, 13.94, 3.0)
             Stage = 3
@@ -399,6 +472,10 @@ function RunTestDrive(Model: int, Cp1X: float, Cp1Y: float, Cp1Z: float, Cp2X: f
             Player.LocateInCar3D($player, 1233.00, -112.00, 13.94, 3.5, 3.5, 3.0, False)
             Car.IsStopped(CarH)
         then
+            if Prompt == 3
+            then
+                Hud.ClearTimer($TIMER)
+            end
             if HP >= 900
             then
                 BasePay += BonusPay
@@ -488,13 +565,31 @@ function RunRollingRepo(Model: int, CarX: float, CarY: float, CarZ: float, Headi
         end
         if Stage == 0
         then
+            if and
+                not Prompt == 0
+                Heading == 0.0
+            then
+                if not Char.IsDead(Prompt)
+                then
+                    Char.GetHealth(Prompt, Stage)
+                    if Stage < 100
+                    then
+                        Char.SetObjKillPlayerAnyMeans(Prompt, $player)
+                        Heading = 1.0
+                    end
+                    Stage = 0
+                end
+            end
             if Player.IsInCar($player, CarH)
             then
-                if not Prompt == 0
+                if and
+                    not Prompt == 0
+                    Heading == 0.0
                 then
                     if not Char.IsDead(Prompt)
                     then
                         Char.SetObjKillPlayerAnyMeans(Prompt, $player)
+                        Heading = 1.0
                     end
                 end
                 Blip.Remove(BlipH)

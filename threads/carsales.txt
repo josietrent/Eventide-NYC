@@ -4,6 +4,7 @@
 {$INCLUDE ../utils/globals.txt}
 
 Alloc($GalindaMissionDone, 4908)
+Alloc($garage_yd3, 73)
 
 nop
 
@@ -26,6 +27,7 @@ int YdMsgCool = 0
 int IntakeMsgCool = 0
 int LastWantedCar = 0
 int SecPending = 0
+int YdDoorOpen = 0
 
 while not Player.IsPlaying($player)
     wait 0
@@ -337,6 +339,34 @@ while true
                     YdSphere = Sphere.Create(260.00, -798.50, 27.95, 3.0)
                 end
 
+                if and
+                    Player.IsInAnyCar($player)
+                    Player.LocateInCar3D($player, 260.00, -792.00, 27.95, 8.0, 10.0, 4.0, False)
+                then
+                    Player.StoreCarIsInNoSave($player, PlayerCar)
+                    gosub @CheckIfYdWanted
+                    if Payout > 0
+                    then
+                        if YdDoorOpen == 0
+                        then
+                            Garage.Open($garage_yd3)
+                            YdDoorOpen = 1
+                        end
+                    else
+                        if YdDoorOpen == 1
+                        then
+                            Garage.Close($garage_yd3)
+                            YdDoorOpen = 0
+                        end
+                    end
+                else
+                    if YdDoorOpen == 1
+                    then
+                        Garage.Close($garage_yd3)
+                        YdDoorOpen = 0
+                    end
+                end
+
                 if Player.LocateOnFoot3D($player, 260.00, -798.50, 27.95, 3.2, 3.2, 2.5, False)
                 then
                     if YdMsgCool == 0
@@ -359,12 +389,22 @@ while true
                     Sphere.Remove(YdSphere)
                     YdSphere = 0
                 end
+                if YdDoorOpen == 1
+                then
+                    Garage.Close($garage_yd3)
+                    YdDoorOpen = 0
+                end
             end
         else
             if not YdSphere == 0
             then
                 Sphere.Remove(YdSphere)
                 YdSphere = 0
+            end
+            if YdDoorOpen == 1
+            then
+                Garage.Close($garage_yd3)
+                YdDoorOpen = 0
             end
         end
     else
@@ -640,6 +680,8 @@ then
     end
     Char.WarpFromCarToCoord($scplayer, 260.78, -791.25, 27.95)
     Car.Delete(PlayerCar)
+    Garage.Close($garage_yd3)
+    YdDoorOpen = 0
     Camera.DoFade(1000, Fade.In)
     while Camera.GetFadingStatus()
         wait 0

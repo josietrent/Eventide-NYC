@@ -36,6 +36,9 @@ $CultBlip1 = 0
 $CultBlip2 = 0
 $CultBlip3 = 0
 $CultBlip4 = 0
+$CultPDealBlip2 = 0
+$CultPDealsDone = 0
+$CultPFail = 0
 $CultTmpHP = 1
 $ZoeyActive = 1
 wait 100
@@ -257,8 +260,8 @@ Car.GotoCoordinates(Van1, 41.81, -941.43, 25.00)
 $CultBlip1 = Blip.AddForCar(Van1)
 Blip.ChangeColor($CultBlip1, BlipColor.Red)
 
-World.ClearArea(306.60, -1271.43, 25.00, 8.0, True)
-Van2 = Car.Create(#PONY, 306.60, -1271.43, 25.00)
+World.ClearArea(251.81, -296.50, 23.00, 8.0, True)
+Van2 = Car.Create(#PONY, 251.81, -296.50, 23.00)
 Car.SetHeading(Van2, 0.0)
 Car.SetHealth(Van2, 900)
 D2 = Char.CreateInsideCar(Van2, PedType.Criminal, #CRIMINAL02)
@@ -270,11 +273,11 @@ Char.SetCurrentWeapon(E2, WeaponType.Shotgun)
 Car.SetChangeLane(Van2, True)
 Car.SetDrivingStyle(Van2, DrivingMode.AvoidCars)
 Car.SetCruiseSpeed(Van2, 18.0)
-Car.GotoCoordinates(Van2, 306.60, -1041.43, 25.00)
+Car.GotoCoordinates(Van2, 251.81, -67.00, 19.70)
 $CultBlip2 = Blip.AddForCar(Van2)
 Blip.ChangeColor($CultBlip2, BlipColor.Red)
 
-// Spawn 6 Street Preachers across Staunton Island along patrol routes
+// Spawn 6 Street Preachers across South & North Staunton along patrol routes
 $CultPState1 = 0
 $CultPState2 = 0
 $CultPState3 = 0
@@ -283,6 +286,9 @@ $CultPState5 = 0
 $CultPState6 = 0
 $CultPVan1Busy = 0
 $CultPVan2Busy = 0
+$CultPDealBlip2 = 0
+$CultPDealsDone = 0
+$CultPFail = 0
 $CultPreacher1 = Char.Create(PedType.CivMale, 83, 34.00, -960.00, 25.12)
 Char.SetHeading($CultPreacher1, 270.0)
 Char.SetObjWaitOnFoot($CultPreacher1)
@@ -292,13 +298,13 @@ Char.SetObjWaitOnFoot($CultPreacher2)
 $CultPreacher3 = Char.Create(PedType.CivFemale, 85, 185.00, -1135.00, 25.12)
 Char.SetHeading($CultPreacher3, 90.0)
 Char.SetObjWaitOnFoot($CultPreacher3)
-$CultPreacher4 = Char.Create(PedType.CivMale, 83, 299.00, -1060.00, 25.12)
+$CultPreacher4 = Char.Create(PedType.CivMale, 83, 244.00, -140.00, 19.70)
 Char.SetHeading($CultPreacher4, 270.0)
 Char.SetObjWaitOnFoot($CultPreacher4)
-$CultPreacher5 = Char.Create(PedType.CivFemale, 84, 299.00, -1230.00, 25.12)
-Char.SetHeading($CultPreacher5, 270.0)
+$CultPreacher5 = Char.Create(PedType.CivFemale, 84, 160.00, -75.00, 15.10)
+Char.SetHeading($CultPreacher5, 0.0)
 Char.SetObjWaitOnFoot($CultPreacher5)
-$CultPreacher6 = Char.Create(PedType.CivFemale, 85, 174.00, -1255.00, 25.12)
+$CultPreacher6 = Char.Create(PedType.CivFemale, 85, 100.00, -200.00, 15.10)
 Char.SetHeading($CultPreacher6, 270.0)
 Char.SetObjWaitOnFoot($CultPreacher6)
 
@@ -455,30 +461,30 @@ while true
             end
             if and
                 $CultTmpHP == 1
-                Car.Locate3D(Van2, 306.60, -1041.43, 25.00, 14.0, 14.0, 6.0, False)
+                Car.Locate3D(Van2, 251.81, -67.00, 19.70, 14.0, 14.0, 6.0, False)
             then
-                Car.GotoCoordinates(Van2, 181.81, -1041.43, 25.00)
+                Car.GotoCoordinates(Van2, 92.10, -67.00, 15.10)
                 $CultTmpHP = 2
             end
             if and
                 $CultTmpHP == 2
-                Car.Locate3D(Van2, 181.81, -1041.43, 25.00, 14.0, 14.0, 6.0, False)
+                Car.Locate3D(Van2, 92.10, -67.00, 15.10, 14.0, 14.0, 6.0, False)
             then
-                Car.GotoCoordinates(Van2, 181.81, -1271.43, 25.00)
+                Car.GotoCoordinates(Van2, 92.10, -296.50, 15.10)
                 $CultTmpHP = 3
             end
             if and
                 $CultTmpHP == 3
-                Car.Locate3D(Van2, 181.81, -1271.43, 25.00, 14.0, 14.0, 6.0, False)
+                Car.Locate3D(Van2, 92.10, -296.50, 15.10, 14.0, 14.0, 6.0, False)
             then
-                Car.GotoCoordinates(Van2, 306.60, -1271.43, 25.00)
+                Car.GotoCoordinates(Van2, 251.81, -296.50, 23.00)
                 $CultTmpHP = 4
             end
             if and
                 $CultTmpHP == 4
-                Car.Locate3D(Van2, 306.60, -1271.43, 25.00, 14.0, 14.0, 6.0, False)
+                Car.Locate3D(Van2, 251.81, -296.50, 23.00, 14.0, 14.0, 6.0, False)
             then
-                Car.GotoCoordinates(Van2, 306.60, -1041.43, 25.00)
+                Car.GotoCoordinates(Van2, 251.81, -67.00, 19.70)
                 $CultTmpHP = 1
             end
             if not D2 == 0
@@ -505,6 +511,10 @@ while true
     end
 
     gosub @Cult2_UpdatePreachers
+    if $CultPFail == 1
+    then
+        jump @Cult2_Fail_Preachers
+    end
 
     if and
         V1Dead == 1
@@ -870,6 +880,11 @@ then
     Blip.Remove($CultBlip4)
     $CultBlip4 = 0
 end
+if not $CultPDealBlip2 == 0
+then
+    Blip.Remove($CultPDealBlip2)
+    $CultPDealBlip2 = 0
+end
 if not $CultBlip == 0
 then
     Blip.Remove($CultBlip)
@@ -881,17 +896,7 @@ then
     MissionSphere = 0
 end
 
-Text.PrintBigString("Mission Failed!", 3000, TextStyle.Middle)
-wait 3000
-Camera.SetFadingColor(40, 0, 70)
-Camera.DoFade(1500, Fade.Out)
-wait 1500
-
-if not Ignatius == 0
-then
-    Char.Delete(Ignatius)
-    Ignatius = 0
-end
+// Clear active enemies immediately so they cannot shoot the player during the fail fade
 if not D1 == 0
 then
     Char.Delete(D1)
@@ -916,6 +921,18 @@ if not Boss == 0
 then
     Char.Delete(Boss)
     Boss = 0
+end
+
+Text.PrintBigString("Mission Failed!", 3000, TextStyle.Middle)
+wait 3000
+Camera.SetFadingColor(40, 0, 70)
+Camera.DoFade(1500, Fade.Out)
+wait 1500
+
+if not Ignatius == 0
+then
+    Char.Delete(Ignatius)
+    Ignatius = 0
 end
 if not Van1 == 0
 then
@@ -1007,6 +1024,11 @@ then
         $CultPTmpState == 1
         $CultPTmpState == 2
     then
+        if not $CultBlip4 == 0
+        then
+            Blip.Remove($CultBlip4)
+            $CultBlip4 = 0
+        end
         if and
             V1Dead == 0
             not Van1 == 0
@@ -1019,6 +1041,11 @@ then
         $CultPTmpState == 11
         $CultPTmpState == 12
     then
+        if not $CultPDealBlip2 == 0
+        then
+            Blip.Remove($CultPDealBlip2)
+            $CultPDealBlip2 = 0
+        end
         if and
             V2Dead == 0
             not Van2 == 0
@@ -1043,6 +1070,11 @@ then
             Car.SetCruiseSpeed(Van1, 0.0)
             Car.GetCoordinates(Van1, $CultX, $CultY, $CultZ)
             Char.SetObjRunToCoord($CultPTmpChar, $CultX, $CultY)
+            if $CultBlip4 == 0
+            then
+                $CultBlip4 = Blip.AddForCoord($CultX, $CultY, $CultZ)
+                Blip.ChangeColor($CultBlip4, BlipColor.Yellow)
+            end
             $CultPTmpState = 1
             $CultPVan1Busy = 1
             return
@@ -1058,6 +1090,11 @@ then
             Car.SetCruiseSpeed(Van2, 0.0)
             Car.GetCoordinates(Van2, $CultX, $CultY, $CultZ)
             Char.SetObjRunToCoord($CultPTmpChar, $CultX, $CultY)
+            if $CultPDealBlip2 == 0
+            then
+                $CultPDealBlip2 = Blip.AddForCoord($CultX, $CultY, $CultZ)
+                Blip.ChangeColor($CultPDealBlip2, BlipColor.Yellow)
+            end
             $CultPTmpState = 11
             $CultPVan2Busy = 1
             return
@@ -1072,6 +1109,11 @@ then
         V1Dead == 1
         Van1 == 0
     then
+        if not $CultBlip4 == 0
+        then
+            Blip.Remove($CultBlip4)
+            $CultBlip4 = 0
+        end
         Char.SetObjWaitOnFoot($CultPTmpChar)
         $CultPTmpState = 0
         $CultPVan1Busy = 0
@@ -1081,7 +1123,7 @@ then
     then
         Char.SetObjWaitOnFoot($CultPTmpChar)
         0673: play_animation on actor $CultPTmpChar animgroup 0 anim 57 blendfactor 4.0
-        TIMERB = 0
+        TIMERA = 0
         $CultPTmpState = 2
     end
     return
@@ -1093,6 +1135,11 @@ then
         V2Dead == 1
         Van2 == 0
     then
+        if not $CultPDealBlip2 == 0
+        then
+            Blip.Remove($CultPDealBlip2)
+            $CultPDealBlip2 = 0
+        end
         Char.SetObjWaitOnFoot($CultPTmpChar)
         $CultPTmpState = 0
         $CultPVan2Busy = 0
@@ -1110,9 +1157,28 @@ end
 
 if $CultPTmpState == 2
 then
-    if TIMERB >= 1200
+    if or
+        V1Dead == 1
+        Van1 == 0
     then
-        $CultCounter -= 1
+        if not $CultBlip4 == 0
+        then
+            Blip.Remove($CultBlip4)
+            $CultBlip4 = 0
+        end
+        Char.SetObjWaitOnFoot($CultPTmpChar)
+        $CultPTmpState = 0
+        $CultPVan1Busy = 0
+        return
+    end
+    if TIMERA >= 11200
+    then
+        if not $CultBlip4 == 0
+        then
+            Blip.Remove($CultBlip4)
+            $CultBlip4 = 0
+        end
+        $CultPDealsDone += 1
         $CultPTmpState = 3
         $CultPVan1Busy = 0
         if and
@@ -1121,9 +1187,9 @@ then
         then
             Car.SetCruiseSpeed(Van1, 18.0)
         end
-        if $CultCounter <= 0
+        if $CultPDealsDone >= 4
         then
-            jump @Cult2_Fail_Preachers
+            $CultPFail = 1
         end
     end
     return
@@ -1131,9 +1197,28 @@ end
 
 if $CultPTmpState == 12
 then
-    if TIMERB >= 1200
+    if or
+        V2Dead == 1
+        Van2 == 0
     then
-        $CultCounter -= 1
+        if not $CultPDealBlip2 == 0
+        then
+            Blip.Remove($CultPDealBlip2)
+            $CultPDealBlip2 = 0
+        end
+        Char.SetObjWaitOnFoot($CultPTmpChar)
+        $CultPTmpState = 0
+        $CultPVan2Busy = 0
+        return
+    end
+    if TIMERB >= 11200
+    then
+        if not $CultPDealBlip2 == 0
+        then
+            Blip.Remove($CultPDealBlip2)
+            $CultPDealBlip2 = 0
+        end
+        $CultPDealsDone += 1
         $CultPTmpState = 3
         $CultPVan2Busy = 0
         if and
@@ -1142,9 +1227,9 @@ then
         then
             Car.SetCruiseSpeed(Van2, 18.0)
         end
-        if $CultCounter <= 0
+        if $CultPDealsDone >= 4
         then
-            jump @Cult2_Fail_Preachers
+            $CultPFail = 1
         end
     end
     return
@@ -1152,6 +1237,16 @@ end
 return
 
 :Cult2_ReleasePreachers
+if not $CultBlip4 == 0
+then
+    Blip.Remove($CultBlip4)
+    $CultBlip4 = 0
+end
+if not $CultPDealBlip2 == 0
+then
+    Blip.Remove($CultPDealBlip2)
+    $CultPDealBlip2 = 0
+end
 if not $CultPreacher1 == 0
 then
     Char.MarkAsNoLongerNeeded($CultPreacher1)

@@ -3,6 +3,7 @@
 {$USE CLEO, Audio, INI}
 
 {$INCLUDE ../utils/globals.txt}
+Alloc($WkwsSeekMs, 4988)
 
 //-------------Merged Intro + Car Mission (triggered by :Driving in main.txt)---------------
 :INIT
@@ -41,6 +42,7 @@ then
         Car.IsStillAlive($Chrysler)
         Player.IsInCar($player, $Chrysler)
     then
+        $WkwsSeekMs = 11387943
         jump @INIT_Drive
     end
 end
@@ -177,13 +179,10 @@ while not Player.IsInCar($player, $Chrysler)
     then
         jump @Car_Dead
     end
-
-    if Player.IsInCar($player, $Chrysler)
-    then
-        stop_audio_stream_1channel
-        break
-    end
 end
+
+stop_audio_stream_1channel
+$WkwsSeekMs = 11387943
 
 if not CarBlip == 0
 then
@@ -548,8 +547,12 @@ while Player.IsPlaying($player)
 
     Camera.SetFixedPosition(1461.19, -177.64, 55.77, 0.0, 0.0, 0.0)
     Camera.PointAtPoint(1453.64, -173.11, 55.77, SwitchType.JumpCut)
-    SafehouseSphere = Sphere.Create(1453.64, -173.11, 55.77, 3.0)
-    Text.Print('SAVE_3', 6000, 1) // Walking into this sphere behind the bar will save the game.
+    Streaming.RequestModel(3264)
+    Streaming.LoadAllModelsNow()
+    0@ = Object.CreateNoOffset(3264, 1453.64, -173.11, 55.77)
+    Object.SetCollision(0@, False)
+    Streaming.MarkModelAsNoLongerNeeded(3264)
+    Text.Print('SAVE_3', 6000, 1) // Walking into this CD behind the bar will save the game.
     TIMERA = 0
     while TIMERA < 6000
         wait 0

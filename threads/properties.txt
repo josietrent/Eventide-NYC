@@ -8,14 +8,20 @@ script_name 'PROPS'
 
 const
     SAVECD_MODEL = 3264
+    RED_SIGN_MODEL = 3263
 
     // 1102 Quarterman Street (Red Light District, Portland)
     RED_SIGN_X = 1035.29
     RED_SIGN_Y = -367.17
     RED_SIGN_Z = 14.97
+    RED_SIGN_OBJ_Z = 15.23
     RED_SAVE_X = 1033.04
     RED_SAVE_Y = -363.98
     RED_SAVE_Z = 14.97
+    RED_SPAWN_X = 1036.95
+    RED_SPAWN_Y = -363.46
+    RED_SPAWN_Z = 13.93
+    RED_SPAWN_HDG = 270.0
     RED_PRICE  = 60000
 end
 
@@ -25,6 +31,7 @@ end
 
 int HelpStage = 0
 int SavePickup = 0
+int SignObj = 0
 Blip SaveBlip = 0
 int Cash = 0
 int WaitStepAway = 0
@@ -96,6 +103,9 @@ while true
                     while not Game.HasSaveGameFinished()
                         wait 0
                     end
+                    Player.SetCoordinates($player, RED_SPAWN_X, RED_SPAWN_Y, RED_SPAWN_Z)
+                    Player.SetHeading($player, RED_SPAWN_HDG)
+                    Camera.RestoreJumpcut()
                 end
             end
         end
@@ -109,6 +119,29 @@ while true
         then
             Pickup.Remove(SavePickup)
             SavePickup = 0
+        end
+    end
+
+    // Spawn/despawn dynamic forsalesign_ind while unpurchased & Portland is loaded
+    if and
+        $RedPropOwned == 0
+        Streaming.IsCollisionInMemory(LevelName.Industrial)
+        not Streaming.IsCollisionInMemory(LevelName.Commercial)
+    then
+        if SignObj == 0
+        then
+            Streaming.RequestModel(RED_SIGN_MODEL)
+            if Streaming.HasModelLoaded(RED_SIGN_MODEL)
+            then
+                SignObj = Object.CreateNoOffset(RED_SIGN_MODEL, RED_SIGN_X, RED_SIGN_Y, RED_SIGN_OBJ_Z)
+                Streaming.MarkModelAsNoLongerNeeded(RED_SIGN_MODEL)
+            end
+        end
+    else
+        if not SignObj == 0
+        then
+            Object.Delete(SignObj)
+            SignObj = 0
         end
     end
 
@@ -146,13 +179,18 @@ while true
                     HelpStage = 0
 
                     Player.SetControl($player, False)
-                    Player.AddScore($player, -RED_PRICE)
+                    Player.AddScore($player, -60000)
                     $RedPropOwned = 1
 
                     Camera.SetFadingColor(0, 0, 0)
                     Camera.DoFade(500, Fade.Out)
                     while Camera.GetFadingStatus()
                         wait 0
+                    end
+                    if not SignObj == 0
+                    then
+                        Object.Delete(SignObj)
+                        SignObj = 0
                     end
 
                     Camera.SetFixedPosition(1056.0, -350.0, 22.0, 0.0, 0.0, 0.0)

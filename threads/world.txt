@@ -7,10 +7,6 @@ Alloc($DamBlipRES, 5223)
 Alloc($ShoresideTestUnlock, 5224)
 Alloc($ENDGAME, 4992)
 Alloc($ShorsesideOpen, 5225)
-Alloc($PortlandRockPkgCreated, 5237)
-Alloc($PortlandRockPkg3Created, 5238)
-Alloc($PortlandRockPkg4Created, 5239)
-Alloc($PortlandRockPkg5Created, 5240)
 Alloc($PortlandBeachSpeederGen, 5241)
 Alloc($StauntonSouthBribeCreated, 5242)
 Alloc($StauntonBedfordBribeCreated, 5243)
@@ -46,7 +42,6 @@ while not Player.IsPlaying($player)
 end
 $ShorsesideOpen = 0
 Camera.SetFadingColor(40, 0, 70)
-Game.SetCollectableTotal(120)
 if $BarrierIND == 0
 then
     World.SetCarDensityMultiplier(0.5)
@@ -68,7 +63,6 @@ while true
 end
 
 Camera.SetFadingColor(40, 0, 70)
-Game.SetCollectableTotal(120)
 if $BarrierIND == 0
 then
     World.SetCarDensityMultiplier(0.5)
@@ -94,27 +88,6 @@ while true
         then
             Weather.Release()
             WeatherReleasedCOM = 1
-        end
-        if $PortlandRockPkgCreated == 0
-        then
-            Game.CreateCollectable(925.19, -1252.31, 10.85)
-            Game.CreateCollectable(712.57, -1055.20, 7.20)
-            $PortlandRockPkgCreated = 1
-        end
-        if $PortlandRockPkg3Created == 0
-        then
-            Game.CreateCollectable(714.71, -284.43, 3.90)
-            $PortlandRockPkg3Created = 1
-        end
-        if $PortlandRockPkg4Created == 0
-        then
-            Game.CreateCollectable(878.49, 289.93, 4.00)
-            $PortlandRockPkg4Created = 1
-        end
-        if $PortlandRockPkg5Created == 0
-        then
-            Game.CreateCollectable(1274.12, 294.83, 18.20)
-            $PortlandRockPkg5Created = 1
         end
         if $PortlandBeachSpeederGen == 0
         then

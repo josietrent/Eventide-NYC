@@ -1,0 +1,10 @@
+; THEPKG.dat — Act 3 'The Package' Cutscene Camera & Realm Cuts
+0.0,-644.5,1115.5,-77.2,-639.0,1121.0,-78.6 ; Phase 1: Zoey's Bedchamber
+32.0,-560.0,1186.0,-76.5,-560.0,1211.0,-77.8 ; Throne Room assembly
+45.0,715.0,1150.0,225.0,757.5,1190.0,196.0 ; Lightning storm & Toni Earth/Eventide merge
+70.0,-480.0,1270.0,-77.4,-480.0,1286.0,-78.5 ; Phase 2: Dining Hall
+95.0,-404.2,1355.0,-77.6,-398.5,1362.0,-78.4 ; Meran's Bedroom
+117.0,-324.5,1433.5,-77.8,-319.0,1442.0,-78.6 ; Busted King of the Frosties
+150.25,-560.0,1196.0,-76.8,-560.0,1213.0,-77.5 ; Phase 3: Throne Room rupture
+289.5,-400.0,1356.0,-77.5,-400.0,1362.0,-78.0 ; Phase 4: Meran exit & decay montage
+335.0,705.0,1160.0,228.0,757.5,1190.0,192.0 ; Descending Castle spires toward Asylum

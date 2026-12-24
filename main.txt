@@ -10,7 +10,7 @@ DEFINE MISSIONS 0
 {$USE CLEO, AUDIO, ini}
 nop
 
-const PACKAGE_COUNT = 95
+const PACKAGE_COUNT = 100
 
 {$INCLUDE utils/globals.txt}
 
@@ -370,6 +370,7 @@ start_new_script @Driving
 start_new_script @CarHealth
 start_new_script @Packing // fudge 😏😈
 start_new_script @Barrier
+start_new_script @PackageCutsceneTest
 
 Text.Print('FINDCAR', 5000, 1)
 $ColdOpenDone = 1
@@ -440,7 +441,7 @@ script_name 'Driving'
 
 :Driving_Loop
 while $OnCarMission == 0
-    wait 250
+    wait 0
     if or
         not Player.IsPlaying($player)
         Camera.GetFadingStatus()
@@ -994,3 +995,237 @@ else
     $HorticBlip = Blip.AddSpriteForContactPoint(1004.42, -49.06, 7.44, RadarSprite.Kenji)
     goto @Bleed_Loop
 end
+
+//==============================================
+// ACT 3 CUTSCENE TEST ("The Package" 65s Preview)
+// Triggered behind the Portland Safehouse when $onmission == 0
+//==============================================
+:PackageCutsceneTest
+script_name 'PkgTest'
+4@ = 0 // TestSphere
+
+while true
+    wait 100
+    if or
+        not Player.IsPlaying($player)
+        Camera.GetFadingStatus()
+        $onmission == 1
+    then
+        if not 4@ == 0
+        then
+            Sphere.Remove(4@)
+            4@ = 0
+        end
+        continue
+    end
+
+    if Player.LocateAnyMeans3D($player, 1549.29, -203.69, 57.06, 45.0, 45.0, 20.0, False)
+    then
+        if 4@ == 0
+        then
+            4@ = Sphere.Create(1549.29, -203.69, 57.06, 1.5)
+        end
+
+        if and
+            Player.CanStartMission($player)
+            Player.LocateOnFoot3D($player, 1549.29, -203.69, 57.06, 1.5, 1.5, 2.0, False)
+        then
+            Sphere.Remove(4@)
+            4@ = 0
+            $onmission = 1
+            Player.SetControl($player, False)
+            Hud.SwitchWidescreen(True)
+            Camera.SetFadingColor(40, 0, 70)
+            Camera.DoFade(600, Fade.Out)
+            wait 600
+
+            // Save player coords to restore after preview
+            Char.GetCoordinates($scplayer, 5@, 6@, 7@)
+            7@ -= 1.04
+            8@ = 0
+            9@ = 0
+            10@ = 0
+            11@ = 0
+            12@ = 0
+
+            Streaming.LoadSpecialCharacter(1, 'FRANKIE')
+            Streaming.LoadSpecialCharacter(2, 'MARIA')
+            Streaming.LoadSpecialCharacter(3, 'MISTY')
+            Streaming.LoadSpecialCharacter(4, 'LUIGI')
+            Streaming.RequestModel(#GANG05)
+            Streaming.LoadAllModelsNow()
+            while not Streaming.HasSpecialCharacterLoaded(1)
+                wait 0
+            end
+            while not Streaming.HasSpecialCharacterLoaded(2)
+                wait 0
+            end
+            while not Streaming.HasSpecialCharacterLoaded(3)
+                wait 0
+            end
+            while not Streaming.HasSpecialCharacterLoaded(4)
+                wait 0
+            end
+            while not Streaming.HasModelLoaded(#GANG05)
+                wait 0
+            end
+
+            // Shot 1 (0.0s - 18.0s): Zoey's Bedchamber (-640, 1120, -80)
+            Streaming.LoadScene(-640.0, 1120.0, -80.0)
+            9@ = Char.Create(PedType.Special, #SPECIAL02, -641.2, 1121.0, -79.9) // Zoey
+            10@ = Char.Create(PedType.Special, #SPECIAL03, -638.8, 1120.2, -79.9) // Marie
+            Char.SetObjNoObj(9@)
+            Char.SetObjNoObj(10@)
+            Char.SetHeading(9@, 245.0)
+            Char.SetHeading(10@, 65.0)
+            wait 0
+            Char.SetObjWaitOnFoot(9@)
+            Char.SetObjWaitOnFoot(10@)
+
+            Camera.SetFixedPosition(-643.5, 1116.5, -76.8, 0.0, 0.0, 0.0)
+            Camera.PointAtPoint(-639.8, 1120.6, -78.6, SwitchType.JumpCut)
+            wait 0
+            1@ = 0
+            play_audio_stream_1channel "audio/EC/the_package_act3.mp3", False, 1.0
+            Memory.CallFunctionReturn(0x584890, 0, 0, 2@)
+            Camera.DoFade(800, Fade.In)
+
+            // Shot 2 (18.0s - 32.0s): Throne Room (-560, 1200, -80)
+            0@ = 18000
+            gosub @PkgTest_WaitUntil
+            if 1@ == 0
+            then
+                Char.Delete(9@)
+                Char.Delete(10@)
+                9@ = 0
+                10@ = 0
+                Streaming.LoadScene(-560.0, 1200.0, -80.0)
+                8@ = Char.Create(PedType.Special, #SPECIAL01, -560.0, 1212.5, -78.9) // Meran on dais
+                11@ = Char.Create(PedType.Gang3, #GANG05, -556.5, 1198.0, -79.9) // Reinhardt
+                12@ = Char.Create(PedType.Special, #SPECIAL04, -563.0, 1211.0, -78.9) // Yuri/Pentor
+                Char.SetObjNoObj(8@)
+                Char.SetObjNoObj(11@)
+                Char.SetObjNoObj(12@)
+                Char.SetHeading(8@, 180.0)
+                Char.SetHeading(11@, 20.0)
+                Char.SetHeading(12@, 170.0)
+                wait 0
+                Char.SetObjWaitOnFoot(8@)
+                Char.SetObjWaitOnFoot(11@)
+                Char.SetObjWaitOnFoot(12@)
+
+                Camera.SetFixedPosition(-560.0, 1188.0, -76.2, 0.0, 0.0, 0.0)
+                Camera.PointAtPoint(-560.0, 1211.5, -77.6, SwitchType.JumpCut)
+            end
+
+            // Shot 3 (32.0s - 45.0s): Drums Enter — Push-in on Meran & Reinhardt
+            0@ = 32000
+            gosub @PkgTest_WaitUntil
+            if 1@ == 0
+            then
+                Camera.SetInterpolationParameters(0.0, 12000)
+                Camera.SetFixedPosition(-559.0, 1203.0, -77.2, 0.0, 0.0, 0.0)
+                Camera.PointAtPoint(-560.0, 1212.5, -77.5, SwitchType.Interpolation)
+            end
+
+            // Shot 4 (45.0s - 65.0s): First Lyric + Lightning Storm -> Miniaturized Castle on Asylum Plateau
+            0@ = 45000
+            gosub @PkgTest_WaitUntil
+            if 1@ == 0
+            then
+                Char.Delete(8@)
+                Char.Delete(11@)
+                Char.Delete(12@)
+                8@ = 0
+                11@ = 0
+                12@ = 0
+                Weather.ForceNow(WeatherType.Rainy)
+                Streaming.LoadScene(757.5, 1190.0, 189.5)
+                Camera.SetFixedPosition(702.0, 1142.0, 224.0, 0.0, 0.0, 0.0)
+                Camera.PointAtPoint(757.5, 1190.0, 198.0, SwitchType.JumpCut)
+                Camera.SetInterpolationParameters(0.0, 19000)
+                Camera.SetFixedPosition(722.0, 1158.0, 214.0, 0.0, 0.0, 0.0)
+                Camera.PointAtPoint(757.5, 1190.0, 200.0, SwitchType.Interpolation)
+            end
+
+            0@ = 65000
+            gosub @PkgTest_WaitUntil
+
+            // Clean up & restore player back behind Portland Safehouse
+            Camera.SetFadingColor(40, 0, 70)
+            Camera.DoFade(600, Fade.Out)
+            wait 600
+            if not 8@ == 0
+            then
+                Char.Delete(8@)
+                8@ = 0
+            end
+            if not 9@ == 0
+            then
+                Char.Delete(9@)
+                9@ = 0
+            end
+            if not 10@ == 0
+            then
+                Char.Delete(10@)
+                10@ = 0
+            end
+            if not 11@ == 0
+            then
+                Char.Delete(11@)
+                11@ = 0
+            end
+            if not 12@ == 0
+            then
+                Char.Delete(12@)
+                12@ = 0
+            end
+            Streaming.UnloadSpecialCharacter(1)
+            Streaming.UnloadSpecialCharacter(2)
+            Streaming.UnloadSpecialCharacter(3)
+            Streaming.UnloadSpecialCharacter(4)
+            Streaming.MarkModelAsNoLongerNeeded(#GANG05)
+            Weather.Release()
+            Hud.SwitchWidescreen(False)
+            Streaming.LoadScene(5@, 6@, 7@)
+            Player.SetCoordinates($player, 5@, 6@, 7@)
+            Camera.RestoreJumpcut()
+            Camera.DoFade(600, Fade.In)
+            wait 600
+            Player.SetControl($player, True)
+            $onmission = 0
+            terminate_this_script
+        end
+    else
+        if not 4@ == 0
+        then
+            Sphere.Remove(4@)
+            4@ = 0
+        end
+    end
+end
+
+:PkgTest_WaitUntil
+while true
+    if 1@ == 1
+    then
+        return
+    end
+    Memory.CallFunctionReturn(0x584890, 0, 0, 3@)
+    3@ -= 2@
+    if 3@ >= 0@
+    then
+        return
+    end
+    wait 0
+    if or
+        Pad.IsKeyPressed(KeyCode.Space)
+        Pad.IsKeyPressed(KeyCode.Return)
+        Pad.IsKeyPressed(KeyCode.LeftShift)
+        Pad.IsKeyPressed(KeyCode.F)
+    then
+        1@ = 1
+        return
+    end
+end
+return
