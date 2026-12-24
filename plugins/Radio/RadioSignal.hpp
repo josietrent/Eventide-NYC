@@ -1678,10 +1678,10 @@ inline void ServiceActiveStation(CustomStationState &st, DWORD now,
       AilSetStreamLoopCount(s, 0);
       int32_t totalMs = 0;
       int32_t curMs = 0;
+      int32_t startMs = -1;
       AilStreamMsPosition(s, &totalMs, &curMs);
       if (totalMs > 0) {
         st.totalMs = totalMs;
-        int32_t startMs = 0;
         if (st.hasSavedPos) {
           const uint64_t elapsed = g_radioActivePlayMs - st.anchorPlayMs;
           startMs = static_cast<int32_t>(
@@ -1692,10 +1692,25 @@ inline void ServiceActiveStation(CustomStationState &st, DWORD now,
               (static_cast<uint64_t>(now) * seedMultiplier) %
               static_cast<uint64_t>(totalMs));
         }
-        AilSetStreamMsPosition(s, startMs);
       }
       AilSetStreamVolume(s, 0);
       AilStartStream(s);
+      if (startMs >= 0) {
+        EnsureMssHelpersResolved();
+        WIN32_FILE_ATTRIBUTE_DATA fad = {};
+        if (g_fnSetStreamPosition && totalMs > 0 &&
+            GetFileAttributesExA(st.progPath.c_str(), GetFileExInfoStandard,
+                                 &fad) &&
+            fad.nFileSizeLow > 0) {
+          const int32_t byteOff = static_cast<int32_t>(
+              (static_cast<uint64_t>(fad.nFileSizeLow) *
+               static_cast<uint64_t>(startMs)) /
+              static_cast<uint64_t>(totalMs));
+          g_fnSetStreamPosition(s, byteOff);
+        } else {
+          AilSetStreamMsPosition(s, startMs);
+        }
+      }
       AilPauseStream(s, paused ? 1 : 0);
       AilServiceStream(s, 0);
       st.stream = s;

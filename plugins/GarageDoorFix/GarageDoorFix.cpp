@@ -187,6 +187,13 @@ bool IsOtherCarInsideBox(float x1, float x2, float y1, float y2, float z1,
   if (!objectsBase || !byteMap || poolSize <= 0)
     return false;
 
+  const float minX = (x1 < x2 ? x1 : x2) - 0.5f;
+  const float maxX = (x1 > x2 ? x1 : x2) + 0.5f;
+  const float minY = (y1 < y2 ? y1 : y2) - 0.5f;
+  const float maxY = (y1 > y2 ? y1 : y2) + 0.5f;
+  const float minZ = (z1 < z2 ? z1 : z2) - 0.5f;
+  const float maxZ = (z1 > z2 ? z1 : z2) + 0.5f;
+
   for (int32_t i = 0; i < poolSize; ++i) {
     if ((byteMap[i] & 0x80) != 0)
       continue;
@@ -203,11 +210,24 @@ bool IsOtherCarInsideBox(float x1, float x2, float y1, float y2, float z1,
     const float vz =
         *reinterpret_cast<const float *>(reinterpret_cast<uintptr_t>(veh) +
                                          OFF_ENTITY_POS_Z);
-    if (vx >= x1 && vx <= x2 && vy >= y1 && vy <= y2 && vz >= z1 && vz <= z2) {
+    if (vx >= minX && vx <= maxX && vy >= minY && vy <= maxY && vz >= minZ &&
+        vz <= maxZ) {
       return true;
     }
   }
   return false;
+}
+
+bool IsPointInsideBox(float px, float py, float pz, float x1, float x2,
+                      float y1, float y2, float z1, float z2) {
+  const float minX = x1 < x2 ? x1 : x2;
+  const float maxX = x1 > x2 ? x1 : x2;
+  const float minY = y1 < y2 ? y1 : y2;
+  const float maxY = y1 > y2 ? y1 : y2;
+  const float minZ = z1 < z2 ? z1 : z2;
+  const float maxZ = z1 > z2 ? z1 : z2;
+  return px >= minX && px <= maxX && py >= minY && py <= maxY && pz >= minZ &&
+         pz <= maxZ;
 }
 
 uint8_t *FindMansionGarage() {
@@ -226,27 +246,47 @@ uint8_t *FindMansionGarage() {
 void __cdecl HookedGaragesUpdate() {
   FixStauntonPayNSpray();
   uint8_t *const mansionGarage = FindMansionGarage();
-  const bool wasMansionClosed =
-      mansionGarage != nullptr &&
-      FieldU8(mansionGarage, OFF_GARAGE_STATE) == GARAGE_STATE_CLOSED;
 
   reinterpret_cast<void(__cdecl *)()>(ADDR_GARAGES_UPDATE)();
 
-  if (wasMansionClosed &&
-      FieldU8(mansionGarage, OFF_GARAGE_STATE) == GARAGE_STATE_OPENING) {
-    using FindPlayerVehFn = void *(__cdecl *)();
-    const void *playerVeh =
-        reinterpret_cast<FindPlayerVehFn>(ADDR_FIND_PLAYER_VEHICLE)();
-    if (playerVeh != nullptr &&
-        IsOtherCarInsideBox(FieldF32(mansionGarage, OFF_GARAGE_X1),
-                            FieldF32(mansionGarage, OFF_GARAGE_X2),
-                            FieldF32(mansionGarage, OFF_GARAGE_Y1),
-                            FieldF32(mansionGarage, OFF_GARAGE_Y2),
-                            FieldF32(mansionGarage, OFF_GARAGE_Z1),
-                            FieldF32(mansionGarage, OFF_GARAGE_Z2),
-                            playerVeh)) {
-      FieldU8(mansionGarage, OFF_GARAGE_STATE) = GARAGE_STATE_CLOSED;
-      FieldF32(mansionGarage, OFF_GARAGE_DOOR_POS) = 0.0f;
+  if (mansionGarage != nullptr) {
+    const uint8_t state = FieldU8(mansionGarage, OFF_GARAGE_STATE);
+    if (state == GARAGE_STATE_OPENING || state == GARAGE_STATE_OPEN) {
+      using FindPlayerVehFn = void *(__cdecl *)();
+      const void *playerVeh =
+          reinterpret_cast<FindPlayerVehFn>(ADDR_FIND_PLAYER_VEHICLE)();
+      if (playerVeh != nullptr) {
+        const float x1 = FieldF32(mansionGarage, OFF_GARAGE_X1);
+        const float x2 = FieldF32(mansionGarage, OFF_GARAGE_X2);
+        const float y1 = FieldF32(mansionGarage, OFF_GARAGE_Y1);
+        const float y2 = FieldF32(mansionGarage, OFF_GARAGE_Y2);
+        const float z1 = FieldF32(mansionGarage, OFF_GARAGE_Z1);
+        const float z2 = FieldF32(mansionGarage, OFF_GARAGE_Z2);
+        const float px = *reinterpret_cast<const float *>(
+            reinterpret_cast<uintptr_t>(playerVeh) + OFF_ENTITY_POS_X);
+        const float py = *reinterpret_cast<const float *>(
+            reinterpret_cast<uintptr_t>(playerVeh) + OFF_ENTITY_POS_Y);
+        const float pz = *reinterpret_cast<const float *>(
+            reinterpret_cast<uintptr_t>(playerVeh) + OFF_ENTITY_POS_Z);
+
+        // If player is driving a car from outside and another car is already inside,
+        // keep the door shut so a second car cannot enter.
+        if (!IsPointInsideBox(px, py, pz, x1, x2, y1, y2, z1, z2) &&
+            IsOtherCarInsideBox(x1, x2, y1, y2, z1, z2, playerVeh)) {
+          FieldU8(mansionGarage, OFF_GARAGE_STATE) = GARAGE_STATE_CLOSED;
+          FieldF32(mansionGarage, OFF_GARAGE_DOOR_POS) = 0.0f;
+          auto *const door = reinterpret_cast<uint8_t *>(
+              FieldPtr(mansionGarage, OFF_GARAGE_DOOR1_PTR));
+          if (door != nullptr) {
+            FieldF32(door, OFF_MAT_POS_Z) =
+                FieldF32(mansionGarage, OFF_GARAGE_DOOR1_Z);
+            reinterpret_cast<void(__thiscall *)(void *)>(
+                ADDR_CMATRIX_UPDATE_RW)(door + OFF_ENTITY_MATRIX);
+            reinterpret_cast<void(__thiscall *)(void *)>(
+                ADDR_CENTITY_UPDATE_RWFRAME)(door);
+          }
+        }
+      }
     }
   }
 }

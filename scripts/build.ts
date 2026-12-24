@@ -44,6 +44,12 @@ import { buildHepburnDirtRoad } from "./build-hepburn-dirt-road.ts";
 import { buildLighthousePath } from "./build-lighthouse-path.ts";
 import { buildSeasonsTxd } from "./build-seasons-txd.ts";
 import { buildGraffitiAssets } from "./build-graffiti-assets.ts";
+import { buildGoblinPedAssets } from "./build-goblin-peds.ts";
+import { buildSkeletonPedAssets } from "./build-skeleton-peds.ts";
+import { buildElfPedAssets } from "./build-elf-peds.ts";
+import { buildNymphPedAssets } from "./build-nymph-peds.ts";
+import { buildGangPedAssets, GANG_PED_SPECS } from "./build-gang-peds.ts";
+import { buildClothesPickupAssets } from "./build-clothes-pickup.ts";
 import { buildSaveCdAssets } from "./build-savecd-assets.ts";
 
 // Bisection / filtering arguments
@@ -1236,13 +1242,15 @@ if (shouldRun(10, "graffiti")) {
   const graffitiOutputs = [
     join(cwd, "data", "models", "gta3.img", "graffiti_tag.txd"),
     join(cwd, "data", "models", "gta3.img", "graffiti_tag.dff"),
+    join(cwd, "data", "models", "gta3.img", "spraycan.txd"),
+    join(cwd, "data", "models", "gta3.img", "spraycan.dff"),
     graffitiWallsBin,
   ];
   const graffitiAssetHash = await sha256(await Deno.readFile(graffitiAssetScript));
   let graffitiMissingInIde = false;
   try {
     const ideTxt = await Deno.readTextFile(join(cwd, "data", "maps", "generic.IDE"));
-    if (!ideTxt.includes("graffiti_tag")) graffitiMissingInIde = true;
+    if (!ideTxt.includes("graffiti_tag") || !ideTxt.includes("spraycan")) graffitiMissingInIde = true;
   } catch {
     graffitiMissingInIde = true;
   }
@@ -1276,6 +1284,116 @@ if (shouldRun(10, "graffiti")) {
     );
     say.done(`  Packaged modloader/${modName}/CLEO/${basename(graffitiOutput)}`);
     say.done(`  Packaged modloader/${modName}/CLEO/${basename(graffitiWallsBin)}`);
+  }
+}
+
+// Step 10n2: Hobo Goblin & Elven-Eared Civilian Pedestrian Models
+if (shouldRun(10, "goblin_peds")) {
+  const goblinScript = join(cwd, "scripts", "build-goblin-peds.ts");
+  const goblinProbe = join(cwd, "data", "models", "gta3.img", "scum_man.dff");
+  const goblinHash = await sha256(await Deno.readFile(goblinScript));
+  if (!(await allExist([goblinProbe])) || hashCache[goblinScript] !== goblinHash) {
+    say.heading("Step 10n2 (goblin_peds): Generating hobo goblin & elven-eared civilian ped models...");
+    await buildGoblinPedAssets(cwd);
+    await saveHash(goblinScript, goblinHash);
+    say.done("  Generated 2 hobo goblin peds (scum_man, scum_wom) & 24 elven-eared civilian peds");
+  }
+}
+
+// Step 10n3: Skeleton Taxi Driver Ped Model
+if (shouldRun(10, "skeleton_peds")) {
+  const skelScript = join(cwd, "scripts", "build-skeleton-peds.ts");
+  const skelOutputs = [
+    join(cwd, "data", "models", "gta3.img", "taxi_d.dff"),
+    join(cwd, "data", "models", "gta3.img", "taxi_d.txd"),
+  ];
+  const skelHash = await sha256(await Deno.readFile(skelScript));
+  if (!(await allExist(skelOutputs)) || hashCache[skelScript] !== skelHash) {
+    say.heading("Step 10n3 (skeleton_peds): Generating skeleton taxi_d ped...");
+    await buildSkeletonPedAssets(cwd);
+    await saveHash(skelScript, skelHash);
+    say.done("  Generated taxi_d.dff & taxi_d.txd (white-bone skeleton)");
+  }
+}
+
+// Step 10n4: Regal Elvish Male03 Ped Model
+if (shouldRun(10, "elf_peds")) {
+  const elfScript = join(cwd, "scripts", "build-elf-peds.ts");
+  const elfOutputs = [
+    join(cwd, "data", "models", "gta3.img", "male03.dff"),
+    join(cwd, "data", "models", "gta3.img", "male03.txd"),
+  ];
+  const elfHash = await sha256(await Deno.readFile(elfScript));
+  if (!(await allExist(elfOutputs)) || hashCache[elfScript] !== elfHash) {
+    say.heading("Step 10n4 (elf_peds): Generating regal elvish male03 ped...");
+    await buildElfPedAssets(cwd);
+    await saveHash(elfScript, elfHash);
+    say.done("  Generated male03.dff & male03.txd (regal elvish humanoid)");
+  }
+}
+
+// Step 10n6: Woodland Dryad (prostitute) & Water Naiad (prostitute2) Nymph Ped Models
+if (shouldRun(10, "nymph_peds")) {
+  const nymphScript = join(cwd, "scripts", "build-nymph-peds.ts");
+  const nymphOutputs = [
+    join(cwd, "data", "models", "gta3.img", "prostitute.dff"),
+    join(cwd, "data", "models", "gta3.img", "prostitute.txd"),
+    join(cwd, "data", "models", "gta3.img", "prostitute2.dff"),
+    join(cwd, "data", "models", "gta3.img", "prostitute2.txd"),
+  ];
+  const nymphHash = await sha256(await Deno.readFile(nymphScript));
+  if (!(await allExist(nymphOutputs)) || hashCache[nymphScript] !== nymphHash) {
+    say.heading("Step 10n6 (nymph_peds): Generating Dryad & Naiad nymph ped models...");
+    await buildNymphPedAssets(cwd);
+    await saveHash(nymphScript, nymphHash);
+    say.done("  Generated prostitute (Dryad) & prostitute2 (Naiad) DFF/TXD pairs");
+  }
+}
+
+// Step 10n7: Fae Gang Ped Models (Leone, Triads, Diablos, Yakuza, Yardies, Cartel)
+if (shouldRun(10, "gang_peds")) {
+  const gangScript = join(cwd, "scripts", "build-gang-peds.ts");
+  const gangOutputs = GANG_PED_SPECS.flatMap((s) => [
+    join(cwd, "data", "models", "gta3.img", `${s.model}.dff`),
+    join(cwd, "data", "models", "gta3.img", `${s.model}.txd`),
+  ]);
+  const gangHash = await sha256(await Deno.readFile(gangScript));
+  if (!(await allExist(gangOutputs)) || hashCache[gangScript] !== gangHash) {
+    say.heading("Step 10n7 (gang_peds): Generating fae gang ped models...");
+    await buildGangPedAssets(cwd);
+    await saveHash(gangScript, gangHash);
+    say.done(`  Generated ${GANG_PED_SPECS.length} fae gang ped DFF/TXD pairs`);
+  }
+}
+
+// Step 10n5: Chinatown Laundromat Jogging Clothes Pickup
+if (shouldRun(10, "clothes_pickup")) {
+  const clothesScript = join(cwd, "scripts", "build-clothes-pickup.ts");
+  const clothesOutputs = [
+    join(cwd, "data", "models", "gta3.img", "clothespick.dff"),
+    join(cwd, "data", "models", "gta3.img", "clothespick.txd"),
+    join(cwd, "data", "models", "gta3.img", "tonipick.dff"),
+    join(cwd, "data", "models", "gta3.img", "tonipick.txd"),
+  ];
+  const clothesHash = await sha256(await Deno.readFile(clothesScript));
+  if (!(await allExist(clothesOutputs)) || hashCache[clothesScript] !== clothesHash) {
+    say.heading("Step 10n5 (clothes_pickup): Generating clothespick model...");
+    await buildClothesPickupAssets(cwd);
+    await saveHash(clothesScript, clothesHash);
+    say.done("  Generated clothespick.dff & clothespick.txd (ID 3275)");
+  }
+  const clothesThreadIn = join(cwd, "threads", "clothes.txt");
+  const clothesThreadOut = join(cwd, "threads", "clothes.cs");
+  if (await allExist([clothesThreadIn])) {
+    say.heading("Step 10n5 (clothes_pickup): Compiling clothes thread...");
+    await compileIfChanged(clothesThreadIn, clothesThreadOut);
+    const cleoStagingDir = join(modStagingDir, "CLEO");
+    await ensureDir(cleoStagingDir);
+    await Deno.copyFile(
+      clothesThreadOut,
+      join(cleoStagingDir, basename(clothesThreadOut)),
+    );
+    say.done(`  Packaged modloader/${modName}/CLEO/${basename(clothesThreadOut)}`);
   }
 }
 
@@ -2584,6 +2702,17 @@ if (shouldRun(31, "clockspeed")) {
   await Deno.copyFile(iniInput, join(modStagingDir, basename(iniInput)));
   say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
   say.done(`  Packaged modloader/${modName}/${basename(iniInput)}`);
+}
+
+// Step 32: PistolDriveBy ASI Plugin
+if (shouldRun(32, "pistoldriveby")) {
+  say.heading("Step 32 (pistoldriveby): Compiling PistolDriveBy.asi...");
+  const asiInput = join(cwd, "plugins", "PistolDriveBy", "PistolDriveBy.cpp");
+  const asiOutput = join(cwd, "plugins", "PistolDriveBy", "PistolDriveBy.asi");
+  await compileAsiIfChanged(asiInput, asiOutput, join(stagingDir, "obj"));
+
+  await Deno.copyFile(asiOutput, join(modStagingDir, basename(asiOutput)));
+  say.done(`  Packaged modloader/${modName}/${basename(asiOutput)}`);
 }
 
 // Step 32: Optional In-Game TestHarness ASI Plugin (--test-harness only)

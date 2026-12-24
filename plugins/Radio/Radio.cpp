@@ -169,7 +169,8 @@ constexpr int16_t MI_SPEEDER = 142;
 constexpr int16_t MI_REEFER = 143;
 constexpr int16_t MI_GHOST = 150;
 constexpr uintptr_t ADDR_SCRIPT_SPACE = 0x74B248; // CTheScripts::ScriptSpace
-constexpr size_t SLOT_EMERGENCY_RADIO_SHOWN = 5154;
+constexpr size_t SLOT_EMERGENCY_RADIO_SHOWN = 5263;
+constexpr size_t SLOT_SPRAY_ANIM_STATE = 5267;
 
 inline int32_t *ScriptGlobalPtr(size_t slot) {
   return reinterpret_cast<int32_t *>(ADDR_SCRIPT_SPACE + slot * 4);
@@ -266,6 +267,8 @@ using AilStreamMsPositionFn = void(__stdcall *)(uint32_t stream,
                                                 int32_t *currentMs);
 using AilSetStreamMsPositionFn = void(__stdcall *)(uint32_t stream,
                                                    int32_t posMs);
+using AilSetStreamPositionFn = void(__stdcall *)(uint32_t stream,
+                                                 int32_t byteOffset);
 using AilSetStreamVolumeFn = void(__stdcall *)(uint32_t stream, int32_t volume);
 using AilLastErrorFn = const char *(__stdcall *)();
 using AilStreamSampleHandleFn = uint32_t(__stdcall *)(uint32_t stream);
@@ -513,6 +516,7 @@ bool g_focusLost = false;
 
 MusicBoolFn g_origInitialise = nullptr;
 MusicVoidFn g_origResetMusicAfterReload = nullptr;
+MusicSetRadioByScriptFn g_origSetRadioByScript = nullptr;
 MusicVoidFn g_origServiceFrontEndMode = nullptr;
 MusicVoidFn g_origServiceGameMode = nullptr;
 MusicVoidFn g_origServiceAmbience = nullptr;
@@ -536,10 +540,12 @@ void *g_origSsMergeTramp = nullptr;
 
 AilStreamSampleHandleFn g_fnStreamSampleHandle = nullptr;
 AilDigitalConfigFn g_fnDigitalConfig = nullptr;
+AilSetStreamPositionFn g_fnSetStreamPosition = nullptr;
 bool g_useStreamStructSampleOffset = false;
 
 void *g_lastPlayerVeh = nullptr;
 uint8_t g_currentStation = RADIO_OFF;
+uint8_t g_scriptForcedStation = 0xFF;
 bool g_wasWastedOrBusted = false;
 bool g_clearScriptRadioPending = false;
 bool g_emergencyRadioShown = false;
@@ -827,6 +833,10 @@ void EnsureMssHelpersResolved() {
     g_fnDigitalConfig = reinterpret_cast<AilDigitalConfigFn>(
         GetProcAddress(mss, "_AIL_digital_configuration@16"));
   }
+  if (!g_fnSetStreamPosition) {
+    g_fnSetStreamPosition = reinterpret_cast<AilSetStreamPositionFn>(
+        GetProcAddress(mss, "_AIL_set_stream_position@8"));
+  }
 }
 
 inline uint32_t AilOpenStream(uint32_t digDriver, const char *filename) {
@@ -892,6 +902,19 @@ inline void AilSetStreamMsPosition(uint32_t stream, int32_t posMs) {
       IAT_AIL_SET_STREAM_MS_POSITION);
   if (fn && stream) {
     fn(stream, posMs);
+  }
+}
+
+extern "C" __declspec(dllexport) void __cdecl Eventide_SeekWkwsMs(int32_t ms) {
+  if (ms < 0) {
+    return;
+  }
+  g_headState.savedPosMs = ms;
+  g_headState.hasSavedPos = true;
+  g_headState.anchorPlayMs = g_radioActivePlayMs;
+  g_currentStation = HEAD_RADIO;
+  if (g_headState.stream) {
+    AilSetStreamMsPosition(g_headState.stream, ms);
   }
 }
 
@@ -1683,6 +1706,9 @@ bool IsCutsceneActive() {
   if (wideScreen) {
     return true;
   }
+  if (*ScriptGlobalPtr(SLOT_SPRAY_ANIM_STATE) != 0) {
+    return false;
+  }
   auto padGet = reinterpret_cast<PadGetFn>(ADDR_PAD_GET_PAD);
   void *pad = padGet(0);
   return pad &&
@@ -1718,6 +1744,47 @@ bool IsRadioPausedByGameState() {
 }
 
 #include "RadioSignal.hpp"
+
+inline uint8_t &VehRadioStation(void *veh);
+
+void __fastcall Hook_SetRadioByScript(void *self, uintptr_t, uint8_t station,
+                                       int32_t posMs) {
+  if (g_origSetRadioByScript) {
+    g_origSetRadioByScript(self, station, posMs);
+  }
+  char dbg[96] = {};
+  std::snprintf(dbg, sizeof(dbg), "Hook_SetRadioByScript: station=%u posMs=%d",
+                static_cast<unsigned>(station), static_cast<int>(posMs));
+  WriteLog(dbg);
+  g_scriptForcedStation = station;
+  auto findPlayerVeh =
+      reinterpret_cast<FindPlayerVehicleFn>(ADDR_FIND_PLAYER_VEHICLE);
+  void *veh = findPlayerVeh();
+  if (veh) {
+    VehRadioStation(veh) = station;
+  }
+  CustomStationState *st = nullptr;
+  if (station == HEAD_RADIO) {
+    st = &g_headState;
+  } else if (station == LIPS_106) {
+    st = &g_lipsState;
+  } else if (station == WLSU_RADIO) {
+    st = &g_wlsuState;
+  } else if (station == WTOK_RADIO) {
+    st = &g_wtokState;
+  }
+  if (st) {
+    g_currentStation = station;
+    if (posMs >= 0) {
+      st->savedPosMs = posMs;
+      st->hasSavedPos = true;
+      st->anchorPlayMs = g_radioActivePlayMs;
+      if (st->stream) {
+        AilSetStreamMsPosition(st->stream, posMs);
+      }
+    }
+  }
+}
 
 void __fastcall Hook_PlayFrontEndTrack(void *self, uintptr_t, uint8_t track,
                                        uint8_t normalFlag) {
@@ -1957,6 +2024,25 @@ void __fastcall Hook_ServiceGameMode(void *self, uintptr_t) {
 
   bool seamlessCarEntry = false;
   if (inCar && veh) {
+    int32_t *wkwsSeekPtr = ScriptGlobalPtr(4988);
+    if (wkwsSeekPtr && *wkwsSeekPtr > 0) {
+      const int32_t seekMs = *wkwsSeekPtr;
+      *wkwsSeekPtr = 0;
+      VehRadioStation(veh) = HEAD_RADIO;
+      g_currentStation = HEAD_RADIO;
+      g_headState.savedPosMs = seekMs;
+      g_headState.hasSavedPos = true;
+      g_headState.anchorPlayMs = g_radioActivePlayMs;
+      if (g_headState.stream) {
+        AilSetStreamMsPosition(g_headState.stream, seekMs);
+      }
+      WriteLog("Script slot 4988 -> tuned HEAD/WKWS and sought stream");
+    }
+    if (g_scriptForcedStation != 0xFF) {
+      VehRadioStation(veh) = g_scriptForcedStation;
+      g_currentStation = g_scriptForcedStation;
+      g_scriptForcedStation = 0xFF;
+    }
     g_onFootRadioFade = 100;
     g_lastFadeTick = 0;
     if (veh != g_lastPlayerVeh) {
@@ -1974,7 +2060,7 @@ void __fastcall Hook_ServiceGameMode(void *self, uintptr_t) {
           !radioSetByScript) {
         g_emergencyRadioShown = true;
         *ScriptGlobalPtr(SLOT_EMERGENCY_RADIO_SHOWN) = 1;
-        WriteLog("Emergency radio triggered (slot 5154 was 0)");
+        WriteLog("Emergency radio triggered (slot 5263 was 0)");
         auto setRadioByScript = reinterpret_cast<MusicSetRadioByScriptFn>(
             ADDR_MUSIC_SET_RADIO_BY_SCRIPT);
         setRadioByScript(self, GAME_FM, EMERGENCY_GAME_FM_POS_MS);
@@ -2247,6 +2333,8 @@ void InstallDeferredHooks() {
   ok &=
       InstallDetour(ADDR_MUSIC_RESET_AFTER_RELOAD, &Hook_ResetMusicAfterReload,
                     &g_origResetMusicAfterReload);
+  ok &= InstallDetour(ADDR_MUSIC_SET_RADIO_BY_SCRIPT, &Hook_SetRadioByScript,
+                      &g_origSetRadioByScript);
   ok &= InstallDetour(ADDR_MUSIC_SERVICE_FRONTEND_MODE,
                       &Hook_ServiceFrontEndMode, &g_origServiceFrontEndMode);
   ok &= InstallDetour(ADDR_MUSIC_SERVICE_GAME_MODE, &Hook_ServiceGameMode,

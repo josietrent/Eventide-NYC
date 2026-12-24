@@ -20,23 +20,41 @@ constexpr uintptr_t ADDR_OBJECT_POOL_PTR = 0x00880E28;
 constexpr uintptr_t ADDR_STREAMING_INFO = 0x006C7090;
 constexpr uintptr_t ADDR_MODEL_INFO_PTRS = 0x0083D408;
 constexpr uintptr_t ADDR_WORLD_PROCESS_LINE_OF_SIGHT = 0x004AF970;
+constexpr uintptr_t ADDR_CENTITY_UPDATE_RWFRAME = 0x00474330;
+constexpr uintptr_t ADDR_PARTICLE_ADD = 0x0050D140;
+constexpr uintptr_t ADDR_SHADOWS_ADD_PERM = 0x00512FD0;
+constexpr uintptr_t ADDR_CALL_PED_BLOOD_POOL = 0x004F4347; // call CShadows::AddPermanentShadow in CPed
+constexpr uintptr_t ADDR_PED_POOL_PTR = 0x008F2C60;
+constexpr uintptr_t ADDR_TIME_STEP = 0x008E2CB4;
+constexpr uintptr_t ADDR_VTABLE_PLAYER_RENDER = 0x005FA530;
 constexpr size_t OFF_POOL_OBJECTS = 0x00;
 constexpr size_t OFF_POOL_BYTEMAP = 0x04;
 constexpr size_t OFF_POOL_SIZE = 0x08;
 constexpr size_t OBJECT_POOL_STRIDE = 0x19C;
+constexpr size_t PED_POOL_STRIDE = 0x5F0;
 constexpr size_t OFF_ENTITY_RW_OBJECT = 0x4C;
 constexpr size_t OFF_ENTITY_MODEL_INDEX = 0x5C;
 constexpr int16_t TAG_MODEL_ID = 3260;
+constexpr int16_t SPRAYCAN_MODEL_ID = 3274;
+constexpr int16_t SKELETON_PED_MODEL_ID = 8; // taxi_d
+constexpr int32_t PARTICLE_BLOOD = 4;
+constexpr int32_t PARTICLE_BLOOD_SMALL = 5;
+constexpr int32_t PARTICLE_BLOOD_SPURT = 6;
+constexpr int32_t PARTICLE_GARAGEPAINT_SPRAY = 18;
+constexpr int32_t PARTICLE_STEAM = 22;
+constexpr int32_t PARTICLE_PAINT_SMOKE = 52;
 constexpr uintptr_t ADDR_MENU_ACTIVE = 0x008F5AE9;
 constexpr uintptr_t ADDR_USER_PAUSE = 0x0095CD7C;
 constexpr uintptr_t ADDR_CODE_PAUSE = 0x0095CDB1;
 
 // CEntity / CPed offsets (confirmed in FlyableHeli.cpp / WeaponSprint.cpp)
+constexpr size_t OFF_ENTITY_RIGHT = 0x04;      // CMatrix.right (float[3])
 constexpr size_t OFF_ENTITY_UP = 0x14;         // CMatrix.up (forward vector, float[3])
+constexpr size_t OFF_ENTITY_AT = 0x24;         // CMatrix.at (float[3])
 constexpr size_t OFF_ENTITY_POS = 0x34;        // CMatrix.pos (float[3])
 constexpr size_t OFF_PED_IN_VEHICLE = 0x314;   // uint8_t
 
-// CLEO graffiti.cs shared globals (5005, 5212..5219 * 4 in ScriptSpace)
+// CLEO graffiti.cs shared globals (5005, 5212..5222 * 4 in ScriptSpace)
 constexpr int32_t VAR_INTRO_PASSED = 5005;
 constexpr int32_t VAR_TAG_STAGE = 5212;
 constexpr int32_t VAR_TAG_REQ_PENDING = 5213;
@@ -45,6 +63,15 @@ constexpr int32_t VAR_TAG_HIT_Y = 5215;
 constexpr int32_t VAR_TAG_HIT_Z = 5216;
 constexpr int32_t VAR_TAG_HIT_HEADING = 5217;
 constexpr int32_t VAR_GRAFFITI_UNLOCKED = 5219;
+constexpr int32_t VAR_SPRAY_ANIM_STATE = 5267; // 0=idle, 1=start, 2=active, 3=done
+
+constexpr float SPRAY_TOTAL_SEC = 2.55f;
+constexpr float SPRAY_DRAW_END_SEC = 0.45f;
+constexpr float SPRAY_AIM_END_SEC = 0.85f;
+constexpr float SPRAY_TAG_POP_SEC = 1.95f;
+constexpr float SPRAY_SPRAY_END_SEC = 2.05f;
+constexpr float SPRAY_CAN_SHOW_SEC = 0.22f;
+constexpr float SPRAY_CAN_HIDE_SEC = 2.30f;
 
 constexpr float MAX_TAG_DIST = 3.5f;
 constexpr float MIN_TAG_DIST = 0.15f;
@@ -73,11 +100,58 @@ using ProcessLineOfSightFn = bool(__cdecl *)(
     void **colEntity, bool buildings, bool vehicles, bool peds, bool objects,
     bool dummies, bool doSeeThroughCheck, bool doIgnoreCameraCheck);
 
+using ParticleAddFn = void(__cdecl *)(int32_t type, const CVector &pos,
+                                      const CVector &dir, void *entity,
+                                      float size, int32_t rotSpeed, int32_t p7,
+                                      int32_t p8, int32_t lifeMs);
+using UpdateRwFrameFn = void(__thiscall *)(void *self);
+using PedRenderFn = void(__thiscall *)(void *self);
+
+ParticleAddFn g_origAddParticle = reinterpret_cast<ParticleAddFn>(ADDR_PARTICLE_ADD);
+
+struct RwMatrix {
+  CVector right;
+  uint32_t flags;
+  CVector up;
+  uint32_t pad1;
+  CVector at;
+  uint32_t pad2;
+  CVector pos;
+  uint32_t pad3;
+};
+
 HMODULE g_hModule = nullptr;
 bool g_wasJDown = false;
 int32_t g_lastLoggedStage = -1;
 int32_t g_lastLoggedPending = -1;
 wchar_t g_logPath[MAX_PATH]{};
+
+bool g_sprayActive = false;
+bool g_sprayTagPopped = false;
+float g_sprayTime = 0.0f;
+float g_fumeAccum = 0.0f;
+uint32_t g_rngState = 0x47524146u;
+CVector g_sprayHitPos{0.0f, 0.0f, 0.0f};
+PedRenderFn g_origPlayerRender = nullptr;
+
+float NextRand01() {
+  g_rngState = g_rngState * 1664525u + 1013904223u;
+  return static_cast<float>((g_rngState >> 8) & 0x00FFFFFFu) / 16777216.0f;
+}
+
+float RandRange(float lo, float hi) {
+  return lo + (hi - lo) * NextRand01();
+}
+
+float SmoothStep(float t) {
+  if (t <= 0.0f) return 0.0f;
+  if (t >= 1.0f) return 1.0f;
+  return t * t * (3.0f - 2.0f * t);
+}
+
+float Lerp(float a, float b, float t) {
+  return a + (b - a) * t;
+}
 
 void LogMsg(const char *fmt, ...) {
   if (g_logPath[0] == L'\0') {
@@ -161,6 +235,268 @@ bool RaycastWalls(float ox, float oy, float oz, float dx, float dy,
   return true;
 }
 
+void RotateMatrixLocal(RwMatrix *mat, float rx, float ry, float rz) {
+  if (!mat) return;
+  const float cx = std::cos(rx), sx = std::sin(rx);
+  const float cy = std::cos(ry), sy = std::sin(ry);
+  const float cz = std::cos(rz), sz = std::sin(rz);
+
+  // R = Rz * Ry * Rx
+  const float r00 = cz * cy;
+  const float r01 = cz * sy * sx - sz * cx;
+  const float r02 = cz * sy * cx + sz * sx;
+  const float r10 = sz * cy;
+  const float r11 = sz * sy * sx + cz * cx;
+  const float r12 = sz * sy * cx - cz * sx;
+  const float r20 = -sy;
+  const float r21 = cy * sx;
+  const float r22 = cy * cx;
+
+  const CVector r = mat->right;
+  const CVector u = mat->up;
+  const CVector a = mat->at;
+
+  mat->right = {r.x * r00 + u.x * r10 + a.x * r20,
+                r.y * r00 + u.y * r10 + a.y * r20,
+                r.z * r00 + u.z * r10 + a.z * r20};
+  mat->up = {r.x * r01 + u.x * r11 + a.x * r21,
+             r.y * r01 + u.y * r11 + a.y * r21,
+             r.z * r01 + u.z * r11 + a.z * r21};
+  mat->at = {r.x * r02 + u.x * r12 + a.x * r22,
+             r.y * r02 + u.y * r12 + a.y * r22,
+             r.z * r02 + u.z * r12 + a.z * r22};
+}
+
+void *FindSprayCanObject() {
+  const uintptr_t pool = *reinterpret_cast<const uintptr_t *>(ADDR_OBJECT_POOL_PTR);
+  if (!pool) return nullptr;
+  const uintptr_t base = *reinterpret_cast<const uintptr_t *>(pool + OFF_POOL_OBJECTS);
+  const uint8_t *bmap = *reinterpret_cast<const uint8_t *const *>(pool + OFF_POOL_BYTEMAP);
+  const int32_t sz = *reinterpret_cast<const int32_t *>(pool + OFF_POOL_SIZE);
+  for (int32_t i = 0; i < sz; ++i) {
+    if ((bmap[i] & 0x80) != 0) continue;
+    const uintptr_t obj = base + static_cast<size_t>(i) * OBJECT_POOL_STRIDE;
+    const int16_t mi = *reinterpret_cast<const int16_t *>(obj + OFF_ENTITY_MODEL_INDEX);
+    if (mi == SPRAYCAN_MODEL_ID) {
+      return reinterpret_cast<void *>(obj);
+    }
+  }
+  return nullptr;
+}
+
+struct SprayPose {
+  float rUpperY, rUpperZ;
+  float rLowerY, rLowerZ;
+  float rHandY, rHandZ;
+  float lUpperZ, lLowerZ;
+  float torsoZ, headZ;
+};
+
+SprayPose ComputeSprayPose(float t) {
+  SprayPose p{};
+  if (t < 0.22f) {
+    // Reach right hand down to hip/side pocket
+    const float k = SmoothStep(t / 0.22f);
+    p.rUpperY = Lerp(0.0f, -0.12f, k);
+    p.rUpperZ = Lerp(0.0f, 0.22f, k);
+    p.rLowerZ = Lerp(0.0f, -0.30f, k);
+    p.torsoZ = Lerp(0.0f, -0.04f, k);
+  } else if (t < SPRAY_DRAW_END_SEC) {
+    // Draw can up in front of torso
+    const float k = SmoothStep((t - 0.22f) / (SPRAY_DRAW_END_SEC - 0.22f));
+    p.rUpperY = Lerp(-0.12f, -0.16f, k);
+    p.rUpperZ = Lerp(0.22f, -0.85f, k);
+    p.rLowerZ = Lerp(-0.30f, -0.55f, k);
+    p.torsoZ = Lerp(-0.04f, -0.10f, k);
+    p.lUpperZ = Lerp(0.0f, 0.16f, k);
+    p.lLowerZ = Lerp(0.0f, -0.22f, k);
+  } else if (t < SPRAY_AIM_END_SEC) {
+    // Raise arm forward/up and aim spray can at the wall
+    const float k = SmoothStep((t - SPRAY_DRAW_END_SEC) / (SPRAY_AIM_END_SEC - SPRAY_DRAW_END_SEC));
+    p.rUpperY = Lerp(-0.16f, -0.18f, k);
+    p.rUpperZ = Lerp(-0.85f, -1.55f, k);
+    p.rLowerZ = Lerp(-0.55f, -0.45f, k);
+    p.rHandZ = Lerp(0.0f, -0.15f, k);
+    p.torsoZ = Lerp(-0.10f, -0.16f, k);
+    p.headZ = Lerp(0.0f, -0.08f, k);
+    p.lUpperZ = Lerp(0.16f, 0.22f, k);
+    p.lLowerZ = Lerp(-0.22f, -0.30f, k);
+  } else if (t < SPRAY_SPRAY_END_SEC) {
+    // Sweep raised arm side-to-side & up-and-down in front of torso while spraying
+    const float st = (t - SPRAY_AIM_END_SEC) / (SPRAY_SPRAY_END_SEC - SPRAY_AIM_END_SEC);
+    const float sweepH = std::sin(st * PI_F * 4.0f);
+    const float sweepV = std::sin(st * PI_F * 2.0f);
+    p.rUpperY = -0.18f + sweepH * 0.22f;
+    p.rUpperZ = -1.55f + sweepV * 0.16f;
+    p.rLowerY = sweepH * 0.18f;
+    p.rLowerZ = -0.45f + sweepV * 0.14f;
+    p.rHandY = sweepH * 0.10f;
+    p.rHandZ = -0.15f + sweepV * 0.08f;
+    p.torsoZ = -0.16f;
+    p.headZ = -0.08f + sweepV * 0.04f;
+    p.lUpperZ = 0.22f;
+    p.lLowerZ = -0.30f;
+  } else if (t < SPRAY_CAN_HIDE_SEC) {
+    // Lower can back to hip/side pocket
+    const float k = SmoothStep((t - SPRAY_SPRAY_END_SEC) / (SPRAY_CAN_HIDE_SEC - SPRAY_SPRAY_END_SEC));
+    p.rUpperY = Lerp(-0.18f, -0.10f, k);
+    p.rUpperZ = Lerp(-1.55f, 0.20f, k);
+    p.rLowerZ = Lerp(-0.45f, -0.25f, k);
+    p.rHandZ = Lerp(-0.15f, 0.0f, k);
+    p.torsoZ = Lerp(-0.16f, -0.04f, k);
+    p.headZ = Lerp(-0.08f, 0.0f, k);
+    p.lUpperZ = Lerp(0.22f, 0.10f, k);
+    p.lLowerZ = Lerp(-0.30f, -0.15f, k);
+  } else {
+    // Return arm smoothly to idle
+    const float k = SmoothStep((t - SPRAY_CAN_HIDE_SEC) / (SPRAY_TOTAL_SEC - SPRAY_CAN_HIDE_SEC));
+    p.rUpperY = Lerp(-0.10f, 0.0f, k);
+    p.rUpperZ = Lerp(0.20f, 0.0f, k);
+    p.rLowerZ = Lerp(-0.25f, 0.0f, k);
+    p.torsoZ = Lerp(-0.04f, 0.0f, k);
+    p.lUpperZ = Lerp(0.10f, 0.0f, k);
+    p.lLowerZ = Lerp(-0.15f, 0.0f, k);
+  }
+  return p;
+}
+
+void ApplySprayPoseAndProp(void *ped) {
+  if (!ped || !g_sprayActive) return;
+  auto *pedBytes = reinterpret_cast<uint8_t *>(ped);
+  void *clump = *reinterpret_cast<void **>(pedBytes + OFF_ENTITY_RW_OBJECT);
+  if (!clump) return;
+  void *root = *reinterpret_cast<void **>(reinterpret_cast<uint8_t *>(clump) + 0x04);
+  if (!root) return;
+
+  const SprayPose pose = ComputeSprayPose(g_sprayTime);
+  void *rHandFrame = nullptr;
+
+  void *stack[64];
+  int sp = 0;
+  if (reinterpret_cast<uintptr_t>(root) >= 0x10000) stack[sp++] = root;
+  while (sp > 0) {
+    void *f = stack[--sp];
+    if (reinterpret_cast<uintptr_t>(f) < 0x10000) continue;
+    const char *name = reinterpret_cast<const char *>(f) + 0xAC;
+    auto *mod = reinterpret_cast<RwMatrix *>(reinterpret_cast<uint8_t *>(f) + 0x10);
+
+    if (_stricmp(name, "Storso") == 0) {
+      RotateMatrixLocal(mod, 0.0f, 0.0f, pose.torsoZ);
+    } else if (_stricmp(name, "Shead") == 0) {
+      RotateMatrixLocal(mod, 0.0f, 0.0f, pose.headZ);
+    } else if (_stricmp(name, "Supperarmr") == 0) {
+      RotateMatrixLocal(mod, 0.0f, pose.rUpperY, pose.rUpperZ);
+    } else if (_stricmp(name, "Slowerarmr") == 0) {
+      RotateMatrixLocal(mod, 0.0f, pose.rLowerY, pose.rLowerZ);
+    } else if (_stricmp(name, "SRhand") == 0) {
+      RotateMatrixLocal(mod, 0.0f, pose.rHandY, pose.rHandZ);
+      rHandFrame = f;
+    } else if (_stricmp(name, "Supperarml") == 0) {
+      RotateMatrixLocal(mod, 0.0f, 0.0f, pose.lUpperZ);
+    } else if (_stricmp(name, "Slowerarml") == 0) {
+      RotateMatrixLocal(mod, 0.0f, 0.0f, pose.lLowerZ);
+    }
+
+    void *child = *reinterpret_cast<void **>(reinterpret_cast<uint8_t *>(f) + 0x98);
+    if (reinterpret_cast<uintptr_t>(child) >= 0x10000 && sp < 64) stack[sp++] = child;
+    void *next = *reinterpret_cast<void **>(reinterpret_cast<uint8_t *>(f) + 0x9C);
+    if (reinterpret_cast<uintptr_t>(next) >= 0x10000 && sp < 64) stack[sp++] = next;
+  }
+
+  reinterpret_cast<UpdateRwFrameFn>(ADDR_CENTITY_UPDATE_RWFRAME)(ped);
+
+  void *canObj = FindSprayCanObject();
+  if (canObj && rHandFrame) {
+    auto *canBytes = reinterpret_cast<uint8_t *>(canObj);
+    const auto *handLtm =
+        reinterpret_cast<const RwMatrix *>(reinterpret_cast<uint8_t *>(rHandFrame) + 0x50);
+    auto *canRight = reinterpret_cast<CVector *>(canBytes + OFF_ENTITY_RIGHT);
+    auto *canUp = reinterpret_cast<CVector *>(canBytes + OFF_ENTITY_UP);
+    auto *canAt = reinterpret_cast<CVector *>(canBytes + OFF_ENTITY_AT);
+    auto *canPos = reinterpret_cast<CVector *>(canBytes + OFF_ENTITY_POS);
+
+    if (g_sprayTime >= SPRAY_CAN_SHOW_SEC && g_sprayTime <= SPRAY_CAN_HIDE_SEC) {
+      constexpr float kHandPropScale = 0.25f;
+      *canRight = {handLtm->right.x * kHandPropScale,
+                   handLtm->right.y * kHandPropScale,
+                   handLtm->right.z * kHandPropScale};
+      *canUp = {handLtm->at.x * kHandPropScale,
+                handLtm->at.y * kHandPropScale,
+                handLtm->at.z * kHandPropScale};
+      *canAt = {-handLtm->up.x * kHandPropScale,
+                -handLtm->up.y * kHandPropScale,
+                -handLtm->up.z * kHandPropScale};
+      canPos->x = handLtm->pos.x + handLtm->right.x * 0.06f;
+      canPos->y = handLtm->pos.y + handLtm->right.y * 0.06f;
+      canPos->z = handLtm->pos.z + handLtm->right.z * 0.06f;
+    } else {
+      const float *pedPos = reinterpret_cast<const float *>(pedBytes + OFF_ENTITY_POS);
+      canPos->x = pedPos[0];
+      canPos->y = pedPos[1];
+      canPos->z = pedPos[2] - 50.0f;
+    }
+    reinterpret_cast<UpdateRwFrameFn>(ADDR_CENTITY_UPDATE_RWFRAME)(canObj);
+  }
+}
+
+void __fastcall Hook_PlayerRender(void *self, uintptr_t) {
+  auto findPlayerPed = reinterpret_cast<FindPlayerPedFn>(ADDR_FIND_PLAYER_PED);
+  if (g_sprayActive && self == reinterpret_cast<void *>(findPlayerPed())) {
+    ApplySprayPoseAndProp(self);
+  }
+  if (g_origPlayerRender) {
+    g_origPlayerRender(self);
+  }
+}
+
+void SpawnSprayAndNeckFumes(uintptr_t ped, float dtSec) {
+  if (g_sprayTime < SPRAY_AIM_END_SEC || g_sprayTime > SPRAY_SPRAY_END_SEC + 0.15f) {
+    return;
+  }
+  g_fumeAccum += 36.0f * dtSec;
+  int32_t count = static_cast<int32_t>(g_fumeAccum);
+  if (count > 5) count = 5;
+  g_fumeAccum -= static_cast<float>(count);
+  if (count <= 0) return;
+
+  auto addParticle = g_origAddParticle;
+  const float *pos = reinterpret_cast<const float *>(ped + OFF_ENTITY_POS);
+  const float *up = reinterpret_cast<const float *>(ped + OFF_ENTITY_UP);
+
+  for (int32_t i = 0; i < count; ++i) {
+    // Paint mist spraying from the can toward the wall
+    if (g_sprayTime <= SPRAY_SPRAY_END_SEC) {
+      CVector sprayPos{
+          pos[0] + up[0] * 0.45f + RandRange(-0.08f, 0.08f),
+          pos[1] + up[1] * 0.45f + RandRange(-0.08f, 0.08f),
+          pos[2] + 0.25f + RandRange(-0.10f, 0.12f),
+      };
+      CVector sprayDir{
+          (g_sprayHitPos.x - sprayPos.x) * 0.08f + RandRange(-0.02f, 0.02f),
+          (g_sprayHitPos.y - sprayPos.y) * 0.08f + RandRange(-0.02f, 0.02f),
+          RandRange(-0.01f, 0.02f),
+      };
+      addParticle(PARTICLE_GARAGEPAINT_SPRAY, sprayPos, sprayDir, nullptr,
+                  RandRange(0.14f, 0.26f), 0, 0, 0, 450);
+    }
+
+    // Cloud of gaseous fumes floating up from around the player's neck
+    CVector neckPos{
+        pos[0] + up[0] * 0.14f + RandRange(-0.16f, 0.16f),
+        pos[1] + up[1] * 0.14f + RandRange(-0.16f, 0.16f),
+        pos[2] + 0.46f + RandRange(-0.04f, 0.08f),
+    };
+    CVector fumeDir{
+        RandRange(-0.015f, 0.015f),
+        RandRange(-0.015f, 0.015f),
+        RandRange(0.025f, 0.055f),
+    };
+    const int32_t fumeType = (i % 3 == 0) ? PARTICLE_STEAM : PARTICLE_PAINT_SMOKE;
+    addParticle(fumeType, neckPos, fumeDir, nullptr,
+                RandRange(0.22f, 0.38f), 0, 0, 0, 950);
+  }
+}
+
 void TickGraffiti() {
 
   auto *scriptI = reinterpret_cast<int32_t *>(ADDR_SCRIPT_SPACE);
@@ -219,8 +555,36 @@ void TickGraffiti() {
   const uint8_t userPause = *reinterpret_cast<const uint8_t *>(ADDR_USER_PAUSE);
   const uint8_t codePause = *reinterpret_cast<const uint8_t *>(ADDR_CODE_PAUSE);
   if (menuActive != 0 || userPause != 0 || codePause != 0 ||
-      (scriptI[VAR_GRAFFITI_UNLOCKED] == 0 && scriptI[VAR_INTRO_PASSED] == 0)) {
+      scriptI[VAR_GRAFFITI_UNLOCKED] == 0) {
     g_wasJDown = false;
+    return;
+  }
+
+  auto findPlayerPed = reinterpret_cast<FindPlayerPedFn>(ADDR_FIND_PLAYER_PED);
+  const uintptr_t ped = findPlayerPed();
+  if (g_sprayActive) {
+    if (ped == 0 || *reinterpret_cast<const uint8_t *>(ped + OFF_PED_IN_VEHICLE) != 0) {
+      g_sprayActive = false;
+      g_sprayTime = 0.0f;
+      scriptI[VAR_SPRAY_ANIM_STATE] = 3;
+      return;
+    }
+    const int32_t animState = scriptI[VAR_SPRAY_ANIM_STATE];
+    if (animState == 2) {
+      const float step = *reinterpret_cast<const float *>(ADDR_TIME_STEP);
+      const float dtSec = std::max(0.0f, std::min(0.1f, step / 50.0f));
+      g_sprayTime += dtSec;
+      SpawnSprayAndNeckFumes(ped, dtSec);
+      if (!g_sprayTagPopped && g_sprayTime >= SPRAY_TAG_POP_SEC) {
+        g_sprayTagPopped = true;
+        scriptI[VAR_TAG_REQ_PENDING] = 1;
+      }
+      if (g_sprayTime >= SPRAY_TOTAL_SEC) {
+        g_sprayActive = false;
+        g_sprayTime = 0.0f;
+        scriptI[VAR_SPRAY_ANIM_STATE] = 3;
+      }
+    }
     return;
   }
 
@@ -232,8 +596,6 @@ void TickGraffiti() {
   if (g_wasJDown) return;
   g_wasJDown = true;
 
-  auto findPlayerPed = reinterpret_cast<FindPlayerPedFn>(ADDR_FIND_PLAYER_PED);
-  const uintptr_t ped = findPlayerPed();
   if (ped == 0) return;
 
   const uint8_t inVeh = *reinterpret_cast<const uint8_t *>(ped + OFF_PED_IN_VEHICLE);
@@ -266,7 +628,13 @@ void TickGraffiti() {
   scriptF[VAR_TAG_HIT_Y] = hitY;
   scriptF[VAR_TAG_HIT_Z] = hitZ;
   scriptF[VAR_TAG_HIT_HEADING] = heading;
-  scriptI[VAR_TAG_REQ_PENDING] = 1;
+
+  g_sprayHitPos = {hitX, hitY, hitZ};
+  g_sprayActive = true;
+  g_sprayTagPopped = false;
+  g_sprayTime = 0.0f;
+  g_fumeAccum = 0.0f;
+  scriptI[VAR_SPRAY_ANIM_STATE] = 1;
 }
 
 template <typename FnPtr>
@@ -304,6 +672,100 @@ bool InstallJmpOrTrampoline(uintptr_t addr, void *hookFn, FnPtr *outOrig, size_t
   return true;
 }
 
+bool IsSkeletonPedNear(const CVector *pos, float maxDist) {
+  if (!pos) return false;
+  const uintptr_t pool = *reinterpret_cast<const uintptr_t *>(ADDR_PED_POOL_PTR);
+  if (!pool) return false;
+  const uintptr_t base = *reinterpret_cast<const uintptr_t *>(pool + OFF_POOL_OBJECTS);
+  const uint8_t *bmap = *reinterpret_cast<const uint8_t *const *>(pool + OFF_POOL_BYTEMAP);
+  const int32_t sz = *reinterpret_cast<const int32_t *>(pool + OFF_POOL_SIZE);
+  const float maxSq = maxDist * maxDist;
+  for (int32_t i = 0; i < sz; ++i) {
+    if ((bmap[i] & 0x80) != 0) continue;
+    const uintptr_t ped = base + static_cast<size_t>(i) * PED_POOL_STRIDE;
+    const int16_t mi = *reinterpret_cast<const int16_t *>(ped + OFF_ENTITY_MODEL_INDEX);
+    if (mi != SKELETON_PED_MODEL_ID) continue;
+    const float *ppos = reinterpret_cast<const float *>(ped + OFF_ENTITY_POS);
+    const float dx = ppos[0] - pos->x;
+    const float dy = ppos[1] - pos->y;
+    const float dz = ppos[2] - pos->z;
+    if (dx * dx + dy * dy + dz * dz <= maxSq) return true;
+  }
+  return false;
+}
+
+void __cdecl Hook_AddParticle(int32_t type, const CVector &pos,
+                              const CVector &dir, void *entity, float size,
+                              int32_t rotSpeed, int32_t p7, int32_t p8,
+                              int32_t lifeMs) {
+  if ((type == PARTICLE_BLOOD || type == PARTICLE_BLOOD_SMALL ||
+       type == PARTICLE_BLOOD_SPURT) &&
+      IsSkeletonPedNear(&pos, 1.5f)) {
+    return;
+  }
+  g_origAddParticle(type, pos, dir, entity, size, rotSpeed, p7, p8, lifeMs);
+}
+
+using AddPermShadowFn = void(__cdecl *)(uint8_t type, void *tex,
+                                        const CVector *pos, float fx, float fy,
+                                        float sx, float sy, int16_t intensity,
+                                        uint8_t r, uint8_t g, uint8_t b,
+                                        float zDist, uint32_t time,
+                                        float upDist);
+AddPermShadowFn g_origAddPermShadow = nullptr;
+int g_bloodPoolLogCount = 0;
+
+bool __stdcall IsSkeletonPed(const void *ped) {
+  if (!ped) return false;
+  const int16_t mi = *reinterpret_cast<const int16_t *>(
+      reinterpret_cast<uintptr_t>(ped) + OFF_ENTITY_MODEL_INDEX);
+  if (g_bloodPoolLogCount < 10) {
+    ++g_bloodPoolLogCount;
+    LogMsg("BloodPoolCall: ped=0x%08X mi=%d",
+           static_cast<unsigned>(reinterpret_cast<uintptr_t>(ped)),
+           static_cast<int>(mi));
+  }
+  return mi == SKELETON_PED_MODEL_ID;
+}
+
+void __cdecl Hook_AddPermanentShadow(uint8_t type, void *tex,
+                                     const CVector *pos, float fx, float fy,
+                                     float sx, float sy, int16_t intensity,
+                                     uint8_t r, uint8_t g, uint8_t b,
+                                     float zDist, uint32_t time,
+                                     float upDist) {
+  void *const bloodPoolTex = *reinterpret_cast<void *const *>(0x008F1B08);
+  if (tex != nullptr && tex == bloodPoolTex && pos != nullptr) {
+    const bool nearSkel = IsSkeletonPedNear(pos, 3.0f);
+    if (g_bloodPoolLogCount < 20) {
+      ++g_bloodPoolLogCount;
+      LogMsg("AddPermShadow(bloodpool): pos=(%.2f,%.2f,%.2f) nearSkel=%d",
+             pos->x, pos->y, pos->z, nearSkel ? 1 : 0);
+    }
+    if (nearSkel) return;
+  }
+  g_origAddPermShadow(type, tex, pos, fx, fy, sx, sy, intensity, r, g, b,
+                      zDist, time, upDist);
+}
+
+__declspec(naked) void Hook_PedBloodPoolCall() {
+  __asm {
+    push eax
+    push ecx
+    push edx
+    push ebx
+    call IsSkeletonPed
+    test al, al
+    pop edx
+    pop ecx
+    pop eax
+    jnz skip_blood_pool
+    jmp ADDR_SHADOWS_ADD_PERM
+  skip_blood_pool:
+    ret
+  }
+}
+
 void __cdecl Hook_ScriptsProcess() {
   g_origScriptsProcess();
   TickGraffiti();
@@ -318,6 +780,41 @@ bool __fastcall Hook_MusicInit(void *self, uintptr_t) {
         &g_origScriptsProcess, 6);
     LogMsg("Deferred ScriptsProcess hook (0x%08X) -> %s",
            static_cast<unsigned>(ADDR_FN_SCRIPTS_PROCESS), okScr ? "OK" : "FAILED");
+
+    auto **vtableRender = reinterpret_cast<void **>(ADDR_VTABLE_PLAYER_RENDER);
+    DWORD oldProt = 0;
+    if (VirtualProtect(vtableRender, sizeof(void *), PAGE_EXECUTE_READWRITE, &oldProt)) {
+      g_origPlayerRender = reinterpret_cast<PedRenderFn>(*vtableRender);
+      *vtableRender = reinterpret_cast<void *>(&Hook_PlayerRender);
+      VirtualProtect(vtableRender, sizeof(void *), oldProt, &oldProt);
+      LogMsg("CPlayerPed::Render vtable hook (0x%08X) -> OK",
+             static_cast<unsigned>(ADDR_VTABLE_PLAYER_RENDER));
+    }
+
+    const bool okPart = InstallJmpOrTrampoline(
+        ADDR_PARTICLE_ADD, reinterpret_cast<void *>(&Hook_AddParticle),
+        &g_origAddParticle, 8);
+    const bool okShadow = InstallJmpOrTrampoline(
+        ADDR_SHADOWS_ADD_PERM,
+        reinterpret_cast<void *>(&Hook_AddPermanentShadow),
+        &g_origAddPermShadow, 5);
+    bool okPool = false;
+    auto *const bloodCall = reinterpret_cast<uint8_t *>(ADDR_CALL_PED_BLOOD_POOL);
+    if (bloodCall[0] == 0xE8) {
+      DWORD oldProtPool = 0;
+      if (VirtualProtect(bloodCall + 1, 4, PAGE_EXECUTE_READWRITE, &oldProtPool)) {
+        const int32_t rel = static_cast<int32_t>(
+            reinterpret_cast<uintptr_t>(&Hook_PedBloodPoolCall) -
+            (ADDR_CALL_PED_BLOOD_POOL + 5));
+        std::memcpy(bloodCall + 1, &rel, sizeof(rel));
+        VirtualProtect(bloodCall + 1, 4, oldProtPool, &oldProtPool);
+        FlushInstructionCache(GetCurrentProcess(), bloodCall, 5);
+        okPool = true;
+      }
+    }
+    LogMsg("SkeletonNoBlood hooks: AddParticle=%s AddPermShadow=%s BloodPoolCall=%s",
+           okPart ? "OK" : "FAILED", okShadow ? "OK" : "FAILED",
+           okPool ? "OK" : "FAILED");
   }
   return ok;
 }
