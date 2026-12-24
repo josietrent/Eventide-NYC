@@ -199,22 +199,30 @@ export function createGangTextureRgba(
       const shade = (0.38 + 0.92 * Math.pow(l, 0.9)) * weave;
 
       if (faction === "leone" || faction === "yakuza") {
-        // Suit shirt/tie opening at upper center
-        const isShirt = x >= 50 && x <= 78 && y >= 8 && y <= 52 && l > 0.36;
-        const isTie = x >= 60 && x <= 68 && y >= 14 && y <= 62;
-        if (isTie && faction === "leone") {
+        // Preserve vanilla V-neck shirt/tie (located along x=104..127 in TL, not x=50..78 where arms map)
+        const isVanillaCollar = x >= 104 && y >= 14 && y <= 82 && l > 0.44;
+        const isVanillaTie = x >= 119 && y >= 20 && y <= 80 && l > 0.28 && l <= 0.44;
+        if (faction === "leone" && isVanillaTie) {
           setPx(img, x, y, pal.accent[0] * (0.75 + 0.4 * l), pal.accent[1], pal.accent[2]);
-        } else if (isShirt) {
-          const s = 0.8 + 0.25 * l;
-          setPx(img, x, y, 212 * s, 214 * s, 222 * s);
+        } else if (isVanillaCollar) {
+          const s = 0.8 + 0.24 * l;
+          setPx(img, x, y, 214 * s, 216 * s, 224 * s);
+        } else {
+          setPx(img, x, y, pal.coat[0] * shade, pal.coat[1] * shade, pal.coat[2] * shade);
+        }
+      } else if (faction === "triad") {
+        // Accent vanilla bright seams/emblems in jade-green without striping over arm UVs
+        const isTrim = l > 0.48 || (r > 110 && g > 90 && b < 85);
+        if (isTrim) {
+          const s = 0.72 + 0.36 * l;
+          setPx(img, x, y, pal.trim[0] * s, pal.trim[1] * s, pal.trim[2] * s);
         } else {
           setPx(img, x, y, pal.coat[0] * shade, pal.coat[1] * shade, pal.coat[2] * shade);
         }
       } else if (faction === "cartel") {
-        // Tactical vest / harness straps
-        const isStrap = Math.abs(x - 40) < 6 || Math.abs(x - 88) < 6 || (y >= 88 && y <= 98);
-        if (isStrap) {
-          setPx(img, x, y, pal.trim[0] * shade, pal.trim[1] * shade, pal.trim[2] * shade);
+        // Darken vanilla harness/strap bands (low luma) while keeping jacket olive-drab/tan
+        if (l < 0.24) {
+          setPx(img, x, y, pal.trim[0] * (0.7 + l), pal.trim[1] * (0.7 + l), pal.trim[2] * (0.7 + l));
         } else {
           setPx(img, x, y, pal.coat[0] * shade, pal.coat[1] * shade, pal.coat[2] * shade);
         }
@@ -224,23 +232,11 @@ export function createGangTextureRgba(
     }
   }
 
-  // Faction lapel / sash / collar trim accents
-  if (faction === "leone" || faction === "yakuza") {
-    for (let y = 12; y <= 64; y++) {
-      const lx = Math.round(48 + (y - 12) * 0.22);
-      fillCircle(img, lx, y, 1.3, pal.trim[0], pal.trim[1], pal.trim[2], 0.5, 200);
-      fillCircle(img, 128 - lx, y, 1.3, pal.trim[0], pal.trim[1], pal.trim[2], 0.5, 200);
-    }
-  } else if (faction === "triad") {
-    for (let x = 0; x < 128; x++) {
-      for (let y = 94; y <= 104; y++) {
-        setPx(img, x, y, pal.trim[0], pal.trim[1], pal.trim[2], 210);
-      }
-    }
-  } else if (faction === "diablo") {
-    for (let x = 36; x <= 92; x++) {
-      for (let y = 4; y <= 18; y++) {
-        setPx(img, x, y, pal.accent[0], pal.accent[1], pal.accent[2], 210);
+  // Diablo blood-red collar/bandana accent (only in upper-right collar zone, clear of arms)
+  if (faction === "diablo") {
+    for (let x = 88; x <= 127; x++) {
+      for (let y = 4; y <= 20; y++) {
+        setPx(img, x, y, pal.accent[0], pal.accent[1], pal.accent[2], 190);
       }
     }
   }

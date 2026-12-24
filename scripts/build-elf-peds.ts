@@ -55,8 +55,8 @@ export function createElfTextureRgba(vanillaBase?: RgbaImg): Uint8Array {
       const weave = 0.94 + 0.06 * Math.sin(x * 0.7) + 0.04 * (hashNoise(x * 0.6, y * 0.6) - 0.5);
       const shade = (0.36 + 0.94 * Math.pow(l, 0.9)) * weave;
 
-      // Center chest / collar cravat region (white linen + silver trim)
-      const isShirtCenter = x >= 44 && x <= 84 && y >= 8 && y <= 58 && l > 0.42;
+      // Center chest / collar cravat region in b_man1 (x=104..127, clear of arm UVs at x=59..71)
+      const isShirtCenter = x >= 104 && y >= 14 && y <= 84 && l > 0.42;
       if (isShirtCenter) {
         const cravatShade = 0.82 + 0.22 * l;
         setPx(img, x, y, 224 * cravatShade, 220 * cravatShade, 230 * cravatShade);
@@ -67,18 +67,14 @@ export function createElfTextureRgba(vanillaBase?: RgbaImg): Uint8Array {
     }
   }
 
-  // Silver-gold coat lapel & hem trim + ornate buttons
-  for (let y = 10; y <= 116; y++) {
-    if (y <= 62) {
-      const lx = Math.round(44 + (y - 10) * 0.28);
-      const rx = 128 - lx;
-      fillCircle(img, lx, y, 1.4, 212, 198, 152, 0.6, 210);
-      fillCircle(img, rx, y, 1.4, 212, 198, 152, 0.6, 210);
-    }
+  // Silver-gold coat lapel trim & ornate buttons along center-front seam (x=122..126)
+  for (let y = 18; y <= 84; y++) {
+    const lx = Math.round(104 + (y - 18) * 0.28);
+    fillCircle(img, lx, y, 1.3, 212, 198, 152, 0.6, 200);
   }
-  for (const by of [66, 80, 94, 108]) {
-    fillCircle(img, 64, by, 2.2, 198, 186, 138, 0.6, 235);
-    fillCircle(img, 64, by, 1.0, 240, 232, 200, 0.4, 235);
+  for (const by of [86, 98, 110]) {
+    fillCircle(img, 124, by, 2.0, 198, 186, 138, 0.6, 235);
+    fillCircle(img, 124, by, 0.9, 240, 232, 200, 0.4, 235);
   }
 
   // 2. Bottom-Left [0..127, 128..255]: Dark tailored trousers & polished obsidian boots
