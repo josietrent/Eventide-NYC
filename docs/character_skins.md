@@ -86,5 +86,5 @@ Currently on the playing field in Portland: **Toni** (above), **Marie**, **Pento
 
 ## 4. Implementation Status
 
-1. **Completed:** `player.dff`/`player.txd` (**Toni**), `maria.dff`/`maria.txd` (**Zoey**), `asuka.dff`/`asuka.txd` (**Asuka**), `misty.dff`/`misty.txd` (**Marie**), `luigi.dff`/`luigi.txd` (**Pentor**), `gang05.dff`/`gang05.txd` (**Reinhardt**), and `ray.dff`/`ray.txd` (**Hortic**) packaged via `data/models/` and [`scripts/build.ts`](../scripts/build.ts) Step 20.
-2. **Remaining Priority Reskins:** **King Meran** (`frankie`).
+1. **Completed:** `player.dff`/`player.txd` (**Toni**), `maria.dff`/`maria.txd` (**Zoey**), `asuka.dff`/`asuka.txd` (**Asuka**), `misty.dff`/`misty.txd` (**Marie**), `luigi.dff`/`luigi.txd` (**Pentor**), `gang05.dff`/`gang05.txd` (**Reinhardt**), `ray.dff`/`ray.txd` (**Hortic**), and the **Act 3 `HAnim` Cutscene Rigs** (`CS_MERAN`, `CS_ZOEY`, `CS_MARIE`, `CS_REINHARDT`, `CS_YURI`, `CS_GOBLIN`, `CS_ZOEYTHING` in `data/anim/cuts_act3/`, built by [`scripts/build-cutscene-rigs.ts`](../scripts/build-cutscene-rigs.ts)).
+2. **Remaining Priority Reskins:** In-world freeroam **King Meran** (`frankie`).
