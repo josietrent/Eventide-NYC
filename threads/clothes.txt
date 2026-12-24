@@ -1,0 +1,95 @@
+// Clothing pickups & outfit swap thread (Chinatown Laundromat & Toni's Mansion)
+{$CLEO .cs}
+{$USE CLEO}
+{$INCLUDE ../utils/globals.txt}
+nop
+
+script_name 'CLOTHES'
+
+Pickup JoggerPick = 0
+Pickup ToniPick = 0
+
+while not Player.IsPlaying($player)
+    wait 250
+end
+
+while true
+    wait 0
+
+    if not Player.IsPlaying($player)
+    then
+        if not JoggerPick == 0
+        then
+            Pickup.Remove(JoggerPick)
+            JoggerPick = 0
+        end
+        if not ToniPick == 0
+        then
+            Pickup.Remove(ToniPick)
+            ToniPick = 0
+        end
+        continue
+    end
+
+    // Chinatown Laundromat Jogging Clothes pickup (ID 3275 -> JOGGER)
+    if JoggerPick == 0
+    then
+        if not Player.LocateOnFoot3D($player, 851.50, -664.38, 14.60, 2.5, 2.5, 2.5, False)
+        then
+            Streaming.RequestModel(3275)
+            while not Streaming.HasModelLoaded(3275)
+                wait 0
+            end
+            JoggerPick = Pickup.Create(3275, PickupType.OnStreet, 851.50, -664.38, 14.60)
+            Streaming.MarkModelAsNoLongerNeeded(3275)
+        end
+    else
+        if Pickup.HasBeenCollected(JoggerPick)
+        then
+            Pickup.Remove(JoggerPick)
+            JoggerPick = 0
+            if not Char.IsInAnyCar($scplayer)
+            then
+                Player.SetControl($player, False)
+                Char.Undress($scplayer, 'JOGGER')
+                wait 0
+                Streaming.LoadAllModelsNow()
+                wait 0
+                Char.Dress($scplayer)
+                Player.SetControl($player, True)
+                Sound.AddOneOffSound(851.50, -664.38, 14.60, ScriptSound.SoundPartMissionComplete)
+            end
+        end
+    end
+
+    // Toni's Mansion front door PLAYER / Toni clothes pickup (ID 3276 -> PLAYER)
+    if ToniPick == 0
+    then
+        if not Player.LocateOnFoot3D($player, 1463.54, -187.28, 55.45, 2.5, 2.5, 2.5, False)
+        then
+            Streaming.RequestModel(3276)
+            while not Streaming.HasModelLoaded(3276)
+                wait 0
+            end
+            ToniPick = Pickup.Create(3276, PickupType.OnStreet, 1463.54, -187.28, 55.45)
+            Streaming.MarkModelAsNoLongerNeeded(3276)
+        end
+    else
+        if Pickup.HasBeenCollected(ToniPick)
+        then
+            Pickup.Remove(ToniPick)
+            ToniPick = 0
+            if not Char.IsInAnyCar($scplayer)
+            then
+                Player.SetControl($player, False)
+                Char.Undress($scplayer, 'PLAYER')
+                wait 0
+                Streaming.LoadAllModelsNow()
+                wait 0
+                Char.Dress($scplayer)
+                Player.SetControl($player, True)
+                Sound.AddOneOffSound(1463.54, -187.28, 55.45, ScriptSound.SoundPartMissionComplete)
+            end
+        end
+    end
+end

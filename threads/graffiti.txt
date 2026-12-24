@@ -16,6 +16,7 @@ Alloc($TagHitY, 5215)
 Alloc($TagHitZ, 5216)
 Alloc($TagHitHeading, 5217)
 Alloc($GraffitiState, 5218)
+Alloc($SprayAnimState, 5267)
 
 var
     $TagTotal : int
@@ -28,23 +29,30 @@ var
     $TagHitHeading : float
     $GraffitiState : int
     $LastTagObj : int
+    $SprayAnimState : int
 end
 
 const
     TAG_MODEL_ZOEY  = 3260
     TAG_MODEL_TONI  = 3261
     TAG_MODEL_MARIE = 3262
+    SPRAYCAN_MODEL  = 3274
     TAG_COOLDOWN_MS = 250
     COMBO_WINDOW_MS = 5000
 
-    // Mission marker & 3 target spots (Chinatown, St. Mark's Bistro upper deck, St. Mark's range)
+    // Mission marker & 3 target spots (Saint Mark's courtyard, St. Mark's Bistro upper deck, St. Mark's range)
     START_X = 1080.62, START_Y = -395.80, START_Z = 13.84
-    SPOT1_X = 1064.18, SPOT1_Y = -568.07, SPOT1_Z = 15.67
+    SPRAY_PICKUP_X = 1436.01, SPRAY_PICKUP_Y = -162.50, SPRAY_PICKUP_Z = 55.20
+    SPOT1_X = 1169.05, SPOT1_Y = -271.84, SPOT1_Z = 23.50
     SPOT2_X = 1320.00, SPOT2_Y = -458.90, SPOT2_Z = 53.50
     SPOT3_X = 1080.62, SPOT3_Y = -395.80, SPOT3_Z = 13.84
 end
 
 int DecalH = 0
+int SprayCanH = 0
+float SprayFaceHeading = 0.0
+Pickup SprayCanPickup = 0
+int SprayPickupSpawned = 0
 int ActiveTagModel = 3261
 int Payout = 0
 int MissionState = 0
@@ -58,7 +66,24 @@ int Spot2Done = 0
 int Spot3Done = 0
 
 $TagReqPending = 0
-$GraffitiState = 0
+$SprayAnimState = 0
+if or
+    $GraffitiState < 0
+    $GraffitiState > 2
+    $GraffitiState == 1
+then
+    $GraffitiState = 0
+end
+if $GraffitiState == 2
+then
+    MissionState = 2
+end
+if or
+    $GraffitiUnlocked < 0
+    $GraffitiUnlocked > 1
+then
+    $GraffitiUnlocked = 0
+end
 TIMERA = 1000
 
 while true
@@ -74,9 +99,36 @@ while true
             end
         end
 
+        // Spawn collectible Spray Can pickup at Toni's Mansion terrace until unlocked
+        if and
+            SprayPickupSpawned == 0
+            $Intro_Passed == 1
+            $GraffitiUnlocked == 0
+        then
+            Streaming.RequestModel(SPRAYCAN_MODEL)
+            while not Streaming.HasModelLoaded(SPRAYCAN_MODEL)
+                wait 0
+            end
+            Pickup.Create(SPRAYCAN_MODEL, PickupType.OnStreet, SPRAY_PICKUP_X, SPRAY_PICKUP_Y, SPRAY_PICKUP_Z, SprayCanPickup)
+            Streaming.MarkModelAsNoLongerNeeded(SPRAYCAN_MODEL)
+            SprayPickupSpawned = 1
+        end
+
+        if not SprayCanPickup == 0
+        then
+            if Pickup.HasBeenCollected(SprayCanPickup)
+            then
+                $GraffitiUnlocked = 1
+                Pickup.Remove(SprayCanPickup)
+                SprayCanPickup = 0
+                Sound.AddOneOffSound(SPRAY_PICKUP_X, SPRAY_PICKUP_Y, SPRAY_PICKUP_Z, ScriptSound.SoundPartMissionComplete)
+            end
+        end
+
         // Spawn mission marker once intro is passed (custom blip drawn by ShortRangeBlips.asi)
         if and
             MissionState == 0
+            $GraffitiState == 0
             $Intro_Passed == 1
             $onmission == 0
         then
@@ -95,7 +147,13 @@ while true
 
                 MissionState = 1
                 $GraffitiState = 1
+                $GraffitiUnlocked = 1
                 $onmission = 1
+                if not SprayCanPickup == 0
+                then
+                    Pickup.Remove(SprayCanPickup)
+                    SprayCanPickup = 0
+                end
                 Spot1Done = 0
                 Spot2Done = 0
                 Spot3Done = 0
@@ -118,14 +176,54 @@ while true
             end
         end
 
-        // Handle G-key wall tag request from Graffiti.asi
+        // Spray can animation state machine (driven by Graffiti.asi)
+        if $SprayAnimState == 1
+        then
+            if and
+                not Player.IsInAnyCar($player)
+                TIMERA >= TAG_COOLDOWN_MS
+            then
+                Player.SetControl($player, False)
+                SprayFaceHeading = $TagHitHeading + 180.0
+                if SprayFaceHeading >= 360.0
+                then
+                    SprayFaceHeading -= 360.0
+                end
+                Char.SetHeading($scplayer, SprayFaceHeading)
+                Streaming.RequestModel(SPRAYCAN_MODEL)
+                while not Streaming.HasModelLoaded(SPRAYCAN_MODEL)
+                    wait 0
+                end
+                if not SprayCanH == 0
+                then
+                    Object.Delete(SprayCanH)
+                    SprayCanH = 0
+                end
+                SprayCanH = Object.CreateNoOffset(SPRAYCAN_MODEL, $TagHitX, $TagHitY, -50.0)
+                $SprayAnimState = 2
+            else
+                $SprayAnimState = 0
+            end
+        end
+
+        if $SprayAnimState == 3
+        then
+            if not SprayCanH == 0
+            then
+                Object.Delete(SprayCanH)
+                SprayCanH = 0
+            end
+            Streaming.MarkModelAsNoLongerNeeded(SPRAYCAN_MODEL)
+            Player.SetControl($player, True)
+            $SprayAnimState = 0
+        end
+
+        // Handle G-key wall tag request from Graffiti.asi (fires at ~1.95s after fumes rise)
         if $TagReqPending == 1
         then
             $TagReqPending = 0
             $TagLastMs = 1
-            if or
-                $GraffitiUnlocked == 1
-                $Intro_Passed == 1
+            if not $GraffitiUnlocked == 0
             then
             if and
                 not Player.IsInAnyCar($player)
@@ -233,6 +331,12 @@ while true
         end
     else
         $TagReqPending = 0
+        $SprayAnimState = 0
+        if not SprayCanH == 0
+        then
+            Object.Delete(SprayCanH)
+            SprayCanH = 0
+        end
         if MissionState == 1
         then
             if not Spot1Blip == 0

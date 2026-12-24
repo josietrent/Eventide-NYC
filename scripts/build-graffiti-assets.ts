@@ -20,6 +20,7 @@ const dec = new TextDecoder();
 export const GRAFFITI_TAG_ID = 3260;       // Zoey (Act 2: Ouroboros - Ch. 9 forest green / sky blue / black)
 export const GRAFFITI_TAG_TONI_ID = 3261;  // Toni (Act 1: thorns + mandala + moth)
 export const GRAFFITI_TAG_MARIE_ID = 3262; // Marie (Act 3: architect's compass & arch)
+export const SPRAYCAN_MODEL_ID = 3274;     // Handheld aerosol spray can prop
 
 // ============================================================================
 // Binary Helpers
@@ -678,6 +679,193 @@ function buildGraffitiQuadDff(texName = "graffiti_tag"): Uint8Array {
   );
 }
 
+function createSprayCanRgba(): Uint8Array {
+  const W = 128;
+  const H = 128;
+  const rgba = new Uint8Array(W * H * 4);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const idx = (y * W + x) * 4;
+      let r = 24, g = 26, b = 30; // matte dark charcoal can body
+      if (y < 22) {
+        // White/cream spray nozzle tip
+        r = 232; g = 235; b = 238;
+        if (y >= 6 && y <= 14 && x >= 56 && x <= 72) {
+          r = 20; g = 20; b = 22; // nozzle orifice
+        }
+      } else if (y < 42) {
+        // Metallic silver shoulder & rim
+        const sheen = Math.round(18 * Math.sin((x / W) * Math.PI * 2));
+        r = 178 + sheen; g = 184 + sheen; b = 192 + sheen;
+      } else if (y >= 54 && y <= 98) {
+        // Teal & white street-art label band
+        r = 32; g = 148; b = 152;
+        if (y >= 70 && y <= 82) {
+          r = 235; g = 240; b = 244;
+        }
+      } else if (y > 118) {
+        // Silver bottom rim
+        r = 155; g = 160; b = 168;
+      }
+      rgba[idx] = Math.max(0, Math.min(255, r));
+      rgba[idx + 1] = Math.max(0, Math.min(255, g));
+      rgba[idx + 2] = Math.max(0, Math.min(255, b));
+      rgba[idx + 3] = 255;
+    }
+  }
+  return rgba;
+}
+
+function buildSprayCanDff(): Uint8Array {
+  // Aerosol spray can pickup (~0.86m tall, ~0.16m radius), grip centered around Z=0,
+  // nozzle pointing +Z so SRhand palm orientation points the can upward/forward.
+  // Handheld prop is scaled down in Graffiti.cpp.
+  const scale = 5.0;
+  const sides = 10;
+  const rings: { z: number; r: number; v: number }[] = [
+    { z: -0.075 * scale, r: 0.001 * scale, v: 0.98 }, // bottom cap center
+    { z: -0.075 * scale, r: 0.032 * scale, v: 0.95 }, // bottom rim
+    { z: 0.045 * scale, r: 0.032 * scale, v: 0.34 },  // main body top
+    { z: 0.072 * scale, r: 0.016 * scale, v: 0.20 },  // tapered dome
+    { z: 0.074 * scale, r: 0.011 * scale, v: 0.16 },  // nozzle base
+    { z: 0.098 * scale, r: 0.011 * scale, v: 0.04 },  // nozzle top
+    { z: 0.098 * scale, r: 0.001 * scale, v: 0.01 },  // nozzle top center
+  ];
+
+  const verts: [number, number, number][] = [];
+  const uvs: [number, number][] = [];
+  for (const ring of rings) {
+    for (let i = 0; i <= sides; i++) {
+      const a = (i / sides) * Math.PI * 2;
+      verts.push([Math.cos(a) * ring.r, Math.sin(a) * ring.r, ring.z]);
+      uvs.push([i / sides, ring.v]);
+    }
+  }
+
+  const stride = sides + 1;
+  const tris: { a: number; b: number; c: number; mat: number }[] = [];
+  for (let r = 0; r < rings.length - 1; r++) {
+    for (let i = 0; i < sides; i++) {
+      const i0 = r * stride + i;
+      const i1 = i0 + 1;
+      const i2 = (r + 1) * stride + i;
+      const i3 = i2 + 1;
+      tris.push({ a: i0, b: i1, c: i3, mat: 0 });
+      tris.push({ a: i0, b: i3, c: i2, mat: 0 });
+    }
+  }
+
+  const nVert = verts.length;
+  const nTri = tris.length;
+  const geomStructSize =
+    28 + nVert * 4 + nVert * 8 + nTri * 8 + 16 + 8 + nVert * 12;
+  const geomStruct = new Uint8Array(geomStructSize);
+  const gdv = new DataView(geomStruct.buffer);
+  gdv.setUint32(0, 0x0001002c, true);
+  gdv.setUint32(4, nTri, true);
+  gdv.setUint32(8, nVert, true);
+  gdv.setUint32(12, 1, true);
+  gdv.setFloat32(16, 1.0, true);
+  gdv.setFloat32(20, 1.0, true);
+  gdv.setFloat32(24, 1.0, true);
+
+  let q = 28;
+  for (let i = 0; i < nVert; i++) {
+    gdv.setUint32(q, 0xffffffff, true);
+    q += 4;
+  }
+  for (let i = 0; i < nVert; i++) {
+    gdv.setFloat32(q, uvs[i][0], true);
+    gdv.setFloat32(q + 4, uvs[i][1], true);
+    q += 8;
+  }
+  for (const t of tris) {
+    gdv.setUint16(q, t.b, true);
+    gdv.setUint16(q + 2, t.a, true);
+    gdv.setUint16(q + 4, t.mat, true);
+    gdv.setUint16(q + 6, t.c, true);
+    q += 8;
+  }
+  gdv.setFloat32(q, 0.0, true);
+  gdv.setFloat32(q + 4, 0.0, true);
+  gdv.setFloat32(q + 8, 0.01 * scale, true);
+  gdv.setFloat32(q + 12, 0.12 * scale, true);
+  gdv.setUint32(q + 16, 1, true);
+  gdv.setUint32(q + 20, 0, true);
+  q += 24;
+  for (let i = 0; i < nVert; i++) {
+    gdv.setFloat32(q, verts[i][0], true);
+    gdv.setFloat32(q + 4, verts[i][1], true);
+    gdv.setFloat32(q + 8, verts[i][2], true);
+    q += 12;
+  }
+
+  const matListStruct = new Uint8Array(8);
+  const mldv = new DataView(matListStruct.buffer);
+  mldv.setUint32(0, 1, true);
+  mldv.setInt32(4, -1, true);
+  const matListChunk = rwChunk(
+    0x08,
+    concat([rwChunk(0x01, matListStruct), buildMaterialChunk("spraycan")]),
+  );
+
+  const indices: number[] = [];
+  for (const t of tris) indices.push(t.a, t.b, t.c);
+  const binMeshBytes = new Uint8Array(12 + 8 + indices.length * 4);
+  const bdv = new DataView(binMeshBytes.buffer);
+  bdv.setUint32(0, 0, true);
+  bdv.setUint32(4, 1, true);
+  bdv.setUint32(8, indices.length, true);
+  bdv.setUint32(12, indices.length, true);
+  bdv.setUint32(16, 0, true);
+  for (let i = 0; i < indices.length; i++) {
+    bdv.setUint32(20 + i * 4, indices[i], true);
+  }
+
+  const geomExtChunk = rwChunk(
+    0x03,
+    concat([rwChunk(0x50e, binMeshBytes), rwChunk(0x105, u32(0))]),
+  );
+  const geometryChunk = rwChunk(
+    0x0f,
+    concat([rwChunk(0x01, geomStruct), matListChunk, geomExtChunk]),
+  );
+  const geomListChunk = rwChunk(
+    0x1a,
+    concat([rwChunk(0x01, u32(1)), geometryChunk]),
+  );
+
+  const frameStruct = concat([
+    u32(1),
+    f32s([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]),
+    u32(0xffffffff),
+    u32(0),
+  ]);
+  const frameExt = rwChunk(0x03, rwChunk(0x0253f2fe, enc.encode("spraycan")));
+  const frameListChunk = rwChunk(
+    0x0e,
+    concat([rwChunk(0x01, frameStruct), frameExt]),
+  );
+
+  const atomicStruct = concat([u32(0), u32(0), u32(5), u32(0)]);
+  const atomicExt = rwChunk(0x03, rwChunk(0x120, u32(0)));
+  const atomicChunk = rwChunk(
+    0x14,
+    concat([rwChunk(0x01, atomicStruct), atomicExt]),
+  );
+
+  return rwChunk(
+    0x10,
+    concat([
+      rwChunk(0x01, u32(1)),
+      frameListChunk,
+      geomListChunk,
+      atomicChunk,
+      rwChunk(0x03, new Uint8Array(0)),
+    ]),
+  );
+}
+
 // ============================================================================
 // 3. Building Wall Spatial-Grid Index from Map References
 // ============================================================================
@@ -985,6 +1173,7 @@ const TAG_MODELS = [
   { id: GRAFFITI_TAG_ID, name: "graffiti_tag" },
   { id: GRAFFITI_TAG_TONI_ID, name: "graffiti_tag_toni" },
   { id: GRAFFITI_TAG_MARIE_ID, name: "graffiti_tag_marie" },
+  { id: SPRAYCAN_MODEL_ID, name: "spraycan" },
 ];
 
 async function ensureGenericColEntry(cwd: string) {
@@ -1053,6 +1242,12 @@ export async function buildGraffitiAssets(cwd: string) {
     await Deno.writeFile(join(imgDir, `${v.name}.txd`), txdBytes);
     await Deno.writeFile(join(imgDir, `${v.name}.dff`), buildGraffitiQuadDff(v.name));
   }
+
+  const sprayTxd = buildRw33Txd([
+    { name: "spraycan", width: 128, height: 128, rgba: createSprayCanRgba() },
+  ]);
+  await Deno.writeFile(join(imgDir, "spraycan.txd"), sprayTxd);
+  await Deno.writeFile(join(imgDir, "spraycan.dff"), buildSprayCanDff());
 
   await ensureGenericIdeEntry(cwd);
   await ensureGenericColEntry(cwd);

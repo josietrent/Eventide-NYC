@@ -1012,4 +1012,34 @@ then
     $PackCoordY = -1107.37
     $PackCoordZ = 12.14
 end
+if $PackIndex == 95
+then
+    $PackCoordX = 925.19
+    $PackCoordY = -1252.31
+    $PackCoordZ = 10.85
+end
+if $PackIndex == 96
+then
+    $PackCoordX = 712.57
+    $PackCoordY = -1055.20
+    $PackCoordZ = 7.20
+end
+if $PackIndex == 97
+then
+    $PackCoordX = 714.71
+    $PackCoordY = -284.43
+    $PackCoordZ = 3.90
+end
+if $PackIndex == 98
+then
+    $PackCoordX = 878.49
+    $PackCoordY = 289.93
+    $PackCoordZ = 4.00
+end
+if $PackIndex == 99
+then
+    $PackCoordX = 1274.12
+    $PackCoordY = 294.83
+    $PackCoordZ = 18.20
+end
 return
