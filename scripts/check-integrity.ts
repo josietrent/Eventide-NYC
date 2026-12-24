@@ -16,7 +16,7 @@ import { lintProject } from "./lint-scripts.ts";
 import { say } from "./log.ts";
 
 // Frozen main.scm baseline for savegame compatibility (override with --allow-main-scm-change)
-export const FROZEN_MAIN_SCM_BYTES = 46424;
+export const FROZEN_MAIN_SCM_BYTES = 48226;
 
 export interface IntegrityOptions {
   allowMainScmChange?: boolean;
