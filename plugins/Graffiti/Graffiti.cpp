@@ -46,24 +46,36 @@ constexpr int32_t PARTICLE_PAINT_SMOKE = 52;
 constexpr uintptr_t ADDR_MENU_ACTIVE = 0x008F5AE9;
 constexpr uintptr_t ADDR_USER_PAUSE = 0x0095CD7C;
 constexpr uintptr_t ADDR_CODE_PAUSE = 0x0095CDB1;
+constexpr uintptr_t ADDR_PAD_GET_PAD = 0x00492F60;
+constexpr uintptr_t ADDR_PLAYER_WB_STATE = 0x009413C8;
 
-// CEntity / CPed offsets (confirmed in FlyableHeli.cpp / WeaponSprint.cpp)
+// CEntity / CPed / CPad offsets (confirmed in FlyableHeli.cpp / WeaponSprint.cpp / Radio.cpp)
 constexpr size_t OFF_ENTITY_RIGHT = 0x04;      // CMatrix.right (float[3])
 constexpr size_t OFF_ENTITY_UP = 0x14;         // CMatrix.up (forward vector, float[3])
 constexpr size_t OFF_ENTITY_AT = 0x24;         // CMatrix.at (float[3])
 constexpr size_t OFF_ENTITY_POS = 0x34;        // CMatrix.pos (float[3])
+constexpr size_t OFF_PED_FLAGS_154 = 0x154;    // bit 0 = bIsStanding
+constexpr size_t OFF_PED_FLAGS_155 = 0x155;    // 0x08 Air, 0x10 Landing, 0x40 Water
+constexpr size_t OFF_PED_STATE = 0x224;        // uint32_t (0=NONE, 1=IDLE)
+constexpr size_t OFF_PED_MOVE_STATE = 0x22C;   // uint32_t (1=PEDMOVE_STILL)
+constexpr size_t OFF_PED_HEALTH = 0x2C0;       // float
 constexpr size_t OFF_PED_IN_VEHICLE = 0x314;   // uint8_t
+constexpr size_t OFF_PLAYER_MOVE_SPEED = 0x544; // float
+constexpr size_t OFF_PAD_DISABLE_CONTROLS = 0xDF; // uint8_t
 
-// CLEO graffiti.cs shared globals (5005, 5212..5222 * 4 in ScriptSpace)
+using PadGetFn = void *(__cdecl *)(int32_t pad);
+
+// CLEO graffiti.cs shared globals (5005, 4800..4811 * 4 in saved ScriptSpace)
 constexpr int32_t VAR_INTRO_PASSED = 5005;
-constexpr int32_t VAR_TAG_STAGE = 5212;
-constexpr int32_t VAR_TAG_REQ_PENDING = 5213;
-constexpr int32_t VAR_TAG_HIT_X = 5214;
-constexpr int32_t VAR_TAG_HIT_Y = 5215;
-constexpr int32_t VAR_TAG_HIT_Z = 5216;
-constexpr int32_t VAR_TAG_HIT_HEADING = 5217;
-constexpr int32_t VAR_GRAFFITI_UNLOCKED = 5219;
-constexpr int32_t VAR_SPRAY_ANIM_STATE = 5267; // 0=idle, 1=start, 2=active, 3=done
+constexpr int32_t VAR_TAG_STAGE = 4802;
+constexpr int32_t VAR_TAG_REQ_PENDING = 4803;
+constexpr int32_t VAR_TAG_HIT_X = 4804;
+constexpr int32_t VAR_TAG_HIT_Y = 4805;
+constexpr int32_t VAR_TAG_HIT_Z = 4806;
+constexpr int32_t VAR_TAG_HIT_HEADING = 4807;
+constexpr int32_t VAR_GRAFFITI_STATE = 4808;
+constexpr int32_t VAR_GRAFFITI_UNLOCKED = 4809;
+constexpr int32_t VAR_SPRAY_ANIM_STATE = 4811; // 0=idle, 1=start, 2=active, 3=done
 
 constexpr float SPRAY_TOTAL_SEC = 2.55f;
 constexpr float SPRAY_DRAW_END_SEC = 0.45f;
@@ -497,6 +509,34 @@ void SpawnSprayAndNeckFumes(uintptr_t ped, float dtSec) {
   }
 }
 
+bool CanPlayerStartSpray(uintptr_t ped) {
+  if (ped == 0) return false;
+  if (*reinterpret_cast<const uint8_t *>(ADDR_PLAYER_WB_STATE) != 0) return false;
+  if (*reinterpret_cast<const uint8_t *>(ped + OFF_PED_IN_VEHICLE) != 0) return false;
+  if (*reinterpret_cast<const float *>(ped + OFF_PED_HEALTH) <= 0.0f) return false;
+
+  const uint32_t pedState = *reinterpret_cast<const uint32_t *>(ped + OFF_PED_STATE);
+  if (pedState != 0 && pedState != 1) return false;
+
+  const uint8_t flags154 = *reinterpret_cast<const uint8_t *>(ped + OFF_PED_FLAGS_154);
+  const uint8_t flags155 = *reinterpret_cast<const uint8_t *>(ped + OFF_PED_FLAGS_155);
+  if ((flags154 & 0x01) == 0 || (flags155 & (0x08 | 0x10 | 0x40)) != 0) return false;
+
+  auto padGet = reinterpret_cast<PadGetFn>(ADDR_PAD_GET_PAD);
+  void *pad = padGet(0);
+  if (!pad) return false;
+  if (*reinterpret_cast<const uint8_t *>(reinterpret_cast<uintptr_t>(pad) + OFF_PAD_DISABLE_CONTROLS) != 0) {
+    return false;
+  }
+  return true;
+}
+
+void ClearPlayerSprintMomentum(uintptr_t ped) {
+  if (ped == 0) return;
+  *reinterpret_cast<float *>(ped + OFF_PLAYER_MOVE_SPEED) = 0.0f;
+  *reinterpret_cast<uint32_t *>(ped + OFF_PED_MOVE_STATE) = 1; // PEDMOVE_STILL
+}
+
 void TickGraffiti() {
 
   auto *scriptI = reinterpret_cast<int32_t *>(ADDR_SCRIPT_SPACE);
@@ -554,22 +594,46 @@ void TickGraffiti() {
   const uint8_t menuActive = *reinterpret_cast<const uint8_t *>(ADDR_MENU_ACTIVE);
   const uint8_t userPause = *reinterpret_cast<const uint8_t *>(ADDR_USER_PAUSE);
   const uint8_t codePause = *reinterpret_cast<const uint8_t *>(ADDR_CODE_PAUSE);
-  if (menuActive != 0 || userPause != 0 || codePause != 0 ||
-      scriptI[VAR_GRAFFITI_UNLOCKED] == 0) {
+  if (menuActive != 0 || userPause != 0 || codePause != 0) {
     g_wasJDown = false;
     return;
   }
 
   auto findPlayerPed = reinterpret_cast<FindPlayerPedFn>(ADDR_FIND_PLAYER_PED);
   const uintptr_t ped = findPlayerPed();
+  if (scriptI[VAR_GRAFFITI_UNLOCKED] == 0) {
+    g_sprayActive = false;
+    g_sprayTagPopped = false;
+    g_sprayTime = 0.0f;
+    const bool jDown = (GetAsyncKeyState('G') & 0x8000) != 0;
+    if (!jDown) {
+      g_wasJDown = false;
+    } else if (!g_wasJDown) {
+      g_wasJDown = true;
+      LogMsg("G pressed -> blocked: GraffitiUnlocked=0 (intro=%d state=%d)",
+             scriptI[VAR_INTRO_PASSED], scriptI[VAR_GRAFFITI_STATE]);
+    }
+    return;
+  }
+
   if (g_sprayActive) {
-    if (ped == 0 || *reinterpret_cast<const uint8_t *>(ped + OFF_PED_IN_VEHICLE) != 0) {
+    const int32_t animState = scriptI[VAR_SPRAY_ANIM_STATE];
+    if (animState == 0) {
+      // CLEO rejected or reset the spray request; clear ASI state so G never deadlocks
       g_sprayActive = false;
+      g_sprayTagPopped = false;
+      g_sprayTime = 0.0f;
+      return;
+    }
+    if (ped == 0 ||
+        *reinterpret_cast<const uint8_t *>(ped + OFF_PED_IN_VEHICLE) != 0 ||
+        *reinterpret_cast<const float *>(ped + OFF_PED_HEALTH) <= 0.0f) {
+      g_sprayActive = false;
+      g_sprayTagPopped = false;
       g_sprayTime = 0.0f;
       scriptI[VAR_SPRAY_ANIM_STATE] = 3;
       return;
     }
-    const int32_t animState = scriptI[VAR_SPRAY_ANIM_STATE];
     if (animState == 2) {
       const float step = *reinterpret_cast<const float *>(ADDR_TIME_STEP);
       const float dtSec = std::max(0.0f, std::min(0.1f, step / 50.0f));
@@ -580,7 +644,9 @@ void TickGraffiti() {
         scriptI[VAR_TAG_REQ_PENDING] = 1;
       }
       if (g_sprayTime >= SPRAY_TOTAL_SEC) {
+        ClearPlayerSprintMomentum(ped);
         g_sprayActive = false;
+        g_sprayTagPopped = false;
         g_sprayTime = 0.0f;
         scriptI[VAR_SPRAY_ANIM_STATE] = 3;
       }
@@ -596,10 +662,20 @@ void TickGraffiti() {
   if (g_wasJDown) return;
   g_wasJDown = true;
 
-  if (ped == 0) return;
-
-  const uint8_t inVeh = *reinterpret_cast<const uint8_t *>(ped + OFF_PED_IN_VEHICLE);
-  if (inVeh != 0) return;
+  if (!CanPlayerStartSpray(ped)) {
+    const uint8_t wb = *reinterpret_cast<const uint8_t *>(ADDR_PLAYER_WB_STATE);
+    const uint8_t inVeh = ped ? *reinterpret_cast<const uint8_t *>(ped + OFF_PED_IN_VEHICLE) : 0;
+    const float hp = ped ? *reinterpret_cast<const float *>(ped + OFF_PED_HEALTH) : 0.0f;
+    const uint32_t pedState = ped ? *reinterpret_cast<const uint32_t *>(ped + OFF_PED_STATE) : 0;
+    const uint8_t f154 = ped ? *reinterpret_cast<const uint8_t *>(ped + OFF_PED_FLAGS_154) : 0;
+    const uint8_t f155 = ped ? *reinterpret_cast<const uint8_t *>(ped + OFF_PED_FLAGS_155) : 0;
+    auto padGet = reinterpret_cast<PadGetFn>(ADDR_PAD_GET_PAD);
+    void *pad = padGet(0);
+    const uint8_t padDis = pad ? *reinterpret_cast<const uint8_t *>(reinterpret_cast<uintptr_t>(pad) + OFF_PAD_DISABLE_CONTROLS) : 255;
+    LogMsg("G pressed -> blocked by CanPlayerStartSpray(ped=0x%08X wb=%u inVeh=%u hp=%.1f state=%u f154=0x%02X f155=0x%02X padDis=%u)",
+           static_cast<unsigned>(ped), wb, inVeh, hp, pedState, f154, f155, padDis);
+    return;
+  }
 
   const float *up = reinterpret_cast<const float *>(ped + OFF_ENTITY_UP);
   const float *pos = reinterpret_cast<const float *>(ped + OFF_ENTITY_POS);
@@ -629,6 +705,7 @@ void TickGraffiti() {
   scriptF[VAR_TAG_HIT_Z] = hitZ;
   scriptF[VAR_TAG_HIT_HEADING] = heading;
 
+  ClearPlayerSprintMomentum(ped);
   g_sprayHitPos = {hitX, hitY, hitZ};
   g_sprayActive = true;
   g_sprayTagPopped = false;
