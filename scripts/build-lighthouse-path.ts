@@ -30,7 +30,7 @@ const N_STATIONS = 28;
 // Catmull-Rom control points in world coordinates (hugging the N -> NE -> E -> SE contour)
 const CTRL_PTS: [number, number, number][] = [
   [1623.0, -347.0, 11.85], // blends onto existing lower concrete landing
-  [1632.0, -346.5, 11.50], // East along North shelf
+  [1632.0, -346.5, 11.75], // East along North shelf
   [1642.5, -347.5, 10.20], // NE slope
   [1653.0, -350.0, 8.60],  // NE curve
   [1663.5, -354.5, 7.00],  // NE shoulder
@@ -202,7 +202,7 @@ function buildPathMesh(
   isLod: boolean,
 ): {
   tris: NewTri[];
-  colTris: [number, number, number][][];
+  colTris: { pts: [number, number, number][]; mat: number }[];
   rows: {
     s: number;
     innerTop: [number, number, number];
@@ -244,7 +244,7 @@ function buildPathMesh(
   }
 
   const tris: NewTri[] = [];
-  const colTris: [number, number, number][][] = [];
+  const colTris: { pts: [number, number, number][]; mat: number }[] = [];
   const PRELIT = 0xff000000;
 
   const pushQuad = (
@@ -253,7 +253,7 @@ function buildPathMesh(
     p2: [number, number, number], uv2: [number, number],
     p3: [number, number, number], uv3: [number, number],
     matId: number,
-    addCol: boolean,
+    colMat: number | null,
   ) => {
     // Pass p0->p1->p2->p3 in CCW order when viewed from above (n.z > 0 for DFF)
     tris.push({
@@ -272,10 +272,10 @@ function buildPathMesh(
       ],
       matId,
     });
-    if (addCol) {
+    if (colMat !== null) {
       // GTA III COL uses CW winding when viewed from above (n.z < 0 for upward faces)
-      colTris.push([p0, p2, p1]);
-      colTris.push([p0, p3, p2]);
+      colTris.push({ pts: [p0, p2, p1], mat: colMat });
+      colTris.push({ pts: [p0, p3, p2], mat: colMat });
     }
   };
 
@@ -292,7 +292,7 @@ function buildPathMesh(
       r1.outerDeck, [u1, 1.0],
       r0.outerDeck, [u0, 1.0],
       concreteMatId,
-      true,
+      1,
     );
 
     if (!isLod) {
@@ -303,7 +303,7 @@ function buildPathMesh(
         r1.outerCurb, [u1, 0.25],
         r0.outerCurb, [u0, 0.25],
         concreteMatId,
-        false,
+        null,
       );
     }
 
@@ -314,7 +314,7 @@ function buildPathMesh(
       r1.outerToe, [u1 * 0.4, 1.5],
       r0.outerToe, [u0 * 0.4, 1.5],
       rockMatId,
-      !isLod,
+      isLod ? null : 26,
     );
 
     if (!isLod) {
@@ -325,7 +325,7 @@ function buildPathMesh(
         r1.innerDeck, [u1 * 0.4, 0.0],
         r0.innerDeck, [u0 * 0.4, 0.0],
         rockMatId,
-        true,
+        26,
       );
     }
   }
@@ -549,9 +549,55 @@ function appendTrisToDff(
   );
 }
 
+function extractDffBaseGeometry(dffBytes: Uint8Array): {
+  verts: [number, number, number][];
+  tris: [number, number, number, number][];
+} {
+  const dv = new DataView(dffBytes.buffer, dffBytes.byteOffset, dffBytes.byteLength);
+  const clump = readHeader(dffBytes, 0);
+  const geomList = parseChildren(dffBytes, clump.payloadStart, clump.payloadEnd).find((c) => c.type === 0x1a)!;
+  const geom = parseChildren(dffBytes, geomList.payloadStart, geomList.payloadEnd).find((c) => c.type === 0x0f)!;
+  const gStruct = parseChildren(dffBytes, geom.payloadStart, geom.payloadEnd).find((c) => c.type === 0x01)!;
+
+  let p = gStruct.payloadStart;
+  const flags = dv.getUint32(p, true); p += 4;
+  const numTris = dv.getUint32(p, true); p += 4;
+  const numVerts = dv.getUint32(p, true); p += 4;
+  p += 4 + 12; // numFrames + surfaceProps
+  if (flags & 0x08) p += numVerts * 4;
+  if (flags & 0x04) p += numVerts * 8;
+  if (flags & 0x80) p += numVerts * 8;
+
+  const tris: [number, number, number, number][] = [];
+  for (let i = 0; i < numTris; i++) {
+    const v2 = dv.getUint16(p, true);
+    const v1 = dv.getUint16(p + 2, true);
+    const mat = dv.getUint16(p + 4, true);
+    const v3 = dv.getUint16(p + 6, true);
+    // Materials 0..6 are terrain, concrete walkways, steps, landings, walls, and lighthouse plinth.
+    // Materials 7+ are the lighthouse tower itself, already covered by vanilla COL box 0.
+    if (mat <= 6) {
+      tris.push([v1, v2, v3, mat]);
+    }
+    p += 8;
+  }
+  p += 16 + 8; // bounding sphere + hasPos/hasNorm
+  const verts: [number, number, number][] = [];
+  for (let i = 0; i < numVerts; i++) {
+    verts.push([
+      dv.getFloat32(p, true),
+      dv.getFloat32(p + 4, true),
+      dv.getFloat32(p + 8, true),
+    ]);
+    p += 12;
+  }
+  return { verts, tris };
+}
+
 function patchIndLand131Col(
   baseEntry: Uint8Array,
-  newPathColTris: [number, number, number][][],
+  vanillaLandDff: Uint8Array,
+  newPathColTris: { pts: [number, number, number][]; mat: number }[],
   rows: {
     s: number;
     innerTop: [number, number, number];
@@ -570,35 +616,13 @@ function patchIndLand131Col(
   const linesBytes = baseEntry.subarray(p, p + numLines * 24); p += numLines * 24;
   const numBoxes = dv.getUint32(p, true); p += 4;
   const boxesBytes = baseEntry.subarray(p, p + numBoxes * 28); p += numBoxes * 28;
-  const numVerts = dv.getUint32(p, true); p += 4;
 
-  const verts: [number, number, number][] = [];
-  for (let i = 0; i < numVerts; i++) {
-    verts.push([
-      dv.getFloat32(p, true),
-      dv.getFloat32(p + 4, true),
-      dv.getFloat32(p + 8, true),
-    ]);
-    p += 12;
-  }
-  const numFaces = dv.getUint32(p, true); p += 4;
-  const faces: [number, number, number, number, number][] = [];
-  for (let i = 0; i < numFaces; i++) {
-    faces.push([
-      dv.getUint32(p, true),
-      dv.getUint32(p + 4, true),
-      dv.getUint32(p + 8, true),
-      baseEntry[p + 12],
-      baseEntry[p + 13],
-    ]);
-    p += 16;
-  }
+  // Build collision mesh directly from vanilla DFF mat 0..6 (terrain, steps, landings,
+  // summit terrace, and lighthouse plinth) so every step and walkway is 100% solid.
+  const dffBase = extractDffBaseGeometry(vanillaLandDff);
+  const verts: [number, number, number][] = dffBase.verts.map((v) => [v[0], v[1], v[2]]);
+  const keptFaces: [number, number, number, number, number][] = [];
 
-  // Remove vanilla cf29, cf31, cf32 which cut 3.5m above the lower landing at (1618, -349)
-  const dropFaces = new Set([29, 31, 32]);
-  let keptFaces = faces.filter((_, idx) => !dropFaces.has(idx));
-
-  // Clip/remove any vanilla rock face that protrudes above the new path corridor
   const pointInTri2D = (px: number, py: number, a: number[], b: number[], c: number[]) => {
     const d1 = (px - b[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (py - b[1]);
     const d2 = (px - c[0]) * (b[1] - c[1]) - (b[0] - c[0]) * (py - c[1]);
@@ -631,44 +655,53 @@ function patchIndLand131Col(
     return best;
   };
 
-  const clippedFaces: [number, number, number, number, number][] = [];
-  for (const f of keptFaces) {
-    const wa = toWorld(verts[f[0]]);
-    const wb = toWorld(verts[f[1]]);
-    const wc = toWorld(verts[f[2]]);
+  for (const [i0, i1, i2, dffMat] of dffBase.tris) {
+    const colMat = dffMat === 2 ? 26 : 1; // 26 = rock/cliff, 1 = concrete/stone
+    const wa = toWorld(verts[i0]);
+    const wb = toWorld(verts[i1]);
+    const wc = toWorld(verts[i2]);
+
     let protrudes = false;
-    for (let i = 0; i < rows.length - 1 && !protrudes; i++) {
-      const r0 = rows[i], r1 = rows[i + 1];
-      for (const frac of [0, 0.5, 1]) {
-        const ix = r0.innerDeck[0] + (r1.innerDeck[0] - r0.innerDeck[0]) * frac;
-        const iy = r0.innerDeck[1] + (r1.innerDeck[1] - r0.innerDeck[1]) * frac;
-        const iz = r0.innerDeck[2] + (r1.innerDeck[2] - r0.innerDeck[2]) * frac;
-        const ox = r0.outerDeck[0] + (r1.outerDeck[0] - r0.outerDeck[0]) * frac;
-        const oy = r0.outerDeck[1] + (r1.outerDeck[1] - r0.outerDeck[1]) * frac;
-        const oz = r0.outerDeck[2] + (r1.outerDeck[2] - r0.outerDeck[2]) * frac;
-        for (const w of [0, 0.25, 0.5, 0.75, 1]) {
-          const px = ix + (ox - ix) * w;
-          const py = iy + (oy - iy) * w;
-          const pz = iz + (oz - iz) * w;
-          const z = triZAt(px, py, wa, wb, wc);
-          if (z !== null && z > pz - 0.1) {
-            protrudes = true;
-            break;
+    if (dffMat === 2) {
+      for (let i = 0; i < rows.length - 1 && !protrudes; i++) {
+        const r0 = rows[i], r1 = rows[i + 1];
+        for (const frac of [0, 0.5, 1]) {
+          const ix = r0.innerDeck[0] + (r1.innerDeck[0] - r0.innerDeck[0]) * frac;
+          const iy = r0.innerDeck[1] + (r1.innerDeck[1] - r0.innerDeck[1]) * frac;
+          const iz = r0.innerDeck[2] + (r1.innerDeck[2] - r0.innerDeck[2]) * frac;
+          const ox = r0.outerDeck[0] + (r1.outerDeck[0] - r0.outerDeck[0]) * frac;
+          const oy = r0.outerDeck[1] + (r1.outerDeck[1] - r0.outerDeck[1]) * frac;
+          const oz = r0.outerDeck[2] + (r1.outerDeck[2] - r0.outerDeck[2]) * frac;
+          for (const w of [0, 0.25, 0.5, 0.75, 1]) {
+            const px = ix + (ox - ix) * w;
+            const py = iy + (oy - iy) * w;
+            const pz = iz + (oz - iz) * w;
+            const z = triZAt(px, py, wa, wb, wc);
+            if (z !== null && z > pz + 0.15) {
+              protrudes = true;
+              break;
+            }
           }
+          if (protrudes) break;
         }
-        if (protrudes) break;
       }
     }
+
+    // DFF is CCW outward; GTA III COL is CW outward => reverse winding (i0, i2, i1)
     if (!protrudes) {
-      clippedFaces.push(f);
+      keptFaces.push([i0, i2, i1, colMat, 0]);
       continue;
     }
+
+    // Tall cliff face crossing the new path: snap lower/outer vertices to innerTop so the
+    // upper cliff stays solid while the path corridor remains clear (and never delete low
+    // North-shoreline faces so boats cannot wedge into gaps).
     const maxZ = Math.max(wa[2], wb[2], wc[2]);
-    if (maxZ <= 15.0) {
-      // Low rock face completely covered by innerRockSkirt + deck + outerEmbankment
+    if (maxZ <= 12.5) {
+      keptFaces.push([i0, i2, i1, colMat, 0]);
       continue;
     }
-    // Tall cliff face: snap lower/outer vertices (< innerTop.z + 0.5) to nearest innerTop
+
     const snapVert = (idx: number, wv: [number, number, number]): number => {
       const it = nearestInnerTop(wv[0], wv[1]);
       if (wv[2] < it[2] + 0.5) {
@@ -678,18 +711,17 @@ function patchIndLand131Col(
       }
       return idx;
     };
-    const na = snapVert(f[0], wa);
-    const nb = snapVert(f[1], wb);
-    const nc = snapVert(f[2], wc);
+    const na = snapVert(i0, wa);
+    const nb = snapVert(i1, wb);
+    const nc = snapVert(i2, wc);
     const pA = verts[na], pB = verts[nb], pC = verts[nc];
     const ux = pB[0] - pA[0], uy = pB[1] - pA[1], uz = pB[2] - pA[2];
     const vx = pC[0] - pA[0], vy = pC[1] - pA[1], vz = pC[2] - pA[2];
     const area2 = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
     if (area2 > 1e-3) {
-      clippedFaces.push([na, nb, nc, f[3], f[4]]);
+      keptFaces.push([na, nc, nb, colMat, 0]);
     }
   }
-  keptFaces = clippedFaces;
 
   const addLocalTri = (
     a: [number, number, number],
@@ -704,52 +736,8 @@ function patchIndLand131Col(
     keptFaces.push([i0, i0 + 1, i0 + 2, mat, 0]);
   };
 
-  // Accurate lower landing + lower stairs COL matching ind_land131.dff (CW from above)
-  const addWalkQuad = (
-    p0: [number, number, number],
-    p1: [number, number, number],
-    p2: [number, number, number],
-    p3: [number, number, number],
-    mat = 1,
-  ) => {
-    // p0->p1->p2->p3 CCW from above => CW from above is (p0, p2, p1) and (p0, p3, p2)
-    addLocalTri(p0, p2, p1, mat);
-    addLocalTri(p0, p3, p2, mat);
-  };
-
-  // Lower concrete landing pad (Z=12.17..11.80)
-  addWalkQuad(
-    [1612.0, -347.5, 12.10],
-    [1612.0, -357.5, 12.17],
-    [1623.0, -354.0, 12.10],
-    [1626.1, -342.7, 11.75],
-    1,
-  );
-  // Single triangle completing the East corner of the lower landing (no degenerate duplicate vertex)
-  addLocalTri(
-    [1626.1, -342.7, 11.75],
-    [1633.6, -348.9, 11.85],
-    [1623.0, -354.0, 12.10],
-    1,
-  );
-  // Lower stairs from landing (1613.5, -356.5, 12.5) up to mid-stairs (1617.0, -371.0, 19.3)
-  addWalkQuad(
-    [1611.5, -356.5, 12.97],
-    [1611.5, -361.5, 14.20],
-    [1615.5, -361.5, 14.20],
-    [1615.5, -356.5, 12.50],
-    1,
-  );
-  addWalkQuad(
-    [1611.5, -361.5, 14.20],
-    [1614.0, -370.5, 18.00],
-    [1618.0, -370.5, 18.00],
-    [1615.5, -361.5, 14.20],
-    1,
-  );
-
-  for (const [a, b, c] of newPathColTris) {
-    addLocalTri(a, b, c, 1);
+  for (const { pts: [a, b, c], mat } of newPathColTris) {
+    addLocalTri(a, b, c, mat);
   }
 
   // Recompute AABB across verts + boxes
@@ -863,7 +851,7 @@ export async function buildLighthousePath(repoDir = Deno.cwd()) {
     }
   }
   if (!vanillaEntry) throw new Error("ind_land131 not found in vanilla INDUSTNE.col");
-  const patchedEntry = patchIndLand131Col(vanillaEntry, colTris, rows);
+  const patchedEntry = patchIndLand131Col(vanillaEntry, vanillaLand, colTris, rows);
 
   const colChunks: Uint8Array[] = [];
   {
