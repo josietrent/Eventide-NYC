@@ -7,16 +7,35 @@
 :Graffiti
 script_name 'GRAFFIN'
 
-Alloc($TagTotal, 5210)
-Alloc($TagCombo, 5211)
-Alloc($TagLastMs, 5212)
-Alloc($TagReqPending, 5213)
-Alloc($TagHitX, 5214)
-Alloc($TagHitY, 5215)
-Alloc($TagHitZ, 5216)
-Alloc($TagHitHeading, 5217)
-Alloc($GraffitiState, 5218)
-Alloc($SprayAnimState, 5267)
+Alloc($TagTotal, 4800)
+Alloc($TagCombo, 4801)
+Alloc($TagLastMs, 4802)
+Alloc($TagReqPending, 4803)
+Alloc($TagHitX, 4804)
+Alloc($TagHitY, 4805)
+Alloc($TagHitZ, 4806)
+Alloc($TagHitHeading, 4807)
+Alloc($GraffitiState, 4808)
+Alloc($SprayAnimState, 4811)
+Alloc($SprayCanModel, 4812)
+Alloc($ActiveTagModel, 4813)
+Alloc($GraffitiStartX, 4814)
+Alloc($GraffitiStartY, 4815)
+Alloc($GraffitiStartZ, 4816)
+Alloc($SprayPickupX, 4817)
+Alloc($SprayPickupY, 4818)
+Alloc($SprayPickupZ, 4819)
+Alloc($Spot1X, 4820)
+Alloc($Spot1Y, 4821)
+Alloc($Spot1Z, 4822)
+Alloc($Spot2X, 4823)
+Alloc($Spot2Y, 4824)
+Alloc($Spot2Z, 4825)
+Alloc($Spot3X, 4826)
+Alloc($Spot3Y, 4827)
+Alloc($Spot3Z, 4828)
+Alloc($TagCooldownMs, 4829)
+Alloc($ComboWindowMs, 4830)
 
 var
     $TagTotal : int
@@ -30,31 +49,34 @@ var
     $GraffitiState : int
     $LastTagObj : int
     $SprayAnimState : int
-end
-
-const
-    TAG_MODEL_ZOEY  = 3260
-    TAG_MODEL_TONI  = 3261
-    TAG_MODEL_MARIE = 3262
-    SPRAYCAN_MODEL  = 3274
-    TAG_COOLDOWN_MS = 250
-    COMBO_WINDOW_MS = 5000
-
-    // Mission marker & 3 target spots (Saint Mark's courtyard, St. Mark's Bistro upper deck, St. Mark's range)
-    START_X = 1080.62, START_Y = -395.80, START_Z = 13.84
-    SPRAY_PICKUP_X = 1436.01, SPRAY_PICKUP_Y = -162.50, SPRAY_PICKUP_Z = 55.20
-    SPOT1_X = 1169.05, SPOT1_Y = -271.84, SPOT1_Z = 23.50
-    SPOT2_X = 1320.00, SPOT2_Y = -458.90, SPOT2_Z = 53.50
-    SPOT3_X = 1080.62, SPOT3_Y = -395.80, SPOT3_Z = 13.84
+    $SprayCanModel : int
+    $ActiveTagModel : int
+    $GraffitiStartX : float
+    $GraffitiStartY : float
+    $GraffitiStartZ : float
+    $SprayPickupX : float
+    $SprayPickupY : float
+    $SprayPickupZ : float
+    $Spot1X : float
+    $Spot1Y : float
+    $Spot1Z : float
+    $Spot2X : float
+    $Spot2Y : float
+    $Spot2Z : float
+    $Spot3X : float
+    $Spot3Y : float
+    $Spot3Z : float
+    $TagCooldownMs : int
+    $ComboWindowMs : int
 end
 
 int DecalH = 0
 int SprayCanH = 0
+int SprayControlLocked = 0
 float SprayFaceHeading = 0.0
 Pickup SprayCanPickup = 0
 int SprayPickupSpawned = 0
-int ActiveTagModel = 3261
-int Payout = 0
+int ActiveTagModel = 0
 int MissionState = 0
 int SpotCount = 0
 Sphere StartSphere = 0
@@ -93,7 +115,7 @@ while true
     then
         if $TagCombo > 0
         then
-            if TIMERA > COMBO_WINDOW_MS
+            if TIMERA > $ComboWindowMs
             then
                 $TagCombo = 0
             end
@@ -104,13 +126,14 @@ while true
             SprayPickupSpawned == 0
             $Intro_Passed == 1
             $GraffitiUnlocked == 0
+            not $SprayCanModel == 0
         then
-            Streaming.RequestModel(SPRAYCAN_MODEL)
-            while not Streaming.HasModelLoaded(SPRAYCAN_MODEL)
+            Streaming.RequestModel($SprayCanModel)
+            while not Streaming.HasModelLoaded($SprayCanModel)
                 wait 0
             end
-            Pickup.Create(SPRAYCAN_MODEL, PickupType.OnStreet, SPRAY_PICKUP_X, SPRAY_PICKUP_Y, SPRAY_PICKUP_Z, SprayCanPickup)
-            Streaming.MarkModelAsNoLongerNeeded(SPRAYCAN_MODEL)
+            Pickup.Create($SprayCanModel, PickupType.OnStreet, $SprayPickupX, $SprayPickupY, $SprayPickupZ, SprayCanPickup)
+            Streaming.MarkModelAsNoLongerNeeded($SprayCanModel)
             SprayPickupSpawned = 1
         end
 
@@ -121,23 +144,24 @@ while true
                 $GraffitiUnlocked = 1
                 Pickup.Remove(SprayCanPickup)
                 SprayCanPickup = 0
-                Sound.AddOneOffSound(SPRAY_PICKUP_X, SPRAY_PICKUP_Y, SPRAY_PICKUP_Z, ScriptSound.SoundPartMissionComplete)
+                Sound.AddOneOffSound($SprayPickupX, $SprayPickupY, $SprayPickupZ, ScriptSound.SoundPartMissionComplete)
             end
         end
 
-        // Spawn mission marker once intro is passed (custom blip drawn by ShortRangeBlips.asi)
+        // Spawn mission marker once intro is passed (custom blip drawn by Graffiti.asi)
         if and
             MissionState == 0
             $GraffitiState == 0
             $Intro_Passed == 1
             $onmission == 0
+            not $SprayCanModel == 0
         then
             if StartSphere == 0
             then
-                StartSphere = Sphere.Create(START_X, START_Y, START_Z, 1.5)
+                StartSphere = Sphere.Create($GraffitiStartX, $GraffitiStartY, $GraffitiStartZ, 1.5)
             end
 
-            if Player.LocateOnFoot3D($player, START_X, START_Y, START_Z, 1.5, 1.5, 2.0, False)
+            if Player.LocateOnFoot3D($player, $GraffitiStartX, $GraffitiStartY, $GraffitiStartZ, 1.5, 1.5, 2.0, False)
             then
                 if not StartSphere == 0
                 then
@@ -159,11 +183,11 @@ while true
                 Spot3Done = 0
                 SpotCount = 0
 
-                Spot1Blip = Blip.AddForCoord(SPOT1_X, SPOT1_Y, SPOT1_Z)
+                Spot1Blip = Blip.AddForCoord($Spot1X, $Spot1Y, $Spot1Z)
                 Blip.ChangeColor(Spot1Blip, BlipColor.Yellow)
-                Spot2Blip = Blip.AddForCoord(SPOT2_X, SPOT2_Y, SPOT2_Z)
+                Spot2Blip = Blip.AddForCoord($Spot2X, $Spot2Y, $Spot2Z)
                 Blip.ChangeColor(Spot2Blip, BlipColor.Yellow)
-                Spot3Blip = Blip.AddForCoord(SPOT3_X, SPOT3_Y, SPOT3_Z)
+                Spot3Blip = Blip.AddForCoord($Spot3X, $Spot3Y, $Spot3Z)
                 Blip.ChangeColor(Spot3Blip, BlipColor.Yellow)
 
                 Text.Print('GRAFF0', 5500, 1)
@@ -181,17 +205,18 @@ while true
         then
             if and
                 not Player.IsInAnyCar($player)
-                TIMERA >= TAG_COOLDOWN_MS
+                TIMERA >= $TagCooldownMs
             then
                 Player.SetControl($player, False)
+                SprayControlLocked = 1
                 SprayFaceHeading = $TagHitHeading + 180.0
                 if SprayFaceHeading >= 360.0
                 then
                     SprayFaceHeading -= 360.0
                 end
                 Char.SetHeading($scplayer, SprayFaceHeading)
-                Streaming.RequestModel(SPRAYCAN_MODEL)
-                while not Streaming.HasModelLoaded(SPRAYCAN_MODEL)
+                Streaming.RequestModel($SprayCanModel)
+                while not Streaming.HasModelLoaded($SprayCanModel)
                     wait 0
                 end
                 if not SprayCanH == 0
@@ -199,7 +224,7 @@ while true
                     Object.Delete(SprayCanH)
                     SprayCanH = 0
                 end
-                SprayCanH = Object.CreateNoOffset(SPRAYCAN_MODEL, $TagHitX, $TagHitY, -50.0)
+                SprayCanH = Object.CreateNoOffset($SprayCanModel, $TagHitX, $TagHitY, -50.0)
                 $SprayAnimState = 2
             else
                 $SprayAnimState = 0
@@ -213,8 +238,12 @@ while true
                 Object.Delete(SprayCanH)
                 SprayCanH = 0
             end
-            Streaming.MarkModelAsNoLongerNeeded(SPRAYCAN_MODEL)
-            Player.SetControl($player, True)
+            Streaming.MarkModelAsNoLongerNeeded($SprayCanModel)
+            if SprayControlLocked == 1
+            then
+                Player.SetControl($player, True)
+                SprayControlLocked = 0
+            end
             $SprayAnimState = 0
         end
 
@@ -227,18 +256,10 @@ while true
             then
             if and
                 not Player.IsInAnyCar($player)
-                TIMERA >= TAG_COOLDOWN_MS
+                TIMERA >= $TagCooldownMs
             then
                 $TagLastMs = 2
-                ActiveTagModel = TAG_MODEL_TONI
-                if $BarrierIND == 0
-                then
-                    ActiveTagModel = TAG_MODEL_ZOEY
-                end
-                if $BarrierCOM == 0
-                then
-                    ActiveTagModel = TAG_MODEL_MARIE
-                end
+                ActiveTagModel = $ActiveTagModel
                 Streaming.RequestModel(ActiveTagModel)
                 while not Streaming.HasModelLoaded(ActiveTagModel)
                     wait 0
@@ -255,7 +276,7 @@ while true
 
                 if $TagCombo > 0
                 then
-                    if TIMERA <= COMBO_WINDOW_MS
+                    if TIMERA <= $ComboWindowMs
                     then
                         $TagCombo += 1
                     else
@@ -273,7 +294,7 @@ while true
                 then
                     if Spot1Done == 0
                     then
-                        if Player.LocateOnFoot3D($player, SPOT1_X, SPOT1_Y, SPOT1_Z, 6.0, 6.0, 4.0, False)
+                        if Player.LocateOnFoot3D($player, $Spot1X, $Spot1Y, $Spot1Z, 6.0, 6.0, 4.0, False)
                         then
                             Spot1Done = 1
                             SpotCount += 1
@@ -288,7 +309,7 @@ while true
 
                     if Spot2Done == 0
                     then
-                        if Player.LocateOnFoot3D($player, SPOT2_X, SPOT2_Y, SPOT2_Z, 6.0, 6.0, 4.0, False)
+                        if Player.LocateOnFoot3D($player, $Spot2X, $Spot2Y, $Spot2Z, 6.0, 6.0, 4.0, False)
                         then
                             Spot2Done = 1
                             SpotCount += 1
@@ -303,7 +324,7 @@ while true
 
                     if Spot3Done == 0
                     then
-                        if Player.LocateOnFoot3D($player, SPOT3_X, SPOT3_Y, SPOT3_Z, 13.0, 13.0, 4.0, False)
+                        if Player.LocateOnFoot3D($player, $Spot3X, $Spot3Y, $Spot3Z, 13.0, 13.0, 4.0, False)
                         then
                             Spot3Done = 1
                             SpotCount += 1
@@ -332,6 +353,11 @@ while true
     else
         $TagReqPending = 0
         $SprayAnimState = 0
+        if SprayControlLocked == 1
+        then
+            Player.SetControl($player, True)
+            SprayControlLocked = 0
+        end
         if not SprayCanH == 0
         then
             Object.Delete(SprayCanH)
