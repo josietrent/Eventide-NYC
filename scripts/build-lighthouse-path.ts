@@ -38,7 +38,7 @@ const CTRL_PTS: [number, number, number][] = [
   [1686.0, -366.0, 3.80],  // E cliff
   [1686.5, -372.5, 2.20],  // E-SE rock spit
   [1682.5, -378.5, 0.70],  // SE shoreline
-  [1675.5, -383.5, -0.35], // SE underwater toe
+  [1675.5, -383.5, 0.25],  // SE dock approach
 ];
 
 function concat(parts: Uint8Array[]): Uint8Array {
@@ -327,6 +327,105 @@ function buildPathMesh(
         rockMatId,
         26,
       );
+    }
+  }
+
+  // 5. South-extending concrete dock at the bottom of the New Path
+  const xMin = 1673.50;
+  const xMax = 1677.50;
+  const yRampN = -382.50;
+  const yDockN = -385.00;
+  const yDockS = -405.00;
+  const zRampN = 0.15;
+  const zDeck = 0.85;
+  const zBot = 0.40;
+  const zRampBot = -0.30;
+
+  // Approach ramp top (+Z)
+  pushQuad(
+    [xMin, yRampN, zRampN], [0, 0],
+    [xMin, yDockN, zDeck], [0, 1],
+    [xMax, yDockN, zDeck], [1.2, 1],
+    [xMax, yRampN, zRampN], [1.2, 0],
+    concreteMatId,
+    1,
+  );
+  // Main dock top deck (+Z)
+  pushQuad(
+    [xMin, yDockN, zDeck], [0, 0],
+    [xMin, yDockS, zDeck], [0, 6.25],
+    [xMax, yDockS, zDeck], [1.2, 6.25],
+    [xMax, yDockN, zDeck], [1.2, 0],
+    concreteMatId,
+    1,
+  );
+
+  if (!isLod) {
+    // Approach ramp East (+X) and West (-X) fascia
+    pushQuad(
+      [xMax, yRampN, zRampN], [0, 0],
+      [xMax, yDockN, zDeck], [1, 0],
+      [xMax, yDockN, zBot], [1, 0.25],
+      [xMax, yRampN, zRampBot], [0, 0.25],
+      concreteMatId,
+      1,
+    );
+    pushQuad(
+      [xMin, yDockN, zDeck], [0, 0],
+      [xMin, yRampN, zRampN], [1, 0],
+      [xMin, yRampN, zRampBot], [1, 0.25],
+      [xMin, yDockN, zBot], [0, 0.25],
+      concreteMatId,
+      1,
+    );
+    // Main dock East (+X), West (-X), South (-Y), and bottom (-Z) faces
+    pushQuad(
+      [xMax, yDockN, zDeck], [0, 0],
+      [xMax, yDockS, zDeck], [6.25, 0],
+      [xMax, yDockS, zBot], [6.25, 0.25],
+      [xMax, yDockN, zBot], [0, 0.25],
+      concreteMatId,
+      1,
+    );
+    pushQuad(
+      [xMin, yDockS, zDeck], [0, 0],
+      [xMin, yDockN, zDeck], [6.25, 0],
+      [xMin, yDockN, zBot], [6.25, 0.25],
+      [xMin, yDockS, zBot], [0, 0.25],
+      concreteMatId,
+      1,
+    );
+    pushQuad(
+      [xMax, yDockS, zDeck], [0, 0],
+      [xMin, yDockS, zDeck], [1.2, 0],
+      [xMin, yDockS, zBot], [1.2, 0.25],
+      [xMax, yDockS, zBot], [0, 0.25],
+      concreteMatId,
+      1,
+    );
+    pushQuad(
+      [xMax, yDockN, zBot], [0, 0],
+      [xMax, yDockS, zBot], [6.25, 0],
+      [xMin, yDockS, zBot], [6.25, 1.2],
+      [xMin, yDockN, zBot], [0, 1.2],
+      concreteMatId,
+      null,
+    );
+
+    // Concrete support pilings along East & West sides down to Z = -3.5
+    const halfP = 0.225;
+    const zPileTop = zBot + 0.05;
+    const zPileBot = -3.50;
+    for (const py of [-386.0, -392.0, -398.0, -404.0]) {
+      for (const px of [xMin + halfP + 0.05, xMax - halfP - 0.05]) {
+        const px0 = px - halfP, px1 = px + halfP;
+        const py0 = py - halfP, py1 = py + halfP;
+        // East (+X), West (-X), North (+Y), South (-Y)
+        pushQuad([px1, py1, zPileTop], [0, 0], [px1, py0, zPileTop], [0.2, 0], [px1, py0, zPileBot], [0.2, 1.5], [px1, py1, zPileBot], [0, 1.5], concreteMatId, 1);
+        pushQuad([px0, py0, zPileTop], [0, 0], [px0, py1, zPileTop], [0.2, 0], [px0, py1, zPileBot], [0.2, 1.5], [px0, py0, zPileBot], [0, 1.5], concreteMatId, 1);
+        pushQuad([px0, py1, zPileTop], [0, 0], [px1, py1, zPileTop], [0.2, 0], [px1, py1, zPileBot], [0.2, 1.5], [px0, py1, zPileBot], [0, 1.5], concreteMatId, 1);
+        pushQuad([px1, py0, zPileTop], [0, 0], [px0, py0, zPileTop], [0.2, 0], [px0, py0, zPileBot], [0.2, 1.5], [px1, py0, zPileBot], [0, 1.5], concreteMatId, 1);
+      }
     }
   }
 
