@@ -170,7 +170,6 @@ constexpr int16_t MI_REEFER = 143;
 constexpr int16_t MI_GHOST = 150;
 constexpr uintptr_t ADDR_SCRIPT_SPACE = 0x74B248; // CTheScripts::ScriptSpace
 constexpr size_t SLOT_EMERGENCY_RADIO_SHOWN = 5263;
-constexpr size_t SLOT_SPRAY_ANIM_STATE = 5267;
 
 inline int32_t *ScriptGlobalPtr(size_t slot) {
   return reinterpret_cast<int32_t *>(ADDR_SCRIPT_SPACE + slot * 4);
@@ -1705,9 +1704,6 @@ bool IsCutsceneActive() {
                               ADDR_THE_CAMERA + OFF_CAM_WIDESCREEN) != 0;
   if (wideScreen) {
     return true;
-  }
-  if (*ScriptGlobalPtr(SLOT_SPRAY_ANIM_STATE) != 0) {
-    return false;
   }
   auto padGet = reinterpret_cast<PadGetFn>(ADDR_PAD_GET_PAD);
   void *pad = padGet(0);

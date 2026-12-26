@@ -35,8 +35,66 @@ constexpr size_t PED_POOL_STRIDE = 0x5F0;
 constexpr size_t OFF_ENTITY_RW_OBJECT = 0x4C;
 constexpr size_t OFF_ENTITY_MODEL_INDEX = 0x5C;
 constexpr int16_t TAG_MODEL_ID = 3260;
+constexpr int16_t TAG_MODEL_ZOEY = 3260;
+constexpr int16_t TAG_MODEL_TONI = 3261;
+constexpr int16_t TAG_MODEL_MARIE = 3262;
 constexpr int16_t SPRAYCAN_MODEL_ID = 3274;
 constexpr int16_t SKELETON_PED_MODEL_ID = 8; // taxi_d
+
+constexpr int32_t TAG_COOLDOWN_MS = 250;
+constexpr int32_t COMBO_WINDOW_MS = 5000;
+
+// Mission marker & 3 target spots (Saint Mark's courtyard, St. Mark's Bistro upper deck, St. Mark's range)
+constexpr float GRAFFITI_START_X = 1080.62f;
+constexpr float GRAFFITI_START_Y = -395.80f;
+constexpr float GRAFFITI_START_Z = 13.84f;
+constexpr float SPRAY_PICKUP_X = 1436.01f;
+constexpr float SPRAY_PICKUP_Y = -162.50f;
+constexpr float SPRAY_PICKUP_Z = 55.20f;
+constexpr float SPOT1_X = 1169.05f;
+constexpr float SPOT1_Y = -271.84f;
+constexpr float SPOT1_Z = 23.50f;
+constexpr float SPOT2_X = 1320.00f;
+constexpr float SPOT2_Y = -458.90f;
+constexpr float SPOT2_Z = 53.50f;
+constexpr float SPOT3_X = 1080.62f;
+constexpr float SPOT3_Y = -395.80f;
+constexpr float SPOT3_Z = 13.84f;
+
+// Cop-witness graffiti fine & wanted escalation
+constexpr uintptr_t ADDR_WANTED_SET_NO_DROP = 0x004ADAC0;
+constexpr size_t OFF_PED_VEHICLE = 0x310;
+constexpr size_t OFF_PED_TYPE = 0x32C;
+constexpr size_t OFF_PLAYER_WANTED = 0x53C;
+constexpr size_t OFF_WANTED_LEVEL = 0x18;
+constexpr uint32_t PEDTYPE_COP = 6;
+constexpr float COP_WITNESS_RADIUS = 58.0f;
+constexpr float COP_WITNESS_Z_TOL = 12.0f;
+constexpr int32_t TLAW_EVT_GRAFFITI_COP = 11;
+constexpr int32_t GRAFFITI_FINE = 1000;
+
+// Radar blip drawing (St. Mark's start marker)
+constexpr uintptr_t ADDR_HOOK_DRAW_NORTH_CALL = 0x004A4460;
+constexpr uintptr_t ADDR_DRAW_RADAR_SPRITE = 0x004A5EF0;
+constexpr uintptr_t ADDR_TRANSFORM_REAL_TO_RADAR = 0x004A50D0;
+constexpr uintptr_t ADDR_LIMIT_RADAR_POINT = 0x004A4F30;
+constexpr uintptr_t ADDR_CALCULATE_BLIP_ALPHA = 0x004A4F90;
+constexpr uintptr_t ADDR_TRANSFORM_RADAR_TO_SCREEN = 0x004A5040;
+constexpr uintptr_t ADDR_RADAR_RANGE = 0x008E281C;
+constexpr uintptr_t ADDR_SPRITE_SET_TEXTURE = 0x0051EA40;
+constexpr uintptr_t ADDR_SPRITE_SET_ADDRESSING = 0x0051EAA0;
+constexpr uintptr_t ADDR_SPRITE_DRAW = 0x0051ED50;
+constexpr uintptr_t ADDR_TXD_ADD_SLOT = 0x005274E0;
+constexpr uintptr_t ADDR_TXD_FIND_SLOT = 0x005275D0;
+constexpr uintptr_t ADDR_TXD_LOAD = 0x005276B0;
+constexpr uintptr_t ADDR_TXD_SET_CURRENT = 0x005278C0;
+constexpr uintptr_t ADDR_TXD_PUSH_CURRENT = 0x00527900;
+constexpr uintptr_t ADDR_TXD_POP_CURRENT = 0x00527910;
+constexpr uintptr_t ADDR_TXD_ADD_REF = 0x00527930;
+constexpr uintptr_t ADDR_RS_MAX_WIDTH = 0x008F436C;
+constexpr uintptr_t ADDR_RS_MAX_HEIGHT = 0x008F4370;
+constexpr float MAX_RADAR_DIST = 1.0f;
+constexpr float MAX_WORLD_DIST = 30.0f;
 constexpr int32_t PARTICLE_BLOOD = 4;
 constexpr int32_t PARTICLE_BLOOD_SMALL = 5;
 constexpr int32_t PARTICLE_BLOOD_SPURT = 6;
@@ -65,8 +123,15 @@ constexpr size_t OFF_PAD_DISABLE_CONTROLS = 0xDF; // uint8_t
 
 using PadGetFn = void *(__cdecl *)(int32_t pad);
 
-// CLEO graffiti.cs shared globals (5005, 4800..4811 * 4 in saved ScriptSpace)
+// CLEO graffiti.cs shared globals (4800..4830 * 4 in saved ScriptSpace)
+constexpr int32_t VAR_ONMISSION = 5002;
 constexpr int32_t VAR_INTRO_PASSED = 5005;
+constexpr int32_t VAR_BARRIER_IND = 5012;
+constexpr int32_t VAR_BARRIER_COM = 5038;
+constexpr int32_t VAR_TRAFFIC_LAW_ACTIVE = 5153;
+constexpr int32_t VAR_TRAFFIC_LAW_EVENT = 5154;
+constexpr int32_t VAR_TRAFFIC_LAW_FINE = 5155;
+constexpr int32_t VAR_TRAFFIC_LAW_VALUE = 5156;
 constexpr int32_t VAR_TAG_STAGE = 4802;
 constexpr int32_t VAR_TAG_REQ_PENDING = 4803;
 constexpr int32_t VAR_TAG_HIT_X = 4804;
@@ -76,6 +141,25 @@ constexpr int32_t VAR_TAG_HIT_HEADING = 4807;
 constexpr int32_t VAR_GRAFFITI_STATE = 4808;
 constexpr int32_t VAR_GRAFFITI_UNLOCKED = 4809;
 constexpr int32_t VAR_SPRAY_ANIM_STATE = 4811; // 0=idle, 1=start, 2=active, 3=done
+constexpr int32_t VAR_SPRAYCAN_MODEL = 4812;
+constexpr int32_t VAR_ACTIVE_TAG_MODEL = 4813;
+constexpr int32_t VAR_START_X = 4814;
+constexpr int32_t VAR_START_Y = 4815;
+constexpr int32_t VAR_START_Z = 4816;
+constexpr int32_t VAR_PICKUP_X = 4817;
+constexpr int32_t VAR_PICKUP_Y = 4818;
+constexpr int32_t VAR_PICKUP_Z = 4819;
+constexpr int32_t VAR_SPOT1_X = 4820;
+constexpr int32_t VAR_SPOT1_Y = 4821;
+constexpr int32_t VAR_SPOT1_Z = 4822;
+constexpr int32_t VAR_SPOT2_X = 4823;
+constexpr int32_t VAR_SPOT2_Y = 4824;
+constexpr int32_t VAR_SPOT2_Z = 4825;
+constexpr int32_t VAR_SPOT3_X = 4826;
+constexpr int32_t VAR_SPOT3_Y = 4827;
+constexpr int32_t VAR_SPOT3_Z = 4828;
+constexpr int32_t VAR_TAG_COOLDOWN_MS = 4829;
+constexpr int32_t VAR_COMBO_WINDOW_MS = 4830;
 
 constexpr float SPRAY_TOTAL_SEC = 2.55f;
 constexpr float SPRAY_DRAW_END_SEC = 0.45f;
@@ -93,6 +177,43 @@ constexpr float PI_F = 3.14159265358979323846f;
 struct CVector {
   float x, y, z;
 };
+
+struct CVector2D {
+  float x, y;
+};
+
+struct CRect {
+  float left, bottom, right, top;
+};
+
+struct CRGBA {
+  uint8_t r, g, b, a;
+};
+
+struct CSprite2d {
+  void *m_pTexture = nullptr;
+};
+
+using WantedSetLevelNoDropFn = void(__thiscall *)(void *self, int32_t level);
+using DrawRadarSpriteFn = void(__cdecl *)(uint32_t spriteId, float x, float y, uint32_t alpha);
+using TransformVecFn = void(__cdecl *)(CVector2D *out, const CVector2D *in);
+using LimitRadarPointFn = float(__cdecl *)(CVector2D *point);
+using CalculateBlipAlphaFn = uint8_t(__cdecl *)(float dist);
+using SpriteSetTextureFn = void(__thiscall *)(CSprite2d *self, const char *name);
+using SpriteSetAddressingFn = void(__thiscall *)(CSprite2d *self, int32_t addressing);
+using SpriteDrawFn = void(__thiscall *)(CSprite2d *self, const CRect *rect, const CRGBA *color);
+using TxdAddSlotFn = int32_t(__cdecl *)(const char *name);
+using TxdFindSlotFn = int32_t(__cdecl *)(const char *name);
+using TxdLoadFn = bool(__cdecl *)(int32_t slot, const char *path);
+using TxdSetCurrentFn = void(__cdecl *)(int32_t slot);
+using TxdPushCurrentFn = void(__cdecl *)();
+using TxdPopCurrentFn = void(__cdecl *)();
+using TxdAddRefFn = void(__cdecl *)(int32_t slot);
+
+char g_graffitiTxdPath[MAX_PATH] = {};
+CSprite2d g_graffitiSprite{};
+bool g_graffitiLoadAttempted = false;
+DrawRadarSpriteFn g_origDrawNorthCall = reinterpret_cast<DrawRadarSpriteFn>(ADDR_DRAW_RADAR_SPRITE);
 
 struct CColPoint {
   CVector point;
@@ -537,7 +658,158 @@ void ClearPlayerSprintMomentum(uintptr_t ped) {
   *reinterpret_cast<uint32_t *>(ped + OFF_PED_MOVE_STATE) = 1; // PEDMOVE_STILL
 }
 
+void SyncGraffitiConfigToScriptSpace() {
+  auto *scriptI = reinterpret_cast<int32_t *>(ADDR_SCRIPT_SPACE);
+  auto *scriptF = reinterpret_cast<float *>(ADDR_SCRIPT_SPACE);
+
+  int32_t activeTagModel = TAG_MODEL_TONI;
+  if (scriptI[VAR_BARRIER_IND] == 0) {
+    activeTagModel = TAG_MODEL_ZOEY;
+  }
+  if (scriptI[VAR_BARRIER_COM] == 0) {
+    activeTagModel = TAG_MODEL_MARIE;
+  }
+
+  scriptI[VAR_SPRAYCAN_MODEL] = SPRAYCAN_MODEL_ID;
+  scriptI[VAR_ACTIVE_TAG_MODEL] = activeTagModel;
+  scriptI[VAR_TAG_COOLDOWN_MS] = TAG_COOLDOWN_MS;
+  scriptI[VAR_COMBO_WINDOW_MS] = COMBO_WINDOW_MS;
+
+  scriptF[VAR_START_X] = GRAFFITI_START_X;
+  scriptF[VAR_START_Y] = GRAFFITI_START_Y;
+  scriptF[VAR_START_Z] = GRAFFITI_START_Z;
+  scriptF[VAR_PICKUP_X] = SPRAY_PICKUP_X;
+  scriptF[VAR_PICKUP_Y] = SPRAY_PICKUP_Y;
+  scriptF[VAR_PICKUP_Z] = SPRAY_PICKUP_Z;
+  scriptF[VAR_SPOT1_X] = SPOT1_X;
+  scriptF[VAR_SPOT1_Y] = SPOT1_Y;
+  scriptF[VAR_SPOT1_Z] = SPOT1_Z;
+  scriptF[VAR_SPOT2_X] = SPOT2_X;
+  scriptF[VAR_SPOT2_Y] = SPOT2_Y;
+  scriptF[VAR_SPOT2_Z] = SPOT2_Z;
+  scriptF[VAR_SPOT3_X] = SPOT3_X;
+  scriptF[VAR_SPOT3_Y] = SPOT3_Y;
+  scriptF[VAR_SPOT3_Z] = SPOT3_Z;
+}
+
+bool IsCopWitnessNearby(const CVector &pos, uintptr_t playerPed) {
+  const uintptr_t pool = *reinterpret_cast<const uintptr_t *>(ADDR_PED_POOL_PTR);
+  if (!pool) return false;
+  const uintptr_t base = *reinterpret_cast<const uintptr_t *>(pool + OFF_POOL_OBJECTS);
+  const uint8_t *bmap = *reinterpret_cast<const uint8_t *const *>(pool + OFF_POOL_BYTEMAP);
+  const int32_t sz = *reinterpret_cast<const int32_t *>(pool + OFF_POOL_SIZE);
+  if (!base || !bmap || sz <= 0) return false;
+
+  const float rSq = COP_WITNESS_RADIUS * COP_WITNESS_RADIUS;
+  for (int32_t i = 0; i < sz; ++i) {
+    if ((bmap[i] & 0x80) != 0) continue;
+    const uintptr_t ped = base + static_cast<size_t>(i) * PED_POOL_STRIDE;
+    if (ped == playerPed) continue;
+    if (*reinterpret_cast<const uint32_t *>(ped + OFF_PED_TYPE) != PEDTYPE_COP) continue;
+    if (*reinterpret_cast<const float *>(ped + OFF_PED_HEALTH) <= 0.0f) continue;
+
+    const bool inVeh = *reinterpret_cast<const uint8_t *>(ped + OFF_PED_IN_VEHICLE) != 0;
+    const uintptr_t veh = *reinterpret_cast<const uintptr_t *>(ped + OFF_PED_VEHICLE);
+    const uintptr_t entity = (inVeh && veh) ? veh : ped;
+    const float *epos = reinterpret_cast<const float *>(entity + OFF_ENTITY_POS);
+
+    if (std::fabs(epos[2] - pos.z) > COP_WITNESS_Z_TOL) continue;
+    const float dx = epos[0] - pos.x;
+    const float dy = epos[1] - pos.y;
+    if (dx * dx + dy * dy <= rSq) return true;
+  }
+  return false;
+}
+
+void CheckCopWitnessOnTagPopped(uintptr_t playerPed) {
+  auto *scriptI = reinterpret_cast<int32_t *>(ADDR_SCRIPT_SPACE);
+  if (scriptI[VAR_TRAFFIC_LAW_ACTIVE] == 0 || playerPed == 0) return;
+  if (!IsCopWitnessNearby(g_sprayHitPos, playerPed)) return;
+
+  void *wanted = *reinterpret_cast<void **>(playerPed + OFF_PLAYER_WANTED);
+  if (wanted && *reinterpret_cast<const int32_t *>(reinterpret_cast<uintptr_t>(wanted) + OFF_WANTED_LEVEL) < 1) {
+    reinterpret_cast<WantedSetLevelNoDropFn>(ADDR_WANTED_SET_NO_DROP)(wanted, 1);
+  }
+  if (scriptI[VAR_TRAFFIC_LAW_EVENT] == 0) {
+    scriptI[VAR_TRAFFIC_LAW_EVENT] = TLAW_EVT_GRAFFITI_COP;
+    scriptI[VAR_TRAFFIC_LAW_FINE] = GRAFFITI_FINE;
+    scriptI[VAR_TRAFFIC_LAW_VALUE] = 0;
+  }
+  LogMsg("Wanted star + $%d fine: cop witnessed wall graffiti tag", GRAFFITI_FINE);
+}
+
+void EnsureGraffitiSpriteLoaded() {
+  if (g_graffitiLoadAttempted || g_graffitiTxdPath[0] == '\0' ||
+      GetFileAttributesA(g_graffitiTxdPath) == INVALID_FILE_ATTRIBUTES) {
+    return;
+  }
+  g_graffitiLoadAttempted = true;
+
+  const auto findSlot = reinterpret_cast<TxdFindSlotFn>(ADDR_TXD_FIND_SLOT);
+  const auto addSlot = reinterpret_cast<TxdAddSlotFn>(ADDR_TXD_ADD_SLOT);
+  const auto loadTxd = reinterpret_cast<TxdLoadFn>(ADDR_TXD_LOAD);
+  const auto pushCurrent = reinterpret_cast<TxdPushCurrentFn>(ADDR_TXD_PUSH_CURRENT);
+  const auto setCurrent = reinterpret_cast<TxdSetCurrentFn>(ADDR_TXD_SET_CURRENT);
+  const auto popCurrent = reinterpret_cast<TxdPopCurrentFn>(ADDR_TXD_POP_CURRENT);
+  const auto addRef = reinterpret_cast<TxdAddRefFn>(ADDR_TXD_ADD_REF);
+  const auto setTexture = reinterpret_cast<SpriteSetTextureFn>(ADDR_SPRITE_SET_TEXTURE);
+  const auto setAddressing = reinterpret_cast<SpriteSetAddressingFn>(ADDR_SPRITE_SET_ADDRESSING);
+
+  int32_t slot = findSlot("evgraf");
+  if (slot == -1) {
+    slot = addSlot("evgraf");
+    if (slot == -1 || !loadTxd(slot, g_graffitiTxdPath)) return;
+  }
+  addRef(slot);
+  pushCurrent();
+  setCurrent(slot);
+  setTexture(&g_graffitiSprite, "graffitiblip");
+  setAddressing(&g_graffitiSprite, 1);
+  popCurrent();
+}
+
+void DrawGraffitiBlip() {
+  const auto *scriptI = reinterpret_cast<const int32_t *>(ADDR_SCRIPT_SPACE);
+  if (scriptI[VAR_INTRO_PASSED] == 0 || scriptI[VAR_ONMISSION] != 0 ||
+      scriptI[VAR_GRAFFITI_STATE] != 0) {
+    return;
+  }
+  EnsureGraffitiSpriteLoaded();
+  if (g_graffitiSprite.m_pTexture == nullptr) return;
+
+  const CVector2D worldPos{GRAFFITI_START_X, GRAFFITI_START_Y};
+  CVector2D radarPos{};
+  reinterpret_cast<TransformVecFn>(ADDR_TRANSFORM_REAL_TO_RADAR)(&radarPos, &worldPos);
+  const float dist = reinterpret_cast<LimitRadarPointFn>(ADDR_LIMIT_RADAR_POINT)(&radarPos);
+  const float radarRange = *reinterpret_cast<const float *>(ADDR_RADAR_RANGE);
+  if (dist > MAX_RADAR_DIST || (radarRange > 0.0f && dist * radarRange > MAX_WORLD_DIST)) {
+    return;
+  }
+  const uint8_t alpha = reinterpret_cast<CalculateBlipAlphaFn>(ADDR_CALCULATE_BLIP_ALPHA)(dist);
+  if (alpha == 0) return;
+
+  const int32_t maxW = *reinterpret_cast<const int32_t *>(ADDR_RS_MAX_WIDTH);
+  const int32_t maxH = *reinterpret_cast<const int32_t *>(ADDR_RS_MAX_HEIGHT);
+  if (maxW <= 0 || maxH <= 0) return;
+
+  CVector2D screenPos{};
+  reinterpret_cast<TransformVecFn>(ADDR_TRANSFORM_RADAR_TO_SCREEN)(&screenPos, &radarPos);
+  const float halfW = 8.0f * (static_cast<float>(maxW) / 640.0f);
+  const float halfH = 8.0f * (static_cast<float>(maxH) / 448.0f);
+  const CRect rect{screenPos.x - halfW, screenPos.y + halfH, screenPos.x + halfW, screenPos.y - halfH};
+  const CRGBA color{255, 255, 255, alpha};
+  reinterpret_cast<SpriteDrawFn>(ADDR_SPRITE_DRAW)(&g_graffitiSprite, &rect, &color);
+}
+
+void __cdecl Hook_DrawNorthAndGraffitiBlip(uint32_t spriteId, float x, float y, uint32_t alpha) {
+  DrawGraffitiBlip();
+  if (g_origDrawNorthCall) {
+    g_origDrawNorthCall(spriteId, x, y, alpha);
+  }
+}
+
 void TickGraffiti() {
+  SyncGraffitiConfigToScriptSpace();
 
   auto *scriptI = reinterpret_cast<int32_t *>(ADDR_SCRIPT_SPACE);
   const int32_t curStage = scriptI[VAR_TAG_STAGE];
@@ -642,6 +914,7 @@ void TickGraffiti() {
       if (!g_sprayTagPopped && g_sprayTime >= SPRAY_TAG_POP_SEC) {
         g_sprayTagPopped = true;
         scriptI[VAR_TAG_REQ_PENDING] = 1;
+        CheckCopWitnessOnTagPopped(ped);
       }
       if (g_sprayTime >= SPRAY_TOTAL_SEC) {
         ClearPlayerSprintMomentum(ped);
@@ -892,6 +1165,22 @@ bool __fastcall Hook_MusicInit(void *self, uintptr_t) {
     LogMsg("SkeletonNoBlood hooks: AddParticle=%s AddPermShadow=%s BloodPoolCall=%s",
            okPart ? "OK" : "FAILED", okShadow ? "OK" : "FAILED",
            okPool ? "OK" : "FAILED");
+
+    auto *const northCall = reinterpret_cast<uint8_t *>(ADDR_HOOK_DRAW_NORTH_CALL);
+    if (northCall[0] == 0xE8) {
+      const int32_t existingRel = *reinterpret_cast<const int32_t *>(northCall + 1);
+      g_origDrawNorthCall = reinterpret_cast<DrawRadarSpriteFn>(ADDR_HOOK_DRAW_NORTH_CALL + 5 + existingRel);
+      DWORD oldProtNorth = 0;
+      if (VirtualProtect(northCall + 1, 4, PAGE_EXECUTE_READWRITE, &oldProtNorth)) {
+        const int32_t rel = static_cast<int32_t>(
+            reinterpret_cast<uintptr_t>(&Hook_DrawNorthAndGraffitiBlip) -
+            (ADDR_HOOK_DRAW_NORTH_CALL + 5));
+        std::memcpy(northCall + 1, &rel, sizeof(rel));
+        VirtualProtect(northCall + 1, 4, oldProtNorth, &oldProtNorth);
+        FlushInstructionCache(GetCurrentProcess(), northCall, 5);
+        LogMsg("GraffitiBlip radar hook (0x%08X) -> OK", static_cast<unsigned>(ADDR_HOOK_DRAW_NORTH_CALL));
+      }
+    }
   }
   return ok;
 }
@@ -920,6 +1209,17 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID) {
       }
     } else {
       lstrcpynW(g_logPath, L"Graffiti.log", MAX_PATH);
+    }
+    char modDir[MAX_PATH] = {};
+    const DWORD modLen = GetModuleFileNameA(hModule, modDir, MAX_PATH);
+    if (modLen > 0 && modLen < MAX_PATH) {
+      char *lastSlash = std::strrchr(modDir, '\\');
+      char *lastFwd = std::strrchr(modDir, '/');
+      char *sep = (lastFwd && (!lastSlash || lastFwd > lastSlash)) ? lastFwd : lastSlash;
+      if (sep) {
+        *(sep + 1) = '\0';
+        std::snprintf(g_graffitiTxdPath, sizeof(g_graffitiTxdPath), "%seventide_graffitiblip.txd", modDir);
+      }
     }
     DeleteFileW(g_logPath);
     InstallHook();

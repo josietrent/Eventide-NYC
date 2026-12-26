@@ -42,7 +42,6 @@ constexpr uintptr_t ADDR_SCRIPT_SPACE = 0x0074B248; // CTheScripts::ScriptSpace
 constexpr int32_t VAR_IDX_ONMISSION = 5002;         // $onmission
 constexpr int32_t VAR_IDX_INTRO_PASSED = 5005;      // $Intro_Passed
 constexpr int32_t VAR_IDX_SPRAY_SHOP_ACTIVE = 5028; // $SprayShop_Active
-constexpr int32_t VAR_IDX_GRAFFITI_STATE = 4808;    // $GraffitiState
 
 constexpr int32_t LEVEL_GENERIC = 0;
 constexpr int32_t LEVEL_INDUSTRIAL = 1;
@@ -148,9 +147,6 @@ constexpr CVector2D kPortlandBusStops[] = {
 // King of the Frosties location (Chinatown)
 constexpr CVector2D kNoodleShopPos = {1041.73f, -653.05f};
 
-// Graffiti side-mission start location (St. Mark's range)
-constexpr CVector2D kGraffitiPos = {1080.62f, -395.80f};
-
 // Short-range thresholds: normalized radar distance (1.0 = minimap rim) and
 // world-space distance (units)
 float g_maxRadarDist = 1.0f;
@@ -161,8 +157,6 @@ bool g_drawBusStops = true;
 bool g_busShortRange = true;
 bool g_drawNoodleShop = true;
 bool g_noodleShortRange = true;
-bool g_drawGraffiti = true;
-bool g_graffitiShortRange = true;
 
 bool g_patched = false;
 uint8_t g_origBytes[5] = {};
@@ -180,27 +174,16 @@ uint8_t g_origDraw3dObjBytes[7] = {};
 char g_iniPath[MAX_PATH] = {};
 char g_txdPath[MAX_PATH] = {};
 char g_noodleTxdPath[MAX_PATH] = {};
-char g_graffitiTxdPath[MAX_PATH] = {};
 
 CSprite2d g_busSprite{};
 bool g_busLoadAttempted = false;
 CSprite2d g_noodleSprite{};
 bool g_noodleLoadAttempted = false;
-CSprite2d g_graffitiSprite{};
-bool g_graffitiLoadAttempted = false;
 
 bool IsIntroPassed() {
   const auto *scriptSpace =
       reinterpret_cast<const int32_t *>(ADDR_SCRIPT_SPACE);
   return scriptSpace[VAR_IDX_INTRO_PASSED] != 0;
-}
-
-bool IsGraffitiStartAvailable() {
-  const auto *scriptSpace =
-      reinterpret_cast<const int32_t *>(ADDR_SCRIPT_SPACE);
-  return scriptSpace[VAR_IDX_INTRO_PASSED] != 0 &&
-         scriptSpace[VAR_IDX_ONMISSION] == 0 &&
-         scriptSpace[VAR_IDX_GRAFFITI_STATE] == 0;
 }
 
 bool IsOnMission() {
@@ -307,8 +290,6 @@ void InitDefaultsAndConfig(HMODULE hModule) {
   g_busShortRange = true;
   g_drawNoodleShop = true;
   g_noodleShortRange = true;
-  g_drawGraffiti = true;
-  g_graffitiShortRange = true;
 
   char moduleDir[MAX_PATH] = {};
   if (GetModuleFileNameA(hModule, moduleDir, sizeof(moduleDir)) == 0) {
@@ -328,8 +309,6 @@ void InitDefaultsAndConfig(HMODULE hModule) {
                   moduleDir);
     std::snprintf(g_noodleTxdPath, sizeof(g_noodleTxdPath),
                   "%seventide_noodleblip.txd", moduleDir);
-    std::snprintf(g_graffitiTxdPath, sizeof(g_graffitiTxdPath),
-                  "%seventide_graffitiblip.txd", moduleDir);
   }
 
   // Optional ShortRangeBlips.ini overrides (plugin works with defaults if
@@ -344,8 +323,6 @@ void InitDefaultsAndConfig(HMODULE hModule) {
       GetPrivateProfileIntA("Display", "ShowBusStops", 1, g_iniPath) != 0;
   g_drawNoodleShop =
       GetPrivateProfileIntA("Display", "ShowNoodleShop", 1, g_iniPath) != 0;
-  g_drawGraffiti =
-      GetPrivateProfileIntA("Display", "ShowGraffiti", 1, g_iniPath) != 0;
   g_showSprites[SPRITE_WEAPON] =
       GetPrivateProfileIntA("Display", "ShowWeapons", 1, g_iniPath) != 0;
   g_showSprites[SPRITE_BOMB] =
@@ -358,8 +335,6 @@ void InitDefaultsAndConfig(HMODULE hModule) {
       GetPrivateProfileIntA("ShortRange", "BusStops", 1, g_iniPath) != 0;
   g_noodleShortRange =
       GetPrivateProfileIntA("ShortRange", "NoodleShop", 1, g_iniPath) != 0;
-  g_graffitiShortRange =
-      GetPrivateProfileIntA("ShortRange", "Graffiti", 1, g_iniPath) != 0;
   g_shortRangeSprites[SPRITE_WEAPON] =
       GetPrivateProfileIntA("ShortRange", "Weapons", 1, g_iniPath) != 0;
   g_shortRangeSprites[SPRITE_BOMB] =
@@ -458,11 +433,6 @@ void EnsureBusSpriteLoaded() {
 void EnsureNoodleSpriteLoaded() {
   EnsureCustomSpriteLoaded(g_noodleTxdPath, "evnood", "noodleblip",
                            &g_noodleSprite, &g_noodleLoadAttempted);
-}
-
-void EnsureGraffitiSpriteLoaded() {
-  EnsureCustomSpriteLoaded(g_graffitiTxdPath, "evgraf", "graffitiblip",
-                           &g_graffitiSprite, &g_graffitiLoadAttempted);
 }
 
 void DrawSpriteAtScreenPos(CSprite2d *sprite, float screenX, float screenY,
@@ -569,14 +539,6 @@ void DrawNoodleShopBlip() {
   DrawSingleWorldBlip(kNoodleShopPos, &g_noodleSprite, g_noodleShortRange);
 }
 
-void DrawGraffitiBlip() {
-  if (!g_drawGraffiti || !IsGraffitiStartAvailable()) {
-    return;
-  }
-  EnsureGraffitiSpriteLoaded();
-  DrawSingleWorldBlip(kGraffitiPos, &g_graffitiSprite, g_graffitiShortRange);
-}
-
 void __cdecl Hook_CoordDrawRadarSprite(uint32_t spriteId, float x, float y,
                                        uint32_t alpha) {
   // Keep RadarSprite.Love intact for Father Ignatius in Act 2 (cult.cs) while
@@ -597,7 +559,6 @@ void __cdecl Hook_DrawNorthAndBusStops(uint32_t spriteId, float x, float y,
                                        uint32_t alpha) {
   DrawBusStopBlips();
   DrawNoodleShopBlip();
-  DrawGraffitiBlip();
   const auto origDrawRadarSprite =
       reinterpret_cast<DrawRadarSpriteFn>(ADDR_DRAW_RADAR_SPRITE);
   origDrawRadarSprite(spriteId, x, y, alpha);

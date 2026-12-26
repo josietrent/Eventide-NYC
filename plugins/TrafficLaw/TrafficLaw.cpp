@@ -278,10 +278,6 @@ constexpr size_t SLOT_TRAFFIC_LAW_ACTIVE = 5153;
 constexpr size_t SLOT_TRAFFIC_LAW_EVENT = 5154;
 constexpr size_t SLOT_TRAFFIC_LAW_FINE = 5155;
 constexpr size_t SLOT_TRAFFIC_LAW_VALUE = 5156;
-constexpr size_t SLOT_TAG_TOTAL = 5210;
-constexpr size_t SLOT_TAG_HIT_X = 5214;
-constexpr size_t SLOT_TAG_HIT_Y = 5215;
-constexpr size_t SLOT_TAG_HIT_Z = 5216;
 constexpr int32_t POLE_MODE_DISABLED = 2;
 
 // Event IDs passed to threads/poles.txt
@@ -295,7 +291,6 @@ constexpr int32_t TLAW_EVT_REDLIGHT_CAM = 7;
 constexpr int32_t TLAW_EVT_HIT_AND_RUN = 8;
 constexpr int32_t TLAW_EVT_MAILBOX = 9;
 constexpr int32_t TLAW_EVT_NOPARKING = 10;
-constexpr int32_t TLAW_EVT_GRAFFITI_COP = 11;
 
 // Tuning parameters
 // Speed-tier AI caps (GTA III autopilot speed units ~= m/s; 1 unit ~= 2.237 mph)
@@ -481,7 +476,6 @@ uint32_t g_lastSpeedPenaltyMs = 0;
 uint32_t g_lastRedLightPenaltyMs = 0;
 uint32_t g_lastPropertyPenaltyMs = 0;
 uint32_t g_lastCrashPenaltyMs = 0;
-int32_t g_lastObservedTagTotal = -1;
 
 void WriteLog(const char *line) {
   if (g_logPath.empty() || !line) {
@@ -2532,7 +2526,6 @@ void UpdateTrafficLaw(uint32_t nowMs) {
     g_cameraStrikeTimes.clear();
     g_hasLastZoneLimit = false;
     g_limitBannerUntilMs = 0;
-    g_lastObservedTagTotal = *ScriptGlobalPtr(SLOT_TAG_TOTAL);
     return;
   }
 
@@ -2541,24 +2534,6 @@ void UpdateTrafficLaw(uint32_t nowMs) {
       reinterpret_cast<FindPlayerVehicleFn>(ADDR_FIND_PLAYER_VEHICLE);
   void *playerPed = findPlayerPed();
   void *playerVeh = findPlayerVeh();
-
-  const int32_t curTagTotal = *ScriptGlobalPtr(SLOT_TAG_TOTAL);
-  if (g_lastObservedTagTotal < 0 || curTagTotal < g_lastObservedTagTotal) {
-    g_lastObservedTagTotal = curTagTotal;
-  } else if (curTagTotal > g_lastObservedTagTotal) {
-    g_lastObservedTagTotal = curTagTotal;
-    if (playerPed) {
-      const Vec3 tagPos{
-          *reinterpret_cast<const float *>(ScriptGlobalPtr(SLOT_TAG_HIT_X)),
-          *reinterpret_cast<const float *>(ScriptGlobalPtr(SLOT_TAG_HIT_Y)),
-          *reinterpret_cast<const float *>(ScriptGlobalPtr(SLOT_TAG_HIT_Z))};
-      if (IsCopNearby(tagPos, COP_WITNESS_RADIUS, COP_WITNESS_Z_TOL)) {
-        QueueTrafficLawBanner(TLAW_EVT_GRAFFITI_COP, 1000, 0);
-        GiveWantedStarAtLeast1(playerPed);
-        WriteLog("Wanted star + $1000 fine: cop witnessed wall graffiti tag");
-      }
-    }
-  }
 
   if (!playerPed || !playerVeh ||
       FieldAt<void *>(playerVeh, OFF_VEH_DRIVER) != playerPed ||
