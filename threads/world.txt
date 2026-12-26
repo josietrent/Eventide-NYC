@@ -16,6 +16,8 @@ Alloc($SprayBlipIND, 4994)
 Alloc($SprayBlipCOM, 4995)
 Alloc($SprayBlipRES, 4996)
 Alloc($PortlandIdahoGen, 5245)
+Alloc($PortlandChinatownBribeCreated, 5267)
+Alloc($LighthouseDockSpeederGen, 5268)
 
 nop
 
@@ -94,6 +96,11 @@ while true
             $PortlandBeachSpeederGen = CarGenerator.Create(1528.14, -375.88, 0.35, 270.0, #REEFER, -1, -1, True, 0, 0, 0, 10000)
             CarGenerator.Switch($PortlandBeachSpeederGen, 101)
         end
+        if $LighthouseDockSpeederGen == 0
+        then
+            $LighthouseDockSpeederGen = CarGenerator.Create(1675.50, -408.50, 0.35, 270.0, #SPEEDER, -1, -1, True, 0, 0, 0, 10000)
+            CarGenerator.Switch($LighthouseDockSpeederGen, 101)
+        end
         if $PortlandIdahoGen == 0
         then
             $PortlandIdahoGen = CarGenerator.Create(1266.94, -617.92, 11.20, 0.0, #IDAHO, -1, -1, False, 0, 0, 0, 10000)
@@ -113,6 +120,11 @@ while true
         then
             0@ = Pickup.Create(#BODYARMOUR, PickupType.OnStreet, -335.63, -1475.30, 4.01)
             $StauntonDockArmourCreated = 1
+        end
+        if $PortlandChinatownBribeCreated == 0
+        then
+            0@ = Pickup.Create(#BRIBE, PickupType.OnStreet, 789.87, -575.31, 19.86)
+            $PortlandChinatownBribeCreated = 1
         end
         if or
                 Pad.IsKeyPressed(KeyCode.Oem2)
