@@ -200,7 +200,18 @@ function buildPathMesh(
   concreteMatId: number,
   rockMatId: number,
   isLod: boolean,
-): { tris: NewTri[]; colTris: [number, number, number][][] } {
+): {
+  tris: NewTri[];
+  colTris: [number, number, number][][];
+  rows: {
+    s: number;
+    innerTop: [number, number, number];
+    innerDeck: [number, number, number];
+    outerDeck: [number, number, number];
+    outerCurb: [number, number, number];
+    outerToe: [number, number, number];
+  }[];
+} {
   const stations = sampleCenterline();
   const rows: {
     s: number;
@@ -307,19 +318,19 @@ function buildPathMesh(
     );
 
     if (!isLod) {
-      // 4. Inner rock skirt blending into cliff
+      // 4. Inner rock skirt blending into cliff (include in COL so inner cliff stays solid)
       pushQuad(
         r0.innerTop, [u0 * 0.4, 1.0],
         r1.innerTop, [u1 * 0.4, 1.0],
         r1.innerDeck, [u1 * 0.4, 0.0],
         r0.innerDeck, [u0 * 0.4, 0.0],
         rockMatId,
-        false,
+        true,
       );
     }
   }
 
-  return { tris, colTris };
+  return { tris, colTris, rows };
 }
 
 function appendTrisToDff(
@@ -541,6 +552,14 @@ function appendTrisToDff(
 function patchIndLand131Col(
   baseEntry: Uint8Array,
   newPathColTris: [number, number, number][][],
+  rows: {
+    s: number;
+    innerTop: [number, number, number];
+    innerDeck: [number, number, number];
+    outerDeck: [number, number, number];
+    outerCurb: [number, number, number];
+    outerToe: [number, number, number];
+  }[],
 ): Uint8Array {
   const dv = new DataView(baseEntry.buffer, baseEntry.byteOffset, baseEntry.byteLength);
   // Header: 'COLL' (4) + size (4) + name (22) + modelId (2) + bounds (40)
@@ -577,7 +596,100 @@ function patchIndLand131Col(
 
   // Remove vanilla cf29, cf31, cf32 which cut 3.5m above the lower landing at (1618, -349)
   const dropFaces = new Set([29, 31, 32]);
-  const keptFaces = faces.filter((_, idx) => !dropFaces.has(idx));
+  let keptFaces = faces.filter((_, idx) => !dropFaces.has(idx));
+
+  // Clip/remove any vanilla rock face that protrudes above the new path corridor
+  const pointInTri2D = (px: number, py: number, a: number[], b: number[], c: number[]) => {
+    const d1 = (px - b[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (py - b[1]);
+    const d2 = (px - c[0]) * (b[1] - c[1]) - (b[0] - c[0]) * (py - c[1]);
+    const d3 = (px - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (py - a[1]);
+    return !(((d1 < 0) || (d2 < 0) || (d3 < 0)) && ((d1 > 0) || (d2 > 0) || (d3 > 0)));
+  };
+  const triZAt = (px: number, py: number, a: number[], b: number[], c: number[]): number | null => {
+    if (!pointInTri2D(px, py, a, b, c)) return null;
+    const det = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+    if (Math.abs(det) < 1e-6) return null;
+    const l1 = ((b[1] - c[1]) * (px - c[0]) + (c[0] - b[0]) * (py - c[1])) / det;
+    const l2 = ((c[1] - a[1]) * (px - c[0]) + (a[0] - c[0]) * (py - c[1])) / det;
+    return l1 * a[2] + l2 * b[2] + (1 - l1 - l2) * c[2];
+  };
+  const toWorld = (v: [number, number, number]): [number, number, number] => [
+    v[0] + ORIG_131[0],
+    v[1] + ORIG_131[1],
+    v[2] + ORIG_131[2],
+  ];
+  const nearestInnerTop = (wx: number, wy: number): [number, number, number] => {
+    let best = rows[0].innerTop;
+    let bestD = Infinity;
+    for (const r of rows) {
+      const d = Math.hypot(wx - r.innerTop[0], wy - r.innerTop[1]);
+      if (d < bestD) {
+        bestD = d;
+        best = r.innerTop;
+      }
+    }
+    return best;
+  };
+
+  const clippedFaces: [number, number, number, number, number][] = [];
+  for (const f of keptFaces) {
+    const wa = toWorld(verts[f[0]]);
+    const wb = toWorld(verts[f[1]]);
+    const wc = toWorld(verts[f[2]]);
+    let protrudes = false;
+    for (let i = 0; i < rows.length - 1 && !protrudes; i++) {
+      const r0 = rows[i], r1 = rows[i + 1];
+      for (const frac of [0, 0.5, 1]) {
+        const ix = r0.innerDeck[0] + (r1.innerDeck[0] - r0.innerDeck[0]) * frac;
+        const iy = r0.innerDeck[1] + (r1.innerDeck[1] - r0.innerDeck[1]) * frac;
+        const iz = r0.innerDeck[2] + (r1.innerDeck[2] - r0.innerDeck[2]) * frac;
+        const ox = r0.outerDeck[0] + (r1.outerDeck[0] - r0.outerDeck[0]) * frac;
+        const oy = r0.outerDeck[1] + (r1.outerDeck[1] - r0.outerDeck[1]) * frac;
+        const oz = r0.outerDeck[2] + (r1.outerDeck[2] - r0.outerDeck[2]) * frac;
+        for (const w of [0, 0.25, 0.5, 0.75, 1]) {
+          const px = ix + (ox - ix) * w;
+          const py = iy + (oy - iy) * w;
+          const pz = iz + (oz - iz) * w;
+          const z = triZAt(px, py, wa, wb, wc);
+          if (z !== null && z > pz - 0.1) {
+            protrudes = true;
+            break;
+          }
+        }
+        if (protrudes) break;
+      }
+    }
+    if (!protrudes) {
+      clippedFaces.push(f);
+      continue;
+    }
+    const maxZ = Math.max(wa[2], wb[2], wc[2]);
+    if (maxZ <= 15.0) {
+      // Low rock face completely covered by innerRockSkirt + deck + outerEmbankment
+      continue;
+    }
+    // Tall cliff face: snap lower/outer vertices (< innerTop.z + 0.5) to nearest innerTop
+    const snapVert = (idx: number, wv: [number, number, number]): number => {
+      const it = nearestInnerTop(wv[0], wv[1]);
+      if (wv[2] < it[2] + 0.5) {
+        const ni = verts.length;
+        verts.push([it[0] - ORIG_131[0], it[1] - ORIG_131[1], it[2] - ORIG_131[2]]);
+        return ni;
+      }
+      return idx;
+    };
+    const na = snapVert(f[0], wa);
+    const nb = snapVert(f[1], wb);
+    const nc = snapVert(f[2], wc);
+    const pA = verts[na], pB = verts[nb], pC = verts[nc];
+    const ux = pB[0] - pA[0], uy = pB[1] - pA[1], uz = pB[2] - pA[2];
+    const vx = pC[0] - pA[0], vy = pC[1] - pA[1], vz = pC[2] - pA[2];
+    const area2 = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
+    if (area2 > 1e-3) {
+      clippedFaces.push([na, nb, nc, f[3], f[4]]);
+    }
+  }
+  keptFaces = clippedFaces;
 
   const addLocalTri = (
     a: [number, number, number],
@@ -613,11 +725,11 @@ function patchIndLand131Col(
     [1626.1, -342.7, 11.75],
     1,
   );
-  addWalkQuad(
+  // Single triangle completing the East corner of the lower landing (no degenerate duplicate vertex)
+  addLocalTri(
     [1626.1, -342.7, 11.75],
-    [1623.0, -354.0, 12.10],
     [1633.6, -348.9, 11.85],
-    [1626.1, -342.7, 11.75],
+    [1623.0, -354.0, 12.10],
     1,
   );
   // Lower stairs from landing (1613.5, -356.5, 12.5) up to mid-stairs (1617.0, -371.0, 19.3)
@@ -718,7 +830,7 @@ export async function buildLighthousePath(repoDir = Deno.cwd()) {
 
   // 1. High-detail ind_land131.dff (mat 0 = concrete_64HV, mat 2 = cliffnew_128)
   const vanillaLand = readGta3ImgEntry(gta3Dir, "ind_land131.dff");
-  const { tris: hiTris, colTris } = buildPathMesh(0, 2, false);
+  const { tris: hiTris, colTris, rows } = buildPathMesh(0, 2, false);
   const patchedLand = appendTrisToDff(vanillaLand, hiTris);
   const imgOutDir = join(repoDir, "data", "models", "gta3.img");
   await ensureDir(imgOutDir);
@@ -751,7 +863,7 @@ export async function buildLighthousePath(repoDir = Deno.cwd()) {
     }
   }
   if (!vanillaEntry) throw new Error("ind_land131 not found in vanilla INDUSTNE.col");
-  const patchedEntry = patchIndLand131Col(vanillaEntry, colTris);
+  const patchedEntry = patchIndLand131Col(vanillaEntry, colTris, rows);
 
   const colChunks: Uint8Array[] = [];
   {
