@@ -42,7 +42,7 @@ constexpr uintptr_t ADDR_SCRIPT_SPACE = 0x0074B248; // CTheScripts::ScriptSpace
 constexpr int32_t VAR_IDX_ONMISSION = 5002;         // $onmission
 constexpr int32_t VAR_IDX_INTRO_PASSED = 5005;      // $Intro_Passed
 constexpr int32_t VAR_IDX_SPRAY_SHOP_ACTIVE = 5028; // $SprayShop_Active
-constexpr int32_t VAR_IDX_GRAFFITI_STATE = 5218;    // $GraffitiState
+constexpr int32_t VAR_IDX_GRAFFITI_STATE = 4808;    // $GraffitiState
 
 constexpr int32_t LEVEL_GENERIC = 0;
 constexpr int32_t LEVEL_INDUSTRIAL = 1;
